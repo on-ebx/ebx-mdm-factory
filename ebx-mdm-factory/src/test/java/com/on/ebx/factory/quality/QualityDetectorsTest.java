@@ -5,7 +5,7 @@ import java.util.Arrays;
 /**
  * JUnit-free, like the tests of the sibling modules: run the main, a failure throws.
  * <p>
- * Domain-heuristics removal (2026-09-21, product owner review): this class no longer proposes ANYTHING on its
+ * Domain-heuristics removal (2026-09-21, review): this class no longer proposes ANYTHING on its
  * own - {@code CHECK_DIGIT}/{@code PATTERN}/{@code REFERENCE} moved to the language model in an earlier round
  * of this same lot, and {@code UNIQUE} (the last kind still proposed by {@code QualityDetectors} itself) moved
  * there too in this round, since "mostly distinct" is a statistic no Java rule can turn into "uniqueness is

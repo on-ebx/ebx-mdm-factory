@@ -11,18 +11,14 @@ import com.orchestranetworks.service.OperationException;
  * JUnit-free, like every other test in this module: run the main, a failure throws. Covers the pure parts of
  * {@link MatchingActivationGuard} - the status/decision transitions, the {@link
  * MatchingActivationGuard#activateIfNeeded} retry core against a hand-written {@link
- * MatchingActivationGuard.StatusPort} fake that records the EXACT call sequence (coordinator follow-up,
+ * MatchingActivationGuard.StatusPort} fake that records the EXACT call sequence (follow-up,
  * 2026-09-23: "status" only when already {@link MatchingActivationGuard#isReady ready} - {@code state ==
  * ENABLED AND metadatasetExists}, not {@code state == ENABLED} alone since the 15:50 fix, `docs/MATCHING.md`
  * &sect;29; "status, activate, status" when a repair is needed - the RE-READ is a real, separate call, never a
  * reuse of {@code activate_matching}'s own returned status, see that class' own Javadoc for why), the
  * exception-translation message pattern, and the marker {@code ebx.ui.ProposalReviewUserService} relies on.
- * Never the live MCP orchestration itself ({@code ensureActivatedBeforeSimulate}/{@code
- * ensureActivatedAfterPreviewEnsure}), which need a real {@code McpClient}/{@code Session}/{@code Adaptation}
- * this test suite has none of - same "never construct a real McpClient in a test" discipline {@code
- * MatchingPreviewPolicyTest}'s own class Javadoc states, and the exact reason {@link
- * MatchingActivationGuard.StatusPort} exists as a separate, fakeable seam at all (that class' own class
- * Javadoc).
+ * {@link MatchingActivationGuard.StatusPort} exists as a separate, fakeable seam for this (that class' own
+ * class Javadoc).
  */
 public final class MatchingActivationGuardTest
 {
@@ -110,7 +106,7 @@ public final class MatchingActivationGuardTest
 	 * The EXACT live incident, 2026-09-23 07:45 (class Javadoc, `docs/MATCHING.md` &sect;13.8): {@code Contact},
 	 * plan {@code PROPOSED}, table never configured before this click - {@code ebx.MatchingPreviewPolicy#ensure}
 	 * just generated a config that is DISABLED, unpublished, with no metadataset yet. This must self-heal, not
-	 * refuse - the exact call sequence the task brief asks for: status, activate, status.
+	 * refuse - the exact call sequence: status, activate, status.
 	 */
 	private static void activateIfNeeded_freshlyGeneratedConfig_neverPublishedNorMetadataset_selfHealsAnyway() throws OperationException
 	{
@@ -285,7 +281,7 @@ public final class MatchingActivationGuardTest
 
 	// -------------------------------------------------------------------------------------- add-on exception guard
 
-	/** The EXACT message measured live, both incidents (class Javadoc): {@code IllegalArgumentException: field [Linked_Field_State] not found; input fields are: [...]}. */
+	/** The EXACT message of both incidents (class Javadoc): {@code IllegalArgumentException: field [Linked_Field_State] not found; input fields are: [...]}. */
 	private static void addonIndexFailure_linkedFieldMessageDetected()
 	{
 		final RuntimeException ex = new IllegalArgumentException("field [Linked_Field_State] not found; input fields are: [id, sourceSystem]");
@@ -309,7 +305,7 @@ public final class MatchingActivationGuardTest
 			!MatchingActivationGuard.isAddonIndexFailure(new IllegalArgumentException("field sourceSystem is mandatory")));
 	}
 
-	/** The original task brief's own exact wording, {@code pTablePath}/the raw message substituted in. */
+	/** The original exact wording, {@code pTablePath}/the raw message substituted in. */
 	private static void translateAddonIndexFailure_exactWording()
 	{
 		final RuntimeException ex = new IllegalArgumentException("field [Linked_Field_State] not found; input fields are: [id, sourceSystem]");

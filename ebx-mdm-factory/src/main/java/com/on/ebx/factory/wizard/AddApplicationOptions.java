@@ -9,7 +9,7 @@ import java.util.Set;
 
 /**
  * UX lot U2 (2026-10-13): the rows of the single "Add an application" combobox of step 2, which merges the Connectors connections and the
- * data catalog's sources. Measured live the same day: "Pick a source already in the catalog" and "Connect a live system" listed the same
+ * data catalog's sources. Before this rule, "Pick a source already in the catalog" and "Connect a live system" listed the same
  * systems (Salesforce in both), the unusable ones (a source declared by OpenLineage events, with no connection) looked like the usable
  * one, and nothing said which were already applications of the project. Each row says what picking it will do: a connection is added
  * (registered in the catalog and scanned when it is not yet, then its tables are found), one already in the project or one that cannot
@@ -50,8 +50,7 @@ public final class AddApplicationOptions
 	/** UX lot C4 (2026-10-14): the connection is a language model (an enrichment of Connectors, never a source of records). */
 	public static final String REASON_NOT_AN_APPLICATION = "NOT_AN_APPLICATION";
 	/**
-	 * UX lot C4 (2026-10-14): the connection types that are never a source of records whatever their operations say. Measured on {@code connectors_list}
-	 * the same day: an {@code llm} type lists {@code complete (read)}, so lot C1's readability rule offered "OpenAI - AI enrichment" as "will be read from its
+	 * UX lot C4 (2026-10-14): the connection types that are never a source of records whatever their operations say. For example, an {@code llm} type lists {@code complete (read)}, so lot C1's readability rule offered "OpenAI - AI enrichment" as "will be read from its
 	 * data". Connectors' type metadata (type, label, operations) carries no "enrichment" flag, so the types are named here; the lookup services of
 	 * Connectors (GLEIF, Sirene, VIES...) look one record up and are refused at the click by the deduced scan itself.
 	 */

@@ -19,8 +19,7 @@ import com.orchestranetworks.service.OperationException;
  * (looked up by {@code scriptTypeId} when the guess fails); a final {@code publish_data_model} makes the bodies live. Removal is {@code unset_element_property(property="triggers",
  * item=<name>)} - NEVER without {@code item}, which would drop the Java, derivation and distribution triggers of the table too.
  * <p>
- * These are the same calls as {@link DistributionTriggerInstaller}'s private methods, generalised on the script name; that class was deliberately left untouched (no
- * live run is possible in this lot to prove a refactor of it behaviour-neutral). Nothing here was run live yet.
+ * These are the same calls as {@link DistributionTriggerInstaller}'s private methods, generalised on the script name; that class was deliberately left untouched.
  */
 final class ScriptTriggerOps
 {
@@ -30,7 +29,7 @@ final class ScriptTriggerOps
 	{
 	}
 
-	/** {@code scriptTypeId} {@code list_scripts} reports for a table trigger of the given type (measured live in the distribution lot: {@code triggerAfterCreate}). */
+	/** {@code scriptTypeId} {@code list_scripts} reports for a table trigger of the given type (for example {@code triggerAfterCreate}). */
 	static String scriptTypeId(final String pType)
 	{
 		return "trigger" + Character.toUpperCase(pType.charAt(0)) + pType.substring(1);

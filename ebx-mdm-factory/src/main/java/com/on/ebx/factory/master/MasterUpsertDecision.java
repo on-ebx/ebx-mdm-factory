@@ -20,7 +20,7 @@ package com.on.ebx.factory.master;
  * How "merged away" itself is determined is deliberately NOT this class's concern - {@code ebx.MasterLoader}
  * reads it through a small {@code MergeCheck} interface (SQL against the add-on's own
  * {@code RecordMetadata.goldenId}, see its own Javadoc) and hands the single resulting boolean in here. This
- * split is what "keep the check behind a small interface with a pure test" (the coordinator's brief) means in
+ * split is what "keep the check behind a small interface with a pure test" (the brief) means in
  * this codebase: the EBX-bound LOOKUP lives in {@code ebx.MasterLoader}, the DECISION it feeds is pure and
  * unit-tested here without any EBX class, mirroring {@code staging.TechnicalKeyRule}'s own split between a
  * status test and what a caller does with it.

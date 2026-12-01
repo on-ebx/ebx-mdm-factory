@@ -99,7 +99,7 @@ public final class AddApplicationOptionsTest
 	}
 
 	/**
-	 * UX lot C1, the list of 2026-10-13 (project UxCrmSf2): DemoCRM is a rest connection with no catalog operation whose source DEMOCRM already holds 2
+	 * UX lot C1, the list of 2026-10-13: DemoCRM is a rest connection with no catalog operation whose source DEMOCRM already holds 2
 	 * tables found from the data (it was greyed "see More ways below"); GenericREST a rest connection with no source that can list; Slack and OpenAI cannot
 	 * list anything; OL_SALESFORCE_EU_PROD is a catalog source declared by lineage events, with no connection.
 	 */
@@ -109,7 +109,7 @@ public final class AddApplicationOptionsTest
 			AddApplicationOptionsTest.readable("DemoCRM", "rest", "DEMOCRM", 2, false, ""),
 			AddApplicationOptionsTest.readable("GenericREST", "rest", "", -1, true, ""),
 			AddApplicationOptionsTest.readable("Slack", "slack", "", -1, false, AddApplicationOptions.REASON_NO_READ_OPERATION),
-			// UX lot C4 (2026-10-14): measured on connectors_list, the llm type lists "complete (read)": C1's rule called it readable and offered it
+			// UX lot C4 (2026-10-14): the llm type lists "complete (read)": C1's rule called it readable and offered it
 			AddApplicationOptionsTest.readable("OpenAI", "llm", "", -1, true, ""));
 		final List<WizardSnapshot.CatalogSourceInfo> sources = Arrays.asList(new WizardSnapshot.CatalogSourceInfo("DEMOCRM", "Demo CRM (EBX script, test source)", "OTHER", "DemoCRM"),
 			new WizardSnapshot.CatalogSourceInfo("OL_SALESFORCE_EU_PROD", "Salesforce CRM (EU production)", "OTHER", ""));

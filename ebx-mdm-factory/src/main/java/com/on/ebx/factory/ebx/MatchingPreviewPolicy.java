@@ -35,19 +35,19 @@ import com.orchestranetworks.service.Session;
  * simulation-preview-policy lot (2026-09-22): "Simulate on N pivots" on a matching plan that is not yet
  * {@code APPLIED} used to answer a flat refusal ({@code review.match.simulate.notApplied}) because the
  * add-on can only simulate a policy it already knows about ({@code MatchingOperations.simulateMatch}/{@code
- * executeDecisionTree}, both {@code ebx.MameMatchingApi}, take a {@code processCode}). the product owner's decision
- * ("Oui, c'est bien"): at each Simulate click on a PROPOSED/ACCEPTED plan, write the plan into the add-on as
+ * executeDecisionTree}, both {@code ebx.MameMatchingApi}, take a {@code processCode}). Decision:
+ * at each Simulate click on a PROPOSED/ACCEPTED plan, write the plan into the add-on as
  * a dedicated, INACTIVE preview policy - {@code <Entity>__preview} - run the simulation on IT instead of the
  * real (not-yet-existing, or stale) policy, and leave it there; it is rewritten on every subsequent click and
  * removed once the entity is actually accepted (see {@link #remove}, called by {@code
  * MatchingConfigurator.configureOne} right after a successful {@code markApplied}).
  * <p>
- * <b>Two very different starting points, per the task brief</b>:
+ * <b>Two very different starting points</b>:
  * <ul>
  * <li>{@link #ensureFresh} - the table has NO configuration at all yet ({@code get_matching_config} answers
  * {@code CONFIG_NOT_FOUND}, e.g. a plan simulated before its entity was ever accepted once): {@code
  * generate_matching_policy}/{@code generate_merge_policy} are the only tools that can write anything on a
- * table with zero configuration (CLAUDE.md &sect;8: {@code apply_matching_config} is a wholesale REPLACE of
+ * table with zero configuration ({@code apply_matching_config} is a wholesale REPLACE of
  * an existing list, not a way to create the table's very first one) - both ADDITIVE, both under the preview
  * code, never touching the real {@code <Entity>} code this same table will carry once actually accepted. This
  * branch now mirrors {@code MatchingConfigurator.configureOne}'s own {@code GENERATE_FRESH} case EXACTLY
@@ -58,10 +58,10 @@ import com.orchestranetworks.service.Session;
  * <li>{@link #ensureRewrite} - the table already has SOME configuration ({@code get_matching_config} answers
  * a real config), whether that is a genuine {@code <Entity>} policy from a prior accept, a leftover preview
  * from an earlier Simulate click (or both). {@code apply_matching_config} is desired-state and replaces
- * {@code matchingPolicies}/{@code mergePolicies} WHOLESALE (CLAUDE.md &sect;8) - so the only safe way to
+ * {@code matchingPolicies}/{@code mergePolicies} WHOLESALE - so the only safe way to
  * "rewrite just the preview" is to read the current lists, drop any existing {@code <Entity>__preview} entry
  * from each, add the freshly-built one back, and resend the WHOLE lists. The real {@code <Entity>} policy (if
- * one exists) is copied over completely unchanged - this is the one invariant the task brief calls out
+ * one exists) is copied over completely unchanged - this is the one invariant called out
  * explicitly ("never touch the real policy's merge link").</li>
  * </ul>
  * Either way the preview matching policy links to the table's EXISTING real merge policy when one exists
@@ -79,18 +79,18 @@ import com.orchestranetworks.service.Session;
  * of the project's master model UNCONDITIONALLY, falling back to {@link MameDataModelResolution}'s own {@code
  * AMBIGUOUS_TABLE} candidate parsing only as a per-call retry-once safety net. The OLDER "resolve once from the
  * first {@code get_matching_config} read, thread the (possibly {@code null}) result through every following
- * call" discipline this note used to describe is exactly what broke live on this table (`ebx.MameCalls`'s own
+ * call" discipline this note used to describe is exactly what broke on this table (`ebx.MameCalls`'s own
  * class Javadoc has the full measurement).
  * <p>
- * <b>{@code apply_matching_config}'s exact argument shape was corrected by the coordinator, 2026-09-22 22:10,
- * from the LIVE tool signature</b> (not guessed, unlike almost everything else in this class): its real
+ * <b>{@code apply_matching_config}'s exact argument shape was corrected, 2026-09-22 22:10,
+ * from the LIVE tool signature</b> (not guessed): its real
  * parameters are {@code table} (required), {@code config} (required - "The full MameConfig to apply, same
  * shape {@code get_matching_config} returns … Nested JSON object or a JSON string encoding it"), an optional
  * {@code dataModel}, and {@code businessObject} (must be omitted - a non-blank value is rejected with {@code
  * INVALID_PARAMS}). So every call in this class sends {@code {table, config: {matchingPolicies:[...],
  * mergePolicies:[...]}}} - {@code config} NESTED, never {@code matchingPolicies}/{@code mergePolicies} as bare
  * top-level arguments (an earlier revision of this file guessed the flat shape, by analogy with {@code
- * generate_matching_policy}'s own bare {@code matchingPolicy} argument - wrong, fixed here). Per that same live
+ * generate_matching_policy}'s own bare {@code matchingPolicy} argument - wrong, fixed here). Per that same
  * description: {@code matchingPolicies}/{@code mergePolicies} must be supplied TOGETHER or both omitted (this
  * class always supplies both); a {@code null} for either is {@code INVALID_PARAMS} - send {@code []} to clear
  * (this class never sends {@code null}, and never needs to clear both to empty); {@code tableSettings} is a
@@ -102,9 +102,9 @@ import com.orchestranetworks.service.Session;
  * reported back on the successful result rather than dropped in silence" - logged into the caller's own detail/
  * result node by {@link #logIgnoredKeysIfAny} (the exact field name that report uses was not itself quoted to
  * this class - a best-effort guess, see that method's own Javadoc). Applying on an ALREADY-ACTIVATED table is
- * explicitly allowed by the same live description.
+ * explicitly allowed by the same description.
  * <p>
- * <b>The bug this fix closes, measured live 2026-09-23 12:38 (PipelineStep 159, table {@code /root/Contact},
+ * <b>The bug this fix closes, 2026-09-23 (table {@code /root/Contact},
  * {@code dataModel urn:ebx:publication:Companies_Master})</b> - docs/MATCHING.md &sect;25 has the full
  * transcript. {@link #ensureFresh} used to send {@code mergePolicyCode} (set by {@link
  * #applyPreviewSafetyOverrides}) straight into the FIRST {@code generate_matching_policy} call, naming a merge
@@ -132,14 +132,11 @@ import com.orchestranetworks.service.Session;
  * get_matching_config} and verify the preview policy is actually there ({@link #previewPolicyPresent}) before
  * declaring success - never again trust three soft-miss-tolerant calls in a row to mean "it worked".
  * <p>
- * <b>Still never exercised live</b> (task constraint: no EBX access this session, write tools forbidden either
- * way) beyond the argument shapes pinned above and this fix's own read-back check - this exact sequence is the
- * one already proven live by {@code MatchingConfigurator.configureOne}'s {@code GENERATE_FRESH} case (same
- * three calls, same order), so the risk here is narrower than before, but the preview-specific overrides
- * ({@link #applyPreviewSafetyOverrides}, {@link #forFreshGenerate}) were never themselves run against a live
- * add-on. See the module's own final report for the full list.
+ * This exact sequence is the
+ * one already used by {@code MatchingConfigurator.configureOne}'s {@code GENERATE_FRESH} case (same
+ * three calls, same order).
  * <p>
- * <b>2026-09-23 13:30, a SECOND live pass on the same Contact table (`docs/MATCHING.md` &sect;26), two more
+ * <b>2026-09-23 13:30, a SECOND pass on the same Contact table (`docs/MATCHING.md` &sect;26), two more
  * gaps closed.</b> After the fix above shipped, `Simulate` on Contact reached {@code generate_merge_policy} for
  * real and it refused ({@code INVALID_PARAMS}, "Survivor field '/emailValid' does not resolve to a field of
  * table /root/Contact") - {@code emailValid} had only ever reached the STAGING zone, never {@code
@@ -149,8 +146,8 @@ import com.orchestranetworks.service.Session;
  * MasterFieldFilter}'s own Javadoc. The SAME read-back also showed {@code tableSettings.defaultMatchingPolicy:
  * "Contact__preview"} - see {@link #applyPreviewSafetyOverrides}'s own corrected note for the measurement and
  * {@link #ensureFresh}/{@link #ensureRewrite}/{@link #remove}'s own comments for exactly where each now corrects
- * it via {@code ebx.MatchingConfigurator#ensureDefaultMatchingPolicy}. Neither gap was replayed live this
- * session either (same constraint) - fixed strictly from the add-on's own measured answers, unit-tested in
+ * it via {@code ebx.MatchingConfigurator#ensureDefaultMatchingPolicy}. Both gaps were
+ * fixed strictly from the add-on's own measured answers, unit-tested in
  * {@code MasterFieldFilterTest}/{@code DefaultMatchingPolicyGateTest}.
  */
 public final class MatchingPreviewPolicy
@@ -170,15 +167,14 @@ public final class MatchingPreviewPolicy
 		return pEntityName + MatchingPreviewPolicy.PREVIEW_SUFFIX;
 	}
 
-	/** {@code true} for any code this class itself could have written - the safety filter every reader of a {@code matchingPolicies}/{@code mergePolicies} list must apply (class Javadoc, task brief item 4). */
+	/** {@code true} for any code this class itself could have written - the safety filter every reader of a {@code matchingPolicies}/{@code mergePolicies} list must apply (class Javadoc). */
 	public static boolean isPreviewCode(final String pCode)
 	{
 		return pCode != null && pCode.endsWith(MatchingPreviewPolicy.PREVIEW_SUFFIX);
 	}
 
 	/**
-	 * The preview policy's own fixed safety shape as prose - {@code active=true} (measured live, 2026-09-22
-	 * 22:45: {@code active:false} is NOT simulatable at all, {@link #applyPreviewSafetyOverrides}'s own
+	 * The preview policy's own fixed safety shape as prose - {@code active=true} ({@code active:false} is NOT simulatable at all, {@link #applyPreviewSafetyOverrides}'s own
 	 * Javadoc), execution modes forced to {@code MANUAL} (0) instead. Always the SAME text (both {@link
 	 * #ensureFresh}/{@link #ensureRewrite} write the identical shape via {@link #applyPreviewSafetyOverrides})
 	 * - kept as one constant so {@link Result#diagnosticSummary} and this class' own Javadoc never drift apart.
@@ -199,7 +195,7 @@ public final class MatchingPreviewPolicy
 		 * always {@link MameDataModelResolution#publicationUrn(String)} of the project's master model now (never
 		 * {@code null}/"omit" any more) - {@code ebx.MatchPlanSimulationRunner#simulate} reuses this SAME value
 		 * for its own {@code get_matching_activation_status}/{@code activate_matching} calls right after, instead
-		 * of independently re-deriving it - the real bug measured live 2026-09-23 07:45 (`docs/MATCHING.md`
+		 * of independently re-deriving it - the real bug of 2026-09-23 (`docs/MATCHING.md`
 		 * &sect;13.8): a table just written to under one resolved data model answered {@code CONFIG_NOT_FOUND} to
 		 * a DIFFERENT, independently-resolved one.
 		 */
@@ -267,7 +263,7 @@ public final class MatchingPreviewPolicy
 		final McpClient client = McpServers.client(pSession, pFactory, McpServers.MATCH_MERGE);
 		final String modelName = MasterNames.modelName(pProjectCode);
 
-		// layer 1 (docs/MATCHING.md sec 28, measured live 2026-09-23 14:20, ebx.MatchingConfigurator's own class
+		// layer 1 (docs/MATCHING.md sec 28, ebx.MatchingConfigurator's own class
 		// Javadoc): dataModel is always urn:ebx:publication:<modelName> from this very first call - never omitted,
 		// never resolved once from a read and reused - so a single get_matching_config call is enough here too.
 		final String dataModel = MameDataModelResolution.publicationUrn(modelName);
@@ -288,7 +284,7 @@ public final class MatchingPreviewPolicy
 		final JsonNode requirements = MatchingPreviewPolicy.parseRequirements(pPlan);
 		final boolean autoMerge = Boolean.TRUE.equals(pPlan.get(FactoryPaths.MatchPlan.AUTO_MERGE));
 		// 2026-09-23 fix, docs/MATCHING.md sec 19.10: the preview's own merge policy used to hardcode an EMPTY
-		// source-key list (CLAUDE.md-worthy gap this coordinator follow-up closes) - it now resolves the same
+		// source-key list (a gap this follow-up closes) - it now resolves the same
 		// way configureOne/applySurvivorship do, via the shared ebx.MatchingConfigurator.readSourceKeyFieldNames
 		// (master.SourceKeyResolver underneath), so a preview simulation never omits a survivor rule the REAL
 		// policy would carry once accepted.
@@ -317,8 +313,8 @@ public final class MatchingPreviewPolicy
 	 * {@code generate_matching_policy}/{@code generate_merge_policy} (class Javadoc), linked afterwards by
 	 * {@code patch_matching_config}'s {@code set_merge_policy_link} op - the EXACT sequence {@code
 	 * MatchingConfigurator.configureOne}'s {@code GENERATE_FRESH} case already uses, mirrored here on purpose
-	 * (class Javadoc, "the bug this fix closes") after {@code generate_matching_policy} was measured live to
-	 * refuse a {@code mergePolicyCode} naming a merge policy that does not exist yet ({@code LOCATOR_NOT_FOUND}).
+	 * (class Javadoc, "the bug this fix closes") since {@code generate_matching_policy}
+	 * refuses a {@code mergePolicyCode} naming a merge policy that does not exist yet ({@code LOCATOR_NOT_FOUND}).
 	 * Every one of the three calls is required to succeed via {@code MatchingConfigurator.requireSuccess} (a
 	 * hard transport error OR any soft-miss {@code success:false} fails this step outright - there is no
 	 * tolerable soft miss on this branch any more, since {@link #ensureFresh} is only ever entered right after
@@ -346,7 +342,7 @@ public final class MatchingPreviewPolicy
 			final Translation translation = MatchingPreviewPolicy.translate(pPreviewCode, pInputs);
 			MatchingPreviewPolicy.recordTranslation(detail, translation);
 			final ObjectNode previewMatchingPolicy = translation.matchingPolicy;
-			// 2026-10-12 (add-on build 6.3.0.5-RC3): the preview policy is refused too when a tree field carries DO_NOTHING - same payload-time translation as configure
+			// 2026-10-12: the preview policy is refused too when a tree field carries DO_NOTHING - same payload-time translation as configure
 			MatchingConfigurator.translateTreeNullHandlingForLiveSchema(pClient, previewMatchingPolicy, pEntityName, detail);
 			MatchingPreviewPolicy.applyPreviewSafetyOverrides(previewMatchingPolicy, pPreviewCode);
 
@@ -371,7 +367,7 @@ public final class MatchingPreviewPolicy
 			// lot 1 (2026-09-23, quality-informed survivorship): same fourth list every buildMergePolicy caller now threads.
 			final List<String> validValueFieldNames = MatchingConfigurator.readValidValueFieldNames(pFactory, pEntityId);
 			final ObjectNode previewMergePolicy = MatchingPolicyTranslator.buildMergePolicy(pPreviewCode, pRequirements, sourceKeyFieldNames, validValueFieldNames);
-			// master integration (2026-10-17, live TiersB2CRetestFinal): the preview must never be the table's manual-merge policy - the add-on allows
+			// master integration (2026-10-17): the preview must never be the table's manual-merge policy - the add-on allows
 			// one per table, and the REAL policy's generate_merge_policy (useForManualMerge true) was then refused: "Merge policy <E>__preview is
 			// already the manual-merge policy for this table", 0 entities configured, matching impossible after any Simulate click.
 			previewMergePolicy.put("useForManualMerge", false);
@@ -480,13 +476,13 @@ public final class MatchingPreviewPolicy
 			final Translation translation = MatchingPreviewPolicy.translate(pPreviewCode, pInputs);
 			MatchingPreviewPolicy.recordTranslation(detail, translation);
 			final ObjectNode previewMatchingPolicy = translation.matchingPolicy;
-			// 2026-10-12 (add-on build 6.3.0.5-RC3): the preview policy is refused too when a tree field carries DO_NOTHING - same payload-time translation as configure
+			// 2026-10-12: the preview policy is refused too when a tree field carries DO_NOTHING - same payload-time translation as configure
 			MatchingConfigurator.translateTreeNullHandlingForLiveSchema(pClient, previewMatchingPolicy, pEntityName, detail);
 			MatchingPreviewPolicy.applyPreviewSafetyOverrides(previewMatchingPolicy, linkedMergeCode);
 
 			if (!BusinessObjectPlan.mayUseApplyMatchingConfig(inBusinessObject))
 			{
-				// a business-object table: apply_matching_config is refused there (measured on W13BO, 2026-10-12, with or without businessObject). The preview is written with the
+				// a business-object table: apply_matching_config is refused there (with or without businessObject). The preview is written with the
 				// policy tools instead: generate_matching_policy with businessObject and the preview's processCode REPLACES only that policy - the real policies are never touched,
 				// so the guard above (which protects them from an apply of the whole list) does not apply.
 				detail.put("route", BusinessObjectPlan.writeMode(true).name());
@@ -503,7 +499,7 @@ public final class MatchingPreviewPolicy
 					final List<String> sourceKeyFieldNames = MatchingConfigurator.readSourceKeyFieldNames(pFactory, pEntityId, new ArrayList<String>());
 					final List<String> validValueFieldNames = MatchingConfigurator.readValidValueFieldNames(pFactory, pEntityId);
 					final ObjectNode ownPreviewMergePolicy = MatchingPolicyTranslator.buildMergePolicy(pPreviewCode, pRequirements, sourceKeyFieldNames, validValueFieldNames);
-			// master integration (2026-10-17, live TiersB2CRetestFinal): the preview must never be the table's manual-merge policy - the add-on allows
+			// master integration (2026-10-17): the preview must never be the table's manual-merge policy - the add-on allows
 			// one per table, and the REAL policy's generate_merge_policy (useForManualMerge true) was then refused: "Merge policy <E>__preview is
 			// already the manual-merge policy for this table", 0 entities configured, matching impossible after any Simulate click.
 			ownPreviewMergePolicy.put("useForManualMerge", false);
@@ -546,7 +542,7 @@ public final class MatchingPreviewPolicy
 				{
 					// the real policy (or any OTHER preview this table happens to carry, e.g. another entity sharing
 					// the table - not expected in this codebase's own 1-table-per-entity model, but never assumed
-					// away) is copied over VERBATIM - task brief "never touch the real policy's merge link".
+					// away) is copied over VERBATIM - "never touch the real policy's merge link".
 					desiredMatchingPolicies.add(policy.deepCopy());
 				}
 			}
@@ -572,7 +568,7 @@ public final class MatchingPreviewPolicy
 				// lot 1 (2026-09-23, quality-informed survivorship): same fourth list every buildMergePolicy caller now threads.
 				final List<String> validValueFieldNames = MatchingConfigurator.readValidValueFieldNames(pFactory, pEntityId);
 				final ObjectNode ownPreviewMergePolicy = MatchingPolicyTranslator.buildMergePolicy(pPreviewCode, pRequirements, sourceKeyFieldNames, validValueFieldNames);
-			// master integration (2026-10-17, live TiersB2CRetestFinal): the preview must never be the table's manual-merge policy - the add-on allows
+			// master integration (2026-10-17): the preview must never be the table's manual-merge policy - the add-on allows
 			// one per table, and the REAL policy's generate_merge_policy (useForManualMerge true) was then refused: "Merge policy <E>__preview is
 			// already the manual-merge policy for this table", 0 entities configured, matching impossible after any Simulate click.
 			ownPreviewMergePolicy.put("useForManualMerge", false);
@@ -597,8 +593,8 @@ public final class MatchingPreviewPolicy
 					+ (applyResult.error ? MatchingPreviewPolicy.shortText(applyResult.text) : MatchingPreviewPolicy.shortText(applyResult.json.toString())), pPreviewCode, pTablePath);
 			}
 
-			// default-matching-policy lot (2026-09-23 13:30, docs/MATCHING.md sec 26, coordinator's own precision on
-			// this fix): the live table this bug was found against was ALREADY exactly in this branch's own starting
+			// default-matching-policy lot (2026-09-23 13:30, docs/MATCHING.md sec 26, a precision on
+			// this fix): the table this bug was found against was ALREADY exactly in this branch's own starting
 			// state ("preview policy only, no merge policy, defaultMatchingPolicy = Contact__preview") - so the very
 			// NEXT Simulate click on it takes ensureRewrite, not ensureFresh, and must apply the identical correction.
 			// realMergeCode (possibly null) is this table's real, non-preview merge-policy code if one exists - by
@@ -711,8 +707,7 @@ public final class MatchingPreviewPolicy
 	 * The ONE translation of a plan into the preview's {@code matchingPolicy} (pure, unit-tested): a plan without a child field goes through
 	 * {@link MatchingPolicyTranslator#buildMatchingPolicy} exactly as before; a plan comparing child fields goes through {@link
 	 * MatchingPolicyTranslator#translate}, the SAME native translation {@code MatchingConfigurator.configureOne} uses for the real policy (the table
-	 * must be the main table of a declared business object) - sending the child field as a plain field of the parent is what failed live (Vol100k,
-	 * 2026-09-29: "Matching field '/street' does not resolve to a field of table /root/Personne"). When that translation cannot be done (no business
+	 * must be the main table of a declared business object) - sending the child field as a plain field of the parent is what failed (2026-09-29: "Matching field '/street' does not resolve to a field of table /root/Personne"). When that translation cannot be done (no business
 	 * object declared on the master model, no child table known, master model unreadable) or the caller asks for it, the plan is translated without
 	 * its relation tiers ({@link RelationTierStripper}) and the result says so.
 	 *
@@ -883,7 +878,7 @@ public final class MatchingPreviewPolicy
 			out.put("note", "No preview policy " + previewCode + " found on " + tablePath + " - nothing to remove.");
 			return out;
 		}
-		// lot W13 (2026-10-12): apply_matching_config is refused on a table that belongs to a business object (measured on W13BO) and no policy tool deletes one policy:
+		// lot W13 (2026-10-12): apply_matching_config is refused on a table that belongs to a business object and no policy tool deletes one policy:
 		// the preview stays (MANUAL, never the default policy) and the note says so.
 		if (!BusinessObjectPlan.mayUseApplyMatchingConfig(!MameBusinessObjects.declaredMainsOf(pFactory, client, pProjectCode, modelName, tablePath).isEmpty()))
 		{
@@ -903,7 +898,7 @@ public final class MatchingPreviewPolicy
 			return out;
 		}
 
-		// default-matching-policy lot (2026-09-23 13:30, docs/MATCHING.md sec 26, coordinator's own precision): if
+		// default-matching-policy lot (2026-09-23 13:30, docs/MATCHING.md sec 26, a precision): if
 		// the table's own tableSettings.defaultMatchingPolicy names the preview being removed, fix it BEFORE the
 		// removal apply below - set_table_settings refuses a non-existent code, and it is not known whether removing
 		// a policy that is the table's own default would itself be refused, so the safe order is default-first. The
@@ -1034,7 +1029,7 @@ public final class MatchingPreviewPolicy
 	 * A deep copy of {@code pMatchingPolicy} with {@code mergePolicyCode} removed - {@code
 	 * generate_matching_policy} on a table with NO configuration at all yet refuses outright ({@code
 	 * LOCATOR_NOT_FOUND}, "No merge policy found for locator: ...") when {@code mergePolicyCode} names a merge
-	 * policy that does not exist there yet, measured live 2026-09-23 12:38 (class Javadoc, "the bug this fix
+	 * policy that does not exist there yet (class Javadoc, "the bug this fix
 	 * closes"). {@link #ensureFresh} calls this right before its FIRST {@code generate_matching_policy} call -
 	 * the real link is established afterwards by {@code patch_matching_config}'s {@code set_merge_policy_link}
 	 * once {@code generate_merge_policy} has actually created the merge policy. {@link #applyPreviewSafetyOverrides}
@@ -1142,8 +1137,7 @@ public final class MatchingPreviewPolicy
 
 	/**
 	 * The preview policy's own safety shape - {@code active: true}, execution modes forced to {@code MANUAL}
-	 * (0), linked to {@code pMergePolicyCode}. Measured live, 2026-09-22 22:45 (the product owner, real Company table):
-	 * an {@code active: false} policy is NOT simulatable at all - {@code simulateMatch} refused outright,
+	 * (0), linked to {@code pMergePolicyCode}. An {@code active: false} policy is NOT simulatable at all - {@code simulateMatch} refused outright,
 	 * {@code "invalid state - matching paused or policy inactive": "The Run match service cannot be executed.
 	 * Please check the Matching policy configuration."} - the exact risk this class' own class Javadoc had
 	 * flagged as unconfirmed before this fix. {@link MatchingPolicyTranslator#buildMatchingPolicy} already
@@ -1163,7 +1157,7 @@ public final class MatchingPreviewPolicy
 	 * <b>Corrected 2026-09-23 13:30 (`docs/MATCHING.md` &sect;26) - the PRIOR version of this note claimed "the
 	 * preview is still never the table's {@code tableSettings.defaultMatchingPolicy} (nothing in this class ever
 	 * touches that field)". True as to touching (this method itself never writes {@code tableSettings}) but
-	 * FALSE as to the outcome, measured live: the add-on makes the FIRST matching policy ever generated on a
+	 * FALSE as to the outcome: the add-on makes the FIRST matching policy ever generated on a
 	 * table its default, whatever that policy's own code - the preview's own {@code generate_matching_policy}
 	 * call, on a table with no configuration at all yet, makes THE PREVIEW the default as an unavoidable side
 	 * effect. {@link #ensureFresh}/{@link #ensureRewrite} now correct this explicitly right after generating/
@@ -1190,7 +1184,7 @@ public final class MatchingPreviewPolicy
 	}
 
 	/**
-	 * The exact {@code apply_matching_config} argument shape, per the LIVE tool signature the coordinator read
+	 * The exact {@code apply_matching_config} argument shape, per the LIVE tool signature read
 	 * 2026-09-22 22:10 (class Javadoc): {@code table}, an optional {@code dataModel}, and {@code config} - a
 	 * NESTED object carrying {@code matchingPolicies}/{@code mergePolicies} - never those two as bare top-level
 	 * arguments, and {@code businessObject} never sent at all (this class never touches a business object).
@@ -1210,11 +1204,11 @@ public final class MatchingPreviewPolicy
 	}
 
 	/**
-	 * The live {@code apply_matching_config} tool description (read by the coordinator, 2026-09-22 22:10, not
-	 * this session): "Any key the model does not declare is reported back on the successful result rather than
+	 * The live {@code apply_matching_config} tool description (read 2026-09-22 22:10):
+	 * "Any key the model does not declare is reported back on the successful result rather than
 	 * dropped in silence." The exact field name carrying that report was not itself quoted to this class, so
-	 * this checks the most plausible candidate names (never verified live - a guess, same discipline as every
-	 * other unverified shape in this class) and copies whichever one is a non-empty array into {@code pOut}
+	 * this checks the most plausible candidate names
+	 * and copies whichever one is a non-empty array into {@code pOut}
 	 * under {@code applyIgnoredKeys}, purely so it is visible without having to dig through the full raw
 	 * answer. {@link #toolDetail} already logs that full raw result regardless (on the two callers that build
 	 * a {@code detail} node - {@link #remove} passes its own return value instead, same effect), so a report

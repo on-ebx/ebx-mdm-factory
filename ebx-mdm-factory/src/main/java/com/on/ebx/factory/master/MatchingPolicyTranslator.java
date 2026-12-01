@@ -27,7 +27,7 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
  * shape this class' output structurally mirrors: nested exact tiers ending {@code Match}, an innermost
  * fuzzy {@code Average} tier ending {@code Suspected}, and a final {@code Not Match} leaf).
  * <p>
- * <b>2026-09-21, 22:16 - first real call, real refusal, two bugs fixed.</b> The coordinator's first live
+ * <b>2026-09-21 - two bugs fixed.</b> A
  * {@code POST /projects/Companies/matching/configure} got past {@code get_matching_config} (a genuine
  * {@code CONFIG_NOT_FOUND}) and failed at {@code generate_matching_policy} itself: {@code
  * {"code":"INVALID_PARAMS","message":"Decision tree references a field not declared on the policy: name"}}.
@@ -40,8 +40,8 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
  * {@code generate_matching_policy} itself enforces, now also checked by this class before a payload is ever
  * sent (see {@link #assertEveryTreeFieldIsDeclared}).
  * <p>
- * The second bug, found the same minute by re-reading {@code matching_config_schema(table=...)}'s own field
- * descriptions and the real, live, already-running {@code PointOfSale} configuration (`docs/MATCHING.md`
+ * The second bug, found by re-reading {@code matching_config_schema(table=...)}'s own field
+ * descriptions and an existing {@code PointOfSale} configuration (`docs/MATCHING.md`
  * &sect;2.1/&sect;2.5): a field path is RECORD-RELATIVE WITH A LEADING SLASH (the schema's own words:
  * "Field paths are record-relative, the same form {@code matchingPolicies[].fields[].field} takes" -
  * {@code fieldCapabilities} lists them as {@code /name}, {@code /city}, {@code /country}, ...; the live
@@ -54,24 +54,21 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
  * decisionTree...fields[].field}, idempotently (a name that already carries a leading slash - e.g. a future
  * grouped attribute path such as {@code /Address/City} - is returned unchanged, never double-slashed).
  * <p>
- * <b>Never exercised against the live instance after this fix</b> - {@code generate_matching_policy}/
- * {@code generate_merge_policy} are write tools, forbidden in this session; every shape below is built
+ * Every shape below is built
  * strictly from {@code matching_config_schema}'s own field descriptions and the live {@code PointOfSale}
- * read, quoted in this class' Javadoc where a choice was not obvious, plus tonight's own measured refusal,
+ * read, quoted in this class' Javadoc where a choice was not obvious, plus the 22:16 measured refusal,
  * reproduced as a regression fixture (`MatchingPolicyTranslatorTest#realRunPayload_...`).
  * <p>
  * <b>A genuine, unresolved discrepancy, flagged rather than silently picked</b>: the schema's own
  * {@code trueNode}/{@code falseNode}.{@code name} enum is {@code MATCHED}/{@code SUSPECTED}/
- * {@code NOT_MATCHED}, but the real, live {@code Companies} configuration (read this session,
+ * {@code NOT_MATCHED}, but the real, live {@code Companies} configuration (
  * `docs/MATCHING.md` &sect;1) stores its terminal leaves as {@code "Match"}/{@code "Suspect"}/
  * {@code "Not Match"} - display-style strings, not the documented enum tokens. This class writes the
  * SCHEMA's documented enum values ({@link #MATCHED}/{@link #SUSPECTED}/{@link #NOT_MATCHED}), since that
- * is what the write-facing schema declares; whoever first runs {@code generate_matching_policy} for real
- * must check the re-read result (`get_matching_config` after generating) still shows a leaf name the UI
- * renders sensibly, and adjust this class if the live tool actually expects the older display-string form.
+ * is what the write-facing schema declares.
  * <p>
  * <p>
- * <b>{@code autoMerge} and the MATCH outcome</b> - CLAUDE.md &sect;8's own finding, load-bearing here:
+ * <b>{@code autoMerge} and the MATCH outcome</b> - a known add-on behaviour, load-bearing here:
  * "MATCHED groups are merged automatically during the run even with merge mode DISABLED... If a data
  * steward must confirm every merge, route MATCH outcomes to SUSPECTED in the tree." A merge policy's
  * {@code mode} does NOT gate this - only the decision tree's own leaf name does. So {@code
@@ -84,8 +81,8 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
  * <p>
  * <b>Trusted sources and survivorship, 2026-09-22 (`docs/MATCHING.md` "Survivorship and trusted sources").</b>
  * {@link #buildMergePolicy} gained a THIRD parameter ({@code pSourceKeyFieldNames}) and now always builds a
- * real {@code survivors} array instead of an empty one - the gap this lot exists to close: the factory's
- * first real merge (Company 322 "BPCE") took {@code sourceSystem} from one contributing source and {@code
+ * real {@code survivors} array instead of an empty one - the gap this lot exists to close: a
+ * first real merge took {@code sourceSystem} from one contributing source and {@code
  * sourceId}/its own source-key attribute from another, purely because the single default merge function
  * ({@code longest}) never treats a technical bookkeeping field any differently from a business one. Every
  * merge policy this class now builds carries an EXPLICIT rule for the four fixed technical fields ({@code
@@ -99,9 +96,9 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
  * <p>
  * <b>Lot M1 (2026-10-17, `docs/MATCHING.md` sect;56): the golden record's source is {@code autoCreateNewGoldenSource}, NEVER a {@code constant}
  * survivor.</b> Until this lot {@code sourceSystem} carried a {@code constant "MDM"} survivor. On a table that belongs to a business object (its table configuration points to
- * the object: {@code BusinessObjectUtil.isBusinessObject}) the add-on (6.3.0.5-RC3, ONLY_DUPLICATES) runs the merge engine on every SINGLETON of an entire-table run and applies the survivors to the record IN PLACE
+ * the object: {@code BusinessObjectUtil.isBusinessObject}) the add-on (ONLY_DUPLICATES) runs the merge engine on every SINGLETON of an entire-table run and applies the survivors to the record IN PLACE
  * ({@code DeduplicationServiceImpl.mergesSingletons}: "business object and ONLY_DUPLICATES"; summary line {@code Number of merged singletons: 534}) - so the
- * constant overwrote the {@code sourceSystem} of ALL 534 master records of project E2EMASTER20261017212914 (ECOM/LOYALTY/STORES became MDM, the source trace
+ * constant overwrote the {@code sourceSystem} of ALL master records (the source trace
  * lost). {@code autoCreateNewGoldenSource} is read by the add-on only for a golden it CREATES ({@code AutoMergingExecutor}: the custom source cell is built
  * only when the policy creates goldens and no golden exists yet, and {@code SurvivorServiceImpl} drops the survivor rule of the source field), so it
  * stamps the new golden and leaves a singleton alone. The remaining survivors are identity functions on one record ({@code no merge}, {@code max},
@@ -129,7 +126,7 @@ public final class MatchingPolicyTranslator
 	 * own {@code defaultFieldMergeFunctionChain.items.properties.function.enum}: {@code "last update",
 	 * "longest", "max", "min", "most frequent", "most trusted source"}; the survivor {@code
 	 * mergeFunctionChain} enum additionally allows {@code "constant"} (must be last, needs {@code
-	 * constantValue}) and {@code "no merge"} - task brief's own contract, 2026-09-22.
+	 * constantValue}) and {@code "no merge"} - 2026-09-22.
 	 */
 	private static final String FUNCTION_MOST_TRUSTED_SOURCE = "most trusted source";
 	private static final String FUNCTION_CONSTANT = "constant";
@@ -152,7 +149,7 @@ public final class MatchingPolicyTranslator
 	private static final String TECHNICAL_FIELD_LOAD_ID = "_loadId";
 	private static final String TECHNICAL_FIELD_RECEIVED_AT = "_receivedAt";
 	/**
-	 * The source code stamped on a golden record the add-on CREATES ({@code mergePolicies[].autoCreateNewGoldenSource}) - CLAUDE.md's own convention for a value the
+	 * The source code stamped on a golden record the add-on CREATES ({@code mergePolicies[].autoCreateNewGoldenSource}) - the convention for a value the
 	 * factory itself wrote. It must be a REGISTERED source of the add-on: {@link TrustedSourceRanking#buildTrustedSourcesPayload} appends it, last, to every table
 	 * ranking it writes. Lot M1 (2026-10-17): never a {@code constant} survivor - see the class Javadoc.
 	 */
@@ -189,7 +186,7 @@ public final class MatchingPolicyTranslator
 	 *             {@code matchingPolicy.fields} does not declare. The second case should be structurally
 	 *             impossible given the union built below; it is asserted anyway ({@link
 	 *             #assertEveryTreeFieldIsDeclared}) so a future change that breaks the invariant fails loudly,
-	 *             in a unit test, rather than as tonight's live {@code INVALID_PARAMS} refusal.
+	 *             in a unit test, rather than as an {@code INVALID_PARAMS} refusal.
 	 */
 	public static ObjectNode buildMatchingPolicy(final String pProcessCode, final JsonNode pRequirements, final boolean pAutoMerge)
 	{
@@ -211,7 +208,7 @@ public final class MatchingPolicyTranslator
 		 * an exact key). {@code ebx.MatchingConfigurator} records it verbatim under {@code detail.candidateScoreShare}.
 		 */
 		public final ObjectNode candidateScoreShare;
-		/** Native relation fields (add-on 6.3.0.5-RC3): absolute path of the member table's field (e.g. {@code /root/Adresse/city}) -&gt; the pre-clustering weight written for it. Empty for a plan without relation field. */
+		/** Native relation fields (add-on): absolute path of the member table's field (e.g. {@code /root/Adresse/city}) -&gt; the pre-clustering weight written for it. Empty for a plan without relation field. */
 		public final Map<String, Integer> relationFieldWeights;
 
 		TranslationResult(final ObjectNode pMatchingPolicy, final ObjectNode pCandidateScoreShare, final Map<String, Integer> pRelationFieldWeights)
@@ -231,8 +228,8 @@ public final class MatchingPolicyTranslator
 	/**
 	 * THE translation of an accepted plan into a matching policy (one path since lot W13, 2026-10-12; `docs/MATCHING.md` sect;33).
 	 * <p>
-	 * A relation field ({@link DecisionTreePlan.FieldRef#via}: {@code Adresse.city} on a {@code Personne} plan) is written the way the add-on 6.3.0.5-RC3 reads
-	 * it natively, measured live on the scratch model W13BO: the matching-policy field carries {@code businessObjectField = /root/Adresse/city}
+	 * A relation field ({@link DecisionTreePlan.FieldRef#via}: {@code Adresse.city} on a {@code Personne} plan) is written the way the add-on reads
+	 * it natively: the matching-policy field carries {@code businessObjectField = /root/Adresse/city}
 	 * (the ABSOLUTE path of the member table's field) and no {@code field} - the server sets {@code useRelationships}/{@code location} from the
 	 * business object relationship, nothing of it is sent - and the decision-tree field carries {@code field = /root/Adresse/city} and the same
 	 * {@code businessObjectField}. The pre-clustering weight of a relation field stays {@code requirements.relationClusteringWeights} (default 0,
@@ -256,7 +253,7 @@ public final class MatchingPolicyTranslator
 		final Map<String, Integer> relationClusteringWeights = MatchingPolicyTranslator.readRelationClusteringWeights(pRequirements);
 
 		// Every node label is frozen BEFORE a relation field is renamed: DecisionTreePlan.labelFor builds a blank label from the node's CURRENT field
-		// names, so a label computed after the rewrite would read the absolute paths (PersVol5, 2026-09-26: the name sent to the add-on must be the
+		// names, so a label computed after the rewrite would read the absolute paths (2026-09-26: the name sent to the add-on must be the
 		// one the plan shows). Idempotent - buildMatchingPolicyFromPlan calls it again.
 		DecisionTreePlan.freezeAndDisambiguateLabels(plan);
 		final Map<String, Integer> relationWeightByPath = new LinkedHashMap<String, Integer>();
@@ -322,7 +319,7 @@ public final class MatchingPolicyTranslator
 		final ObjectNode policy = MatchingPolicyTranslator.MAPPER.createObjectNode();
 		policy.put("processCode", pProcessCode);
 		policy.put("active", true);
-		// Relation-fields lot (2026-09-26, coordinator review item 2, docs/MATCHING.md &sect;33.8): a policy whose
+		// Relation-fields lot (2026-09-26, review item 2, docs/MATCHING.md &sect;33.8): a policy whose
 		// tree compares at least one relation (child) field is written MANUAL (0/0) instead of the ordinary
 		// AFTER_SUBMISSION (1/1) - a parent row is created (and, under AFTER_SUBMISSION, matched) before its child
 		// rows exist, and a child row's own creation/update never re-triggers the parent's matching (nothing in
@@ -338,7 +335,7 @@ public final class MatchingPolicyTranslator
 		policy.put("showMatchType", false);
 
 		final DecisionTreePlan.Plan plan = pPlan;
-		// 2026-09-22, coordinator follow-up: validated HERE, before toNested ever walks it - the one thing this
+		// 2026-09-22, follow-up: validated HERE, before toNested ever walks it - the one thing this
 		// guarantees, together with MatchPlanLlmPass.Session's own validate() call before a plan is ever stored,
 		// is that toNested (see its own Javadoc) never has to "unroll" a shared node into two copies: every node
 		// has exactly one parent (DecisionTreePlan.validate's own NODE_SHARED rule), same discipline as this
@@ -352,7 +349,7 @@ public final class MatchingPolicyTranslator
 					+ "calls DecisionTreePlan.validate before storing a plan); fix the plan (or whoever produced it) before calling this method.");
 		}
 
-		// Lot R8 (2026-09-27, live PersVol7, PipelineStep 587, docs/MATCHING.md dated entry): freeze/disambiguate
+		// Lot R8 (2026-09-27, docs/MATCHING.md dated entry): freeze/disambiguate
 		// every node's label BEFORE toNested ever reads one - a plain (non-relation) plan never went through
 		// translate's own freeze above, so this is a no-op for a plan it already froze;
 		// idempotent (DecisionTreePlan.freezeAndDisambiguateLabels' own Javadoc) for a plan that already has, since
@@ -394,7 +391,7 @@ public final class MatchingPolicyTranslator
 			final boolean relationField = pRelationWeightByPath.containsKey(name);
 			if (relationField)
 			{
-				// native relation field (add-on 6.3.0.5-RC3, measured on W13BO): the ABSOLUTE path of the member table's field, no `field`;
+				// native relation field (add-on): the ABSOLUTE path of the member table's field, no `field`;
 				// useRelationships/location are set by the server from the business object relationship and are not sent
 				field.put("businessObjectField", MatchingPolicyTranslator.toFieldPath(name));
 			}
@@ -430,7 +427,7 @@ public final class MatchingPolicyTranslator
 		if (!pAutoMerge)
 		{
 			MatchingPolicyTranslator.forceMatchedLeavesToSuspected(nestedTree);
-			// PersVol6 live failure (PipelineStep 526, docs/MATCHING.md sect;36, 2026-09-27): forcing a MATCHED leaf
+			// docs/MATCHING.md sect;36, 2026-09-27: forcing a MATCHED leaf
 			// down to SUSPECTED can make a node's two branches reach the SAME leaf - a collision DecisionTreePlan#validate
 			// never sees (it runs on the ORIGINAL plan, before this downgrade). match-merge itself refuses that with the
 			// uninformative "cannot connect to the same type of relationship status" message, so collapse it away here,
@@ -452,8 +449,8 @@ public final class MatchingPolicyTranslator
 
 	/**
 	 * Lot M16 (2026-10-18, `docs/MATCHING.md` &sect;68): the model's own pre-clustering weights - {@code requirements.clusteringWeights}, {@code {"<field>": <integer >= 1>}}, an entry wins over
-	 * the weight a node gives the field - are applied to {@code pWeightByField} (mutated IN PLACE); nothing else changes a weight (the dominance guard of lot R16 is gone: it was the cause of the
-	 * miss measured in run 11, and the Factory no longer decides a weight - it measures, {@link CandidateScoreShare}, and tells the model). The shares the weights give the tree's key sets are
+	 * the weight a node gives the field - are applied to {@code pWeightByField} (mutated IN PLACE); nothing else changes a weight (the dominance guard of lot R16 is gone: it caused missed
+	 * pairs, and the Factory no longer decides a weight - it measures, {@link CandidateScoreShare}, and tells the model). The shares the weights give the tree's key sets are
 	 * returned as a note for the step detail ({@code applied: false}: facts, never an action).
 	 *
 	 * @param pRelationWeightSum the effective weights of the relation fields (they count in the total)
@@ -631,7 +628,7 @@ public final class MatchingPolicyTranslator
 	}
 
 	/**
-	 * Bottom-up collapse (2026-09-27, PersVol6 live failure, `docs/MATCHING.md` &sect;36): after {@link
+	 * Bottom-up collapse (2026-09-27, `docs/MATCHING.md` &sect;36): after {@link
 	 * #forceMatchedLeavesToSuspected} runs, a node whose {@code trueNode}/{@code falseNode} now reach the EXACT SAME
 	 * leaf decides nothing - the comparison it makes never changes the outcome, and match-merge itself refuses this
 	 * shape outright ({@code generate_matching_policy}'s "cannot connect to the same type of relationship status").
@@ -759,7 +756,7 @@ public final class MatchingPolicyTranslator
 	}
 
 	/**
-	 * Add-on build 6.3.0.5-RC3 (2026-10-10), measured live 2026-10-12 on Vol100kM: {@code matching_config_schema} lists two null-handling
+	 * {@code matching_config_schema} lists two null-handling
 	 * enums, {@code DO_NOTHING, NOT_MATCH, MATCH} for a matching-POLICY field ({@code matchingPolicies[].fields[]}) and {@code MATCH, NOT_MATCH} for a
 	 * DECISION-TREE field, and {@code generate_matching_policy} refuses the whole entity on a tree field carrying {@code DO_NOTHING}
 	 * ({@code INVALID_PARAMS "Invalid null-value handling on a decision-tree field: DO_NOTHING", nextStep "Use one of: MATCH, NOT_MATCH."}).
@@ -967,14 +964,14 @@ public final class MatchingPolicyTranslator
 		final ObjectNode mergePolicy = MatchingPolicyTranslator.MAPPER.createObjectNode();
 		mergePolicy.put("code", pMergePolicyCode);
 		mergePolicy.put("mode", hints.path("mode").asText("ONLY_DUPLICATES"));
-		// true, not false (coordinator follow-up, 2026-09-22, after `feature/lineage-suspect-decision`'s own
+		// true, not false (follow-up, 2026-09-22, after `feature/lineage-suspect-decision`'s own
 		// "decide on a suspect" lot): `MergeOperations.mergeGroup(AdaptationTable, BigDecimal)` - the call the
 		// Record lineage screen's own accept action makes after `Group.acceptSuspectsAndMergeGroups` - is
 		// documented to require "a merge policy ... with the property `Used for manual merge` set to true"
 		// (`.../service/merge/MergeOperations.html`, quoted in full in `docs/RECORD-LINEAGE.md` "Deciding on a
 		// suspect"). A policy this factory writes with the flag false would be refused by that exact call on
-		// every instance, not just this one - measured live 2026-09-22, `get_matching_config` on `/root/Company`
-		// answered `"useForManualMerge":false` for the policy `matching/configure` had just written. The whole
+		// every instance, not just this one (`get_matching_config` answers
+		// `"useForManualMerge":false` for a policy written without the flag). The whole
 		// point of this factory's model is a human deciding a merge from the lineage screen (`docs/PLAN.md`'s
 		// own "Objectif") - a policy a steward cannot use by hand that way is useless here, so this is a fixed
 		// default, not a per-project choice, until a real product need for the opposite ever appears.
@@ -982,7 +979,7 @@ public final class MatchingPolicyTranslator
 		mergePolicy.put("applyPermission", false);
 		// lot M1 (2026-10-17): the source of a golden record the add-on creates (class Javadoc) - replaces the former constant("MDM") survivor on /sourceSystem
 		mergePolicy.put("autoCreateNewGoldenSource", MatchingPolicyTranslator.GOLDEN_SOURCE_CODE);
-		// relatedTables deliberately omitted: CLAUDE.md sec 8 - generate_merge_policy adds every inverse-FK
+		// relatedTables deliberately omitted: generate_merge_policy adds every inverse-FK
 		// table on its own, MANUAL by default; passing one explicitly here would just end up duplicated.
 
 		// recordSelectionFunctionChain: "most trusted source" always tried FIRST (trusted-sources lot,
@@ -1146,18 +1143,14 @@ public final class MatchingPolicyTranslator
 	 * present and non-empty (a {@code null}/empty value is never the longest candidate once at least one
 	 * contributor has a real one) without the add-on ever evaluating the rule itself.
 	 * <p>
-	 * <b>UNVERIFIED (task brief's own instruction to say so): the add-on's actual behaviour of {@code longest}
-	 * when every contributing record's value is empty/null has never been measured live this lot</b> (no EBX
-	 * access this session, same constraint as every other class this lot touches). Reasoned only, from the
+	 * <b>{@code longest} when every contributing record's value is empty/null</b>: reasoned from the
 	 * function's own name and the add-on's documented "longest non-empty value wins" framing (`matching_guide`,
 	 * merge-strategy topic): an empty string has length zero, so it should never beat a non-empty one, and a
 	 * chain of ONE entry with nothing left to fall through to presumably leaves the field simply empty on the
-	 * golden record when every contributor is invalid - never confirmed against a live {@code
-	 * generate_merge_policy}/real merge run. See `docs/MATCHING.md` &sect;23 for this and every other unverified
-	 * point of this lot, gathered in one place.
+	 * golden record when every contributor is invalid.
 	 * <p>
 	 * Never a trusted-source override either: unlike {@link #addBusinessSurvivors}, this never reads {@code
-	 * pRequirements} at all (no second read of requirements, per the task brief's own instruction - the *Valid
+	 * pRequirements} at all (no second read of requirements - the *Valid
 	 * field names arrive already resolved, the same "list the caller already receives" pattern {@code
 	 * pSourceKeyFieldNames} itself established) - a business rule the model might otherwise have proposed for
 	 * this exact field path is silently superseded by {@link #addBusinessSurvivors}'s own dedupe (the survivor

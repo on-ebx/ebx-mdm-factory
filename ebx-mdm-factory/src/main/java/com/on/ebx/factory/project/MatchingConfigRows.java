@@ -14,7 +14,7 @@ import java.util.Set;
  * <p>
  * Measured 2026-10-18 after 25 test projects were deleted with the Factory's own route: the dataset still held 17 {@code /root/BusinessObjectConfiguration} rows and
  * 38 {@code /root/TableConfiguration} rows (36 of them linked to a business object by {@code FKBusinessObject}) for the deleted publications, and a business-object
- * configuration whose model is gone breaks the add-on at the next Tomcat start (CLAUDE.md section 8). {@code delete_matching_config} is refused on a table that
+ * configuration whose model is gone breaks the add-on at the next Tomcat start. {@code delete_matching_config} is refused on a table that
  * belongs to a business object ("use the administration screen"), and nothing deletes the business-object row. The documented procedure, done here:
  * <ol>
  * <li>unlink every {@code TableConfiguration} of the business object ({@code FKBusinessObject} to null);</li>

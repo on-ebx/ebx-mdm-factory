@@ -7,7 +7,7 @@ import java.util.Map;
 import com.on.ebx.factory.mappingmatrix.MatrixModel;
 import com.on.ebx.factory.review.ReviewLine;
 
-/** JUnit-free: run the main, a failure throws. How the desk names a source (DemoBala: landing dataset names versus SAP / Salesforce). */
+/** JUnit-free: run the main, a failure throws. How the desk names a source (DemoDesk: landing dataset names versus SAP / Salesforce). */
 public final class DeskSourceNamesTest
 {
 	public static void main(final String[] pArgs)
@@ -37,7 +37,7 @@ public final class DeskSourceNamesTest
 	{
 		final MatrixModel.Entity entity = new MatrixModel.Entity("e", "Adresse", Arrays.<MatrixModel.Attr>asList(),
 			Arrays.asList(feed("f1", "s1", pTable1), feed("f2", "s2", pTable2)), ReviewLine.PROPOSED, Integer.valueOf(90));
-		return new MatrixModel.Project("DemoBala", Arrays.asList(new MatrixModel.Source("s1", pSystem1, "#000"), new MatrixModel.Source("s2", pSystem2, "#111")), Arrays.asList(entity));
+		return new MatrixModel.Project("DemoDesk", Arrays.asList(new MatrixModel.Source("s1", pSystem1, "#000"), new MatrixModel.Source("s2", pSystem2, "#111")), Arrays.asList(entity));
 	}
 
 	private static void check(final String pWhat, final boolean pOk)

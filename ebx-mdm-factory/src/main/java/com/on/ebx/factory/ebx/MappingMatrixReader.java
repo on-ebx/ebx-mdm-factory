@@ -51,7 +51,7 @@ import com.orchestranetworks.service.Session;
  * docs/TARGET-MAPPING.md sec 4.3).</li>
  * <li>A {@code StagingAttribute} is shown unless it is the technical {@code sourceSystem} primary key
  * (every OTHER primary-key attribute, in practice only {@code sourceId}, IS shown as the "source key" row
- * the task brief asked for - {@link #SOURCE_ID_ATTRIBUTE_NAME}) or its own status is {@code REJECTED}.</li>
+ * - {@link #SOURCE_ID_ATTRIBUTE_NAME}) or its own status is {@code REJECTED}.</li>
  * <li>A "key-linked" feed (the mockup's violet dashed curve: an ordinary foreign-key attribute of a ROOT
  * feed, resolved by matching a landing column against an already-loaded parent's key, rather than a real
  * {@code TransferFeed.parentFeed} child) is detected from the data itself: a root feed whose entity has a
@@ -360,7 +360,7 @@ public final class MappingMatrixReader
 			feedRequest.close();
 		}
 
-		// fix/parent-link-follows-entity (2026-10-21, demoBala): a feed stores the FIELD it fills (personneRef), not the attribute
+		// fix/parent-link-follows-entity (2026-10-21, demoDesk): a feed stores the FIELD it fills (personneRef), not the attribute
 		// name (personne) - matched through ParentLinkRule, the same derivation StagingModel uses to name that field
 		final Set<String> parentLinkAttributeIds = ParentLinkReader.attributeIdsOf(pFactory, pEntityId);
 		if (pComputeSamples)
@@ -676,7 +676,7 @@ public final class MappingMatrixReader
 				attentionReason = MatrixMessages.get(pLocale, "mappingMatrix.attention.emptiedByRule", String.valueOf(measured.emptied),
 					String.valueOf(measured.filled));
 			}
-			// lot feat/name-order-unknown (Vol100kN, 2026-10-12): a regex that splits a multi-token column whose order cannot be inferred
+			// lot feat/name-order-unknown: a regex that splits a multi-token column whose order cannot be inferred
 			if (attentionFlag == null && attentionKind.isEmpty() && measured != null && measured.isAvailable()
 				&& AttentionRules.orderUnknownSplit(pipeline, measured.orderUnknown, measured.splitParts, measured.multiTokenFilled))
 			{
@@ -826,7 +826,7 @@ public final class MappingMatrixReader
 	 * StagingLoader#readCleaningSteps} the real loader uses) exactly like {@code StagingLoader#processRow}
 	 * does (cleaning BEFORE the pipeline), then runs the SAME Connectors engine ({@code
 	 * MappingEngine.compute}) with a one-rule {@code MappingDefinition} on the SAME row document ({@code
-	 * StagingLoader#buildRowDocument}, reused rather than a second, drifting copy - coordinator review,
+	 * StagingLoader#buildRowDocument}, reused rather than a second, drifting copy - review,
 	 * 2026-09-23) - never writes anything, never touches the staging dataset (passed {@code null}: every
 	 * pipeline this method attempts is already known not to need it, see below). Degrades to {@link
 	 * MatrixModel.Sample#unavailable(String)} rather than ever failing the whole page: an empty/missing
@@ -951,7 +951,7 @@ public final class MappingMatrixReader
 					}
 					final String note = transformed.note;
 					final String after = transformed.after;
-					// E3 (PersVol3, 2026-09-25): every filled value of the first rows is run, not only the first one,
+					// E3: every filled value of the first rows is run, not only the first one,
 					// so a rule that empties most of them (AttentionRules#EMPTIED_BY_RULE) is seen; the first pair
 					// stays the one displayed.
 					filled++;
@@ -1021,8 +1021,8 @@ public final class MappingMatrixReader
 
 	/**
 	 * Delta 3: the first PROPOSED {@code AttributeMapping} whose {@code alternativeTo} names {@code
-	 * pOriginalMappingId} - "Suggested: use &lt;column&gt; instead". Never more than one is read (the task
-	 * brief's own worked example is one suggestion per flagged cell); degrades to {@code null} on any lookup
+	 * pOriginalMappingId} - "Suggested: use &lt;column&gt; instead". Never more than one is read (one
+	 * suggestion per flagged cell); degrades to {@code null} on any lookup
 	 * failure, same "never break the page for a decoration" rule {@link #sample} already follows.
 	 */
 	private static MatrixModel.Alternative readAlternative(final Adaptation pFactory, final Session pSession, final String pOriginalMappingId,

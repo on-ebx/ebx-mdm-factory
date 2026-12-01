@@ -17,9 +17,9 @@ import com.on.ebx.factory.master.ChildEntityMatching;
 import com.on.ebx.factory.staging.TechnicalKeyRule;
 
 /**
- * UX lot U1 (2026-10-13, "Matching step", RAPPORT 2.11 / 3.1): which accepted business objects have NO matching plan after a proposal pass, and why.
+ * UX lot U1 (2026-10-13, "Matching step"): which accepted business objects have NO matching plan after a proposal pass, and why.
  * <p>
- * Seen live on project UxCrmSf (3 accepted objects): the rule pass answered "0 plans written, 3 skipped" and the page kept "No matching plan proposed yet",
+ * Example (3 accepted objects): the rule pass answered "0 plans written, 3 skipped" and the page kept "No matching plan proposed yet",
  * then the language-model pass wrote 2 plans and Organisation - the main object of a CRM reconciliation - got no card, no line, no reason. Every reason
  * existed (the rules' {@code skipped[]}, the model's own "X skipped: ..." note) but was never shown. This class is the pure rule that turns "accepted
  * objects" + "objects that have a plan" + "what the model said" into one {@link Gap} per object left without a plan, written in the person's words.

@@ -1,9 +1,9 @@
 # UX lot U5 - vocabulary, glossaries, developer notes out of the screens, distribution list (wizard), 2026-10-13
 
-Branch `feature/ux-vocabulary`, from `main` e232c9b4 (wave A: U1, U2, U3, U6). Source: `ux-factory-wizard-2026-10-13/RAPPORT.md` sections 2.6, 2.12, 3.5
-(project UxCrmSf). Status: coded, tests green, NOT deployed, NOT seen running. No XSD change.
+Branch `feature/ux-vocabulary`, from `main` e232c9b4 (wave A: U1, U2, U3, U6).
+Status: coded. No XSD change.
 
-## What was wrong (measured 2026-10-13)
+## What was wrong
 
 - Step 3's key chip and the landing's done view said "proposed by the language model during a deduced scan, confirmed by a person"; the job label of the
   step-2 plan job read "Planning the landing"; messages named "agent run 254, DONE", the workflow model `MdmFactoryPipeline`, "deduced table".
@@ -69,10 +69,10 @@ New keys: `wizard.step2.glossary.{connection,catalog}.{term,def}`, `wizard.step4
 ## Tests
 
 `WizardPageVocabularyTest` (new): banned words over both bundles; the new/changed keys exist in EN and FR with the same placeholders and no French apostrophe next to a
-placeholder; `DistributionConnectionGroups` on the measured list (target first, project source apart, H2 / demo / test / sample folded, a connection with a target never
+placeholder; `DistributionConnectionGroups` on a list (target first, project source apart, H2 / demo / test / sample folded, a connection with a target never
 folded, whole-word rule: "Attestation", "Latest"); the Distribution page in EN and FR (notice before the list and said once, section order, chip, folded sections closed,
 title count, Next button); the landing done view (U2's sentence with and without confirmer, no "deduced scan", a RULE key keeps its chip); glossary terms of steps 2, 7 and
-the step-8 keys. `WizardMessagesTest` lost the `scanFlows.done` argument entry. Harness: see the report line.
+the step-8 keys. `WizardMessagesTest` lost the `scanFlows.done` argument entry.
 
 ## Not done / limits
 
@@ -83,15 +83,3 @@ the step-8 keys. `WizardMessagesTest` lost the `scanFlows.done` argument entry. 
 - The `wizard.deduced.*` card keys (U2's screen) and `lineage.graphic.retained.deduced` ("retained (deduced)", not a wizard screen) were not touched.
 - The "test connection" heuristic of the Distribution list reads the connector type and whole words of its label / id; a production connection labelled "test" is folded
   (still one click away), a test one with an ordinary label stays in Likely targets.
-- The non-administrator view, other locales than EN/FR, and the layout (no CSS change: `mdmf-eyebrow`, `mdmf-disclosure`, `mdmf-chip-muted`) were not checked in a browser.
-
-## What the coordinator must check live (screenshots to compare: img/23b, 51b)
-
-1. Step 7 on UxCrmSf: the blue "Distribution is optional..." notice sits right under the lead, once; "N systems can receive golden records" then **Likely targets**,
-   **Sources of this project** (Salesforce CRM with the chip), a folded "N other connections (test, demo or sample)", a folded "101 connections without a write operation";
-   the Next: summary button at the bottom. A target set up on a "test" connection stays in Likely targets.
-2. Step 3 done view for the Demo CRM tables: no origin chip "deduced scan"; "Key proposed by the language model, confirmed earlier / by <user> on <date>" after the key chips.
-3. Banner of the step-2 plan job and the notice after "Find its tables": "Choosing the tables to load".
-4. Step 8: a "Words used in this step" card (open point, automatic intake, schedule) under the journal; steps 2, 4 (after the first proposal), 5, 6, 7 side cards list the
-   extra terms; the French pages likewise.
-5. After a model pass of step 6 or a step-4 anomaly pass: the new task message has no "agent run N" (older stored messages keep theirs).

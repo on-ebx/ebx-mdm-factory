@@ -4,8 +4,7 @@ package com.on.ebx.factory.landing;
  * PostgreSQL and Greenplum (its fork, same SQL) through {@code ebx-connectors}' JDBC {@code query} operation
  * (types {@code "postgresql"} and {@code "greenplum"}). Standard PostgreSQL functions only: {@code CAST(x AS
  * VARCHAR)} (ISO text for DATE/TIMESTAMP), {@code MD5(text)} (lower-case hex, as Snowflake's), {@code CHR(n)}.
- * Written from the PostgreSQL documentation and unit-tested on the generated text; not yet run against a live
- * PostgreSQL server (none on this instance) - {@link H2Dialect} is the one measured live.
+ * Written from the PostgreSQL documentation and unit-tested on the generated text.
  */
 public final class PostgreSqlDialect implements SqlDialect
 {

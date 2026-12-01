@@ -8,10 +8,10 @@ import com.on.ebx.factory.deducedscan.OperationCatalog;
 
 /**
  * JUnit-free, like the rest of this module's tests: run the main, a failure throws. Bug fix 2026-09-26
- * (found live on project DeducedTest/connection OpenFDA, PipelineStep 405 - see {@link
+ * (see {@link
  * DeducedScanOperations}'s own Javadoc): exercises only {@link DeducedScanOperations#parseInto}, the pure
  * JSON-navigation part of {@link DeducedScanOperations#describe} - no live MCP call, no EBX session.
- * Fixtures are real {@code connectors_describe} answer shapes: OpenFDA (measured live, verbatim) and a
+ * Fixtures are real {@code connectors_describe} answer shapes: OpenFDA (verbatim) and a
  * Salesforce-shaped one (a listing operation with only optional inputs, plus a write operation that must
  * stay excluded from anything read-only downstream).
  */

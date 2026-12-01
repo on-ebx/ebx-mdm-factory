@@ -26,7 +26,7 @@ import com.orchestranetworks.service.Session;
  * one multi-table session (unlike {@code StagingLlmPass.Session}'s own accumulate-everything shape): "How to
  * list" runs ONCE per connection (it may record several operations), "Name and key" runs ONCE PER candidate
  * table (its own sample/measurements only - keeps each call small and its own failure isolated to one table,
- * task brief's per-stage progress reporting wants exactly that granularity).
+ * the per-stage progress reporting wants exactly that granularity).
  */
 public final class DeducedScanLlmSuggester
 {
@@ -37,7 +37,7 @@ public final class DeducedScanLlmSuggester
 	{
 	}
 
-	/** Never throws for "the model found nothing" (an empty list is a valid, meaningful answer - contract: "no list operation -&gt; enrichment"); throws only when the run itself could not be executed (no LLM connector configured, budget exhausted with an error, etc). */
+	/** Never throws for "the model found nothing" (an empty list is a valid, meaningful answer - no list operation -&gt; enrichment); throws only when the run itself could not be executed (no LLM connector configured, budget exhausted with an error, etc). */
 	public static List<OperationCatalog.ListChoice> chooseListOperations(final Session pSession, final Adaptation pFactory, final String pProjectId,
 		final String pConnectorId, final List<OperationCatalog.OperationInfo> pReadOnlyOperations) throws OperationException
 	{

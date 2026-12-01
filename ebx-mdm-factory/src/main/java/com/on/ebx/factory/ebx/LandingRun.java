@@ -255,7 +255,7 @@ public final class LandingRun
 	 * RUNNING} with no live job because the run is legitimately PAUSED on a {@code WAITING} key - the wizard
 	 * keeps showing the grid/banner/Stop button through all three, not just while a job happens to be live.
 	 * <p>
-	 * Live bug fix (coordinator, 2026-09-24, bug 6), kept from before the jobs-queue lot: while the step is
+	 * Bug fix, kept from before the jobs-queue lot: while the step is
 	 * {@code RUNNING}, this first reconciles the persisted progress grid against each table's own real {@code
 	 * LandingTable.status} ({@link #reconcileWithActualTableState}) before reporting anything, because the grid
 	 * is only a SNAPSHOT the run itself wrote: a table built/loaded through the Advanced disclosure's own
@@ -338,7 +338,7 @@ public final class LandingRun
 	}
 
 	/**
-	 * Live bug fix (coordinator, 2026-09-24, bug 6): settles a table's cells from its own real {@code
+	 * Bug fix: settles a table's cells from its own real {@code
 	 * LandingTable.status} when that status is further along than what the grid currently shows - never
 	 * regresses a cell already {@link LandingRunProgress#DONE}/{@link LandingRunProgress#FAILED} (a
 	 * reconciled outcome never overwrites an already-recorded one, good or bad). A table actually {@code
@@ -371,10 +371,9 @@ public final class LandingRun
 			{
 				// A table is built per SOURCE, even while one of its tables still waits for its key: GENERATED says
 				// nothing about the key. Settling KEY here on a keyless table hid the key chooser and closed the run
-				// with FLOW/LOAD waiting forever (project ret, 2026-09-26).
+				// with FLOW/LOAD waiting forever.
 				// A WAITING key is settled by a person through the chooser (applyKeyAndResume, which also resumes FLOW/LOAD), never from here: key columns on a built
-				// table can be the proposal a planning job stored, and settling the cell hid the chooser and closed the run with FLOW/LOAD waiting forever (project
-				// TiersB2CRetestStaging, 2026-10-17; LandingKeyRules.reconcileMayConfirmKey).
+				// table can be the proposal a planning job stored, and settling the cell hid the chooser and closed the run with FLOW/LOAD waiting forever (LandingKeyRules.reconcileMayConfirmKey).
 				if (LandingKeyRules.reconcileMayConfirmKey(LandingRun.hasKey(pFactory, table.id), pProgress.table(table.id).cell(LandingRunProgress.KEY).state))
 				{
 					changed |= LandingRun.reconcileDone(pProgress, table.id, LandingRunProgress.KEY, RunTexts.keyConfirmedBuilt().stored());
@@ -451,7 +450,7 @@ public final class LandingRun
 			// built while it waited for its key (the TABLE stage is per source) and never loaded: no landing row
 			// carries a _sourceId computed from an old key yet, so the key can still be written as a first choice -
 			// whether or not the table already holds a PROPOSED key (a planning job's, origin RULE): that is the waiting
-			// table of the 2026-10-17 live case, whose chooser used to refuse with "its key can no longer be changed"
+			// table whose chooser used to refuse with "its key can no longer be changed"
 			WizardData.writeTableKey(pSession, pFactory, pTableId, pColumnsCsv, "USER", 100, KeyTexts.chosen().stored());
 		}
 		else
@@ -637,13 +636,13 @@ public final class LandingRun
 				}
 				final String projectSourceId = entry.getKey();
 				final List<WizardSnapshotTable> sourceTables = entry.getValue();
-				// bug fixed live 2026-09-24 (project Vague1, bug 8): every stage call below already catches
+				// bug fix: every stage call below already catches
 				// OperationException/RuntimeException on its OWN table/source (runKeyStage, runTableStage,
 				// runFlowForTable, runLoadForSourceIfReady all do - see their own Javadocs), so a WAITING table
 				// was never actually the cause of a stall (WAITING is a normal, settled per-table outcome the
 				// loop already continues past, exactly as this class' Javadoc always documented). What COULD
 				// still take the whole run down mid-loop is anything those inner catches do not cover - an
-				// Error (not an Exception; see CLAUDE.md's VerifyError precedent) or any other Throwable
+				// Error (not an Exception; a VerifyError, for instance) or any other Throwable
 				// escaping deep inside one source's processing - which used to propagate straight past every
 				// remaining source in this for loop AND past maybeCloseStep below (only reachable via a normal
 				// return from the try, never after an Error skips the catch entirely), leaving the step stuck
@@ -689,7 +688,7 @@ public final class LandingRun
 						final String keyState = pProgress.table(table.id).cell(LandingRunProgress.KEY).state;
 						if (LandingRunProgress.WAITING.equals(keyState))
 						{
-							// coordinator follow-up round 3 (2026-09-24): WAITING, not SKIPPED - this FLOW will still
+							// follow-up round 3 (2026-09-24): WAITING, not SKIPPED - this FLOW will still
 							// run, the moment the key resolves (applyKeyAndResume), it is not permanently skipped.
 							pProgress.waitingStage(table.id, LandingRunProgress.FLOW, RunTexts.waitsForKey().stored());
 						}
@@ -940,23 +939,23 @@ public final class LandingRun
 					return;
 				}
 				// left PROPOSED already: WizardData.setTableKey refuses to change it any more, so whatever key it has now is final -
-				// but "final" is exactly "settled" (key-confidence lot, 2026-09-28, project DeducedTest3, live incident): a
+				// but "final" is exactly "settled" (key-confidence lot): a
 				// USER/SOURCE/DEDUCED key that already went through this same table (its status left PROPOSED some run ago)
 				// can still carry a stale keyConfidence/keyRationale from before the fix above existed - self-heal it here too.
 				LandingRun.selfHealSettledConfidence(pJobSession, pFactory, pTable);
 				pProgress.finish(pTable.id, LandingRunProgress.KEY, true, LandingRun.keySummary(pTable.keyColumns, pTable.keyOrigin));
 				return;
 			}
-			// fix lot (2026-09-26, defect 11): a key a person already confirmed must never be re-derived by
+			// fix lot (defect 11): a key a person already confirmed must never be re-derived by
 			// this automatic stage - USER/SOURCE were already covered here; KeyCertainty.alreadySettled also
 			// recognises a deduced-scan-confirmed key (origin DEDUCED since round 5's fix - see that method's
-			// own Javadoc). Fix lot (2026-09-27, project DeducedTest3): this short-circuit relies on
+			// own Javadoc). Fix lot: this short-circuit relies on
 			// pTable.keyOrigin actually carrying DEDUCED, which in turn depends on WizardData.originRank
 			// knowing about it - it did not, and a DEDUCED-only key aggregated to "" and fell straight
 			// through to a full re-study; see WizardData#strongerOrigin's own Javadoc for that half of the fix.
 			if (KeyCertainty.alreadySettled(pTable.keyOrigin, !pTable.keyColumns.isEmpty(), pTable.keyConfidence))
 			{
-				// key-confidence lot (2026-09-28, project DeducedTest3, live incident): a settled key must always
+				// key-confidence lot: a settled key must always
 				// read its origin's canonical confidence/rationale - self-heals a stale value an EARLIER faulty
 				// run left on the table (here: the very incident the fix above corrects, from before it was fixed -
 				// a low-confidence study proposal recorded by WizardData.recordKeyProposal because this short-
@@ -966,7 +965,7 @@ public final class LandingRun
 				return;
 			}
 
-			// Landing key validated in the walkthrough (2026-10-17, project TiersB2CRetestStaging): the person validated this application's page, key included
+			// Landing key validated in the walkthrough: the person validated this application's page, key included
 			// ("deduced - 60 % - checked at the load"). That key counts as accepted - the run measures what it can and FAILS the cell if a measure proves it not unique,
 			// but never parks the table in WAITING for a key the person already accepted (FLOW and LOAD then waited for ever).
 			if (pTable.landingValidated && LandingRun.runValidatedKey(pJobSession, pFactory, pTable, pProgress))
@@ -999,7 +998,7 @@ public final class LandingRun
 			else
 			{
 				// kept on the table (confidence + rationale, never the key columns): without it the table still
-				// showed the planner's "no key, confidence 0" while the model had proposed a key (project ret, 2026-09-26)
+				// showed the planner's "no key, confidence 0" while the model had proposed a key
 				final KeyTexts.Text proposed = RunTexts.keySummary(report.proposal.columnsCsv(), report.proposal.origin);
 				final KeyTexts.Text reason = RunTexts.waitReason(LandingRun.waitReasonCode(report, uniqueAtSource), report.proposal.confidence, uniqueAtSource);
 				// 2026-10-07: the key chooser opens on this very proposal (pre-ticked), no second study and no second model call
@@ -1065,7 +1064,7 @@ public final class LandingRun
 	}
 
 	/**
-	 * Key-confidence lot (2026-09-28, project DeducedTest3, live incident): wherever this stage finds the
+	 * Key-confidence lot: wherever this stage finds the
 	 * table's key already settled - whether because it is {@link KeyCertainty#alreadySettled} while still
 	 * {@code PROPOSED}, or because the table simply left {@code PROPOSED} some run ago and its key is final
 	 * either way - the table's {@code keyConfidence}/{@code keyRationale} must read the origin's canonical
@@ -1129,7 +1128,7 @@ public final class LandingRun
 	// ------------------------------------------------------------------------------------------------- TABLE stage
 
 	/**
-	 * Live bug fix (coordinator, 2026-09-24, bug 2): only used to catch {@link OperationException} - a
+	 * Bug fix: only used to catch {@link OperationException} - a
 	 * {@link RuntimeException} out of {@link LandingGenerator#generate} (an unwrapped EBX/connector error, not
 	 * one of this module's own {@code OperationException}s) propagated straight past this method, past its
 	 * caller's per-source loop, into the run's own outer catch-and-log - which never persists the {@code
@@ -1174,7 +1173,7 @@ public final class LandingRun
 	}
 
 	/**
-	 * Resume-only guard (live bug fix, coordinator, 2026-09-24, bug 2): a resume must run every stage still
+	 * Resume-only guard (bug fix, bug 2): a resume must run every stage still
 	 * {@code TODO} for the resumed table's source, in order - TABLE, then FLOW, then LOAD - never assume TABLE
 	 * already ran just because the main run normally reaches it. Runs {@link #runTableStage} for the WHOLE
 	 * source (same granularity the main run always used) only when at least one table of that source still
@@ -1275,7 +1274,7 @@ public final class LandingRun
 			{
 				if (LandingRunProgress.TODO.equals(pProgress.table(table.id).cell(LandingRunProgress.LOAD).state))
 				{
-					// coordinator follow-up round 3 (2026-09-24): WAITING, not SKIPPED - this LOAD will still run
+					// follow-up round 3 (2026-09-24): WAITING, not SKIPPED - this LOAD will still run
 					// once every table of the source has resolved its key, it is not permanently skipped.
 					pProgress.waitingStage(table.id, LandingRunProgress.LOAD, RunTexts.waitsForKey().stored());
 				}
@@ -1298,7 +1297,7 @@ public final class LandingRun
 			// LandingFlows.load's own ObjectNode carries a table/failed count, not a row count (that lives per-table on
 			// LandingTable.lastLoadRows, written by writeLoadOutcome) - the wizard's own review screen reads THAT for the
 			// per-table row count once the run is over, so this summary stays a count-of-tables line, never a row count.
-			// bug fixed live 2026-09-24 (project Vague1, bug 7a): "N of M table(s) failed." always read "table(s)"
+			// bug fix: "N of M table(s) failed." always read "table(s)"
 			// whatever N was, and carried no reason at all - real pluralization on the FAILED count (not the
 			// total), plus the first failing table's own reason (LandingFlows.firstFailureReason).
 			final String summary = loadOk ? RunTexts.loaded().stored()
@@ -1317,7 +1316,7 @@ public final class LandingRun
 				pProgress.finish(table.id, LandingRunProgress.LOAD, false, message);
 			}
 		}
-		catch (final RuntimeException ex) // live bug fix (coordinator, 2026-09-24, bug 2) - see runTableStage's own Javadoc for why this catch matters
+		catch (final RuntimeException ex) // bug fix (bug 2) - see runTableStage's own Javadoc for why this catch matters
 		{
 			final String message = LandingRun.failureText(ex);
 			for (final WizardSnapshotTable table : pTables)
@@ -1329,7 +1328,7 @@ public final class LandingRun
 	}
 
 	/**
-	 * Live bug fix (coordinator, 2026-09-24, bug 2): {@link LandingGenerator}/{@link LandingFlows} raise
+	 * Bug fix: {@link LandingGenerator}/{@link LandingFlows} raise
 	 * messages such as {@code "... run POST /sources/13/landing/flows first"} - correct and useful for the
 	 * REST caller those two classes were written for, but a person reading this grid never issues a REST
 	 * call, and a raw route plus an internal id ("Project source 13 has no landing dataset yet.") reads as an

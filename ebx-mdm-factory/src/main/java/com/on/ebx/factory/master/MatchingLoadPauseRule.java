@@ -7,9 +7,9 @@ import java.util.List;
  * Lot MP (2026-10-04): the pure decisions of {@code ebx.MatchingLoadPause} - pausing the Match and Merge add-on's matching on a master table while a master
  * load writes to it, and finding out what to match once it is resumed. No EBX class here, so every branch is unit-tested without an instance.
  * <p>
- * <b>Why a load pauses the matching at all</b> (measured 2026-10-04, project Vol1mF, EBX 6.3.0-rc2): a policy whose execution mode is "on update" makes the
- * add-on run an inline matching at EVERY batch commit of a master load; on the 8th batch of one load a clustering thread recovered the table's Lucene index to
- * an older transaction and every later read of that table failed until Tomcat was restarted. With the matching paused the same load ran to the end. In
+ * <b>Why a load pauses the matching at all</b>: a policy whose execution mode is "on update" makes the
+ * add-on run an inline matching at EVERY batch commit of a master load; a clustering thread can then recover the table's Lucene index to
+ * an older transaction, and every later read of that table fails until Tomcat is restarted. With the matching paused the load runs to the end. In
  * {@code MANUAL} trigger mode the policy's execution mode is manual (lot MT), a load triggers nothing and there is nothing to pause.
  */
 public final class MatchingLoadPauseRule

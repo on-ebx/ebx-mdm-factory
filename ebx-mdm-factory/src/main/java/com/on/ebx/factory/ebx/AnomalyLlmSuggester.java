@@ -604,7 +604,7 @@ public final class AnomalyLlmSuggester
 	/**
 	 * Writes every {@link AnomalyLlmPass.CreatedReplacement} the run accumulated as a new {@code
 	 * AttributeMapping} row (origin {@code LLM}, status {@code PROPOSED}, {@code alternativeTo} the flagged
-	 * mapping) - "measure the proposal before writing it" (task brief) is already enforced by construction:
+	 * mapping) - "measure the proposal before writing it" is already enforced by construction:
 	 * {@link AnomalyLlmPass.Session#proposeReplacement} only ever accepts a column from the list {@code
 	 * unusedColumnsOf} built, which already excludes a null/zero fill rate and the flagged column itself.
 	 */

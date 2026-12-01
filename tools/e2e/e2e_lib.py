@@ -95,7 +95,7 @@ def check_proposes_reject(rationale):
 
 
 def no_feed(entity):
-    """Lot M7 (2026-10-18): True when the load said on the entity's row that no accepted mapping feeds it (ebx.StagingLoader.NO_FEED_MESSAGE: "No feed: ..."):
+    """Lot M7: True when the load said on the entity's row that no accepted mapping feeds it (ebx.StagingLoader.NO_FEED_MESSAGE: "No feed: ..."):
     nothing was loaded into it by design of the decisions, not by a defect of the engine. The scenario reports it as information, never as a failure."""
     return text(entity.get("lastLoadMessage")).strip().lower().startswith("no feed")
 
@@ -132,7 +132,7 @@ def order_lines(lines):
 
 
 def person_entity(entities):
-    """The entity the sources feed: the one whose memberEntities hold the most rule entities, at least TWO (integration 2026-10-18: the model may
+    """The entity the sources feed: the one whose memberEntities hold the most rule entities, at least TWO (the model may
     legitimately keep the store tickets as a purchases entity and unify only the web and loyalty customers - the scenarios then check that the
     sources they NEED feed it, REQUIRED_PERSON_APPS). Entities are Data Services rows ({id, name, origin, status, memberEntities}). None when no
     entity unifies two."""
@@ -267,12 +267,12 @@ def to_float(value, default=None):
 
 
 def phone_source_systems(tables_by_app, columns_by_table, source_system_of):
-    """Lot M15 (2026-10-18), corrected by lot M16: {source system: [phone column names]} of the applications whose landing holds a FILLED phone column (a column named like
+    """Lot M15, corrected by lot M16: {source system: [phone column names]} of the applications whose landing holds a FILLED phone column (a column named like
     PHONE_COLUMNS whose fill rate is above 0; an unknown fill rate counts as filled). `tables_by_app` = {app: LandingTable row}, `columns_by_table` = {landing table id: [LandingColumn
     rows]}, `source_system_of` = {app: the sourceSystem the staging rows carry}.
 
     The ids are compared as TEXT on both sides: Data Services answers a LandingTable `id` as a number (`{"content": 207}`) while the scenario keys the columns by that very value, so a
-    lookup by `text(id)` missed every table on the real instance (run 11, 2026-10-18: STORES.TELEPHONE filled 234/234 and the check ended SKIP "no landing column of a source is a filled
+    lookup by `text(id)` missed every table on a real instance (STORES.TELEPHONE filled and the check ended SKIP "no landing column of a source is a filled
     phone column"); the stand-in factory served string ids and hid it. A column is named by `sourceColumn`, else `fieldName`."""
     by_text = {}
     for key, columns in columns_by_table.items():
@@ -292,7 +292,7 @@ def phone_source_systems(tables_by_app, columns_by_table, source_system_of):
 
 def phone_by_source(rows, phone_field, source_field, sources):
     """Lot M15: [(source system, rows of that source in the staging, rows of that source where `phone_field` is filled)] for each of `sources`, in order. The check "E.164 filled
-    on >= 95 % of rows with a phone" counts only rows that HAVE a phone: a source whose phone never reached the entity (E2EMASTER20261018090711: the STORES
+    on >= 95 % of rows with a phone" counts only rows that HAVE a phone: a source whose phone never reached the entity (the STORES
     ticket phone was mapped only to a superseded entity) has none of its rows in that count and passed unseen."""
     out = []
     for source in sources:
@@ -573,7 +573,7 @@ def poll(fetch, done, timeout_s, interval_s, label, sleep=time.sleep, clock=time
 # `kafka-console-consumer.sh` (the CLI of the broker's own distribution). Both are injectable (the scenario takes a `topic_reader` and a `broker_probe` in its
 # arguments), so the self-test needs no Kafka at all.
 
-DEFAULT_KAFKA_HOME = "kafka_2.13-4.2.0"
+DEFAULT_KAFKA_HOME = os.path.join(os.path.expanduser("~"), "kafka_2.13-4.2.0")  # E2E_KAFKA_HOME names another folder
 DEFAULT_KAFKA_BOOTSTRAP = "localhost:9082"
 
 
@@ -613,7 +613,7 @@ def kafka_probe(settings, run=subprocess.run, connect=socket.create_connection):
 
 def split_console_output(stdout):
     """([{key, value}], [notice lines]) from the lines of `kafka-console-consumer.sh` run with print.key=true: a message is the key, a TAB, the value (a message with no key prints `null` as
-    its key). A line WITHOUT a TAB is never a message - with print.key=true every message line has one - it is a notice of the CLI itself (lot S4, measured live 2026-10-18: a CLI 4.x
+    its key). A line WITHOUT a TAB is never a message - with print.key=true every message line has one - it is a notice of the CLI itself (lot S4: a CLI 4.x
     printed `Option --property is deprecated and will be removed in a future version. Use --formatter-property instead.` on its stdout and the scenario counted it as a message that
     is not JSON). Blank lines are dropped."""
     messages, notices = [], []

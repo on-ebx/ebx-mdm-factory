@@ -74,7 +74,7 @@ public final class DeskGroupsTest
 		if (!pDecided)
 		{
 			streetGuards.add(DeskGroupsTest.guard("g5", ReviewLine.EXTERNAL_SERVICE, "b2", "geocode", "", ReviewLine.PROPOSED, 40, Boolean.TRUE, ""));
-			// live fix 2026-10-22 (DemoBala, address.geocode): a script check whose binding waits for the full address as one input no accepted field holds
+			// live fix 2026-10-22 (DemoDesk, address.geocode): a script check whose binding waits for the full address as one input no accepted field holds
 			streetGuards.add(new Guard("g6", ReviewLine.SCRIPT_CONSTRAINT, "e2", "b2", "address.geocode", "", "WARN", null, ReviewLine.PROPOSED, "LLM", Integer.valueOf(55),
 				"needs the full address as one input; no such accepted attribute exists", null, null, null, "", null, "", "", true, false, ""));
 			streetGuards.add(DeskGroupsTest.guard("g4", ReviewLine.EXTERNAL_SERVICE, "b2", "reverse", "", ReviewLine.PROPOSED, 45, Boolean.TRUE, ""));
@@ -99,7 +99,7 @@ public final class DeskGroupsTest
 		final MatrixModel.Feed salesforce = new MatrixModel.Feed("fA2", "s2", "t3", "Contact", open, null, "", false, null, sfCells, Integer.valueOf(90), "", "#designer-sf");
 		final MatrixModel.Entity adresse = new MatrixModel.Entity("e2", "Adresse", Arrays.asList(aKey, personneLink, street, postalCode, addressType, city), Arrays.asList(sap, salesforce),
 			ReviewLine.ACCEPTED, Integer.valueOf(100));
-		return new MatrixModel.Project("DemoBala", sources, new ArrayList<MatrixModel.Entity>(Arrays.asList(personne, adresse)));
+		return new MatrixModel.Project("DemoDesk", sources, new ArrayList<MatrixModel.Entity>(Arrays.asList(personne, adresse)));
 	}
 
 	private static WizardSnapshot.CapabilityInfo capability(final String pId, final String pAttribute, final boolean pReady, final String pDetail, final String pBinding, final String pStatus)

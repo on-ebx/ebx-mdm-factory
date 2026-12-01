@@ -14,7 +14,7 @@ import com.orchestranetworks.workflow.WorkflowEngine;
  * tools/REST API while building it, per that document's own "no write tool was invoked" discipline for
  * THAT lot) - this class is the first real caller.
  * <p>
- * Follows CLAUDE.md &sect;7's own measured rule ("Choosing a workflow publication from Java"): {@link
+ * Follows the measured rule for choosing a workflow publication from Java: {@link
  * #isPublished} needs no {@link Session} ({@code WorkflowEngine.getPublishedKeys()}, usable from a plain
  * read path so the wizard can grey the button out with an honest reason when the model was never
  * published on this instance) while {@link #launch} needs one to get a {@link ProcessLauncher}, and sets
@@ -37,7 +37,7 @@ public final class PipelineWorkflowLauncher
 	{
 	}
 
-	/** No {@link Session} needed (CLAUDE.md &sect;7) - safe to call on every render to decide whether the button is enabled. */
+	/** No {@link Session} needed - safe to call on every render to decide whether the button is enabled. */
 	public static boolean isPublished(final Repository pRepository)
 	{
 		return PipelineWorkflowLauncher.isPublished(pRepository, PipelineWorkflowLauncher.PUBLICATION_NAME);
@@ -102,7 +102,7 @@ public final class PipelineWorkflowLauncher
 	/**
 	 * Automatic-intake lot: true when the PUBLISHED pipeline declares the {@code intakeChain} input ({@link ProcessLauncher#isDefinedAsInputParameter}, javap-checked) - an
 	 * older publication does not, and an intake chain launched on it would run without its token and be refused by the gate. Needs a session ({@code getProcessLauncher}).
-	 * False when the publication is missing or the lookup fails. <b>Not run live yet.</b>
+	 * False when the publication is missing or the lookup fails.
 	 */
 	public static boolean declaresIntake(final Repository pRepository, final Session pSession)
 	{

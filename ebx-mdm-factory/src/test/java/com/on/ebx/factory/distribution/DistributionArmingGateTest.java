@@ -50,7 +50,7 @@ public final class DistributionArmingGateTest
 		DistributionArmingGateTest.check("reason names matching", d.reason.toLowerCase(java.util.Locale.ENGLISH).contains("matching"));
 	}
 
-	/** Task brief item 3, DistribTest live incident: a project may legitimately have no matching plan at all - the requirement is dropped, not merely relaxed. */
+	/** DistribTest live incident: a project may legitimately have no matching plan at all - the requirement is dropped, not merely relaxed. */
 	private static void noMatchingPlannedSkipsMatchingRequirement()
 	{
 		final Decision d = DistributionArmingGate.canSendFirstFull(new Readiness(true, true, false, true));

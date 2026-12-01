@@ -75,7 +75,7 @@ public final class MameMatchingApiTest
 	}
 
 	/**
-	 * {@link MameMatchingApi#shouldKeepPolling} against a fake clock/status sequence (task brief): RUNNING before
+	 * {@link MameMatchingApi#shouldKeepPolling} against a fake clock/status sequence: RUNNING before
 	 * the deadline and not cancelled keeps polling; a terminal status, a passed deadline, or a requested stop each
 	 * independently stop it.
 	 */
@@ -137,8 +137,8 @@ public final class MameMatchingApiTest
 
 	/**
 	 * Diagnostic-visibility lot (2026-09-22): the live incident this lot answers - a one-node AVERAGE tree
-	 * whose {@code getNodeScores()} answered exactly one entry, under some key nobody could confirm was 0 (the
-	 * {@code Integer} key semantics were never measured live - {@link MameMatchingApi}'s own class Javadoc).
+	 * whose {@code getNodeScores()} answered exactly one entry, under some key ({@link MameMatchingApi}'s own
+	 * class Javadoc).
 	 * {@link MameMatchingApi#buildTreeEvaluation} must use that single entry regardless of its key.
 	 */
 	private static void buildTreeEvaluation_oneNodeTree_usesSingleScoreEntryRegardlessOfKey()
@@ -183,7 +183,7 @@ public final class MameMatchingApiTest
 		MameMatchingApiTest.check("last node is N2", "N2".equals(evaluation.lastNodeName));
 	}
 
-	/** A successful call that answers no per-field scores at all - never marked {@code failed}, but the diagnostic says exactly what was seen (task brief item 1, "getNodeScores() is empty"). */
+	/** A successful call that answers no per-field scores at all - never marked {@code failed}, but the diagnostic says exactly what was answered (item 1, "getNodeScores() is empty"). */
 	private static void buildTreeEvaluation_emptyNodeScores_diagnosticDescribesIt()
 	{
 		final List<DecisionNode> nodes = new ArrayList<DecisionNode>();

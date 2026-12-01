@@ -12,7 +12,7 @@ import java.util.Set;
  * the live evidence into a {@link Facts} value and hands it here; this class only ever computes and refuses,
  * never reads or writes EBX itself.
  * <p>
- * <b>Two parts, always in this order</b> (the product owner's own framing, 2026-09-23): the OPTIONAL cleanup of the
+ * <b>Two parts, always in this order</b> (2026-09-23): the OPTIONAL cleanup of the
  * generated objects the caller ticked, then the deletion of the project's own rows in the factory dataset
  * (always, unconditionally - {@code ebx.ProjectDeleter} does that part, not this class). If any ticked
  * generated-object deletion fails, the caller stops before the factory-row deletion so a retry stays
@@ -57,8 +57,8 @@ import java.util.Set;
  * docs/PROJECT-DELETION.md}. Listed last: the flows that run on a connection are removed first.</li>
  * </ol>
  * <p>
- * <b>Execution order is exactly {@link Plan#items}' own order</b> - business objects, then matching configurations first (CLAUDE.md
- * &sect;8: a matching config owns a metadataset INSIDE the master dataspace; deleting the dataspace first
+ * <b>Execution order is exactly {@link Plan#items}' own order</b> - business objects, then matching configurations first (a
+ * matching config owns a metadataset INSIDE the master dataspace; deleting the dataspace first
  * would orphan it), then Connectors flows, then dataspaces (master, staging, landing - a dataspace deletion
  * takes its own datasets with it, noted in the item's own {@link Item#detail}), then data models (master,
  * staging, landing per source). {@link #validate} additionally refuses {@code dataspaces} without {@code
@@ -557,7 +557,7 @@ public final class ProjectDeletionPlan
 
 	/**
 	 * The factory's own tables a project deletion removes in ONE transaction, in deletion order (audit F3-10 / F3-103, 2026-11-12): every table comes before the
-	 * tables its foreign keys point to, because EBX deletes a referenced row without a word and leaves the referrer pointing at nothing (CLAUDE.md section 9).
+	 * tables its foreign keys point to, because EBX deletes a referenced row without a word and leaves the referrer pointing at nothing.
 	 * {@code SourceDrift} points to {@code LandingTable}; {@code AgentProposal} to {@code AgentRun} and {@code AgentDefinition}; {@code AgentRun} to
 	 * {@code AgentDefinition}; {@code AgentDefinition} to {@code Project} (deleted last by the caller). The volume tables ({@code Xref}, {@code TransferReject},
 	 * {@code DistributionEvent}, {@code IntakeChain}, {@code DomainObject}, {@code Difference}, {@code ProjectPack}) are batched before this list and are not in it.
@@ -699,7 +699,7 @@ public final class ProjectDeletionPlan
 	}
 
 	/**
-	 * Lot S9 (2026-10-18 22:17, live): the order the {@code MATCHING_CONFIG} items run in, after the business-object items. Every table that is NOT the main table of a business
+	 * Lot S9 (2026-10-18): the order the {@code MATCHING_CONFIG} items run in, after the business-object items. Every table that is NOT the main table of a business
 	 * object goes first, in path order; the main tables go last (path order too). Deleting the main table's configuration removes its {@code Linked_Field_*} fields, which the
 	 * distribution triggers of a real-time target read: the master model then fails to recompile ("Cannot resolve symbol 'Linked_Field_State'"), the add-on resolves no table any
 	 * more and the configurations deleted after that one stay behind as orphans. Pure; {@code pMatching} is not modified.

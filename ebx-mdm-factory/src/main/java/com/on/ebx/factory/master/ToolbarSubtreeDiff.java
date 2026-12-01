@@ -12,14 +12,14 @@ import java.util.List;
  * DmaToolbarWriter} can report {@code REPLACED} with a reason instead of a bare status.
  * <p>
  * <b>Why this exists at all</b>: before this lot, a toolbar root found by NAME was left completely alone,
- * children never re-read or reconciled (the original brief's own instruction, when only a single write was
- * ever going to happen). This lot's own incident (`docs/MASTER-ZONE.md` &sect;12, measured live 2026-09-22)
+ * children never re-read or reconciled (when only a single write was
+ * ever going to happen). An incident (`docs/MASTER-ZONE.md` &sect;12)
  * changed the CONTENT of the Cockpit/Proposal review buttons under the SAME toolbar names
  * ({@code MdmFactoryTableTop}/{@code MdmFactoryRecordTop}) - a plain "already exists by name, leave it" write
  * would silently keep serving the broken, cross-model service keys forever on every already-generated master
  * model. {@code DmaToolbarWriter} now compares first and replaces only when something actually differs.
  * <p>
- * <b>Compares exactly the fields the task brief named</b> - {@code type}, {@code ordering}, {@code
+ * <b>Compares exactly these fields</b> - {@code type}, {@code ordering}, {@code
  * actionButton/service/serviceKey}, {@code actionButton/service/target}, {@code actionButton/service/
  * serviceParameters} (name/value pairs, in order), and {@code menuGroup/menuBuilder/menuBuilderKey} - never
  * documentation labels, an {@code actionButton}'s own icon, {@code modalSize}, or {@code resizable}: those are

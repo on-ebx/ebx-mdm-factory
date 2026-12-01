@@ -10,7 +10,7 @@ import com.on.ebx.factory.quality.CleaningSteps;
 import com.on.ebx.factory.quality.Detectors;
 
 /**
- * Staging feed-conversion lot E (2026-10-17, coordinator addition (a)): runs the WHOLE chain of cleaning steps of one mapping,
+ * Staging feed-conversion lot E (2026-10-17, addition (a)): runs the WHOLE chain of cleaning steps of one mapping,
  * in position order, on the RAW values of its landing column, and says what each step does AFTER the ones before it. Measured
  * live (TiersB2CRetestStaging): the rule pass kept the {@code +} of the phone numbers ({@code STRIP_CHARS} 110/111), then a
  * language-model {@code NORMALISE_IDENTIFIER} with argument {@code " .+-"} (112/113) stripped it anyway: the lot D check only

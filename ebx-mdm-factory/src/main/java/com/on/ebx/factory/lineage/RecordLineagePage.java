@@ -35,8 +35,8 @@ import com.on.ebx.factory.review.ProposalWording;
  * <b>Where this deliberately does not match the mockup's exact table shape</b>: mockup screen 5's
  * "Champ par champ" table has a "Valeur retenue" / "Source retenue" / "Regle de survivance" shape - a
  * post-merge SURVIVORSHIP answer ({@code MergeValueLineageCompact}) that {@code
- * ebx.FieldMergeLineageSource}/{@code docs/RECORD-LINEAGE.md} document as NOT read this lot (an
- * unverified repeatable-group API, left as a named seam). This page shows what the read side actually
+ * ebx.FieldMergeLineageSource}/{@code docs/RECORD-LINEAGE.md} document as NOT read this lot (a
+ * repeatable-group API, left as a named seam). This page shows what the read side actually
  * has instead: every contributing source's own raw/staged value and cleaning steps, and whether they
  * agree - never a fabricated "retained value"/"survivorship rule" the read side never computed. The
  * mockup's own two-source funnel layout (a hand-placed empty grid cell so a THIRD row can visually merge
@@ -101,8 +101,8 @@ public final class RecordLineagePage
 		public final JsonNode lineage;
 		/**
 		 * {@code "ACCEPT"}/{@code "REJECT"}, or null when no suspect decision is awaiting confirmation - the
-		 * "decide on a suspect" lot's own two-step confirmation (task brief, 2026-09-22: "a second click on
-		 * 'Confirm?'/'Really?'"), the same server-tracked pending-state shape {@code
+		 * "decide on a suspect" lot's own two-step confirmation (2026-09-22: a second click on
+		 * 'Confirm?'/'Really?'), the same server-tracked pending-state shape {@code
 		 * review.ProposalReviewUserService}'s own bulk-accept/reject confirmation already uses (read in full
 		 * before writing this - never a client-side {@code window.confirm()}). Meaningless unless {@link
 		 * #pendingSuspectKey} is also set.
@@ -111,10 +111,10 @@ public final class RecordLineagePage
 		/** The suspect's own formatted master key the pending action above applies to - null when {@link #pendingSuspectAction} is. */
 		public final String pendingSuspectKey;
 		/**
-		 * The screen was opened ON A RECORD ({@code ebx.ui.RecordLineageOnRecordUserService}, coordinator
-		 * review, 2026-09-23) - project/entity/key are already fixed by the record being viewed, so {@link
+		 * The screen was opened ON A RECORD ({@code ebx.ui.RecordLineageOnRecordUserService}, review,
+		 * 2026-09-23) - project/entity/key are already fixed by the record being viewed, so {@link
 		 * #renderHeader} skips the whole lookup card (title, lead sentence, project/entity/key form, "Look up"
-		 * button) entirely: the result cards below already name the record ("BPCE &middot; 322", "Company
+		 * button) entirely: the result cards below already name the record ("Company
 		 * &middot; 322 &middot; 2 source(s)"), and re-showing a form that would only ever restate the same
 		 * three values is confusing, not useful, on this entry point. {@code false} for every other caller
 		 * ({@code ebx.ui.RecordLineageUserService}, the {@code OnTableView} entry, where a steward genuinely
@@ -185,24 +185,24 @@ public final class RecordLineagePage
 		RecordLineagePage.renderHeader(out, pInput, locale);
 		if (pInput.lineage != null)
 		{
-			// a COMPACT header only when the graphic renders (coordinator review, 2026-09-22: the full
+			// a COMPACT header only when the graphic renders (review, 2026-09-22: the full
 			// field/value table duplicates "champ par champ" - part 2 already shows every field, with its
 			// provenance, which this table never did); the full table moves into the <noscript> fallback below.
 			RecordLineagePage.renderRecordHeaderCompact(out, pInput.lineage, locale);
 			RecordLineagePage.renderLineageStatus(out, pInput.lineage, locale);
 			RecordLineagePage.renderGraphicContainer(out, pInput.lineage, locale);
-			// "Compare with suspects" panel (task brief, 2026-09-22, "decide on a suspect" lot) - a native
+			// "Compare with suspects" panel (2026-09-22, "decide on a suspect" lot) - a native
 			// <details> disclosure (opened by a click on its own <summary>, keyboard-reachable with no
 			// JavaScript at all - see method Javadoc) rather than a custom show/hide toggle; the ring/suspect-
 			// lane click handlers in lineage-graphic.js additionally OPEN it programmatically, see that
 			// file's own comment. Renders nothing when there is no suspect to compare against.
 			RecordLineagePage.renderComparisonPanel(out, pInput.lineage, locale, pInput.pendingSuspectAction, pInput.pendingSuspectKey);
-			// "Cross-references" table (the product owner's request, 2026-09-23) - after the graphic and the existing
-			// panels above, per the task brief; OUTSIDE the <noscript> block below (plain HTML, needs no
+			// "Cross-references" table (requested 2026-09-23) - after the graphic and the existing
+			// panels above; OUTSIDE the <noscript> block below (plain HTML, needs no
 			// script to render or read, so it is shown whichever way the graphic itself renders).
 			RecordLineagePage.renderCrossReferencesPanel(out, pInput.lineage, locale);
-			// server-rendered fallback (task brief: "works without JavaScript ... the v1 server-rendered
-			// content is an acceptable fallback - keep it rather than deleting it") - a browser with
+			// server-rendered fallback (works without JavaScript: the v1 server-rendered
+			// content is kept as the fallback rather than deleted) - a browser with
 			// JavaScript disabled shows exactly this instead of the graphic screen above; one with JavaScript
 			// enabled never renders this block's content at all (<noscript>), so the two never appear together.
 			out.append("<noscript><p class=\"mdmf-hint\">").append(RecordLineagePage.esc(RecordLineagePage.m(locale, "lineage.graphic.js.required"))).append("</p>");
@@ -222,7 +222,7 @@ public final class RecordLineagePage
 	/**
 	 * Companion to {@link #render} - the client-side script text (data assignment + the {@code
 	 * lineage-graphic.js} resource) for the caller ({@code ebx.ui.RecordLineageUserService}) to hand to {@code
-	 * UserServicePaneWriter#addJS_cr} (CLAUDE.md's own "JavaScript goes through addJS, not a hand-written
+	 * UserServicePaneWriter#addJS_cr} (the "JavaScript goes through addJS, not a hand-written
 	 * &lt;script&gt; tag" rule - so this class, despite being pure/EBX-free, never writes a literal {@code
 	 * <script>} tag itself; {@link #render}'s own returned HTML only ever has the inert container the script
 	 * below fills in). Null when {@code pLineage} is null (nothing to draw yet) - the caller must skip the
@@ -301,7 +301,7 @@ public final class RecordLineagePage
 	 * The inert container the client script ({@link #graphicScript}) fills in with SVG - three panels
 	 * ("parcours"/"champ par champ"/"frise", the validated mockup's own numbering and section titles) plus a
 	 * shared detail panel, each carrying its own "data already readable" / "after the first golden record"
-	 * badge (task brief) computed server-side from whether {@code merge.present} - never left for the script
+	 * badge computed server-side from whether {@code merge.present} - never left for the script
 	 * to guess, since the script only draws what is already known to be drawable.
 	 */
 	private static void renderGraphicContainer(final StringBuilder pOut, final JsonNode pLineage, final Locale pLocale)
@@ -324,8 +324,8 @@ public final class RecordLineagePage
 			.append("</span> <span class=\"mdmf-chip mdmf-chip-target\">")
 			.append(RecordLineagePage.esc(RecordLineagePage.m(pLocale, "lineage.graphic.badge.afterGolden"))).append("</span></h3><p class=\"mdmf-hint\">")
 			.append(RecordLineagePage.esc(RecordLineagePage.m(pLocale, "lineage.graphic.fields.lead"))).append("</p>")
-			// filled in by lineage-graphic.js's buildFieldsTable ONLY for a one-source record (coordinator
-			// review, 2026-09-22) - a plain placeholder here, ABOVE the horizontally-scrolling table, so the
+			// filled in by lineage-graphic.js's buildFieldsTable ONLY for a one-source record (review,
+			// 2026-09-22) - a plain placeholder here, ABOVE the horizontally-scrolling table, so the
 			// note never scrolls away with it; empty/hidden otherwise, never a blank line.
 			.append("<p data-mdmf-fields-note class=\"mdmf-hint\" hidden=\"hidden\"></p>")
 			.append("<div class=\"mdmf-fields-scroll\"><div data-mdmf-fields class=\"mdmf-fields-canvas\"></div></div></div>");
@@ -347,7 +347,7 @@ public final class RecordLineagePage
 
 	/**
 	 * The fields the page's own JavaScript (written by the EBX-bound user service, which owns the single
-	 * real submit button - see CLAUDE.md, "posting a user service's own inputs") fills in before clicking
+	 * real submit button) fills in before clicking
 	 * it. Always pre-filled from the CURRENT state, like {@code review.ReviewPage#renderHiddenFields}, so
 	 * an action that does not touch one of them (e.g. changing only the key) still posts the others.
 	 */
@@ -446,7 +446,7 @@ public final class RecordLineagePage
 	// ------------------------------------------------------------------------------------------------ record panel
 
 	/**
-	 * The record's own NAME (coordinator review, 2026-09-22: "the golden card and the page header show the
+	 * The record's own NAME (review, 2026-09-22: "the golden card and the page header show the
 	 * primary key where the mockup shows the record's NAME") as the title, "{entity} &middot; {key} &middot;
 	 * {N} source(s)" underneath, plus an "open in EBX" link when one was built - and NOTHING else (the
 	 * field/value table this panel used to always show is a plain duplicate of "champ par champ", part 2 of
@@ -493,9 +493,8 @@ public final class RecordLineagePage
 		final String masterTitle = pLineage.hasNonNull("masterLabel") ? pLineage.path("masterLabel").asText() : masterKey;
 		final int sourceCount = pLineage.path("sources").size();
 		pOut.append("<div class=\"mdmf-panel\"><h2>").append(RecordLineagePage.esc(masterTitle));
-		// the EBX record id, small and muted next to the title (task brief, 2026-09-22 - the product owner's own
-		// live screenshots of golden 322 "BPCE" and a suspect of "HSBC BANK" named the record by its title
-		// ONLY, nowhere its own id) - only when the title above is a real NAME: when masterLabel is absent
+		// the EBX record id, small and muted next to the title (2026-09-22: the
+		// screens of a golden record and of a suspect named the record by its title ONLY, nowhere its own id) - only when the title above is a real NAME: when masterLabel is absent
 		// masterTitle already fell back to the bare masterKey two lines up, and showing the chip too would
 		// read as "1 · 1".
 		if (pLineage.hasNonNull("masterLabel"))
@@ -539,7 +538,7 @@ public final class RecordLineagePage
 	private static final int COMPARE_COL_MIN_PX = 140;
 
 	/**
-	 * Bug fixed 2026-09-22 (the product owner's screenshot of "Compare with suspects (1)"): the main comparison table
+	 * Bug fixed 2026-09-22 (screenshot of "Compare with suspects (1)"): the main comparison table
 	 * and the "Other fields (N)" table below it are two SEPARATE {@code <table>} elements (see {@link
 	 * #renderComparisonPanel}) - one for the fields the entity's {@code MatchPlan} prioritises, one for every
 	 * other business field, collapsed under a disclosure. Each used to size its own columns from its own
@@ -548,8 +547,8 @@ public final class RecordLineagePage
 	 * different widths. The value column started at x&asymp;398 in the upper table and x&asymp;363 in the
 	 * lower one in that screenshot; the first suspect column started at x&asymp;828 versus x&asymp;754.
 	 * <p>
-	 * <b>Fix - approach (b) from the task brief</b> ("keep two tables but give both {@code table-layout:
-	 * fixed}, identical {@code colgroup} widths ... so the browser cannot size them independently"), not
+	 * <b>Fix - approach (b)</b> (keep two tables but give both {@code table-layout:
+	 * fixed}, identical {@code colgroup} widths, so the browser cannot size them independently), not
 	 * approach (a) (one {@code <table>} with the "Other fields" header as a full-width row): the panel
 	 * already renders its two parts as a native {@code <details>}/{@code <summary>} pair with NO script
 	 * required to open it ({@link #renderComparisonPanel}'s own Javadoc, "no script required at all") -
@@ -596,7 +595,7 @@ public final class RecordLineagePage
 	}
 
 	/**
-	 * "Compare with suspects" (task brief, 2026-09-22, "decide on a suspect" lot, part A/B): columns = the
+	 * "Compare with suspects" (2026-09-22, "decide on a suspect" lot, part A/B): columns = the
 	 * looked-up record (its own values already sit in {@code record.fields}/{@code record.restrictedFields} -
 	 * never repeated here, read straight from there) | each pending suspect this reader could resolve field
 	 * values for ({@code comparison.suspects[]}); rows = first the fields the entity's own {@code MatchPlan}
@@ -608,7 +607,7 @@ public final class RecordLineagePage
 	 * <p>
 	 * <b>A native {@code <details>}/{@code <summary>}, not a custom JS toggle</b>: opens on a plain click on
 	 * its own summary, and on Space/Enter when it has focus - no script required at all for "opened by a
-	 * click ... reachable by keyboard" (task brief). {@code lineage-graphic.js}'s ring/suspect-lane click
+	 * click, reachable by keyboard". {@code lineage-graphic.js}'s ring/suspect-lane click
 	 * handlers ADDITIONALLY set {@code .open = true} and scroll to it - a nice-to-have on top of the native
 	 * behaviour, never a replacement for it (see that file's own {@code openCompare} comment).
 	 * <p>
@@ -641,7 +640,7 @@ public final class RecordLineagePage
 			}
 		}
 
-		// closed by default (task brief: "opened by a click" - on its own summary, or on the matching ring/a
+		// closed by default (opened by a click - on its own summary, or on the matching ring/a
 		// suspect lane via lineage-graphic.js's openCompare) - its content stays in the DOM either way, so a
 		// keyboard user can still Tab to the summary and press Enter/Space to reveal it without ever touching
 		// the SVG above. Forced OPEN when a decision on one of these suspects is already pending confirmation
@@ -657,10 +656,10 @@ public final class RecordLineagePage
 				.append(RecordLineagePage.esc(RecordLineagePage.m(pLocale, "lineage.compare.readOnlyNote"))).append("</div>");
 		}
 
-		// MOVED here, right under the panel's own header (fix, 2026-09-22 - the product owner's report: he clicked a
-		// suspect lane, the panel opened, but the yellow "Confirm this suspect is a duplicate?" prompt
-		// rendered at the BOTTOM of the panel, below "Other fields (N)" - out of the viewport, he never saw
-		// it). This loop used to run last, right before the closing `</details>` below - moved verbatim
+		// MOVED here, right under the panel's own header (fix, 2026-09-22 - reported: a click on a
+		// suspect lane opened the panel, but the yellow "Confirm this suspect is a duplicate?" prompt
+		// rendered at the BOTTOM of the panel, below "Other fields (N)" - out of the viewport, where nobody
+		// saw it). This loop used to run last, right before the closing `</details>` below - moved verbatim
 		// (same helpers, same data), never re-implemented, so Accept/Reject/Confirm/Cancel keep behaving
 		// exactly as before; only WHERE they render changed. Placing the decision(s) first also means
 		// `pendingSuspectScrollScript`'s own scroll-into-view (see that method's own Javadoc) lands the
@@ -754,7 +753,7 @@ public final class RecordLineagePage
 		pOut.append("<b>").append(RecordLineagePage.esc(hasSystem ? system : pKey)).append("</b>");
 		if (hasSystem)
 		{
-			// the suspect's own EBX id next to its system name (task brief, 2026-09-22) - skipped when the
+			// the suspect's own EBX id next to its system name (2026-09-22) - skipped when the
 			// title above IS the bare key already (no system name known), same "never show it twice" guard
 			// as renderRecordHeaderCompact's own masterLabel check.
 			pOut.append(RecordLineagePage.idChip(pLocale, pKey));
@@ -786,7 +785,7 @@ public final class RecordLineagePage
 	/**
 	 * The suspect's own human title for the decision block ({@link #renderSuspectDecision}) - the group
 	 * member's own record label when known, else its source system, else {@code null} (nothing beyond the
-	 * bare key). Never appends the key itself any more (task brief, 2026-09-22: the key now always renders
+	 * bare key). Never appends the key itself any more (2026-09-22: the key now always renders
 	 * through the SAME {@link #idChip} every other record name on this page uses, not hand-rolled here) -
 	 * {@link #renderSuspectDecision} is the one place that decides whether to print the chip, exactly
 	 * mirroring the "never show the key twice" guard {@link #renderSuspectHeader}/
@@ -890,7 +889,7 @@ public final class RecordLineagePage
 		return out.toString();
 	}
 
-	/** {@code =}/{@code ~=}/{@code !=} as real symbols (task brief's own vocabulary), {@code empty}/{@code unknown} as short localized words - never a bare glyph with no accessible meaning (a {@code title} attribute above already carries the full sentence). */
+	/** {@code =}/{@code ~=}/{@code !=} as real symbols, {@code empty}/{@code unknown} as short localized words - never a bare glyph with no accessible meaning (a {@code title} attribute above already carries the full sentence). */
 	private static String chipSymbol(final String pChip, final Locale pLocale)
 	{
 		if ("EQ".equals(pChip))
@@ -915,8 +914,8 @@ public final class RecordLineagePage
 	/**
 	 * Two buttons ("Confirm duplicate"/"Not the same") per suspect, or - once the FIRST click already set
 	 * {@link Input#pendingSuspectAction}/{@link Input#pendingSuspectKey} for THIS suspect - a plain-word
-	 * confirmation ("Confirm?"/"Really?") with its own Confirm/Cancel pair (task brief, 2026-09-22: "each
-	 * with a confirmation - a second click"). Every button is a plain {@code data-mdmf-action} one, posted
+	 * confirmation ("Confirm?"/"Really?") with its own Confirm/Cancel pair (2026-09-22: each
+	 * with a confirmation - a second click). Every button is a plain {@code data-mdmf-action} one, posted
 	 * through the SAME hidden-submit mechanism every other action on this screen already uses ({@code
 	 * AbstractRecordLineageUserService#pageJs}) - {@code data-mdmf-suspect-key} carries which suspect the
 	 * click applies to, read by that script's own generic "does this button carry a suspect key" rule.
@@ -924,8 +923,8 @@ public final class RecordLineagePage
 	private static void renderSuspectDecision(final StringBuilder pOut, final String pKey, final String pLabel, final boolean pCanAct, final String pPendingAction,
 		final String pPendingKey, final Locale pLocale)
 	{
-		// the id chip only when there IS a title beyond the bare key (see suspectLabel's own Javadoc) - task
-		// brief, 2026-09-22, coordinator's live example: "HSBC BANK · 274 - Confirm this suspect is a
+		// the id chip only when there IS a title beyond the bare key (see suspectLabel's own Javadoc) -
+		// 2026-09-22, live example: "HSBC BANK · 274 - Confirm this suspect is a
 		// duplicate?" (previously just "HSBC BANK": the record a confirmation applied to was not identified
 		// by its own EBX id anywhere in the prompt).
 		pOut.append("<div class=\"mdmf-compare-decision\"><b>").append(RecordLineagePage.esc(pLabel != null ? pLabel : pKey)).append("</b>");
@@ -962,7 +961,7 @@ public final class RecordLineagePage
 	// ---------------------------------------------------------------------------------------- cross-references
 
 	/**
-	 * "Cross-references" table (the product owner's request, 2026-09-23): one row per {@code Xref} that fed the record
+	 * "Cross-references" table (requested 2026-09-23): one row per {@code Xref} that fed the record
 	 * being looked at - the golden's own row (if any - an auto-created golden has none) plus one row for every
 	 * record merged into it. A thin HTML rendering of {@link CrossReferences#project}'s own projection over
 	 * the SAME already-embedded {@code pLineage} JSON the graphic/compare panels above already read from -
@@ -978,8 +977,8 @@ public final class RecordLineagePage
 	 * about what counts as a row.
 	 * <p>
 	 * <b>Placed after the graphic and the "Compare with suspects" panel, and OUTSIDE the
-	 * &lt;noscript&gt; block</b> (task brief, 2026-09-23: "placed after the journey graphic and the existing
-	 * panels ... keep the existing panels exactly where they are"): plain HTML, needs no script to render or
+	 * &lt;noscript&gt; block</b> (2026-09-23: placed after the journey graphic and the existing
+	 * panels, which stay exactly where they are): plain HTML, needs no script to render or
 	 * to read, so - unlike the graphic itself - it is shown whether or not JavaScript can run, and it never
 	 * duplicates content the noscript fallback's own journey/field tables below already show (those list
 	 * every CONTRIBUTION per field; this one lists every Xref row once, with its landing/staging keys and
@@ -1000,8 +999,7 @@ public final class RecordLineagePage
 			// for a real reason - see renderCompareTableOpen: two SEPARATE <table>s that must stay pixel-aligned
 			// with each other). This table has no sibling to align with, so a fixed 7-column split was only ever
 			// a guess at proportions - and a wrong one at pane widths under ~800px, where "SOURCE SYSTEM"/
-			// "SOURCE ID" overlapped and a source id wrapped one character per line (measured live 2026-09-23,
-			// `docs/RECORD-LINEAGE.md` "Cross-references (2026-09-23)"). Left to the browser's own table layout,
+			// "SOURCE ID" overlapped and a source id wrapped one character per line (`docs/RECORD-LINEAGE.md` "Cross-references (2026-09-23)"). Left to the browser's own table layout,
 			// each column sizes to its actual content/header instead of a hard-coded percentage.
 			.append("<thead><tr><th>").append(RecordLineagePage.esc(RecordLineagePage.m(pLocale, "lineage.xref.col.sourceSystem"))).append("</th><th>")
 			.append(RecordLineagePage.esc(RecordLineagePage.m(pLocale, "lineage.xref.col.sourceId"))).append("</th><th>")
@@ -1018,13 +1016,13 @@ public final class RecordLineagePage
 	}
 
 	/**
-	 * One row - a restricted one (task brief: "restricted sources show the system name only, as the rest of
-	 * the page does") collapses everything past the source system into a single dashed marker, the SAME
+	 * One row - a restricted one (restricted sources show the system name only, as the rest of
+	 * the page does) collapses everything past the source system into a single dashed marker, the SAME
 	 * {@code mdmf-chip-target} treatment {@link #renderFieldTable}/{@link #renderComparisonPanel} already use
 	 * for something the caller's session may not see. A visible row's master-record cell carries the row's own
 	 * id chip and, only for the golden entry ({@code golden: true} - the SAME flag {@link
 	 * RecordLineage.SourceChain#golden} already carries through this whole screen), a small accent chip - the
-	 * "mark for the golden/anchor vs a merged member" the task brief asked for. The staging/landing cells each
+	 * mark for the golden/anchor vs a merged member. The staging/landing cells each
 	 * carry their own "open in EBX" link right under the key, exactly the way {@link #renderSuspectHeader}
 	 * already attaches one under a suspect's own key - never a separate "open" column with two ambiguous links
 	 * crammed into one cell.
@@ -1150,8 +1148,8 @@ public final class RecordLineagePage
 			.append(RecordLineagePage.esc(landing.path("table").asText(""))).append(" · ").append(RecordLineagePage.esc(pSource.path("sourceId").asText("")))
 			.append("</b>")
 			// the LANDING row's own EBX id - a DIFFERENT table's key than the master/staging ones sitting next
-			// to it (task brief, 2026-09-22: "for a source-zone node whose key is a different table's key,
-			// show that table's key the same way") - landing.key, never sourceId (the business identifier
+			// to it (2026-09-22: for a source-zone node whose key is a different table's key,
+			// show that table's key the same way) - landing.key, never sourceId (the business identifier
 			// already shown above, which is not an EBX primary key at all).
 			.append(RecordLineagePage.idChip(pLocale, RecordLineagePage.textOrNull(landing, "key")))
 			.append("<small>_loadId ").append(RecordLineagePage.esc(landing.path("loadId").asText(""))).append(" · _status ")
@@ -1217,7 +1215,7 @@ public final class RecordLineagePage
 		}
 		pOut.append("</small></div><span class=\"mdmf-jarrow\" aria-hidden=\"true\">&#8594;</span>")
 			.append("<div class=\"mdmf-jnode mdmf-jnode-golden\"><span>").append(RecordLineagePage.esc(RecordLineagePage.m(pLocale, "lineage.journey.golden")))
-			// the golden's own EBX id as a chip, not baked into the <b> title (task brief, 2026-09-22 - was
+			// the golden's own EBX id as a chip, not baked into the <b> title (2026-09-22 - was
 			// one bold run "{masterTable} · {goldenKey}"; RecordLineagePageTest's golden-node fixtures were
 			// updated to match, search "mdmf-id" there).
 			.append("</span><b>").append(RecordLineagePage.esc(pLineage.path("masterTable").asText(""))).append("</b>")
@@ -1416,9 +1414,9 @@ public final class RecordLineagePage
 	// ---------------------------------------------------------------------------------------------- the id chip
 
 	/**
-	 * A small, muted "&middot; {key}" chip next to a record's own title, wherever this screen names one -
-	 * task brief, 2026-09-22 (coordinator review of the live "BPCE"/"HSBC BANK" screens: "show the EBX id
-	 * everywhere a record is named ... small and muted, monospace, never as the main title"). {@code pKey}
+	 * A small, muted "&middot; {key}" chip next to a record's own title, wherever this screen names one
+	 * (2026-09-22): the EBX id is shown everywhere a record is named, small and muted, monospace, never as
+	 * the main title. {@code pKey}
 	 * is already a record's own formatted primary key ({@code Adaptation.getOccurrencePrimaryKey().format()}
 	 * - {@code masterKey}/{@code goldenKey}/{@code landingKey}/{@code stagingKey} everywhere in the JSON this
 	 * page reads are already exactly that value, built once by {@code ebx.RecordLineageReader}; this method
@@ -1449,8 +1447,8 @@ public final class RecordLineagePage
 	 * a postback: an {@code ACCEPT_SUSPECT}/{@code REJECT_SUSPECT} click sets {@code
 	 * AbstractRecordLineageUserService#pendingSuspectAction}/{@code pendingSuspectKey}, which makes {@code
 	 * renderComparisonPanel}'s own {@code forceOpen} render the panel already {@code open="open"} - but a
-	 * fresh server-rendered page never auto-scrolls anywhere on its own. the product owner's own report, 2026-09-22:
-	 * he clicked a suspect lane, the panel opened, but he never saw the confirm prompt - which was ALSO
+	 * fresh server-rendered page never auto-scrolls anywhere on its own. Reported 2026-09-22:
+	 * a click on a suspect lane opened the panel, but the confirm prompt went unnoticed - it was ALSO
 	 * rendered at the bottom of the panel at the time (the other half of that fix, {@link
 	 * #renderComparisonPanel}'s own class comment on where the decision loop moved to).
 	 * <p>

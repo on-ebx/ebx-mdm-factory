@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * JUnit-free, like {@code TableRowCountTest}: run the main, a failure throws. UX lot U1 (2026-10-13): which accepted objects have no matching plan and why,
- * whether the language-model pass is chained to the rules, the "Nothing to do:" message. The scenario is the measured one (project UxCrmSf: Organisation,
+ * whether the language-model pass is chained to the rules, the "Nothing to do:" message. The scenario: Organisation,
  * Personne, Adresse accepted; the rules wrote nothing; the model wrote Personne and Adresse and skipped Organisation).
  */
 public final class MatchingPlanCoverageTest
@@ -77,7 +77,7 @@ public final class MatchingPlanCoverageTest
 		MatchingPlanCoverageTest.check("no internal name in the reason", !MatchingPlanCoverage.reasonText(Locale.ENGLISH, gaps.get(0)).contains("CHECK_DIGIT"));
 	}
 
-	// the measured case: the model wrote Personne and Adresse, said nothing visible about Organisation
+	// the case: the model wrote Personne and Adresse, said nothing visible about Organisation
 	private static void modelSkipNoteWinsOnceTheModelRan()
 	{
 		final Set<String> withPlan = new HashSet<String>(Arrays.asList("Personne", "Adresse"));
@@ -99,7 +99,7 @@ public final class MatchingPlanCoverageTest
 		MatchingPlanCoverageTest.check("silent kind", MatchingPlanCoverage.KIND_MODEL_SILENT.equals(gaps.get(1).kind));
 	}
 
-	/** Lot M5 (2026-10-18): live run 433, the wizard said "proposed nothing and gave no reason" for an object the model had proposed for ten times. */
+	/** Lot M5 (2026-10-18): the wizard said "proposed nothing and gave no reason" for an object the model had proposed for ten times. */
 	private static void anObjectRefusedUntilTheBudgetOrTheBreakerEndedItNeverReadsAsNoReason()
 	{
 		final String last = "'mobileE164' is not near-unique enough, among its filled values, for an exact, MATCH-terminal node";
@@ -199,7 +199,7 @@ public final class MatchingPlanCoverageTest
 		MatchingPlanCoverageTest.check("a plan of origin RULE", MatchingPlanCoverage.rulesRan(snapshot, null));
 	}
 
-	/** Lot M9 (2026-10-18): live run 497 - the person entity ended with no plan; with the fallback it has one, stored with origin RULE and requirements.fallback, and the message says so. */
+	/** Lot M9 (2026-10-18): the person entity ended with no plan; with the fallback it has one, stored with origin RULE and requirements.fallback, and the message says so. */
 	private static void anObjectThatGotTheFactorysFallbackPlanIsNamedWithWhyNeverAGap()
 	{
 		final String last = "the proposed decision tree is not valid: UNKNOWN_BRANCH_TARGET: node 'N5'.onFalse = 'N7' is neither a leaf nor a known node id";

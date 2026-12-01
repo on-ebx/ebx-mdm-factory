@@ -96,7 +96,7 @@ public final class MatrixCompute
 				out.missing++;
 			}
 		}
-		// coordinator review (2026-09-23): a feed still PROPOSED itself is "to validate" even when every one
+		// review (2026-09-23): a feed still PROPOSED itself is "to validate" even when every one
 		// of its mappings already reads ACCEPTED - counted here (not as a mapping-cell status, there is no
 		// cell for it) so it propagates into entityStats/statsBySource automatically, and so the per-feed
 		// header bar/count never claims a feed is done while the feed's OWN decision is still open.
@@ -109,7 +109,7 @@ public final class MatrixCompute
 
 	/**
 	 * Sum of every feed's {@link FeedStats} of the entity, PLUS the entity's own pending decision and every
-	 * non-technical-key attribute's own pending decision (coordinator review, 2026-09-23: "counters ... must
+	 * non-technical-key attribute's own pending decision (review, 2026-09-23: "counters ... must
 	 * count undecided entities/attributes/feeds as 'to validate' too") - the toolbar counters and the
 	 * overview card's status text.
 	 */
@@ -172,7 +172,7 @@ public final class MatrixCompute
 	// ------------------------------------------------------------------------------------------- button visibility
 
 	/**
-	 * Whether the toolbar's own Accept/Reject-entity buttons should show - the task brief's own wording,
+	 * Whether the toolbar's own Accept/Reject-entity buttons should show -
 	 * "Accept / Reject in the toolbar when the active entity is not decided": exactly {@code PROPOSED}, never
 	 * {@code ACCEPTED}/{@code REJECTED}/{@code APPLIED} (a decided entity is re-decided nowhere on this
 	 * screen - unlike the wizard's own always-visible toggle, this screen only ever asks once).
@@ -197,7 +197,7 @@ public final class MatrixCompute
 
 	/**
 	 * What the cell's own Accept control should do, given the attribute's and the entity's CURRENT status
-	 * (coordinator review, 2026-09-23): mirrors {@code review.ReviewRules#canAcceptAttributeMapping}/{@code
+	 * (review, 2026-09-23): mirrors {@code review.ReviewRules#canAcceptAttributeMapping}/{@code
 	 * #canAcceptStagingAttribute}'s own chain (mapping needs its attribute accepted-like; attribute needs its
 	 * entity accepted-like) so the button never promises something the server will then refuse.
 	 */
@@ -420,7 +420,7 @@ public final class MatrixCompute
 	 * Whole-entity bulk accept, cascading in the SAME order {@code ProjectWizardUserService#bulkStaging} uses
 	 * for the rows it already knows (entity, then its non-key attributes, then its mappings) - extended here
 	 * with FEEDS, which {@code bulkStaging} does not touch at all, inserted between attributes and mappings
-	 * per the task brief ("entity, then non-key attributes, then feeds, then mappings"). Every row uses the
+	 * (entity, then non-key attributes, then feeds, then mappings). Every row uses the
 	 * SAME {@link WizardRules#bulkEligibility} rule {@code bulkStaging} uses - never re-derived - always with
 	 * {@code includeBelowThreshold=false} (this screen has no such toggle, unlike the wizard's per-card one).
 	 * <p>
@@ -455,8 +455,7 @@ public final class MatrixCompute
 			}
 		}
 		// Matching keys (FOLD_KEY), right after the ordinary fields. Accepting a matching key only adds a technical
-		// column (the display value is untouched), while forgetting it silently loses matches (PersVol9: firstName
-		// shared 0 values across sources raw, 60 with the key) - so a key goes with the sweep like any field, under
+		// column (the display value is untouched), while forgetting it silently loses matches - so a key goes with the sweep like any field, under
 		// the same threshold rule. It follows its SOURCE field, though: never taken when that field is flagged,
 		// rejected, or itself still waiting (a later Reject of the field only reaches a key still PROPOSED, so an
 		// accepted key would be left behind). Every other derivation (SCRIPT, VALID_VALUE) stays a person's choice.
@@ -643,8 +642,8 @@ public final class MatrixCompute
 	}
 
 	/**
-	 * One feed's own bulk accept - task brief: "the feed itself + the eligible attributes its mappings point
-	 * to + its eligible mappings" (never the whole entity, never a feed's SIBLING feeds' own attributes) -
+	 * One feed's own bulk accept - the feed itself + the eligible attributes its mappings point
+	 * to + its eligible mappings (never the whole entity, never a feed's SIBLING feeds' own attributes) -
 	 * same "skip a flagged field entirely, fold in its guards" rule as {@link #planEntityBulk} (delta 4). A
 	 * matching key is taken with the feed that feeds its source field, under the same source-field condition.
 	 */
@@ -988,8 +987,7 @@ public final class MatrixCompute
 
 	/**
 	 * UX lot U6 (docs/UX-MATRIX-QUEUE.md): every still-{@code PROPOSED} look-up suggestion of ONE target field (or of one business object when the
-	 * suggestion names no field), the unit the queue shows as ONE line ("4 services could check Adresse.street") with the candidates inside. Measured
-	 * on UxCrmSf: 8 of the 16 leftover items were such suggestions, each decided one by one with the same weight as a flagged field.
+	 * suggestion names no field), the unit the queue shows as ONE line ("4 services could check Adresse.street") with the candidates inside.
 	 */
 	public static final class ServiceGroup
 	{
@@ -1465,9 +1463,8 @@ public final class MatrixCompute
 	}
 
 	/**
-	 * Live fix (bug 7, docs/STAGING-PROPOSAL.md "live fixes"): {@link #chipT(int, int)} alone gives every
-	 * SOURCE feeding the same entity the identical {@code t}, hence the identical x - measured live on
-	 * project Personnes (2 sources, 2 entities): "both Personne curves' chips sit at the same x, the Adresse
+	 * Fix (bug 7, docs/STAGING-PROPOSAL.md "live fixes"): {@link #chipT(int, int)} alone gives every
+	 * SOURCE feeding the same entity the identical {@code t}, hence the identical x: "both Personne curves' chips sit at the same x, the Adresse
 	 * ones overlap each other and the curves' text". The per-entity assumption ("two sources' curves
 	 * converging on the same entity already separate vertically on their own, from their different row") does
 	 * not hold up close to where the curves converge - this overload additionally spreads each SOURCE's chip

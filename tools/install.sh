@@ -3,9 +3,9 @@
 # target/classes overlay and declares its Tomcat context.
 # RUN ONLY WHILE TOMCAT IS STOPPED: the server auto-deploys a new context file, and a class replaced
 # under a running Tomcat gives NoSuchMethodError on already-loaded classes.
-# Audit F2-114: no workstation path is built in. EBX_WORKSPACE is mandatory (exit 3 without it: the workspace that used to be the default is stopped),
+# Audit F2-114: no workstation path is built in. EBX_WORKSPACE is mandatory (exit 3 without it),
 # and ONE source installs at a time: the workspace keeps a stamp of the checkout that installed last (.ebx-mdm-factory-install-stamp); a script run
-# from another checkout (another worktree) refuses (exit 4) until EBX_INSTALL_TAKE_OVER=1 says that checkout is now the deploy source (CLAUDE.md sec 15).
+# from another checkout (another worktree) refuses (exit 4) until EBX_INSTALL_TAKE_OVER=1 says that checkout is now the deploy source.
 # Usage: EBX_WORKSPACE=<.../Workspace/ebx-ps-fasttrack> tools/install.sh     (redirect its output to a file: never pipe it into head)
 set -euo pipefail
 if [[ -z "${EBX_WORKSPACE:-}" ]]; then
@@ -24,7 +24,7 @@ if [[ -f "$stamp" && "${EBX_INSTALL_TAKE_OVER:-}" != "1" ]]; then
 		exit 4
 	fi
 fi
-# Only the Tomcat of THIS workspace matters: another instance on the machine (a 6.2.3 demo, a second RC) may keep running.
+# Only the Tomcat of THIS workspace matters: another instance on the machine (a 6.2.3 demo, a second instance) may keep running.
 if pgrep -f "org.apache.catalina.startup.Bootstrap" 2>/dev/null | xargs -r ps -o command= -p 2>/dev/null | grep -F -- "-Dcatalina.base=$ws/" >/dev/null 2>&1; then
 	echo "The Tomcat of $ws is running (org.apache.catalina.startup.Bootstrap): stop it first." >&2
 	exit 1

@@ -601,7 +601,7 @@ public final class CatalogReader
 	}
 
 	/**
-	 * Live fix (2026-09-24, project Vague1): {@code Asset.rowCount}, read fresh, straight off the catalog
+	 * Fix: {@code Asset.rowCount}, read fresh, straight off the catalog
 	 * row - never the value {@code LandingPlanner} copied once into {@code LandingTable.sourceRowCount} at
 	 * planning time, which a later catalog rescan (e.g. after a Salesforce source's row counts were updated)
 	 * never touches again. {@code pAssetKey} is {@code LandingTable.catalogAsset} (resolved by {@link #resolveAssetKey}), same as {@link
@@ -632,11 +632,11 @@ public final class CatalogReader
 	}
 
 	/**
-	 * Deduced-scan lot (2026-09-24, read-recipe-contract.md sec 1): reads the four {@code scan*} fields the
+	 * Deduced-scan lot (2026-09-24, read-recipe contract): reads the four {@code scan*} fields the
 	 * contract adds to {@code Asset} - {@link CatalogReader#value}/{@link CatalogReader#text}'s own
 	 * schema-node guard means this answers an all-empty {@link ScanInfo} on a catalog that has not yet been
-	 * upgraded with these fields (a different module/lot - see the deduced-scan task brief: "the new Asset
-	 * fields do not exist yet on the live instance"), never throws. {@code pAssetKey} is {@code
+	 * upgraded with these fields (a different module/lot),
+	 * never throws. {@code pAssetKey} is {@code
 	 * LandingTable.catalogAsset}, same convention as {@link #rowCount}/{@link #primaryKeyColumns}.
 	 */
 	public static ScanInfo scanInfo(final Reader pReader, final Adaptation pCatalog, final String pAssetKey)
@@ -682,8 +682,8 @@ public final class CatalogReader
 	 * lot in {@code ebx-data-catalog}, a separate repository this one never touches). Read the same
 	 * defensive way every other optional field of this class already is ({@link #value}/{@link #text}: a
 	 * missing schema node answers {@code null}, never {@code Adaptation.get}'s own thrown
-	 * {@code PathAccessException} - CLAUDE.md section 9, "Adaptation.get(path) throws on a path the table
-	 * does not define"), so calling this against an instance whose catalog predates the three fields answers
+	 * {@code PathAccessException} - Adaptation.get(path) throws on a path the table
+	 * does not define), so calling this against an instance whose catalog predates the three fields answers
 	 * an {@link AssetRecipe} with every string blank - exactly "no recipe (legacy row)", not a crash.
 	 */
 	public static final class AssetRecipe
@@ -718,7 +718,7 @@ public final class CatalogReader
 
 	/**
 	 * Sources-landing lot SOURCES (2026-09-24): the PRIMARY KEY column names the source itself declared for
-	 * one asset ({@code Column.primaryKey}, task brief item 2: "key declared by the source"), in column
+	 * one asset ({@code Column.primaryKey}: the key declared by the source), in column
 	 * (position) order - empty when the asset has none, is unknown, or was never scanned with that
 	 * information. {@code pAssetKey} is {@code LandingTable.catalogAsset} (set by {@link
 	 * com.on.ebx.factory.ebx.LandingPlanner}, the same {@code Asset.assetKey} {@link #assets} itself returns) - a
@@ -943,7 +943,7 @@ public final class CatalogReader
 	/**
 	 * The {@code Asset} row of a key, or null (blank key, or no such row). By {@code computePrimaryKey} on the raw value:
 	 * the key is a single string field stored as is, and {@code PrimaryKey.parseString} would read a {@code |} or a
-	 * {@code \} in it as an escape (CLAUDE.md sec 9).
+	 * {@code \} in it as an escape.
 	 */
 	public static Adaptation assetRow(final Reader pReader, final Adaptation pCatalog, final String pAssetKey)
 	{
@@ -1146,7 +1146,7 @@ public final class CatalogReader
 	/**
 	 * An XPath string literal. A null value is NOT the text {@code 'null'} (audit F-52: {@code String.valueOf(null)} used to make a predicate on an
 	 * absent id match the rows whose field really holds "null"): it quotes as the empty literal, which matches no row - EBX stores an empty string as
-	 * null, so {@code ./f=''} finds nothing (CLAUDE.md sec 9). A caller for whom a null value means "the field is empty" uses {@link #equalsPredicate}.
+	 * null, so {@code ./f=''} finds nothing. A caller for whom a null value means "the field is empty" uses {@link #equalsPredicate}.
 	 */
 	static String quote(final String pValue)
 	{

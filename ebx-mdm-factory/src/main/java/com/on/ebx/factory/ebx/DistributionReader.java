@@ -289,8 +289,8 @@ public final class DistributionReader
 				value.setValue(body.path("watchedFields").asText(""), FactoryPaths.DistributionTarget.WATCHED_FIELDS);
 				value.setValue(Boolean.valueOf(body.path("includeCrosswalk").asBoolean(false)), FactoryPaths.DistributionTarget.INCLUDE_CROSSWALK);
 				value.setValue(Boolean.valueOf(body.path("includePending").asBoolean(false)), FactoryPaths.DistributionTarget.INCLUDE_PENDING);
-				// round 6 (task brief item C): a partial field, same "present = write it, absent = leave
-				// untouched" discipline as a Data Services PUT (CLAUDE.md sec 6) - the wizard's 7b "Table -> topic"
+				// round 6 (item C): a partial field, same "present = write it, absent = leave
+				// untouched" discipline as a Data Services PUT - the wizard's 7b "Table -> topic"
 				// rows post it on every save once the connector supports per-table destinations, but a caller
 				// that never mentions it (an older client, or a non-Kafka target) must not wipe a value
 				// ebx.DistributionConfigurator's own Configure step may have written.

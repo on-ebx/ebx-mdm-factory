@@ -19,7 +19,7 @@ import com.on.ebx.factory.matching.KeyFacts;
  * key facts were measured - built from the facts alone, by the structural rules the pass already enforces on every model proposal, never from a domain heuristic or
  * a column name.
  * <p>
- * Live run 497 (project {@code E2EMASTER20261018005904}): the person entity ended with no plan after five refused proposals (two identical {@code UNKNOWN_BRANCH_TARGET}
+ * Example: the person entity ended with no plan after five refused proposals (two identical {@code UNKNOWN_BRANCH_TARGET}
  * ended it), while the same model had written a valid 18-leaf plan for the same entity in the run before. The failure is variance of the model; without a plan on the
  * person entity nothing of the master phase can be measured. The fallback is the Factory's answer to that variance: a conservative plan a person reviews (confidence
  * {@link #CONFIDENCE}, status PROPOSED, origin RULE), replaced by the model's plan as soon as someone asks for another proposal.

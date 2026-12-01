@@ -10,7 +10,7 @@ import com.on.ebx.factory.review.ReviewLine;
  * ebx.ui.FeedDesignerUserService}) calls these rather than re-deriving the same nature-by-nature logic
  * {@code ebx.GuardWrites#setSeverity} already documents in its own Javadoc - this class only decides WHAT
  * the inspector may offer, never WRITES anything (the write itself stays in {@code GuardWrites}/{@code
- * ebx.ProposalReviews#decide}, per the task brief).
+ * ebx.ProposalReviews#decide}).
  */
 public final class DesignerModel
 {

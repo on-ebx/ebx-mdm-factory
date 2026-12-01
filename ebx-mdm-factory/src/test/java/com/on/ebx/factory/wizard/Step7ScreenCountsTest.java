@@ -14,7 +14,7 @@ import com.on.ebx.factory.review.ReviewLine;
 import com.on.ebx.factory.review.ReviewRules;
 
 /**
- * JUnit-free: run the main, a failure throws. Step 7 screen counts (2026-10-18), measured on E2EMASTER20261018181651 (master of 699 Personne rows - 212 golden, 487 merged -,
+ * JUnit-free: run the main, a failure throws. Step 7 screen counts (2026-10-18; master of 699 Personne rows - 212 golden, 487 merged -,
  * 1068 Adresse and 234 Achat rows; a first full send of "980 rows across 3 mappings"): the figures the distribution step and the summary show, the French of a send, the
  * connections of another project, the last send of a target, the open points.
  */

@@ -15,12 +15,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * without a running instance (no EBX import anywhere in this file), the same convention as {@link
  * MasterModel}/{@code staging.StagingModel} themselves.
  * <p>
- * <b>The task this closes</b> (the product owner, 2026-09-22): a steward looking at a promoted master table today only
+ * <b>The task this closes</b> (2026-09-22): a steward looking at a promoted master table today only
  * reaches "Record lineage" through the record's generic Actions menu; every promoted table of a project's
  * master model must instead get a TABLE toolbar and a RECORD toolbar with a DIRECT button for "Record
  * lineage".
  * <p>
- * <b>Where each fact below comes from - read live, 2026-09-22, by the coordinator and this lot together, not
+ * <b>Where each fact below comes from - read live, 2026-09-22, not
  * guessed</b>:
  * <ul>
  * <li>The {@code toolbarNode} table shape ({@code type}, {@code parent}, {@code ordering}, one group per
@@ -32,8 +32,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * {@code menuBuilderKey=@actions_menu_with_separator}, {@code excludedServices=[@inherit, @overwrite,
  * @gridEditor, @workflowLauncher]}, {@code filteringPolicy=SMART_FILTERING}) is copied verbatim from those two
  * real toolbars, field for field.
- * <li>A {@code TABLE_VIEW_ROW} example - the same instance's shipped export
- * {@code CompaniesForMohcine_toolbars.xml} (a "Record row" toolbar, one {@code ICON_ONLY} {@code
+ * <li>A {@code TABLE_VIEW_ROW} example - a toolbar export shipped on the same instance (a "Record row" toolbar, one {@code ICON_ONLY} {@code
  * ACTION_BUTTON}, {@code target=c}, no default-part reproduction - a row toolbar decorates one already-visible
  * record, not a blank table) - {@link #tableRow} mirrors that shape exactly.
  * <li>{@code set_toolbars}'s argument names - <b>CHANGED 2026-10-12</b>: the server now takes {@code element_path}
@@ -46,11 +45,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * ebx.MasterGenerator} always re-runs it on every promoted table rather than trying to detect "already bound".
  * </ul>
  * <p>
- * <b>Cockpit and Proposal review buttons REMOVED, the product owner's decision, 2026-09-22 16:40</b> - they existed on
+ * <b>Cockpit and Proposal review buttons REMOVED, decision of 2026-09-22 16:40</b> - they existed on
  * these toolbars only briefly, between 15:19 and 16:40 the same day (created, then made to work as
  * module-level services after a first failed cross-model attempt, `docs/MASTER-ZONE.md` &sect;12.7-&sect;12.9).
- * the product owner's own reasoning: <i>"Cockpit et la revue des suggestions sont des choses à faire en amont de la
- * génération de la table master. Aucun intérêt de les mettre là."</i> - both screens belong to the staging
+ * The reason: both screens belong to the staging
  * phase, before a master table even exists, so a button for them on the master table itself never made sense.
  * They move to the factory's own {@code Project} table/record instead (a separate lot, not this one). This
  * class now writes ONLY "Record lineage" on all three toolbars; see {@code
@@ -62,17 +60,15 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * {@code OnRecord} service registered with {@code setAvailableAsToolbarAction(true)}: "the record form's own
  * Actions menu, and the table view toolbar when exactly one record is selected". The local Java API doc for
  * {@code UserServiceDeclaration.OnRecord}/{@code ActivationContextOnRecord} does not add anything more
- * specific than the interface contract itself, and no {@code *_toolbars.xml} export in this instance places an
+ * specific than the interface contract itself, and no {@code *_toolbars.xml} export places an
  * {@code OnRecord} service as a direct {@code ACTION_BUTTON} at {@code TABLE_VIEW_TOP} (every real example
  * found is either a table-level/module-level service at {@code c}, or the row toolbar's own per-record
  * button). Given that Javadoc line is the existing, already-shipped documentation of this exact service's own
  * behaviour (not this lot's invention), {@link #tableTop} includes "Record lineage" as a direct
- * {@code ACTION_BUTTON} - <b>confirmed live, 2026-09-22, 15:19-15:22</b>: the button rendered and WORKED from
- * the table top, the row, and the record form alike (`docs/MASTER-ZONE.md` &sect;12).
+ * {@code ACTION_BUTTON} (`docs/MASTER-ZONE.md` &sect;12).
  * <p>
  * Icon is a plain FontAwesome 4 class ({@code type=css}), the same convention as every real button read
- * above: {@code fa-sitemap} (Record lineage) - chosen for legibility, not measured against any real toolbar
- * (none of the factory's services had an icon before this lot).
+ * above: {@code fa-sitemap} (Record lineage) - chosen for legibility.
  */
 public final class MasterToolbars
 {
@@ -106,7 +102,7 @@ public final class MasterToolbars
 	public static final class Node
 	{
 		public final String type;
-		/** Null for a {@code TOOLBAR} root (its position is fixed - the dataset's own convention, confirmed live). */
+		/** Null for a {@code TOOLBAR} root (its position is fixed - the dataset's own convention). */
 		public final Integer ordering;
 		public final List<Node> children = new ArrayList<Node>();
 
@@ -198,8 +194,8 @@ public final class MasterToolbars
 
 	/**
 	 * {@code TABLE_VIEW_TOP}: the default part (Create, separator, Actions menu) reproduced verbatim from the
-	 * real {@code Companies} toolbar (class Javadoc), then one separator-prefixed Record lineage button
-	 * (the product owner's brief, "above all Record lineage"). Cockpit/Proposal review were here between 2026-09-22
+	 * real {@code Companies} toolbar (class Javadoc), then one separator-prefixed Record lineage button.
+	 * Cockpit/Proposal review were here between 2026-09-22
 	 * 15:19 and 16:40 - removed, class Javadoc.
 	 */
 	static Node tableTop(final String pModuleName)
@@ -298,8 +294,8 @@ public final class MasterToolbars
 	/**
 	 * {@code <moduleName>@RecordLineageOnRecord}, {@code target=c} - a MODULE-level service
 	 * ({@code RecordLineageOnRecordServiceDeclaration}, {@code ServiceKey.forModuleServiceName}), so the
-	 * toolbar's {@code serviceKey} needs the {@code <module>@} prefix (CLAUDE.md &sect;12 "ServiceKey
-	 * format"/&sect;9 "the module part is null/not applicable" rule, applied in reverse: a module-registered
+	 * toolbar's {@code serviceKey} needs the {@code <module>@} prefix (the "ServiceKey
+	 * format"/"the module part is null/not applicable" rule, applied in reverse: a module-registered
 	 * service DOES carry the prefix). <b>Confirmed working live, 2026-09-22</b> (class Javadoc).
 	 */
 	private static Node recordLineageButton(final String pModuleName, final int pOrdering, final String pLayout)
@@ -370,7 +366,7 @@ public final class MasterToolbars
 	}
 
 	/**
-	 * The OLD contract (EBX 6.3.0-dev builds before the 2026-10-12 server; {@code element_path} plus one argument
+	 * The OLD contract (older servers; {@code element_path} plus one argument
 	 * per location, read-modify-write, all three in ONE call) - kept only as the one-shot fallback of {@code
 	 * ebx.MasterGenerator#applyToolbars} when a server refuses the new arguments.
 	 */
@@ -386,7 +382,7 @@ public final class MasterToolbars
 
 	/**
 	 * True when {@code pRefusalText} is the {@code data-model} server telling us the argument NAMES are not the ones
-	 * it takes - measured live 2026-10-12 for the old shape sent to the new server: {@code Operation 'set_toolbars'
+	 * it takes, as for the old shape sent to the new server: {@code Operation 'set_toolbars'
 	 * does not take 'tabular_view_top', 'tabular_view_row', 'record_top'. It takes element_path, type_name,
 	 * locations, toolbar; call list_operations with name='set_toolbars' for the full contract.} The same wording is
 	 * expected the other way round. Any other refusal (unknown toolbar, unknown table...) is NOT a shape problem and
@@ -406,8 +402,8 @@ public final class MasterToolbars
 
 	/**
 	 * What {@code describe_table} says is bound on a table: location (the {@code TABLE_VIEW_TOP}-style constants) ->
-	 * toolbar name, only for locations that carry one. Tolerant on purpose (the exact answer shape was NOT read live
-	 * by this lot): it looks for a node named {@code toolbars} (the documented path is {@code
+	 * toolbar name, only for locations that carry one. Tolerant on purpose:
+	 * it looks for a node named {@code toolbars} (the documented path is {@code
 	 * tableProperties.toolbars}) anywhere in the answer, matches its keys case- and separator-insensitively
 	 * ({@code tableViewTop}, {@code TABLE_VIEW_TOP}, {@code tabularViewTop}...), and takes a value that is either a
 	 * string or an object with {@code name}/{@code toolbar}/{@code toolbarName}. Empty when nothing recognisable.

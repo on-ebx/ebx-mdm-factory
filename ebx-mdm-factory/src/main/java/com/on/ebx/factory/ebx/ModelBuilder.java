@@ -12,9 +12,7 @@ import com.onwbp.adaptation.Adaptation;
 
 /**
  * The one {@code build_data_model} call of a generated model (landing, staging, master), shared by the three
- * generators (wave 2, lot V2-C, {@code docs/VOLUME.md}). On ON EBX 6.3.0-rc2 a DMA model was built one element per
- * transaction (~1 s per field); MEASURED AGAIN 2026-11-12 on 6.3.0-gp (F3-102): 109 operations (4 tables, 100 fields) in ONE transaction took 1.15 s, about 10 ms per
- * operation, the whole call 4 to 5 s (docs/VOLUME.md, "Model build time, re-measured"). The generators used to pay the rc2 cost twice: a {@code dry_run: true} rehearsal (a full
+ * generators (wave 2, lot V2-C, {@code docs/VOLUME.md}). A DMA model is built in ONE transaction (docs/VOLUME.md, "Model build time, re-measured"). The generators used to pay for a build twice: a {@code dry_run: true} rehearsal (a full
  * throwaway {@code ebxmcp_rehearsal_<ts>} model, validated, compiled, deleted), then the real build. The
  * rehearsal is off by default now ({@link ModelRehearsal}); the real build's own answer is the gate
  * ({@link ModelBuildAnswer}): a model that does not validate or compile fails the step with the same messages

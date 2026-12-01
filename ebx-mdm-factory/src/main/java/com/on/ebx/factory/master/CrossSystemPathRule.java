@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Per-PATH half of the cross-system guard (2026-10-12, `docs/MATCHING.md` &sect;4.2.3, measured live on project Vol100kN: four source systems, CRM/ERP/LOYALTY
+ * Per-PATH half of the cross-system guard (2026-10-12, `docs/MATCHING.md` &sect;4.2.3: four source systems, CRM/ERP/LOYALTY
  * fill {@code birthDate} in 85-95 % of their rows and ECOM never; the model was refused a path {@code nameMatchKey + birthDate -> SUSPECTED} for the
  * 4,700 true pairs that share neither an e-mail nor an address, because {@link CrossSystemFieldGuard} refused the FIELD as "entirely empty for ECOM" -
  * although the plan's other paths (e-mail, address keys, phone) already cover every pair involving ECOM, and the refused path would only have

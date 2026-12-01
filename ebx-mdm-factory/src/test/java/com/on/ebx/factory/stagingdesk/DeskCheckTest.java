@@ -11,7 +11,7 @@ import com.on.ebx.factory.quality.FailureBreakdown;
 import com.on.ebx.factory.quality.QualityLlmPass;
 
 /**
- * Validation desk lot L4 (docs/STAGING-DESK.md): the check view. The DemoBala postal-code check: {@code ^[0-9]{5}$}, 287 of 335 pass, the 48 others are the postal codes of seven
+ * Validation desk lot L4 (docs/STAGING-DESK.md): the check view. The DemoDesk postal-code check: {@code ^[0-9]{5}$}, 287 of 335 pass, the 48 others are the postal codes of seven
  * other countries; the model proposes the condition {@code countryCode = FR}. JUnit-free: run the main, a failure throws.
  */
 public final class DeskCheckTest

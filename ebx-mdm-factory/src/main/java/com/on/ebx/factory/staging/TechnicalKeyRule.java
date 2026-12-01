@@ -3,11 +3,11 @@ package com.on.ebx.factory.staging;
 /**
  * The technical key of a staging entity ({@code StagingAttribute.primaryKey = true}, i.e. {@code
  * sourceSystem}/{@code sourceId}) has NO decision of its own: it follows its entity's own decision,
- * unconditionally. Coordinator review, 2026-09-20, after the live refusal on project {@code Companies}
+ * unconditionally. Decided 2026-09-20, after the live refusal on project {@code Companies}
  * (entities {@code Account}/{@code Contact} accepted, one attribute of {@code Contact} accepted,
- * {@code staging/generate} still refused "Account: no accepted primary key attribute"): <i>"nobody thinks
- * of accepting sourceSystem and sourceId, and they should not have to: the technical key is not a proposal
- * about the business, it is what the engine needs."</i>
+ * {@code staging/generate} still refused "Account: no accepted primary key attribute"): nobody should have
+ * to accept sourceSystem and sourceId - the technical key is not a proposal about the business, it is what
+ * the engine needs.
  * <p>
  * Pure, shared by every layer that needs this rule instead of each re-deriving it: {@link StagingModel}
  * (a primary-key attribute counts as included for generation purely from its entity's status - its own

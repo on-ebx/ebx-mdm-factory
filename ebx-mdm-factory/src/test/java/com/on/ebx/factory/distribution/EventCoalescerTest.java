@@ -126,7 +126,7 @@ public final class EventCoalescerTest
 	}
 
 	/**
-	 * Round 5 (2026-09-26, task brief item 2): the exact live DistribTest shape - outbox row 4 (a MODIFY, attempt
+	 * Round 5 (2026-09-26): the exact live DistribTest shape - outbox row 4 (a MODIFY, attempt
 	 * 7, sitting in retry backoff, sequence 4) and row 5 (a fresh MODIFY, sequence 5) for the same key. Row 5 is
 	 * the one actually sent; row 4 must come back as superseded so it is closed instead of later re-sending the
 	 * same now-stale state.
@@ -164,13 +164,13 @@ public final class EventCoalescerTest
 	}
 
 	/**
-	 * Round 6 (2026-09-26, task brief - DistribTest live incident, rows 6/7): the exact bug this round fixes
+	 * Round 6 (2026-09-26, DistribTest live incident, rows 6/7): the exact bug this round fixes
 	 * was that a same-pass coalesced-away id (e.g. row 6, folded into row 7 by {@link EventCoalescer#coalesce})
 	 * was deleted with NO history row at all, before row 7's own send even had a known outcome. These cases
 	 * pin down {@link EventCoalescer#supersededMessage} - the ONE rule {@code ebx.DistributionDispatcher} now
 	 * uses for both the same-pass ({@code coalesce().idsToSkip()}) and cross-pass ({@link
 	 * EventCoalescer#idsSupersededBySend}) superseded ids - so the message wording and the retry-safety rule
-	 * can never drift apart between the two call sites (task brief: "prefer one code path for both cases").
+	 * can never drift apart between the two call sites (one code path for both cases).
 	 */
 	private static void supersededMessageOnSentNamesTheRepresentative()
 	{

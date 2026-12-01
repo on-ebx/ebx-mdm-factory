@@ -50,7 +50,7 @@ public final class CleaningSteps
 	/** 2026-10-17 (staging normalisation lot D): first letter of every word in capitals, the rest in lower case - the common case the normalisation pass proposes when one source writes a field in capitals and the others in title case. */
 	public static final String TITLE_CASE = "TITLE_CASE";
 
-	/** {@link #EMPTY_TO_NULL}'s default sentinel set when the step's own argument is blank - the empty-ish tokens the task names, plus the two the study measured live (NONE/UNKNOWN). Matched case-insensitively, after trim. */
+	/** {@link #EMPTY_TO_NULL}'s default sentinel set when the step's own argument is blank - the empty-ish tokens the task names, plus NONE and UNKNOWN. Matched case-insensitively, after trim. */
 	private static final List<String> DEFAULT_EMPTY_SENTINELS = Collections
 		.unmodifiableList(java.util.Arrays.asList("N/A", "NA", "-", "?", "NULL", "NONE", "UNKNOWN", "N.C.", "N.D."));
 	/** {@link #NORMALISE_IDENTIFIER}'s default separators to strip when the step's own argument is blank: space, dot, dash - the three the real REGISTRATION_NO data actually carries (docs/NORMALISATION.md sec 1.6). */

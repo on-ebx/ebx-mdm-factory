@@ -8,8 +8,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * UX lot C2 (2026-10-14): how a finished job is SHOWN, whatever its stored status says. Measured on UxCrmSf2 (RAPPORT, "Done" in green for a landing run that
- * ended {@code LANDING_RUN} FAILED): the job queue only knows DONE / FAILED / CANCELLED, so a run that ended with some failures (landing: one source
+ * UX lot C2 (2026-10-14): how a finished job is SHOWN, whatever its stored status says. A landing run that ended {@code LANDING_RUN} FAILED
+ * used to show a green "Done": the job queue only knows DONE / FAILED / CANCELLED, so a run that ended with some failures (landing: one source
  * failed, the others loaded; matching configuration: 2 entities refused) was a green "Done" and its end-of-task toast said "finished".
  * <p>
  * Two layers, both pure:

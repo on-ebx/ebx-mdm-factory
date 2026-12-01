@@ -18,7 +18,7 @@ import com.orchestranetworks.service.Session;
 
 /**
  * Lot S10 (2026-10-18): the EBX half of {@link IdentityFacts}. For each landing table of the staging proposal it counts the rows of the landing table itself and, when the
- * table has columns the catalog tagged with an identity tag, reads those columns in ONE streaming pass ({@code createRequestResult}, CLAUDE.md sec 15: read each table once)
+ * table has columns the catalog tagged with an identity tag, reads those columns in ONE streaming pass ({@code createRequestResult}: read each table once)
  * and folds every value to a 128-bit digest; the figures (distinct values, repeated rows, values seen in no other table) are written onto the {@link StagingRules} value
  * objects the prompt renders. Nothing but counts leaves this class - no value is kept, shown or logged - which is why the LLM data policy lets it run at every level and on
  * sensitive columns too ("column names, types, fill rates and counts always go", {@code LlmDataPolicy}).

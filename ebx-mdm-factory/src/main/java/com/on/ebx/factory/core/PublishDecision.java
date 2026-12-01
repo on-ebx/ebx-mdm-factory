@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * error flag can therefore read a refused publish as a success, because the refusal comes back as an
  * ordinary, non-error response body with {@code published:false}.
  * <p>
- * {@code StagingGenerator} got this right first (2026-09-20 coordinator review, the resume-before-publish
+ * {@code StagingGenerator} got this right first (2026-09-20 review, the resume-before-publish
  * defect); {@code LandingGenerator} used the same absence-of-error shortcut and needed the same fix in a
  * follow-up review the same day - both now call this ONE helper instead of each re-deriving the same
  * one-line check. Pure: no EBX class, unit-tested as is.

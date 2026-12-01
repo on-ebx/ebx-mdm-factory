@@ -6,8 +6,7 @@ import java.util.Date;
 /**
  * The EBX SQL of the transfer-reject review (audit F-38, wave 10): everything is computed by the database - a page, a count, the
  * summary per entity, stage and status - instead of reading every reject of a project and sorting it in memory (the old Cockpit).
- * Pure strings, no EBX type, so a test checks the text. Dialect facts, measured on the instance's {@code data-access} SQL tool
- * (2026-10-07): {@code COALESCE}, {@code CASE}, {@code LIKE ... ESCAPE}, {@code ORDER BY ... OFFSET ... FETCH NEXT} are accepted; a
+ * Pure strings, no EBX type, so a test checks the text. Dialect facts: {@code COALESCE}, {@code CASE}, {@code LIKE ... ESCAPE}, {@code ORDER BY ... OFFSET ... FETCH NEXT} are accepted; a
  * foreign key is read through the target's own key ({@code t."project"."code"}, {@code t."entity"."id"}); the table name is quoted.
  * <p>
  * A row written before the review fields existed has {@code acknowledged} null: every test goes through {@code COALESCE(..., false)}.
@@ -120,7 +119,7 @@ public final class RejectSql
 
 	/**
 	 * F2-103: the condition "strictly after this key" in the key order (entity, stage, source system, source id) - the project is fixed by the WHERE, so it is not part of the
-	 * comparison. Written as an OR of equality prefixes (no row-value comparison: the dialect's support was never measured). Empty text for no key (the first page).
+	 * comparison. Written as an OR of equality prefixes (no row-value comparison). Empty text for no key (the first page).
 	 */
 	static String after(final RejectRef pAfter)
 	{

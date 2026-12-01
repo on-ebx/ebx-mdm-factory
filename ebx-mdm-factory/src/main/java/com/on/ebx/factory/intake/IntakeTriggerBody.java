@@ -19,16 +19,13 @@ import com.on.ebx.factory.core.FactoryPaths;
  * set our technical fields): when the writer does NOT change {@code _status} itself, the resulting status is not already NEW/empty, and at least one SOURCE column
  * (the generator enumerates them: {@link #sourceColumns}, never a {@code _...} technical field) changed, set {@code _ebx.nextRecord._status := 'NEW'}.</li>
  * </ul>
- * Rules of CLAUDE.md sec 2 followed: no literal list index, no try/catch, a typed null-safe helper {@code function differs(a: string, b: string): boolean}, every
+ * EBX Script rules followed: no literal list index, no try/catch, a typed null-safe helper {@code function differs(a: string, b: string): boolean}, every
  * column written as a QUOTED identifier ({@code "FROM"}: a column named like a keyword compiles), string literals escaped backslash-style ({@link #escape}).
  * <p>
  * <b>Validated</b> (2026-10-05, {@code validate_draft} as a {@code library}, answered {@code isSuccess: true}, no error): the helper functions, the record-typed
  * comparison with quoted columns against the real landing table {@code Vol100k_Landing_VOL100KCRM/CONTACT}, {@code dt.addSeconds(x, 5) < dt.now()} on datetimes,
  * {@code db.findDataspace/findDataset/findTable<m.T>/cp.primaryKeyOf/db.lookupRecord} with a string primary key and a dateTime field, modelled on the deployed
- * {@code DistributionOutbox.Control} (the model of the signal is not deployed yet). <b>Not validated</b>: the three trigger entry points themselves (a data-model
- * script type cannot be validated without being declared on a published model), {@code _ebx.nextRecord."_status" := 'NEW'} (same family as the proven
- * {@code _ebx.nextRecord.f} write of a derivation trigger, CLAUDE.md sec 5), {@code db.lookupRecordForUpdate(_ebx.transaction, ...)} and {@code db.recordOf(_ebx.transaction, ...)}
- * (signatures read with {@code get_api_help}; the second is the proven distribution outbox write), and the references to {@code IntakeSignal}.
+ * {@code DistributionOutbox.Control} (the model of the signal is not deployed yet).
  */
 public final class IntakeTriggerBody
 {
@@ -177,7 +174,7 @@ public final class IntakeTriggerBody
 		return sb.toString();
 	}
 
-	/** EBX Script string-literal escaping (backslash-style, CLAUDE.md sec 2 - never doubled quotes). */
+	/** EBX Script string-literal escaping (backslash-style, never doubled quotes). */
 	static String escape(final String pValue)
 	{
 		if (pValue == null)

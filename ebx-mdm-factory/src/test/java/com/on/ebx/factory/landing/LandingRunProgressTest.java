@@ -28,7 +28,7 @@ public final class LandingRunProgressTest
 		System.out.println("LandingRunProgressTest OK");
 	}
 
-	/** Coordinator follow-up round 3 (2026-09-24): a FLOW/LOAD cell blocked behind a WAITING key is WAITING, never SKIPPED - it will still run once the key resolves. */
+	/** Follow-up round 3 (2026-09-24): a FLOW/LOAD cell blocked behind a WAITING key is WAITING, never SKIPPED - it will still run once the key resolves. */
 	private static void waitingStageIsWaitingNotSkipped()
 	{
 		final LandingRunProgress progress = LandingRunProgress.newRun(LandingRunProgressTest.twoTables());
@@ -59,15 +59,15 @@ public final class LandingRunProgressTest
 	}
 
 	/**
-	 * fix/wizard-live-wave3 (2026-09-24, live bug item 8, measured live on project Vague1): "8 of 24 stages"
+	 * wizard fix (2026-09-24, bug item 8): "8 of 24 stages"
 	 * frozen - SFDC tables WAITING, CRM tables never even started (stuck TODO on every stage). {@code
 	 * ebx.LandingRun#runInBackground}'s per-source loop now catches {@code Throwable} around each SOURCE's own
 	 * four stages, so one source's catastrophic failure marks only ITS OWN tables FAILED and moves on - the
 	 * model asserted here is the invariant that fix relies on: nothing in {@link LandingRunProgress} couples
 	 * one table's transitions to another's, so a table of one source can reach every stage {@code DONE} while
-	 * a table of a completely different source sits {@code FAILED} (or, in the live case, {@code WAITING}).
+	 * a table of a completely different source sits {@code FAILED} (or {@code WAITING}).
 	 * The Java {@code try}/{@code catch(Throwable)} control flow itself needs a live EBX {@code Session} and is
-	 * not testable here (see the pure/ebx.* split the common brief requires) - this pins the data model it
+	 * not testable here (see the module's pure/ebx.* split) - this pins the data model it
 	 * depends on instead.
 	 */
 	private static void oneSourceFailingNeverBlocksAnotherSource()

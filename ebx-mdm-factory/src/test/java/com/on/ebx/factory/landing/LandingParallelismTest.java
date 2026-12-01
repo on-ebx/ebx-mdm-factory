@@ -96,7 +96,7 @@ public final class LandingParallelismTest
 		LandingParallelismTest.check("two beats one", two.makespan < LandingParallelism.schedule(prepare, load, 1).makespan);
 	}
 
-	/** The shape measured on project Vol1mF (2026-10-04): loads of 282 + 669 + 171 s in a 1 190 s chain, i.e. ~68 s of everything else. The model, not a measurement. */
+	/** The shape of a long chain: loads of 282 + 669 + 171 s in a 1 190 s chain, i.e. ~68 s of everything else. The model, not a measurement. */
 	private static void vol1mFBaselineShape()
 	{
 		final long[] prepare = { 23, 23, 22 };

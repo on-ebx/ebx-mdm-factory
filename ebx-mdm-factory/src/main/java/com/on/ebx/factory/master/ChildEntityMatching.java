@@ -29,7 +29,7 @@ public final class ChildEntityMatching
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	/**
-	 * Flipped to {@code false} the day the add-on no longer fails the merging phase of a business object MEMBER table (6.3.0.5-RC3 does): the configure of a child's own
+	 * Flipped to {@code false} the day the add-on no longer fails the merging phase of a business object MEMBER table: the configure of a child's own
 	 * plan is then no longer refused for being a member.
 	 */
 	public static final boolean MEMBER_MERGE_DEFECT_PRESENT = true;
@@ -89,7 +89,7 @@ public final class ChildEntityMatching
 
 	/**
 	 * Two entities that reference each other are neither the other's child (each would follow the other and nobody would be matched): the mutual edge is dropped, both
-	 * keep their own plan. A longer cycle is not looked for - the master model's own ordering already degrades gracefully on it, and it has not been seen.
+	 * keep their own plan. A longer cycle is not looked for - the master model's own ordering already degrades gracefully on it.
 	 */
 	private static Map<String, List<String>> withoutMutualReferences(final Map<String, List<String>> pParentsByChild)
 	{

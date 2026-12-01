@@ -246,7 +246,7 @@ public final class KeyEvidence
 		/** Rows where at least one, but not every, part of the combination is empty. */
 		public final int rowsPartlyEmpty;
 		/**
-		 * Coordinator follow-up round 3 (2026-09-24): rows whose key has NO empty part AND whose joined key
+		 * Follow-up round 3 (2026-09-24): rows whose key has NO empty part AND whose joined key
 		 * value occurs EXACTLY ONCE among the complete (no-empty-part) rows - the exact, tested replacement
 		 * for {@code wizard.WizardPage}'s earlier {@code displayDistinct} approximation (which only subtracted
 		 * at most one "all-empty" bucket and one per partly-empty row from {@link #distinctTogether}, wrong as
@@ -292,7 +292,7 @@ public final class KeyEvidence
 		int allEmpty = 0;
 		int partlyEmpty = 0;
 		final Set<String> distinct = new LinkedHashSet<String>();
-		// coordinator follow-up round 3 (2026-09-24): a second pass, over COMPLETE (no-empty-part) rows only,
+		// follow-up round 3 (2026-09-24): a second pass, over COMPLETE (no-empty-part) rows only,
 		// counts how many times each one's combined value occurs among them - rowsUniqueComplete is then the
 		// count of complete rows whose combined value occurs exactly once. Kept as a plain list (row order
 		// preserved) rather than folded into the single loop above so the "occurs exactly once" check can

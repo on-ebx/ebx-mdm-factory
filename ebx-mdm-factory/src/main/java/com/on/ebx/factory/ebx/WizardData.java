@@ -58,12 +58,11 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * system session and never {@code setAllPrivileges} - same rule, and the same reason, as
  * {@link ProposalReviews}: EBX's own revision history attributes the edit to that person.
  * <p>
- * <b>EBX API assumptions made here that could not be exercised against a live instance</b> (thin,
- * compile-only class - see the module's final report): {@code ProcedureContext.doDelete(AdaptationName,
+ * <b>EBX API used here</b>: {@code ProcedureContext.doDelete(AdaptationName,
  * boolean)} is used for {@link #removeSource} exactly as the sibling data-catalog module's
  * {@code Favorites}/{@code Tagging} classes use it (signature confirmed by {@code javap} against
  * {@code ebx-lib.jar}, 2026-09-20: {@code doDelete(AdaptationName, boolean)} throws
- * {@code OperationException}/{@code ConstraintViolationException}) - never run here.
+ * {@code OperationException}/{@code ConstraintViolationException}).
  */
 public final class WizardData
 {
@@ -71,9 +70,9 @@ public final class WizardData
 	{
 	}
 
-	// -------------------------------------------------------------------------------------- connector facts (live fix)
+	// -------------------------------------------------------------------------------------- connector facts (fix)
 
-	// sources-landing live fix (2026-09-24): the same "read as data, no compile dependency on ebx-connectors"
+	// sources-landing fix (2026-09-24): the same "read as data, no compile dependency on ebx-connectors"
 	// duplication SampleSourceImporter/DeliveryDomainReader already apply, for the same reason - only the
 	// connector's OWN type/label are needed here, nothing else.
 	private static final String CONNECTORS_DATASPACE = "Connectors";
@@ -96,12 +95,12 @@ public final class WizardData
 	}
 
 	/**
-	 * Sources-landing live fix (2026-09-24, project A): measured live that {@code Source.platform} (the data
+	 * Sources-landing fix (2026-09-24): {@code Source.platform} (the data
 	 * catalog's OWN field, what {@link #sourceInfo} used to read for the Review screen's "kind" chip) is a
 	 * coarse category - {@code OTHER} for both {@code PersonnesSalesforceSample} and {@code
 	 * PersonnesSapSample}, two genuine {@code sample-file} connectors - never the string {@code sample-file}
 	 * itself. The connector's OWN {@code type} field (in the Connectors dataspace, {@code
-	 * PersonnesSalesforceSample.type = "sample-file"}, confirmed live the same day) is the field that
+	 * PersonnesSalesforceSample.type = "sample-file"}) is the field that
 	 * actually carries this, exactly what {@code SourceOnboarder.Facts#connectorType} already reads (through
 	 * {@code connectors_describe}) for the still-in-progress cards; this reads the same fact directly off the
 	 * Connectors dataspace instead, since {@link #sourceInfo} builds the Review screen's snapshot on every
@@ -151,7 +150,7 @@ public final class WizardData
 	private static final java.util.concurrent.ConcurrentMap<String, Boolean> CATALOG_OPERATION_BY_CONNECTOR = new java.util.concurrent.ConcurrentHashMap<String, Boolean>();
 
 	/**
-	 * Fix (2026-09-27, project A, Personnes_SAP_Sample): sets {@link WizardSnapshot.SourceInfo#deducedScan} on
+	 * Fix (2026-09-27, Personnes_SAP_Sample): sets {@link WizardSnapshot.SourceInfo#deducedScan} on
 	 * every application with no table, by the rule {@code DeducedScanRun}'s LIST stage applies ({@link
 	 * DeducedScanEligibility#of}), so the Review card offers "Run a deduced scan" only where that stage would
 	 * accept the connection. Kept out of {@link #readSnapshot}, which background runs call too: only the wizard
@@ -274,7 +273,7 @@ public final class WizardData
 			return snapshot;
 		}
 		snapshot.project = WizardData.projectInfo(project);
-		// live bug fix (2026-09-25, PersVol2 volume test): see WizardSnapshot.ProjectInfo#llmDataPolicyLevel's
+		// bug fix (2026-09-25): see WizardSnapshot.ProjectInfo#llmDataPolicyLevel's
 		// own Javadoc - the level actually in force for THIS project, read the same way LlmDataPolicy's other
 		// callers do (staging/matching LLM passes), never assumed.
 		snapshot.project.llmDataPolicyLevel = LlmDataPolicy.of(pFactory).levelFor(project).name();
@@ -420,7 +419,7 @@ public final class WizardData
 	 * Long-passes-visible lot (2026-09-23): the {@link WizardSnapshot.PipelineStepInfo} of a latest {@code PipelineStep} row ({@code pLatest}, found
 	 * by {@link PipelineStepIndex} - one scan per snapshot since audit F-32, a query per plan before), or null if it never ran - same "latest per
 	 * (step, scope)" idea as {@link #readProjectSteps}/{@link #readPipelineSteps}. Wave 2 (2026-09-30): the index is filtered on the PROJECT too -
-	 * the predicate used to be step + scope only, so two projects with an entity of the same name (Personne on several volume tests) read each
+	 * the predicate used to be step + scope only, so two projects with an entity of the same name (Personne in several projects) read each
 	 * other's latest run; harmless for a status line, wrong now that the row also carries the stored matching results ({@link
 	 * WizardSnapshot.PipelineStepInfo#detail}).
 	 */
@@ -497,7 +496,7 @@ public final class WizardData
 	}
 
 	/**
-	 * Staging-still-to-decide lot (2026-09-27, project ret): every {@code EXTERNAL_SERVICE} {@code
+	 * Staging-still-to-decide lot (2026-09-27): every {@code EXTERNAL_SERVICE} {@code
 	 * CapabilitySuggestion} of the project, whatever its status, onto {@link
 	 * WizardSnapshot.StagingEntityInfo#capabilities} of its own entity (matched by id, never by name). One scan
 	 * of the table for the whole project. The attribute name is resolved from the entity's own attribute list
@@ -608,7 +607,7 @@ public final class WizardData
 	/**
 	 * apply-visibility lot (2026-09-23): {@code zone}/{@code applyMessage}/{@code appliedModel}/{@code
 	 * appliedAt} are read for EVERY {@code SCRIPT_CONSTRAINT} row, whatever its zone - {@code applyMessage} is
-	 * exactly the "why does Apply never go away" answer (coordinator finding, project Personnes: ids 10-14,
+	 * exactly the "why does Apply never go away" answer (finding, project Personnes: ids 10-14,
 	 * zone MASTER, stuck ACCEPTED with an applyMessage nobody could see). The transfer-policy control's own
 	 * fields ({@code transferPolicy}/{@code capabilityEvidence}/{@code capabilityStaging}) stay {@code
 	 * STAGING}-only, unchanged (a {@code MASTER}-zone constraint has nothing to enforce at transfer).
@@ -727,8 +726,8 @@ public final class WizardData
 	/**
 	 * Target-mapping lot 3 (docs/TARGET-MAPPING.md sec 4.3): a person editing an {@code AttributeMapping}'s
 	 * pipeline in place, wizard-only, same convention as {@link #setQualityRuleSeverity}/{@link
-	 * #setCapabilityTransferPolicy}. Marks the row {@code origin = USER} (task brief: "saved as origin USER
-	 * when changed by a person") so a later rule/LLM re-run never treats it as still-following its feed
+	 * #setCapabilityTransferPolicy}. Marks the row {@code origin = USER} (saved as origin USER
+	 * when changed by a person) so a later rule/LLM re-run never treats it as still-following its feed
 	 * ({@code MappingFollowRule.isEligible} already excludes {@code USER} rows from every cascade). Refused on
 	 * a row that is neither {@code PROPOSED} nor already {@code USER} - the same visibility rule the wizard's
 	 * own control uses to decide whether to draw the input at all (defence in depth, never trust the client).
@@ -860,7 +859,7 @@ public final class WizardData
 	}
 
 	/**
-	 * Staging-still-to-decide lot (2026-09-27, project ret): "Set aside" / "Set all N aside" on step 4's
+	 * Staging-still-to-decide lot (2026-09-27): "Set aside" / "Set all N aside" on step 4's
 	 * "decisions left" card - moves each named {@code CapabilitySuggestion} to {@link ReviewLine#SET_ASIDE} (not
 	 * refused, not applied, kept for later). Same wizard-only-write convention as {@link #setQualityRuleSeverity}.
 	 * Re-checked server-side, row by row, never trusting the posted ids: the row must belong to {@code
@@ -907,7 +906,7 @@ public final class WizardData
 	}
 
 	/**
-	 * {@code QualityRule.severity} lot (2026-09-23, coordinator finding on project Personnes): writes a new
+	 * {@code QualityRule.severity} lot (2026-09-23, finding on project Personnes): writes a new
 	 * severity directly - the wizard-only counterpart to {@code ProposalReviews.decide} for a decision this
 	 * screen alone offers (the Proposal review screen is deliberately untouched by this lot). Refuses an
 	 * {@code APPLIED} row (nothing left to decide, same rule {@code ReviewRules.canDecide} applies elsewhere)
@@ -979,7 +978,7 @@ public final class WizardData
 					{
 						mappingProposed++;
 					}
-					// live bug fix (2026-09-25, PersVol2 volume test): see WizardSnapshot#decidedCounts' own
+					// bug fix (2026-09-25): see WizardSnapshot#decidedCounts' own
 					// Javadoc - every row not REJECTED counts here, PROPOSED/ACCEPTED/APPLIED alike.
 					if (!ReviewLine.REJECTED.equals(mapping.status))
 					{
@@ -1145,7 +1144,7 @@ public final class WizardData
 		// sources-landing lot SOURCES (2026-09-24): while reading the same row, a real catalogSourceLabel
 		// instead of the id fallback above (a pre-existing gap, not this lot's own bug, fixed here since the
 		// read is already happening) - Source.platform (the catalog's own coarse category) is NOT used for
-		// the "kind" chip below any more, see the live fix right after.
+		// the "kind" chip below any more, see the fix right after.
 		if (!info.catalogSourceId.isEmpty())
 		{
 			final Adaptation catalog = CatalogReader.dataset(pFactory.getHome().getRepository());
@@ -1159,7 +1158,7 @@ public final class WizardData
 				}
 			}
 		}
-		// sources-landing live fix (2026-09-24): the connector's OWN type is the "kind" chip's real signal
+		// sources-landing fix (2026-09-24): the connector's OWN type is the "kind" chip's real signal
 		// (Source.platform above is a coarse catalog category, never "sample-file" - see ConnectorFacts'
 		// own Javadoc) - overrides info.platform when the connector row is found; falls back to the catalog
 		// category above when it is not (a connector renamed/removed after the source was added). Also the
@@ -1233,7 +1232,7 @@ public final class WizardData
 		table.columnCount = columnCount instanceof Number ? ((Number) columnCount).intValue() : 0;
 		final Object rowCount = WizardData.val(pRow, FactoryPaths.LandingTable.SOURCE_ROW_COUNT);
 		table.sourceRowCount = rowCount instanceof Number ? ((Number) rowCount).longValue() : 0L;
-		// sources-landing live fix (2026-09-24): LandingTable.sourceRowCount is a nullable decimal - the
+		// sources-landing fix (2026-09-24): LandingTable.sourceRowCount is a nullable decimal - the
 		// catalog rarely profiles a sample-file source's row count, and the coercion above already turns that
 		// null into the primitive 0, indistinguishable from a real profiled zero. Recorded separately so
 		// WizardPage can fall back to lastLoadRows (below) instead of rendering a misleading "0 rows" - see
@@ -1261,7 +1260,7 @@ public final class WizardData
 			table.scanConfirmedBy = scanInfo.confirmedBy;
 			table.scanConfirmedAt = scanInfo.confirmedAt;
 			table.readRecipe = com.on.ebx.factory.deducedscan.ReadRecipe.parse(CatalogReader.readRecipeJson(pReads.catalogReader, catalog, catalogAssetKey));
-			// live fix (2026-09-24, project Vague1): a catalog rescan updates Asset.rowCount, but
+			// fix (2026-09-24): a catalog rescan updates Asset.rowCount, but
 			// LandingTable.sourceRowCount above was only ever copied ONCE, at planning time - step 2 kept
 			// showing the pre-rescan count forever after. Read it live instead, falling back to the
 			// planned snapshot only when the asset itself is unreadable (catalog/asset row gone) or was
@@ -1336,7 +1335,7 @@ public final class WizardData
 	 * {@code USER} wins over {@code DEDUCED} over {@code SOURCE} over {@code LLM} over {@code RULE} over empty -
 	 * the origin shown for a composite key whose columns were set by different hands.
 	 * <p>
-	 * <b>Bug fixed live 2026-09-24 (project Vague1, SFDC tables):</b> {@link #originRank} did not know about
+	 * <b>Bug fixed 2026-09-24 (SFDC tables):</b> {@link #originRank} did not know about
 	 * {@code SOURCE} (added by the composite-key lot, same day) and fell through to its {@code 0} default - the
 	 * same rank the initial, never-yet-set {@code keyOrigin} accumulator starts from in {@link #tableRow}. Since
 	 * this method only overrides {@code pCurrent} on a STRICTLY greater rank ({@code candidate > current}), a tie
@@ -1348,7 +1347,7 @@ public final class WizardData
 	 * source itself declares authoritative, which {@code KeyCertainty.certain} would otherwise have accepted
 	 * immediately with no sample at all.
 	 * <p>
-	 * <b>Bug fixed live 2026-09-27 (project DeducedTest3, exact same defect class, reintroduced for a THIRD
+	 * <b>Bug fixed 2026-09-27 (exact same defect class, reintroduced for a THIRD
 	 * origin):</b> when {@code LandingColumn.sourceKeyOrigin} gained {@code DEDUCED} (round 5 fix,
 	 * {@code KeyCertainty}'s own Javadoc), this method was not updated to match - {@link #originRank} still
 	 * fell through to its {@code 0} default for {@code DEDUCED}, so a table whose key columns all carry
@@ -1687,7 +1686,7 @@ public final class WizardData
 	 * Every {@code trustRank} already stored by a source of this project - {@link WizardRules#nextTrustRank}'s
 	 * own input, so a NEW source proposed in the step 2 "add an application" form ({@code
 	 * ProjectWizardUserService#pickCatalogSource}) gets a distinct rank placing it after every one already
-	 * there, instead of the shared default 100 (volume-test bug, project PersVol, 2026-09-24).
+	 * there, instead of the shared default 100 (bug of 2026-09-24).
 	 */
 	public static List<Integer> existingTrustRanks(final Adaptation pFactory, final String pProjectId)
 	{
@@ -1930,7 +1929,7 @@ public final class WizardData
 	 * field {@link #addSource}/{@code WizardRules.SourceDraft#sourceSystem} writes, {@code
 	 * ProjectSource.sourceSystem}, pattern {@code [A-Za-z][A-Za-z0-9_]*} (checked in {@code tools/build_xsd.py}
 	 * and by {@link WizardRules#sourceProblems}, both reused here rather than re-declared). Validates BEFORE
-	 * writing (task brief item 3): blank, over {@link WizardRules#CODE_MAX}, pattern mismatch, or already used
+	 * writing: blank, over {@link WizardRules#CODE_MAX}, pattern mismatch, or already used
 	 * by ANOTHER source of the same project (never by this one - editing a code to its own current value must
 	 * not be refused as "taken") all throw with no write attempted.
 	 */
@@ -1979,8 +1978,7 @@ public final class WizardData
 	/**
 	 * Sources-landing lot SOURCES (2026-09-24): "When two applications disagree" - move {@code pSourceId} one
 	 * place up ({@code pUp=true}) or down in trust order, then rewrite EVERY source of the project's {@code
-	 * trustRank} as 1..n in the new order (task brief: "rewrite ProjectSource.trustRank values as 1..n in the
-	 * new order") - never a raw swap of whatever numeric values were there before (every source added through
+	 * trustRank} as 1..n in the new order - never a raw swap of whatever numeric values were there before (every source added through
 	 * {@link #addSource}/{@code SourcesRun} defaults to 100, so a plain swap would leave most rows tied). Order
 	 * is CURRENT {@code trustRank} ascending (lower = more trusted - confirmed by {@link
 	 * WizardSnapshot.SourceInfo#trustRank}'s own Javadoc), ties broken by occurrence id so the order is stable.
@@ -2064,7 +2062,7 @@ public final class WizardData
 
 	/**
 	 * Removes an application from the project together with its landing PLAN: its {@code LandingTable} rows (and their columns) and every
-	 * {@code LandingRelation} that names the source or one of its tables. Fix of 2026-10-16 (project Zefz, Snowflake): the scan plans the
+	 * {@code LandingRelation} that names the source or one of its tables. Fix of 2026-10-16 (Snowflake): the scan plans the
 	 * landing tables as soon as the Review card lists them, so the old guard ("no LandingTable at all") refused every Remove a person could
 	 * click. Refuses only once something was really built from the plan: the source left SELECTED, a table is no longer PROPOSED or carries
 	 * an inbound Connectors mapping, or a transfer feed, a staging attribute or an attribute mapping refers to the plan. A relation's own
@@ -2350,11 +2348,11 @@ public final class WizardData
 	 * flags are left untouched, so the table still has no key and still waits for a person. Only on a
 	 * still-{@code PROPOSED} table; a no-op otherwise.
 	 * <p>
-	 * <b>Key-confidence lot (2026-09-28, project DeducedTest3, live incident):</b> also a no-op when the
+	 * <b>Key-confidence lot (2026-09-28):</b> also a no-op when the
 	 * table's key is already {@link KeyCertainty#alreadySettled} (USER/SOURCE/DEDUCED) - an unapplied study
 	 * proposal must never second-guess a key a person already confirmed, whatever confidence it scored. This
 	 * is a defensive backstop: {@code ebx.LandingRun#runKeyStage} already skips calling {@code KeyStudy}
-	 * entirely for a settled key (that is the fix for the live incident itself, &sect;14 of {@code
+	 * entirely for a settled key (that is the fix for the incident itself, &sect;14 of {@code
 	 * docs/DEDUCED-SCAN.md} - {@code WizardData#originRank} not knowing {@code DEDUCED}, since fixed), so this
 	 * method should never actually be reached for a settled table any more; it refuses anyway, in case a
 	 * future caller (or a bug like that one) calls it on one regardless.
@@ -2423,11 +2421,11 @@ public final class WizardData
 	}
 
 	/**
-	 * Key-confidence lot (2026-09-28, project DeducedTest3, live incident): rewrites {@code keyConfidence}/
+	 * Key-confidence lot (2026-09-28): rewrites {@code keyConfidence}/
 	 * {@code keyRationale}/{@code message} to the canonical settled value ({@link
 	 * KeyCertainty#settledConfidence}) - called by {@code ebx.LandingRun#runKeyStage} whenever it finds the
 	 * table's key already {@link KeyCertainty#alreadySettled} (USER/SOURCE/DEDUCED) and the table does not
-	 * already carry that value, so a stale confidence an earlier faulty pass left on the table (the live
+	 * already carry that value, so a stale confidence an earlier faulty pass left on the table (the
 	 * incident this lot fixes: a study proposal's low confidence, written by {@link #recordKeyProposal} back
 	 * when {@link #originRank} did not yet know {@code DEDUCED} - &sect;14 of {@code docs/DEDUCED-SCAN.md})
 	 * can never survive. Never touches {@code LandingColumn}: only the table's own fields reflect the key
@@ -2609,7 +2607,7 @@ public final class WizardData
 	 * the one caller allowed to change the key of a table whose landing is already GENERATED/LOADED, and
 	 * which takes care of deleting the table's existing landing rows and regenerating its flow itself (see
 	 * that class' own Javadoc for the full sequence). Deliberately NOT a refactor of {@link #setTableKey} to
-	 * share this body (the common-rules brief: "add new methods rather than rewriting shared ones") - a
+	 * share this body ("add new methods rather than rewriting shared ones") - a
 	 * short duplication of a ~25-line write is a smaller risk than changing a method three parallel lots
 	 * also touch. Never call this from the wizard's ordinary key picker or key-study "Apply" - both keep
 	 * going through {@link #setTableKey} and its refusal; this is package-visible on purpose, reachable only
@@ -2689,7 +2687,7 @@ public final class WizardData
 	}
 
 	/**
-	 * Bulk-mapping-cascade lot (2026-09-23, coordinator finding on project Personnes): moves every
+	 * Bulk-mapping-cascade lot (2026-09-23, finding on project Personnes): moves every
 	 * {@code AttributeMapping} row back to {@code PROPOSED} that {@link MappingFollowRule} once cascaded to
 	 * {@code REJECTED} (an entity/attribute was rejected, then re-accepted) and that is now the ONLY thing an
 	 * accepted attribute has to feed it - i.e. exactly {@link ReviewRules#attributeMappingWarning}'s own
@@ -2703,7 +2701,7 @@ public final class WizardData
 	 * re-accepted on the caller's behalf. {@code AttributeMapping} carries no "who/how decided this" trace
 	 * distinguishing an entity-level cascade from a reviewer's own individual Reject on that one mapping row,
 	 * so treating every REJECTED mapping of an accepted attribute as eligible for the ordinary bulk-accept
-	 * (the other option the coordinator's finding offered) would risk silently overturning a genuine,
+	 * (the other option the finding offered) would risk silently overturning a genuine,
 	 * deliberate single-mapping rejection - this dedicated, explicit action is the safer of the two.</li>
 	 * </ul>
 	 * @return how many mapping rows were reopened, for the caller's own notice.
@@ -2815,7 +2813,7 @@ public final class WizardData
 	/**
 	 * Audit F-32 (2026-10-06): what ONE {@link #readSnapshot} reads, each table once. The snapshot used to run a predicate query per source, landing
 	 * table, entity, attribute, feed and match plan, plus a dozen {@code PipelineStep} queries - every one a scan of a table shared by all projects (only
-	 * the primary key is indexed, CLAUDE.md section 5). The parents are known before their children are read, so the children of ALL of them come
+	 * the primary key is indexed). The parents are known before their children are read, so the children of ALL of them come
 	 * back from one {@link KeyedRows#byKey} scan and are joined in memory; the per-pair {@code PipelineStep} reads are one {@link PipelineStepIndex}
 	 * scan. Every list is the rows the old per-parent query returned, in the same (table) order; each table is read the first time one of its rows is
 	 * asked for, so a project with no staging entity reads none of the entity tables, as before.

@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
  * The {@code patch_matching_config} operations that turn a STORED matching policy into the DESIRED one in place - the rewrite route of a table that belongs to a
- * business object (lot W13b, 2026-10-12, `docs/MATCHING.md` &sect;33.13). Measured on Vol1mR the same night: on such a table {@code apply_matching_config} is
+ * business object (lot W13b, 2026-10-12, `docs/MATCHING.md` &sect;33.13). On such a table {@code apply_matching_config} is
  * refused and {@code generate_matching_policy} does NOT replace a policy ("A matching policy with processCode 'X' already exists on this table ... Use
  * patch_matching_config to change it"), so a changed plan can only be written op by op.
  * <p>

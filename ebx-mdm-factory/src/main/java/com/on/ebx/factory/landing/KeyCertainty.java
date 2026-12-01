@@ -26,7 +26,7 @@ package com.on.ebx.factory.landing;
  * volume: a 25-row sample being unique is not the same claim as the source's millions of rows being
  * unique, and only the source-wide check can tell the two apart.</li>
  * <li>{@code LLM} - the language-model proposal ({@code KeyLlmPass}). <b>Never certain</b> since 2026-10-07
- * (the product owner's decision on audit F-28): it is a suggestion a person confirms, whatever its confidence and even
+ * (decision on audit F-28): it is a suggestion a person confirms, whatever its confidence and even
  * when the sample and the whole source show it unique - a hostile or misleading column could steer the model
  * toward a unique column that is not the business identifier, and only a person can tell. The run keeps the
  * proposal ({@code ebx.KeyStudyRun#keepRunProposal}) and the key chooser opens on it, pre-ticked, so

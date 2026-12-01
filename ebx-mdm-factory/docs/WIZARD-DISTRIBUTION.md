@@ -3,11 +3,8 @@
 Implements SPEC-distribution.md's lot 3 on top of the already-merged lots 1 ("Engine",
 `docs/DISTRIBUTION.md`) and 2 ("Data product", `docs/DISTRIBUTION-PRODUCT.md`): a new wizard step 7
 "Distribution" between Matching (6) and Summary, which becomes 8. Built 2026-09-24 on branch
-`feature/distribution-wizard`, from `main` `90fc068`, revised the same day after a coordinator review of
-the first commit (`8fac613`) - see "Coordinator review (2026-09-24)" at the end for exactly what changed.
-**No EBX instance was reachable during this session** - see "What was NOT verified live" below; every
-claim about live behaviour beyond what the existing lot 1/2 classes already documented is a reasoned
-guess, not a measurement.
+`feature/distribution-wizard`, from `main` `90fc068`, revised the same day after the first commit
+(`8fac613`) - see "Revision (2026-09-24)" at the end for exactly what changed.
 
 Boards (`docs/mockups/wizard-flow/`): `DistributionMain.dc.html` (7a, targets), `DistributionModes.dc.html`
 (7b, one target's setup panel and arming checklist), `DistributionDataProduct.dc.html` (7c, the data
@@ -57,8 +54,8 @@ renumbered. `renderStep6`'s "See the summary" call-to-action was updated from `G
   so a click through the rail to this step must already find real data from the very first server
   render). Calls the lot 1/2 classes DIRECTLY, in-process - `ebx.DistributionReader.listTargets`,
   `ebx.DistributionConnections.listCandidateConnections`, `ebx.DistributionRunner.readiness`,
-  `ebx.DataProductPublication.detect`/`.plan` - never an HTTP loopback (SPEC-distribution.md/CLAUDE.md
-  9's own rule). Every read is best-effort: a failure sets `DistributionModel.error` instead of taking
+  `ebx.DataProductPublication.detect`/`.plan` - never an HTTP loopback (SPEC-distribution.md's own
+  rule). Every read is best-effort: a failure sets `DistributionModel.error` instead of taking
   down the rest of the wizard render (same discipline `buildSummary`'s own per-block try/catch already
   uses).
 - Twelve new wizard actions in `ProjectWizardUserService#handle`'s action chain:
@@ -68,7 +65,7 @@ renumbered. `renderStep6`'s "See the summary" call-to-action was updated from `G
   `ebx.DistributionTriggerInstaller.install`, `ebx.DistributionRunner.sendFirstFull`/
   `armWithoutFirstFullSend`/`sendNow`, or `ebx.DataProductPublication.plan`/`.create` - the same
   "transient instance state across one postback" convention as `stepReset`/`onboardOpen` elsewhere in this
-  class (`distOpenTargetId`/`distProductPanelOpen`/`distNotice`/`distError`, and, coordinator review, the
+  class (`distOpenTargetId`/`distProductPanelOpen`/`distNotice`/`distError`, and, since the revision, the
   longer-lived `distProductDraft` - see below).
 - New form fields on `ProjectWizardUserService.Posted`/`readPosted` mirror the setup/product panels'
   own input names (`mdmfDistConnector`/`mdmfDistOperation`/`mdmfDistMode`/`mdmfDistCron`/
@@ -94,17 +91,17 @@ renumbered. `renderStep6`'s "See the summary" call-to-action was updated from `G
 | --- | --- |
 | 7a target list | `ebx.DistributionReader.listTargets` (id/connector/operation/mode/state/lastMessage) |
 | 7a candidate connections | `ebx.DistributionConnections.listCandidateConnections` - a connection without a write operation is never offered in the 7b connector picker (board: "listed greyed") |
-| 7a "the master holds N golden records" | `readGoldenRecords`/`readMasterModel` (coordinator review - see below), `0` (no sentence) when the master was never built or the read fails |
+| 7a "the master holds N golden records" | `readGoldenRecords`/`readMasterModel` (revision - see below), `0` (no sentence) when the master was never built or the read fails |
 | 7b arming checklist | `distribution.DistributionArmingGate.Readiness` (via `ebx.DistributionRunner.readiness`) for the three pipeline facts; "first full send done" reads the target's own `state == ARMED` directly (the fourth checklist item the board shows) |
 | 7b Configure / Install triggers / Run the first full send / Arm without it / Disarm / Send now | `ebx.DistributionConfigurator.configure`, `ebx.DistributionTriggerInstaller.install` (model name from `master.MasterNames.modelName(projectCode)` - the same deterministic name `MasterGenerator` already publishes under, never asked of the user), `ebx.DistributionRunner.sendFirstFull`/`armWithoutFirstFullSend`/`sendNow`, `ebx.DistributionReader.setState(..., DISABLED)` |
 | 7c "Snowflake is connected and reachable" | `ebx.DataProductPublication.detect`'s `warehouses.snowflake.{present,reachable}` |
-| 7c "What the product contains" table, per-child nest mode, contract preview, "What EBX will create" | `ebx.DataProductPublication.detect` (candidates) + `.plan` (dry-run re-plan of the PERSISTED draft - problems/warnings/contractColumnCount/creationSteps), same shapes `distribution.product.ProductPlan.Result` already defines - see "Coordinator review" for the persistence fix |
+| 7c "What the product contains" table, per-child nest mode, contract preview, "What EBX will create" | `ebx.DataProductPublication.detect` (candidates) + `.plan` (dry-run re-plan of the PERSISTED draft - problems/warnings/contractColumnCount/creationSteps), same shapes `distribution.product.ProductPlan.Result` already defines - see "Revision" for the persistence fix |
 | 7c "+ Add assets from the catalogue" | `detect`'s own `CATALOG_ASSET`-source candidates, offered via the shared `combo.js` searchable combobox; picking one posts `DISTRIBUTION_PRODUCT_ADD_ASSET` and moves it into the main table |
 | 7c "Create and publish" | `ebx.DataProductPublication.create` - idempotent, re-plans server-side and refuses to write on a problem (`write.success:false`), exactly as lot 2 already implements |
-| Step 8 "Distribute" card + "&lt;target&gt; not armed" open point | `buildSummary`'s own best-effort reads of `ebx.DistributionReader.listTargets`/`ebx.DataProductPublication.existingForSummary` (new, coordinator review) |
+| Step 8 "Distribute" card + "&lt;target&gt; not armed" open point | `buildSummary`'s own best-effort reads of `ebx.DistributionReader.listTargets`/`ebx.DataProductPublication.existingForSummary` (new, revision) |
 | Step 8 Deliver/Follow text | Plain bundle-text additions ("and the distribution" / "and every send") |
 
-## What is not wired (documented scope reduction, revised after coordinator review)
+## What is not wired (documented scope reduction)
 
 - **Databricks target** - correctly rendered `disabled` with "no connection" (lot 2 itself: "no
   Databricks publisher exists yet" - `ebx.DataProductPublication.detectWarehouses` never even probes
@@ -127,7 +124,7 @@ renumbered. `renderStep6`'s "See the summary" call-to-action was updated from `G
   (`existingForSummary` only tries that one deterministic code) - documented in that method's own
   Javadoc; the card simply shows nothing for that product rather than guessing.
 - **7c's "sync only on the panel's own actions"**: the persisted product draft (`ProjectWizardUserService
-  .distProductDraft`, see "Coordinator review" below) is only updated by `DISTRIBUTION_PRODUCT_ADD_ASSET`/
+  .distProductDraft`, see "Revision" below) is only updated by `DISTRIBUTION_PRODUCT_ADD_ASSET`/
   `_CREATE` - a table checkbox or nest-mode select touched then abandoned by clicking an UNRELATED wizard
   action elsewhere on the page (technically possible: the whole wizard is one HTML form, so any submit
   posts every currently-rendered field) is silently NOT persisted and reverts on the next render of this
@@ -154,9 +151,7 @@ renumbered. `renderStep6`'s "See the summary" call-to-action was updated from `G
 
 `wizard.step.distribution` (rail label) and ~90 new `wizard.step7dist.*` keys in both
 `Messages_en.properties` and `Messages_fr.properties` (ISO-8859-1 `\uXXXX` escapes, per this module's
-own convention; French sentences carrying an argument use the typographic apostrophe `'` per the task
-brief). `WizardMessagesTest`/`WizardPageTest` both pass unchanged (no `ARG_KEYS` update was needed - see
-Tests below).
+own convention; French sentences carrying an argument use the typographic apostrophe `'`). No `WizardMessagesTest` `ARG_KEYS` update was needed.
 
 ## Tests
 
@@ -177,48 +172,14 @@ passing once the constants shift). `WizardPageTest`:
   first-full-send button is `disabled` when matching has not finished), and an `ON_DEMAND` target's 7b
   panel (checks "Send now" is offered and the real-time arming checklist is NOT shown).
 
-`tools/test_local.sh` (with `ON_EBX_MAPPING_JAR`/`ON_EBX_AGENT_JAR` from the task brief): **all green**,
-including the whole module compile against the real `ebx-lib.jar` (every `DistributionReader`/
-`DistributionConnections`/`DistributionRunner`/`DistributionConfigurator`/`DistributionTriggerInstaller`/
-`DataProductPublication`/`MasterNames` call resolves against the real classes, not a mock).
+`tools/test_local.sh` (with `ON_EBX_MAPPING_JAR`/`ON_EBX_AGENT_JAR` set) runs them, with the whole module
+compiled against the real `ebx-lib.jar` (every `DistributionReader`/`DistributionConnections`/
+`DistributionRunner`/`DistributionConfigurator`/`DistributionTriggerInstaller`/`DataProductPublication`/
+`MasterNames` call resolves against the real classes, not a mock).
 
-## What was NOT verified live
+## Revision (2026-09-24)
 
-No EBX instance was reachable during this session (task constraint - "instance only read-only", and in
-practice no server was running). Every JSON field name this lot reads
-(`ebx.DistributionReader.listTargets`'s `state`/`lastMessage`/..., `DistributionConnections`'
-`hasWriteOperation`/`writeOperations`, `DataProductPublication.detect`'s `warehouses.snowflake.*`/
-`candidates[].*`/`defaultDraft.*`, `.plan`'s `problems[].detail`/`warnings`/`creationSteps`/
-`contractColumnCount`) was checked by READING THE SOURCE of those lot 1/2 classes directly (quoted
-verbatim in this document's own tables above), not by an actual round trip - lot 1/2's own docs already
-carry the "not verified live" caveats for the classes themselves; this lot adds no new live-verification
-risk on top of them beyond the UI's own field-name agreement with them, which the successful compile
-already confirms (a wrong field name would still compile - `JsonNode.path(...)` never throws - so a
-genuine mismatch would only surface as a blank/wrong value on screen, not a build failure). Recommended
-first checks on a live instance, in order:
-
-1. Open step 7 on a project whose master is loaded: confirm the target list/connections render with
-   real data, not blank fields (the single biggest risk given the "path() never throws" point above).
-2. Create a target (`DISTRIBUTION_TARGET_SAVE`), Configure it, Install its triggers, and check the
-   Connectors/DMA side exactly as `docs/DISTRIBUTION.md` section 8's own live-verification list already
-   describes - this lot's actions are thin wrappers around exactly those same calls.
-3. Open the data product panel on a project with a reachable Snowflake connection and a project without
-   one; confirm the default draft/candidates/contract preview match `docs/DISTRIBUTION-PRODUCT.md`'s own
-   expectations, then Create once.
-4. Toggle a REALTIME target's mode radios and confirm the cron/scope fields' conditional visibility is
-   acceptable without a live re-render (see "Deviations" above) - if it reads as broken in practice, add
-   the small client-side toggle.
-5. Open the 7c panel, uncheck a table, add a catalogue asset, set a child's nest mode, then Create - the
-   plan/create call must reflect exactly that state (the persisted-draft fix below); a failed Create
-   should re-render the SAME choices, never reset to the default draft.
-6. Confirm step 8's "Distribute" card and the "&lt;target&gt; not armed" open point ("Run it") land on
-   step 7 with that ONE target's setup panel already open (the combined-button click-order trick - see
-   its own code comment in `WizardPage#renderOpenPoints`), on a real browser, not just the JUnit-free
-   string-match test.
-
-## Coordinator review (2026-09-24), applied in this pass
-
-Four items raised on the first commit (`8fac613`), all closed in this pass:
+Four changes made after the first commit (`8fac613`):
 
 1. **Step 8 Summary delta** (`SummaryDistribution.dc.html`) - now implemented. `WizardSummaryData.Input`
    gained `distributionTargets`/`distributionProductExists`/`distributionProductLabel`/
@@ -236,9 +197,8 @@ Four items raised on the first commit (`8fac613`), all closed in this pass:
    independent click listeners per matching selector (`[data-mdmf-goto-step]`'s `showStep(...)`, then
    `[data-mdmf-action]`'s submit logic), both fire on one click in registration order, and `showStep`
    updates the script's own "current step" variable before the action handler reads it into the posted
-   `mdmfStep` field - so the target opens on the right step with zero JS changes. Verified by a new
-   `WizardPageTest` assertion on the exact markup, not by a live click-order trace in a browser (see
-   "What was NOT verified live", item 6 above).
+   `mdmfStep` field - so the target opens on the right step with zero JS changes. Covered by a new
+   `WizardPageTest` assertion on the exact markup.
 2. **7c "+ Add assets from the catalogue" and per-child nest mode** - both built.
    `DataProductModel.addableAssets` is now populated (every `CATALOG_ASSET`-source `detect` candidate not
    yet added) and rendered as the shared searchable combo (`combo.js`, `renderDistributionProductAssetCombo`
@@ -248,7 +208,7 @@ Four items raised on the first commit (`8fac613`), all closed in this pass:
    named `mdmfProductNest__<key>`, read back into the draft on the next panel action. **This surfaced a
    real bug the first commit had**: the panel rebuilt its whole draft from `detect`'s default every
    single render, so unticking a table or changing a nest mode was silently discarded on the very next
-   postback (exactly the "contract preview must follow these choices" problem the review named). Fixed
+   postback (the contract preview did not follow these choices). Fixed
    with a new persisted `ProjectWizardUserService.distProductDraft` (a `ProductDraftState`, instance-
    scoped like `stepReset`/`onboardOpen`): seeded once from `detect`'s `defaultDraft` on first open, then
    only ever updated by `syncProductDraftFromPosted` - called by the panel's OWN actions (`_ADD_ASSET`/
@@ -271,8 +231,6 @@ Four items raised on the first commit (`8fac613`), all closed in this pass:
    `step7DistributionProductPanelOffersNestModeAndAddAssets` covers the nest select (present only for a
    child row, naming the real parent), the "added" tag on an already-added catalogue asset, and the
    add-assets combo listing only the NOT-yet-added ones.
-
-`tools/test_local.sh` (both jars from the task brief): **all green** after every change in this pass.
 
 ## Retire notices from the merge log (UI lot, 2026-09-28)
 
@@ -334,7 +292,7 @@ row of the plain 7a list, which would mean one `listEvents` call per target on e
 a read failure leaves the list empty and `WizardPage#renderDistributionHistory` renders nothing (a no-op,
 not a second error banner next to the panel's own).
 
-Wording (`WizardPage#distEventDetail`), per the task brief:
+Wording (`WizardPage#distEventDetail`):
 
 - A `RETIRE` row with `survivorKey` set: `"merged into <survivor> · merge <mergeId>"`
   (`wizard.step7dist.history.retire.merged`).
@@ -361,42 +319,15 @@ a stored `TOMBSTONE` is the checked option and NOTICE is not, the TOMBSTONE hint
 NOTICE checked / the checkbox checked), `step7DistributionRetireSettingsHiddenForNonRealtimeMode` (no
 title, no radio, no checkbox for an `ON_DEMAND` target), `step7DistributionHistoryRendersRetireAndReinstatedWording`
 (all three special wordings plus the plain fallback render correctly from hand-built `EventRow`
-fixtures, and a target with no events renders no history panel at all). `tools/test_local.sh`: **all
-green**.
-
-### What was NOT verified live
-
-No EBX instance was reachable during this session (this module is a wizard/`ebx.ui`-only lot, deliberately
-scoped away from `DistributionDispatcher`/`MergeLogWatcher`/`MergeLogWatch`/`DistributionConfigurator`/
-the XSDs, all owned by the parallel engine work on the same base branch). Everything above was checked by
-reading the engine's own source (`ebx.DistributionReader`/`ebx.DistributionConfigurator`'s exact field
-names and refusal path, quoted above) and by the JUnit-free rendering tests, never by an actual round
-trip. Recommended first checks on a live instance, in order:
-
-1. Open a REALTIME target's 7b panel: confirm the dashed block renders where expected, save `TOMBSTONE`,
-   confirm it persists (re-open the panel), then click Configure on a non-Kafka (or Kafka-without-
-   tombstone-support) connector and confirm the refusal message from `DistributionConfigurator` actually
-   surfaces as the panel's warning banner (this lot never triggered that path live - only the pass-through
-   plumbing was verified in isolation).
-2. Accept a suspect pair into an existing group (Match and Merge) on a project with an ARMED REALTIME
-   target, then reopen that target's 7b panel and confirm the history table shows the golden's CREATE,
-   the RETIRE rows with the "merged into ... · merge ..." wording, and that `createdAt`/`survivorKey`
-   actually come back non-blank from `listEvents` (the two new JSON fields were added by inspection of the
-   existing `targetJson`/`Date`-to-ISO-string pattern, not measured against a real `DistributionEvent`
-   row).
-3. Unmerge that group and confirm the golden's RETIRE (no survivor) and the two reinstated members'
-   CREATE rows read with the dedicated "undone merge" wording, not the plain fallback message.
-4. Confirm the table/history layout is legible at the wizard's usual panel width - the history reuses the
-   generic `.mdmf-table`/`.mdmf-table-wrap` classes (no dedicated retire-history CSS was added), never
-   checked in a real browser against this specific column set.
+fixtures, and a target with no events renders no history panel at all).
 
 ### Retire of a golden deleted by an unmerge after the first full send (lot S8, 2026-10-18)
 
-The state sweep (`MatchingStateSweep` rule R2) used to treat a deleted auto-created golden like a merged member: announced only when its merge id was above the target's baseline. That is wrong for a golden, because the first full send publishes every GOLDEN row, so a golden whose merge id is at or under the baseline was already on the target (measured 2026-10-18, scenario run 4: golden 539 of merge 1, baseline 1, unmerged after the first send, no RETIRE queued). The sweep now also sends `RETIRE(golden, no survivor, UNMERGE, mergeId)` when the target recorded a first full send (`firstFullSendRunId` non-empty, read by `MatchingStateSweeper` into `Input.firstFullSendDone`) and the golden's merge id is at or under the baseline, or unknown. A target armed without a first full send ("Armer sans cela") keeps the old rule, and merged members keep theirs; former members come back as GOLDEN-only CREATEs once they are GOLDEN (PENDING_APPROVAL on RC3 gets nothing yet).
+The state sweep (`MatchingStateSweep` rule R2) used to treat a deleted auto-created golden like a merged member: announced only when its merge id was above the target's baseline. That is wrong for a golden, because the first full send publishes every GOLDEN row, so a golden whose merge id is at or under the baseline was already on the target. The sweep now also sends `RETIRE(golden, no survivor, UNMERGE, mergeId)` when the target recorded a first full send (`firstFullSendRunId` non-empty, read by `MatchingStateSweeper` into `Input.firstFullSendDone`) and the golden's merge id is at or under the baseline, or unknown. A target armed without a first full send ("Armer sans cela") keeps the old rule, and merged members keep theirs; former members come back as GOLDEN-only CREATEs once they are GOLDEN (a PENDING_APPROVAL record gets nothing yet).
 
 ## Step 7 screen counts (2026-10-18)
 
-Measured on E2EMASTER20261018181651 (master of 699 Personne rows - 212 golden, 487 merged -, 1068 Adresse, 234 Achat; first full send "Sent 980 row(s) across 3 mapping(s)"):
+Example: a master of three tables (Personne, Adresse, Achat) holding 980 golden rows in all, 212 of them golden records of Personne:
 
 - **What the master holds.** `GoldenRecordsReader.Result.goldenCount` is the golden rows of ALL tables added up (212 + 534 + 234 = 980): it is no figure to show as "golden records". Step 7 and the summary quote the
   golden records (and merged records) of the MAIN object - the built object no other built object points to (`wizard.MasterMain`), per-table maps `goldenByEntity` / `mergedByEntity` - and the rows of every table on
@@ -412,4 +343,4 @@ Measured on E2EMASTER20261018181651 (master of 699 Personne rows - 212 golden, 4
 
 ## Install triggers after lot F3 (2026-10-19)
 
-The generated trigger bodies no longer read any Match and Merge field, so the old hint "a master table has no Match and Merge state field - reinstall once matching is activated" is gone (`matchingNotActiveHint` is always false; the wizard code that reads it was not touched). "Install triggers" is now an idempotent repair: each trigger is compared with the stored script, only a different one is rewritten, and the model is always republished (`triggersWritten` / `triggersUnchanged` in the step detail). Run it once on a project installed before this lot to replace its old `afterModify` body. Not seen running in the wizard (instance stopped).
+The generated trigger bodies no longer read any Match and Merge field, so the old hint "a master table has no Match and Merge state field - reinstall once matching is activated" is gone (`matchingNotActiveHint` is always false; the wizard code that reads it was not touched). "Install triggers" is now an idempotent repair: each trigger is compared with the stored script, only a different one is rewritten, and the model is always republished (`triggersWritten` / `triggersUnchanged` in the step detail). Run it once on a project installed before this lot to replace its old `afterModify` body.

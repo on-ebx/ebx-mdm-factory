@@ -64,7 +64,7 @@ public final class DeskHtmlTest
 	private static void theHeaderOffersTheFourViews()
 	{
 		final String html = DeskHtmlTest.page("obj|e2");
-		DeskHtmlTest.check("the project and the step", html.contains("Project DemoBala") && html.contains("Step 4 of 8"));
+		DeskHtmlTest.check("the project and the step", html.contains("Project DemoDesk") && html.contains("Step 4 of 8"));
 		DeskHtmlTest.check("the four views, the desk being the current one",
 			html.contains(">Wizard card</a>") && html.contains("aria-current=\"page\">Validation desk</span>") && html.contains(">Matrix</a>") && html.contains(">Designer</a>"));
 		DeskHtmlTest.check("the links leave the page as a voluntary departure, in the top window",

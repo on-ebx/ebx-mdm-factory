@@ -44,7 +44,7 @@ public final class GuardTest
 		GuardTest.check("label stays reasonably short (kind + a bounded digest, not the whole argument)", label.length() < ("PATTERN " + longArgument).length());
 	}
 
-	/** Task brief's own example: {@code phone.isValid} - built upstream by {@code ebx.GuardReader}, {@link Guard#label()} returns {@link Guard#kind} verbatim for these two natures. */
+	/** Example: {@code phone.isValid} - built upstream by {@code ebx.GuardReader}, {@link Guard#label()} returns {@link Guard#kind} verbatim for these two natures. */
 	private static void scriptConstraintAndDerivationLabelIsTheKindVerbatim()
 	{
 		final Guard constraint = GuardTest.guard(ReviewLine.SCRIPT_CONSTRAINT, "phone.isValid", "");

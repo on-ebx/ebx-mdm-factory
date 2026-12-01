@@ -121,7 +121,7 @@ public final class WizardSummaryData
 		public int gotoStep;
 		public String href = "";
 		/**
-		 * Distribution-wizard lot (2026-09-24, coordinator review): non-empty for a "target not armed" point
+		 * Distribution-wizard lot (2026-09-24, review): non-empty for a "target not armed" point
 		 * ({@code WIZARD-DISTRIBUTION.md}) - {@code gotoStep} still names the step ({@code
 		 * WizardRules.STEP_DISTRIBUTION}), but the rendered button ALSO opens that one target's setup panel in
 		 * the same click ({@code WizardPage#renderOpenPoints}: a real {@code DISTRIBUTION_TARGET_OPEN} submit,
@@ -233,7 +233,7 @@ public final class WizardSummaryData
 		// last full run
 		public final List<JournalStepInput> journal = new ArrayList<JournalStepInput>();
 
-		// distribution-wizard lot (2026-09-24, coordinator review): the "Distribute" card of "Go to production"
+		// distribution-wizard lot (2026-09-24, review): the "Distribute" card of "Go to production"
 		// (board SummaryDistribution.dc.html) - a plain pass-through list, same "raw gate, no Output computation
 		// needed" convention as canLaunchPipeline/cockpitUrl above (WizardPage#renderProductionCards already
 		// reads Model.summaryInput directly, not the computed Output). Mode/state text is localized by the
@@ -241,7 +241,7 @@ public final class WizardSummaryData
 		// never duplicates the wording step 7's own target cards already use.
 		public final List<DistributionSummaryTarget> distributionTargets = new ArrayList<DistributionSummaryTarget>();
 		public boolean distributionProductExists;
-		/** Audit F-34 (step 8 card): no product is visible because the person's data catalog right hides it - "none yet" would be untrue. */
+		/** step 8 card: no product is visible because the person's data catalog right hides it - "none yet" would be untrue. */
 		public boolean distributionProductRestricted;
 		public String distributionProductLabel = "";
 		/** {@code ON_DEMAND}/{@code HOURLY}/{@code DAILY}/{@code WEEKLY} - only meaningful when {@link #distributionProductExists}. */
@@ -452,7 +452,7 @@ public final class WizardSummaryData
 
 	private static final String[] SOURCE_COLORS = { "#175cd3", "#0e9384", "#b54708", "#6941c6", "#c11574", "#026aa2", "#a15c07", "#3538cd" };
 	private static final String MASTER_COLOR = "#344054";
-	private static final String GOLDEN_COLOR = "#684bc0"; // theme-fixed (audit F-44): the golden legend colour, SourceColorPalette.GOLDEN
+	private static final String GOLDEN_COLOR = "#684bc0"; // theme-fixed: the golden legend colour, SourceColorPalette.GOLDEN
 
 	private static final int SVG_WIDTH = 1162;
 	private static final int SVG_HEIGHT = 250;

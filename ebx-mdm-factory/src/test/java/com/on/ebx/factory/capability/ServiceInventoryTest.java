@@ -6,9 +6,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
  * JUnit-free, like the rest of this module's tests: run the main, a failure throws. Fixtures reproduce the
- * {@code connectors_list}/{@code connectors_describe} shapes captured live (task brief 2026-09-21 for {@code
- * connectors_list}; coordinator, same day, for {@code connectors_describe} against a real connector, VIES -
- * domain-neutral by construction: a VAT-number validation service, the coordinator's own worked example,
+ * {@code connectors_list}/{@code connectors_describe} shapes captured live (2026-09-21 for {@code
+ * connectors_list}; same day, for {@code connectors_describe} against a real connector, VIES -
+ * domain-neutral by construction: a VAT-number validation service, the worked example,
  * never party/company-specific logic in this file).
  */
 public final class ServiceInventoryTest
@@ -30,7 +30,7 @@ public final class ServiceInventoryTest
 
 	// ---------------------------------------------------------------------------------------------- connectors_list
 
-	/** The exact shape given in the task brief: {@code {"types":[{"type","label","operations":["lei (read)","searchByName (search)","insert (write)"]}],"connectors":[...],"count":105}}. */
+	/** The exact captured shape: {@code {"types":[{"type","label","operations":["lei (read)","searchByName (search)","insert (write)"]}],"connectors":[...],"count":105}}. */
 	private static void parseConnectorsListRealShape() throws Exception
 	{
 		final String json = "{\"types\":[{\"type\":\"registry\",\"label\":\"Company Registry\",\"operations\":[\"lei (read)\",\"searchByName (search)\",\"insert (write)\"]}],"
@@ -72,10 +72,9 @@ public final class ServiceInventoryTest
 	// ------------------------------------------------------------------------------------------- connectors_describe
 
 	/**
-	 * Coordinator, 2026-09-21, BLOCKING: passing {@code operation} to {@code connectors_describe} makes
+	 * 2026-09-21, BLOCKING: passing {@code operation} to {@code connectors_describe} makes
 	 * Connectors CALL THE THIRD-PARTY SERVICE - this suggestion pass must never do that. This test fails if
-	 * the built request ever carries {@code operation} or {@code inputs}, exactly the check the coordinator
-	 * asked for.
+	 * the built request ever carries {@code operation} or {@code inputs}.
 	 */
 	private static void describeRequestArgsIsConnectorOnly()
 	{
@@ -87,7 +86,7 @@ public final class ServiceInventoryTest
 	}
 
 	/**
-	 * The real shape captured live by the coordinator, 2026-09-21, for {@code connectors_describe({"connector":
+	 * The real shape captured live, 2026-09-21, for {@code connectors_describe({"connector":
 	 * "VIES"})}: a BARE object (no {@code success}/{@code data} envelope), {@code kind} upper case, no {@code
 	 * inputs}/{@code outputs}/{@code required} keys anywhere.
 	 */
@@ -112,7 +111,7 @@ public final class ServiceInventoryTest
 	// ------------------------------------------------------------------------------------------------------- pricing
 
 	/**
-	 * Service-choice lot (coordinator, 2026-09-21, item 3), required test: "pricing absent => UNKNOWN + note in
+	 * Service-choice lot (2026-09-21, item 3), required test: "pricing absent => UNKNOWN + note in
 	 * response". An older Connectors build's {@code connectors_list} - no {@code pricing} key on any connector
 	 * at all - must never fail to parse: every connector reads {@link ServiceInventory#PRICING_UNKNOWN}, and
 	 * {@link ServiceInventory.ListResult#pricingReported} is false so the caller ({@code
@@ -131,7 +130,7 @@ public final class ServiceInventoryTest
 		ServiceInventoryTest.check("pricingNote is null, not an empty string", result.connectors.get(0).pricingNote == null);
 	}
 
-	/** "pricing present => stored" (coordinator, required test): a connector that DOES carry pricing/pricingNote is parsed as given, and pricingReported becomes true for the whole response. */
+	/** "pricing present => stored" (required test): a connector that DOES carry pricing/pricingNote is parsed as given, and pricingReported becomes true for the whole response. */
 	private static void pricingPresentIsParsedAndStored() throws Exception
 	{
 		final String json = "{\"types\":[{\"type\":\"melissa\",\"label\":\"Melissa\",\"operations\":[\"verify (read)\"]}],"

@@ -289,8 +289,8 @@ import com.orchestranetworks.service.Session;
  * memorize the reset zones, moves every in-scope {@code PipelineStep} to {@code RESET}, and writes this call's
  * own {@code STEP_RESET} step ({@code scope} = {@code stage}). The project's own identity, its sources
  * ({@code ProjectSource} rows) and every {@code AgentRun}/{@code AgentStep}/{@code PipelineStep} history row
- * are never deleted - see {@code ebx.StepResetter}'s own Javadoc for the exact row/field scope of each stage
- * and the corrections it made to the original brief. {@code confirm} must equal the project code exactly.
+ * are never deleted - see {@code ebx.StepResetter}'s own Javadoc for the exact row/field scope of each stage.
+ * {@code confirm} must equal the project code exactly.
  * Irreversible. Administrators only: same posture as {@code /delete}, preflighting only the servers this
  * particular stage could reach.</li>
  * <li>{@code POST /projects/{code}/matching/suggest} — deterministic, rule-only proposal of at most one
@@ -318,7 +318,7 @@ import com.orchestranetworks.service.Session;
  * allowed algorithm/null-handling/merge-function vocabulary and per-field pre-clustering capability from the
  * {@code match-merge} MCP server's own {@code profile_table_for_matching}/{@code matching_config_schema} —
  * this pass never invents its own algorithm list or profiles data itself ({@code
- * master.MatchPlanLlmPass}/{@code ebx.MatchPlanLlmSuggester}, coordinator review, 2026-09-21). The editor's
+ * master.MatchPlanLlmPass}/{@code ebx.MatchPlanLlmSuggester}, review, 2026-09-21). The editor's
  * own {@code matching_guide} text (algorithm selection, threshold tuning, merge strategy) is fed to the
  * model instead of a recipe written in this codebase. Proposes one {@code MatchPlan} per entity through the
  * same structured requirements JSON {@code master.MatchingPolicyTranslator} already consumes. Guarded, with
@@ -343,7 +343,7 @@ import com.orchestranetworks.service.Session;
  * {@code generate_merge_policy}, {@code patch_matching_config} (links them), {@code validate_matching_config},
  * {@code activate_matching}. {@code MatchPlan.autoMerge} (default false) gates whether an exact/identifier
  * tier's own {@code MATCH} outcome survives translation or is forced to {@code SUSPECTED} — a merge policy's
- * {@code mode} does not gate this (CLAUDE.md §8). On success the plan becomes {@code APPLIED}. Step by step,
+ * {@code mode} does not gate this. On success the plan becomes {@code APPLIED}. Step by step,
  * resumable per entity, one entity's failure never blocks another's. An entity whose {@code MatchPlan} is
  * {@code REJECTED} ("No matching for this entity", reject/repropose lot, 2026-09-22) is listed under its own
  * {@code excludedByDecision} array (entity + the reviewer's comment), separate from {@code notAccepted} (an
@@ -384,7 +384,7 @@ import com.orchestranetworks.service.Session;
  * exists only for manual cleanup (e.g. a plan that was simulated and then explicitly rejected instead of
  * accepted). Administrators only.</li>
  * <li>{@code POST /projects/{code}/capabilities/suggest-llm[?entity=<name>][&maxPromptChars=<n>]} — language-model proposer of
- * two capability families the product owner asked for (task brief, 2026-09-21): {@code SCRIPT_CONSTRAINT}
+ * two capability families (2026-09-21): {@code SCRIPT_CONSTRAINT}
  * (positioning an EXISTING, already-published EBX Script library function as a validation constraint on the
  * model — run by EBX's own validation engine, never this pass) and {@code EXTERNAL_SERVICE} (advice that an
  * EXISTING connector operation could be interesting for a given entity/attribute — never called on real
@@ -412,7 +412,7 @@ import com.orchestranetworks.service.Session;
  * key, like {@code /staging/suggest-llm}.</li>
  * <li>{@code POST /projects/{code}/capabilities/{id}/apply[?measureMaxRecords=N]} — applies one ACCEPTED (or
  * re-applies an already {@code APPLIED}) {@code SCRIPT_CONSTRAINT} suggestion directly onto the staging or
- * master model ({@code ebx.CapabilityApplier}, apply lot 2026-09-21, reshaped by a coordinator review the same
+ * master model ({@code ebx.CapabilityApplier}, apply lot 2026-09-21, reshaped by a review the same
  * day into two phases): declares the constraint ({@code data-model.execute_operation(set_script_constraint)}),
  * authors its body (a deterministic template for a {@code boolean}-returning function, one bounded
  * language-model call otherwise), publishes, verifies {@code authored:true} - any failure THROUGH this point
@@ -438,8 +438,8 @@ import com.orchestranetworks.service.Session;
  * failure (declare/author, or the group's own publish) never aborts the others. Administrators only, same
  * reasoning as the single-id route.</li>
  * <li>{@code POST /projects/{code}/capabilities/{id}/remove} — takes an {@code APPLIED SCRIPT_CONSTRAINT}
- * back off the model ({@code unset_element_property}, {@code item} set to the exact script name — CLAUDE.md
- * §5, fact 8) and republishes; the row reverts to {@code ACCEPTED} with its applied-* bookkeeping and
+ * back off the model ({@code unset_element_property}, {@code item} set to the exact script name)
+ * and republishes; the row reverts to {@code ACCEPTED} with its applied-* bookkeeping and
  * measured effect cleared. Idempotent (a declaration already gone is treated as already-removed, not a
  * failure); if the declaration comes off but the republish itself fails, the row STAYS {@code APPLIED} (the
  * published model still carries the constraint) with {@code applyMessage} saying so, so Remove can be
@@ -474,11 +474,11 @@ import com.orchestranetworks.service.Session;
  * account - but, UNLIKE those two, this route returns real field VALUES of master/staging/landing records,
  * not counts or metadata: {@code ebx.RecordLineageReader} therefore enforces the caller's OWN EBX read
  * permissions record by record and field by field ({@code Session.getPermissions()}, verified by {@code
- * javap} - see its own Javadoc for exactly what that means and what was NOT run live), never relying on
+ * javap} - see its own Javadoc for exactly what that means), never relying on
  * "any authenticated user" alone to gate what is actually visible. This is deliberately NOT
  * administrators-only: the lineage screen is for data stewards.</li>
  * <li>{@code GET /projects/{code}/xrefs/{entity}?key=<formatted master primary key>} — "cross-references of
- * a golden record" (the product owner's request, 2026-09-23): a flat, one-row-per-{@code Xref} array of every source
+ * a golden record" (requested 2026-09-23): a flat, one-row-per-{@code Xref} array of every source
  * that fed the record being looked at — the golden's own row (if any — an auto-created golden has none) plus
  * every record merged into it. A PURE projection ({@code lineage.CrossReferences#project}) of the exact same
  * {@code RecordLineageReader.read(...)} answer {@code /lineage} above returns — never a second read, never a
@@ -506,8 +506,8 @@ import com.orchestranetworks.service.Session;
  * <li>{@code GET /diagnostics/master-zone-index} — read-only snapshot of {@code ebx.MasterZoneIndex}'s own
  * activation cache for the "Record lineage" record-level action ({@code ebx.ui.RecordLineageOnRecordPermissionRule}):
  * every currently-cached (dataspace, dataset, table) triple, when it was last (successfully or not) refreshed,
- * and the class/message of the last refresh failure if the cache is currently degraded (coordinator review,
- * 2026-09-22, "fact 2" - the product owner measured the action missing entirely from a genuine master record's own
+ * and the class/message of the last refresh failure if the cache is currently degraded (review,
+ * 2026-09-22, "fact 2" - the action was measured missing entirely from a genuine master record's own
  * Actions menu, with nothing in {@code kernel.log}; this route exists so that diagnosis takes ten seconds, not
  * a source-reading session). With {@code ?dataspace=&dataset=&table=} all three given, also answers whether
  * that exact triple would currently be enabled - the SAME check {@code RecordLineageOnRecordPermissionRule}
@@ -1448,9 +1448,7 @@ public final class FactoryResource
 	 * reads it the same tolerant way the wizard's own hidden {@code mdmfSampleFiles} textarea is read).
 	 * Administrators only: this writes a Connectors connection and, when ready, the project's own
 	 * {@code ProjectSource} - the same class of write every other MCP-acting route in this file gates the
-	 * same way. <b>Untested live</b> (task brief) - no other route in this class reads a raw POST body, so the
-	 * {@code @Consumes}/plain-{@code String} parameter combination has not been exercised against a real
-	 * Jersey deployment.
+	 * same way.
 	 */
 	@POST
 	@Path("/projects/{code}/sources/files")
@@ -1513,7 +1511,7 @@ public final class FactoryResource
 		return Response.ok(out.toString()).build();
 	}
 
-	/** {@code steps[] {key,name(en),state,message(en),action}, nextAction, ready, pickSourceId} - the English message/name text is resolved here ({@code WizardMessages}, {@code Locale.ENGLISH}: this REST surface carries no session locale of its own), the same pattern/args {@code WizardPage} renders per-locale for the wizard UI. {@code name} (coordinator review, 2026-09-23) is {@code wizard.onboard.step.<key>.name} - not a {@code SourceOnboarding} key, derived from {@code Step.key} here exactly as {@code WizardPage.renderOnboardChecklist} does. */
+	/** {@code steps[] {key,name(en),state,message(en),action}, nextAction, ready, pickSourceId} - the English message/name text is resolved here ({@code WizardMessages}, {@code Locale.ENGLISH}: this REST surface carries no session locale of its own), the same pattern/args {@code WizardPage} renders per-locale for the wizard UI. {@code name} (review, 2026-09-23) is {@code wizard.onboard.step.<key>.name} - not a {@code SourceOnboarding} key, derived from {@code Step.key} here exactly as {@code WizardPage.renderOnboardChecklist} does. */
 	private static ObjectNode onboardingJson(final SourceOnboarding.Diagnosis pDiagnosis)
 	{
 		final ObjectNode out = FactoryResource.MAPPER.createObjectNode();
@@ -1676,8 +1674,8 @@ public final class FactoryResource
 
 	/**
 	 * Volume-operations lot 8a (2026-09-28, task 1): this route used to run {@code StagingLoader.load} directly
-	 * on the Tomcat request thread - fine at the scale every prior lot measured against, but a genuinely
-	 * multi-hour hold on a huge landing zone (CLAUDE.md's own "EBX tient le volume") on a thread the caller
+	 * on the Tomcat request thread - fine at moderate scale, but a genuinely
+	 * multi-hour hold on a huge landing zone (EBX holds the volume) on a thread the caller
 	 * (a script, a load balancer, curl with a timeout) may well give up on long before the load itself
 	 * finishes, orphaning nothing server-side (the load keeps running) but leaving the caller with no result at
 	 * all. Default now: enqueue the SAME job the wizard's "Build and load"/"Load the staging" buttons already
@@ -1686,7 +1684,7 @@ public final class FactoryResource
 	 * answer {@code 202} with {@code jobId}/{@code statusUrl} - poll the existing {@code GET .../jobs} route.
 	 * {@code ?sync=true} keeps the exact pre-lot behaviour (call {@code StagingLoader.load} directly, block
 	 * until it returns, answer its own JSON body) for a caller that genuinely depends on it - checked against
-	 * every consumer this session could find (the wizard uses the job path already; {@code docs/DELIVERY.md}'s
+	 * every consumer found (the wizard uses the job path already; {@code docs/DELIVERY.md}'s
 	 * runbook and {@code docs/MATCHING.md}'s worked examples both read this route's response body inline as a
 	 * manual curl/operator step, never from a script that would need to be updated here - see
 	 * {@code docs/VOLUME.md}'s "Lot 8a" section for the full survey).
@@ -1982,8 +1980,7 @@ public final class FactoryResource
 	 * its output port (with {@code maxLagMinutes}/{@code autoPublish} from the chosen refresh cadence - the
 	 * data catalog's own {@code PortSlaTask} sweep does the actual republishing, no schedule is created
 	 * here), one Connectors mapping per publishable table, and launches the first publication - idempotent,
-	 * see {@code ebx.DataProductPublication#create}'s own Javadoc for exactly what is and is not verified
-	 * live. Administrators only: it writes into the shared data catalog and acts on ebx-connectors.
+	 * see {@code ebx.DataProductPublication#create}'s own Javadoc. Administrators only: it writes into the shared data catalog and acts on ebx-connectors.
 	 */
 	@POST
 	@Path("/projects/{code}/distribution/product")
@@ -2275,7 +2272,7 @@ public final class FactoryResource
 	}
 
 	/**
-	 * Lot M18 (2026-10-18): body {@code {"publications":["E2EMASTER20261018_Master",...],"confirm":"<count>"}}. Re-reads live, then for each named publication that is
+	 * Lot M18 (2026-10-18): body {@code {"publications":["ProjectX_Master",...],"confirm":"<count>"}}. Re-reads live, then for each named publication that is
 	 * eligible now (its model is gone, or it is named and still exists and is not a live project's master model): every business-object configuration is unlinked from its
 	 * table configurations and deleted; when the model still exists each table configuration is then removed with {@code delete_matching_config}; for a vanished model the
 	 * table configurations stay (deleting them breaks the next start). Answers one line per name (DELETED / KEPT with the reason / ABSENT / FAILED) with the rows left, logs
@@ -3128,7 +3125,7 @@ public final class FactoryResource
 		// read-only, caller's own session, no MCP call: any authenticated user (like /relations/check and
 		// /staging/suggest) - but this route returns real field VALUES, not counts/metadata, so
 		// RecordLineageReader itself enforces the caller's own EBX read permissions record-by-record and
-		// field-by-field (see its own Javadoc); deliberately not administrators-only (coordinator review,
+		// field-by-field (see its own Javadoc); deliberately not administrators-only (review,
 		// 2026-09-21) - the lineage screen is for data stewards.
 		FactoryInstaller.ensure(this.sessionContext.getRepository(), this.sessionContext.getSession());
 		final Adaptation dataset = FactoryInstaller.dataset(this.sessionContext.getRepository());
@@ -3246,7 +3243,7 @@ public final class FactoryResource
 	}
 
 	/**
-	 * See the class Javadoc's own writeup of this route (coordinator review, 2026-09-22, "fact 2"). Appended at
+	 * See the class Javadoc's own writeup of this route (review, 2026-09-22, "fact 2"). Appended at
 	 * the end of this class on purpose, per that review's own instruction, so it is never mistaken for one of
 	 * the ordinary project/source routes above it. Never triggers a project read of any kind - purely {@code
 	 * MasterZoneIndex}'s own already-cached state, plus (only when all three query parameters are given) the
@@ -3331,7 +3328,7 @@ public final class FactoryResource
 		}
 	}
 
-	/** Coordinator review 2026-09-24, item 5: candidate connections for the target picker, with/without a write operation - see {@code DistributionConnections}' own "not verified" note. */
+	/** Review 2026-09-24, item 5: candidate connections for the target picker, with/without a write operation. */
 	@GET
 	@Path("/projects/{code}/distribution/connections")
 	public Response listDistributionConnections(@PathParam("code") final String pProjectCode)

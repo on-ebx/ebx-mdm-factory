@@ -39,12 +39,12 @@ import com.orchestranetworks.service.Session;
  * <p>
  * <b>Currently has no caller</b> (2026-09-22, later the same day): {@code ebx.ui.MasterZoneProjectResolution}
  * - the one class that asked {@link #projectCodeOf} to resolve a project from a master table's own Cockpit/
- * Proposal review toolbar button - was deleted when the product owner decided those two buttons belong on the
+ * Proposal review toolbar button - was deleted when it was decided that those two buttons belong on the
  * factory's own {@code Project} table instead (`docs/MASTER-ZONE.md` &sect;12, {@code master.MasterToolbars}'
  * own Javadoc). Kept anyway, tested (harmless, and the shape is likely useful again for whatever ends up
  * resolving a project from a table selection next), rather than deleted along with its one caller.
  * <p>
- * <b>Corrected, coordinator review, 2026-09-22 (second pass): these reads are NOT permission-filtered, and
+ * <b>Corrected, review, 2026-09-22 (second pass): these reads are NOT permission-filtered, and
  * carry no session at all</b> - {@link #systemSession} is stored (from {@link #init}, called from {@code
  * FactoryModuleRegistration.handleRepositoryStartup} once the factory dataset exists) purely as a "the
  * module has actually started" guard alongside {@link #repository}, checked in {@link #compute} before
@@ -88,8 +88,8 @@ public final class MasterZoneIndex
 	/**
 	 * {@code null} when the most recent refresh attempt (whether it found the cache already fresh or actually
 	 * ran {@link #compute}) succeeded; {@code <exception class>: <exception message>} otherwise - no record
-	 * VALUE ever appears here, only the exception's own class/message (coordinator review, 2026-09-22, "fact
-	 * 2": added so a swallowed {@link #compute} failure - candidate 1 of the coordinator's own ranked list - is
+	 * VALUE ever appears here, only the exception's own class/message (review, 2026-09-22, "fact
+	 * 2": added so a swallowed {@link #compute} failure - candidate 1 of the review's ranked list - is
 	 * no longer invisible; exposed read-only by {@code rest.FactoryResource}'s diagnostics route).
 	 */
 	private static volatile String lastRefreshError;
@@ -181,7 +181,7 @@ public final class MasterZoneIndex
 			{
 				// fail SOFT here: keep the last known-good triples rather than emptying a working cache over one
 				// transient failure (see the class Javadoc's "cache, not a live read" paragraph). But make the
-				// failure VISIBLE (coordinator review, 2026-09-22, "fact 2", candidate 1 of the ranked list): a
+				// failure VISIBLE (review, 2026-09-22, "fact 2", candidate 1 of the ranked list): a
 				// silently, permanently empty/stale cache is otherwise indistinguishable from "working as
 				// intended, nothing promoted yet" - class+message only, never a record value, and only ONCE per
 				// failure streak (not every TTL window) so a persistent outage does not spam the kernel log.
@@ -222,7 +222,7 @@ public final class MasterZoneIndex
 	/**
 	 * Snapshot of the cache's current state, for administrators to diagnose in seconds why the "Record
 	 * lineage" record-level action is (or is not) offered somewhere, rather than reasoning about {@link
-	 * MasterZoneIndex}/{@link MasterZoneActivation} from source alone (coordinator review, 2026-09-22, "fact
+	 * MasterZoneIndex}/{@link MasterZoneActivation} from source alone (review, 2026-09-22, "fact
 	 * 2"). Reads the volatile fields directly - cheap, no EBX call, safe to expose on a route hit at any rate.
 	 */
 	public static Diagnostics diagnostics()

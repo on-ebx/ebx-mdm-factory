@@ -40,7 +40,7 @@ public final class CatalogSourceIdTest
 		CatalogSourceIdTest.check("disambiguated long id still <= 40 chars", uniqueLong.length() <= 40);
 		CatalogSourceIdTest.check("disambiguated long id differs from the collision", !uniqueLong.equals(longId));
 
-		// unique() tolerates a null existing-id set (never seen live, but must not throw)
+		// unique() tolerates a null existing-id set (must not throw)
 		CatalogSourceIdTest.check("unique() tolerates a null set", "OPENFDA".equals(CatalogSourceId.unique("OpenFDA", null)));
 
 		System.out.println("CatalogSourceIdTest OK");

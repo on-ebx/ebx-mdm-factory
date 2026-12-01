@@ -22,12 +22,11 @@ import com.orchestranetworks.schema.Path;
 
 /**
  * <b>The only class of this module allowed to read the Match and Merge add-on's own metadataset tables
- * directly</b> (refactor, 2026-09-24, CLAUDE.md &sect;9 "use the PUBLIC Match and Merge Java API wherever it
- * can do the job"). Every other EBX-facing class that needs a record's state, group, or golden now goes
+ * directly</b> (refactor, 2026-09-24: use the PUBLIC Match and Merge Java API wherever it
+ * can do the job). Every other EBX-facing class that needs a record's state, group, or golden now goes
  * through {@link MameRecordState}/{@link MameGroups}/{@link MameSuspectDecision} (the add-on's public API,
  * {@code com.orchestranetworks.addon.mame.common.util.metadata.MetadataHelper} and {@code
- * com.orchestranetworks.addon.mame.service.*}). The three reads gathered here have no public equivalent as of
- * ON EBX 6.3.0-dev:
+ * com.orchestranetworks.addon.mame.service.*}). The three reads gathered here have no public equivalent:
  * <ul>
  * <li>{@link #readMergingProcessId} - {@code RecordMetadata.mergingProcessId}, the golden's own merge-run
  * identifier. No accessor exists on {@code MetadataHelper} or {@code Group}/{@code MergeProcess} for it -
@@ -45,8 +44,7 @@ import com.orchestranetworks.schema.Path;
  * golden, suspect run details/score) - until ON EBX ships a public accessor for any of them, these reads stay
  * here, isolated from the rest of the module the same way {@link MameRecordState}/{@link MameGroups} isolate
  * the public API calls. They depend on the metadataset's own naming convention ({@link MameMetadataset}, one
- * per business TABLE, measured live 2026-09-22) and on its UNDOCUMENTED internal table/field layout (read
- * live off a real instance, not from any published schema) - both could change on a future add-on build with
+ * per business TABLE) and on its UNDOCUMENTED internal table/field layout (not from any published schema) - both could change on a future add-on build with
  * no warning. Every method here degrades to null/false on any failure (missing metadataset, missing table,
  * missing row, wrong field type), never an exception reaching a caller - the same discipline {@link
  * MameRecordState}/{@link MameGroups} already apply to the public-API reads.
@@ -148,8 +146,8 @@ final class MameMetadatasetReads
 	 * Best-effort {@code Suspected.matchingProcessId} for the (anchor, suspect) pair - {@code
 	 * MetadataTemplate.xsd} (read 2026-09-22, `webapps/ebx-addon-mame/WEB-INF/ebx/schema/metadata/
 	 * MetadataTemplate.xsd`) gives {@code Suspected{id, sourceId, targetId, matchingProcessId}}, all plain
-	 * strings/int - but WHICH of {@code sourceId}/{@code targetId} names the anchor vs. the suspect was never
-	 * confirmed live (this session could not reach the instance): both orderings are tried, first match wins.
+	 * strings/int - WHICH of {@code sourceId}/{@code targetId} names the anchor vs. the suspect is not
+	 * documented: both orderings are tried, first match wins.
 	 * Returns null (never an exception) whenever the metadataset/table is unavailable, no row matches either
 	 * ordering, or the lookup fails. There is no {@code score} field on {@code Suspected} at all (confirmed
 	 * from the same XSD read) - never attached.
@@ -231,7 +229,7 @@ final class MameMetadatasetReads
 	 * Lot V3-M3 (2026-10-04, docs/VOLUME.md "Lot V3-M3"): every MERGED record of the table AND the golden record it was merged into, {@code functionalId -> goldenId},
 	 * in the same single streaming request as {@link #readMergedFunctionalIds} ({@code RecordMetadata} restricted by {@code ./state=2}; if the predicate is
 	 * refused the table is read whole and filtered here on the same value). It answers what a master load asked the add-on for LIVE once per merged parent
-	 * ({@code MetadataHelper.getTargetRecord}: a master record lookup, then the metadataset row) - 417,841 random reads, 370 s, on Vol1mF's addresses.
+	 * ({@code MetadataHelper.getTargetRecord}: a master record lookup, then the metadataset row) - one random read per merged parent.
 	 * <p>
 	 * The value is the golden's formatted key, trimmed, or the empty string when the row has no {@code goldenId} (should not happen: the caller then asks the
 	 * add-on for that record). The strings are shared between the records of a group (one instance per distinct golden key). A missing {@code goldenId}

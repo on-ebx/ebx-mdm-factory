@@ -259,7 +259,7 @@ public final class ConstraintBodySubmissionTest
 	 * fix/body-compile-loop (2026-09-21), item 1: the real captured sequence - a structurally valid source
 	 * fails to COMPILE on attempt 1 (a fake compiler standing in for the real one), the model is told exactly
 	 * why and resubmits, and the SAME structurally valid source compiles on attempt 2 - "errors on attempt 1,
-	 * success on attempt 2" (the coordinator's own test spec).
+	 * success on attempt 2" (the test spec).
 	 */
 	private static void compileFailureOnFirstAttemptThenSuccessOnSecond()
 	{
@@ -278,7 +278,7 @@ public final class ConstraintBodySubmissionTest
 	}
 
 	/**
-	 * fix/body-compile-loop (2026-09-21), item 1: "three failures ⇒ rollback" (the coordinator's own test
+	 * fix/body-compile-loop (2026-09-21), item 1: "three failures ⇒ rollback" (the test
 	 * spec) - the rollback itself is EBX-bound (ebx.CapabilityApplier's own catch/rollback, unchanged by this
 	 * fix, see the module report), what THIS pure class guarantees is the precondition rollback depends on:
 	 * after {@link #MAX_COMPILE_ATTEMPTS}-worth of real compile failures, the submission never succeeds and a
@@ -356,7 +356,7 @@ public final class ConstraintBodySubmissionTest
 		ConstraintBodySubmissionTest.check("tells the model to resubmit the WHOLE source", outcome.message.contains("resubmit the WHOLE corrected source"));
 	}
 
-	/** "Only a compiled body returns 'accepted'" (the coordinator's own instruction) - a structurally valid, never-compiling source is refused on every single attempt, exactly {@link #MAX_COMPILE_ATTEMPTS} times, and never once accepted. */
+	/** "Only a compiled body returns 'accepted'" - a structurally valid, never-compiling source is refused on every single attempt, exactly {@link #MAX_COMPILE_ATTEMPTS} times, and never once accepted. */
 	private static void onlyACompiledBodyEverReturnsAccepted()
 	{
 		final ConstraintCompiler neverCompiles = new FakeCompiler(ConstraintBodySubmissionTest.compileFailure(null, null, "syntax error"));

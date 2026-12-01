@@ -11,8 +11,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * Deduced-scan lot (2026-09-24, task brief: "reuse the background-run + polling pattern already used by the
- * Sources step; reuse, do not invent a second one"): the JSON progress model of one {@code ebx.DeducedScanRun}
+ * Deduced-scan lot (2026-09-24; reuses the background-run + polling pattern already used by the
+ * Sources step, never a second one): the JSON progress model of one {@code ebx.DeducedScanRun}
  * pass - one {@link Entry} per connection being deduced-scanned (queue grows/is processed one at a time, same
  * as {@link SourcesProgress}), and inside each entry, the FOUR fixed stages board 2d shows (same idea as
  * {@code staging.ProposalProgress}'s fixed stage list): {@link #LIST} ("How to list"), {@link #SAMPLE} ("Read
@@ -22,8 +22,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * ProposalProgress}'s own shape).
  * <p>
  * An entry whose {@link #LIST} stage finds no read-only listing operation at all ends the WHOLE entry
- * {@link #SKIPPED} right there (contract: "no list operation -&gt; looks up one record at a time: an
- * enrichment, not a source, nothing written") - {@link #SAMPLE}/{@link #MEASURE}/{@link #NAME} simply stay
+ * {@link #SKIPPED} right there (no list operation -&gt; looks up one record at a time: an
+ * enrichment, not a source, nothing written) -{@link #SAMPLE}/{@link #MEASURE}/{@link #NAME} simply stay
  * {@link #WAITING} forever for that entry, which is fine: {@link #isOver} only cares about the ENTRY's own
  * top-level state, not every stage having run.
  */
@@ -70,7 +70,7 @@ public final class DeducedScanProgress
 		/** One line - outcome once {@link #state} is {@link #DONE}/{@link #FAILED}/{@link #SKIPPED} (a count of tables written, an error, or why it was skipped). Empty while WAITING/RUNNING. */
 		public final String summary;
 		public final Map<String, Stage> stages;
-		/** Table names written to the catalog by this entry (task brief: several tables from one application, e.g. Contact + Company) - filled once {@link #NAME} finishes and the catalog write succeeds. */
+		/** Table names written to the catalog by this entry (several tables from one application, e.g. Contact + Company) - filled once {@link #NAME} finishes and the catalog write succeeds. */
 		public final List<String> tablesWritten;
 
 		public Entry(final String pConnectorId, final String pState, final Long pStartedAt, final Long pEndedAt, final String pSummary,

@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * JUnit-free, like the sibling tests: run the main, a failure throws. Exercises {@link
  * FieldMergeLineageSource#readFromItems} - the pure matching/rule-building seam split out 2026-09-22 (see that
- * class' own Javadoc, "corrected against a REAL row") - against a fixture reproducing the coordinator's live
+ * class' own Javadoc, "corrected against a REAL row") - against a fixture reproducing the live
  * read of a real {@code MergeValueLineageCompact} row (group merged from 290/248 into golden 322, dataspace
  * {@code Companies_Master}, dataset {@code Master}, table {@code /root/Company}, 2026-09-22).
  * <p>

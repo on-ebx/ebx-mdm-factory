@@ -15,21 +15,19 @@ import com.on.ebx.factory.quality.ChildKeysDerivation;
  * tested against an in-memory fake.
  * <p>
  * <b>Why a full sweep, never "only the children this run touched".</b> The child table is indexed on its primary key only
- * (CLAUDE.md &sect;5, {@code <index>} is ignored on 6.3), so the children of one parent cannot be fetched without scanning the table;
+ * ({@code <index>} is ignored on 6.3), so the children of one parent cannot be fetched without scanning the table;
  * a parent's value is a function of ALL its remaining children, so a child added, changed, moved to another parent or removed means
  * recomputing from every other child of that parent (and of the old one) - which needs the scan anyway. The caller decides WHEN a
  * sweep is worth it (a run that changed nothing in either entity skips it); this class decides how to do one cheaply.
  * <p>
- * <b>Two scans, no lookup (lot M10).</b> Measured on project Vol1m (2026-10-04) the sweep took 728 s, then 574 s for a recompute that
- * rewrote every parent, for 576,692 parents and 889,165 child rows. The structure that cost it - read from the code, no instance was
- * available - was one child scan per partition (3), the key of EVERY child row folded in every one of them, a primary-key lookup of
+ * <b>Two scans, no lookup (lot M10).</b> The earlier structure cost one child scan per partition (3), the key of EVERY child row folded in every one of them, a primary-key lookup of
  * each parent to read its value and another one to write it, a predicate scan of the parents per partition to find the ones to clear,
  * and one transaction of 500 writes at a time. The new shape:
  * <ol>
  * <li><b>One scan of the child table.</b> Each child row becomes ONE pair of {@code long}s: a 64-bit hash of its parent's key and the
  * code of its own key ({@link ChildKeysDerivation.KeyEncoder}: with the default {@code hash} encoding the 61 bits of the opaque token).
  * Each distinct raw value of a part is folded once (bounded cache). The pairs sit in two parallel {@code long[]} (16 bytes per child
- * row, 14 MB for Vol1m), are sorted in place by (parent hash, code) and de-duplicated - so the distinct keys of a parent are a
+ * row), are sorted in place by (parent hash, code) and de-duplicated - so the distinct keys of a parent are a
  * contiguous run, found by binary search. No map, no per-parent object.</li>
  * <li><b>One scan of the parent table</b>, in table order. For each parent: look its run up by the hash of its key, build the value
  * (the same {@link ChildKeysDerivation#value} as ever), compare with the stored value that is already in hand, and queue a write ONLY
@@ -41,7 +39,7 @@ import com.on.ebx.factory.quality.ChildKeysDerivation;
  * </ol>
  * <b>The parent key is hashed, never stored.</b> 576,692 parent keys as strings would cost ~75 MB in a map; the hash costs 8 bytes
  * inside the pair. Two different parents sharing a 64-bit hash would silently share their children, so the parent pass checks that
- * each run is claimed by ONE parent: a second claim is a collision (probability ~ n&sup2;/2<sup>65</sup>, 9e-9 for Vol1m), and the sweep
+ * each run is claimed by ONE parent: a second claim is a collision (probability ~ n&sup2;/2<sup>65</sup>), and the sweep
  * then starts again with another seed ({@link Result#hashRestarts}, at most {@link #MAX_HASH_RESTARTS}; the values already written are
  * recomputed, so the restart also repairs them). A child that refers to a parent that does not exist and whose key collides with a
  * real parent's cannot be detected: it needs a dangling reference and the same 2<sup>-64</sup> chance, per pair.

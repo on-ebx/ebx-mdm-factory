@@ -53,7 +53,7 @@ def main():
         open(short, "w").write("\n".join(lines[:-1]) + "\n")
         code, out, err = run(old + ["--known", short])
         check("one advisory not accepted: exit 1", code == 1 and "NOT ACCEPTED" in out)
-        # the current pins: a clean answer (OSV has no advisory for Jackson 2.18.12 on 2026-11-12) passes
+        # the current pins: a clean answer passes
         clean = os.path.join(tmp, "clean.json")
         json.dump({"batch": {"results": [{}, {}, {}]}, "vulns": {}}, open(clean, "w"))
         code, out, err = run(["--osv-response", clean])

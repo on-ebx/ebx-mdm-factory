@@ -93,7 +93,7 @@ public final class StagingRules
 		 */
 		public DateSpans.Span dateSpan;
 		/**
-		 * B2B test (2026-10-23): what the row-level pass measured on this column ({@link RowFacts#columnText}: own key, keys of another source, a value cut at a fixed width, several
+		 * 2026-10-23: what the row-level pass measured on this column ({@link RowFacts#columnText}: own key, keys of another source, a value cut at a fixed width, several
 		 * identifier shapes, separators in identifiers), with the rule each fact calls for; empty when nothing fired.
 		 */
 		public String rowFacts = "";
@@ -1096,7 +1096,7 @@ public final class StagingRules
 	 * For one entity {@link #propose} left alone because it already existed: which of its EXISTING technical-key
 	 * ({@code primaryKey=true}) attribute rows need their stored {@code status} aligned to what {@link
 	 * TechnicalKeyRule#cascadedStatus} says the entity's own CURRENT status implies - the fix for exactly the case a
-	 * coordinator review found live on project {@code Companies} (2026-09-20): {@code Account}/{@code Contact}
+	 * review found live on project {@code Companies} (2026-09-20): {@code Account}/{@code Contact}
 	 * accepted through the review screen before it cascaded this automatically, leaving {@code sourceSystem}/{@code
 	 * sourceId} stuck {@code PROPOSED} and {@code staging/generate} refusing for the wrong reason. Never touches a
 	 * row that:
@@ -1227,7 +1227,7 @@ public final class StagingRules
 	/**
 	 * For one {@code StagingAttribute} already on EBX, whose CURRENT status is {@code pAttributeStatus}: which of its
 	 * EXISTING {@code AttributeMapping} rows should now get {@link MappingFollowRule#cascadedStatus} backfilled onto
-	 * them - the fix for the exact live case a coordinator review found on project {@code Companies} (2026-09-20): 62
+	 * them - the fix for the exact live case a review found on project {@code Companies} (2026-09-20): 62
 	 * mapping rows still {@code PROPOSED} even though every one of their attributes is {@code APPLIED}, because "a
 	 * rule-proposed attribute's mapping is not a separate decision at all" and nobody accepts 62 lines one by one.
 	 * Only a row {@link MappingFollowRule#isEligible} says yes to is ever touched - never a person's own {@code USER}

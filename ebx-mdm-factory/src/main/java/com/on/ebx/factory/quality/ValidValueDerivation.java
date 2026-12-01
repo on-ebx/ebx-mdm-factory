@@ -16,7 +16,7 @@ import java.util.Map;
  * LONGEST value - but neither can express "take whichever contributing record's value actually PASSES this
  * field's own quality rule, empty if none does": the add-on's merge-function vocabulary
  * ({@code matching_config_schema}'s own {@code defaultFieldMergeFunctionChain}/{@code survivors[].
- * mergeFunctionChain} enum) has no conditional/predicate function at all (CLAUDE.md &sect;7's "no PREDICATE
+ * mergeFunctionChain} enum) has no conditional/predicate function at all (the "no PREDICATE
  * node" restriction is the matching-tree analogue of the same limitation). The derived-field mechanism
  * {@code quality.CrossSystemFold} already established (a technical field computed once at load time, sitting
  * NEXT TO the display attribute, never replacing its stored value) is reused verbatim: a {@code *Valid} field

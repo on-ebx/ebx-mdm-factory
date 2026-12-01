@@ -16,8 +16,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * Lot M5 (2026-10-18, {@code docs/MATCHING.md} &sect;60): a node that several branches lead to is COPIED, not refused.
  * <p>
  * The add-on's decision tree is nested ({@code trueNode} / {@code falseNode}): a node has exactly one parent, so a plan is a tree. The model, writing a plan as a flat list of
- * nodes, naturally ends several branches on one common fall-through node ("N7") - which the pass refused with {@code NODE_SHARED}, over and over (live run 454: three of the seven
- * refusals of one entity, then the budget). That constraint is the Factory's, not the model's problem: before the tree is validated, every node reached a second time is cloned
+ * nodes, naturally ends several branches on one common fall-through node ("N7") - which the pass refused with {@code NODE_SHARED}, over and over, until the budget was spent. That constraint is the Factory's, not the model's problem: before the tree is validated, every node reached a second time is cloned
  * with its whole subtree under fresh ids, so the result is the strict tree the add-on needs. A real cycle (a branch leading back to a node of its own path) is NOT touched:
  * the validation that follows reports it.
  * <p>

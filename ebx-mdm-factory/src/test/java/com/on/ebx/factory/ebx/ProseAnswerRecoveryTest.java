@@ -35,7 +35,7 @@ public final class ProseAnswerRecoveryTest
 
 	// -------------------------------------------------------------------------------------------------- recover()
 
-	/** "a run that recorded something ⇒ no follow-up" (coordinator, 2026-09-21, required test). */
+	/** "a run that recorded something ⇒ no follow-up" (2026-09-21, required test). */
 	private static void somethingAlreadyRecordedMeansNoFollowUp() throws Exception
 	{
 		final AgentRuntime.Outcome first = ProseAnswerRecoveryTest.outcome("run-1", AgentLoop.Status.DONE, 2, 300, 120, 0, 3,
@@ -65,7 +65,7 @@ public final class ProseAnswerRecoveryTest
 		ProseAnswerRecoveryTest.check("not NO_OUTPUT (that status belongs to a DONE-but-empty run only)", !result.noOutput);
 	}
 
-	/** "prose-only final answer ⇒ follow-up issued once, suggestions recorded, proseAnswerRecovered: true" (coordinator, required test). */
+	/** "prose-only final answer ⇒ follow-up issued once, suggestions recorded, proseAnswerRecovered: true" (required test). */
 	private static void proseOnceThenRecordedIsRecovered() throws Exception
 	{
 		final AgentRuntime.Outcome first = ProseAnswerRecoveryTest.outcome("run-1", AgentLoop.Status.DONE, 2, 400, 150, 0, 2,
@@ -104,7 +104,7 @@ public final class ProseAnswerRecoveryTest
 		ProseAnswerRecoveryTest.check("the follow-up task quoted the first run's own text", runner.lastTask != null && runner.lastTask.contains("isValid on Product.phone"));
 	}
 
-	/** "prose twice ⇒ NO_OUTPUT, ok false" (coordinator, required test) - one follow-up only, never a second one. */
+	/** "prose twice ⇒ NO_OUTPUT, ok false" (required test) - one follow-up only, never a second one. */
 	private static void proseTwiceMeansNoOutput() throws Exception
 	{
 		final AgentRuntime.Outcome first = ProseAnswerRecoveryTest.outcome("run-1", AgentLoop.Status.DONE, 2, 400, 150, 0, 0, "I would propose X and Y.", null);

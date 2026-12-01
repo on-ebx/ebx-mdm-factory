@@ -7,8 +7,7 @@ import com.on.ebx.factory.wizard.WizardRules;
 
 /**
  * JUnit-free, like the rest of this package's tests. Exercises {@link SourcesRun#uniqueCode} (package-visible
- * for exactly this reason) - the follow-up-review gap this lot's own documentation flagged as untested, closed
- * here. Pure string logic, no EBX call needed despite living in the {@code ebx.*} package.
+ * for exactly this reason). Pure string logic, no EBX call needed despite living in the {@code ebx.*} package.
  */
 public final class SourcesRunUniqueCodeTest
 {

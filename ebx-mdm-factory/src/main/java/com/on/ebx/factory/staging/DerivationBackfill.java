@@ -13,7 +13,7 @@ import java.util.List;
  * source - the loader used to fill it, docs/SCRIPT-DERIVATION.md sec 8), and nothing would ever compute it until the row changes.
  * <p>
  * <b>The mechanism, and why it is not "write the same value back".</b> Whether EBX fires {@code beforeModify} for a modification that
- * changes nothing is not known from Java (not measured). The modify trigger does recompute when the derived field itself differs between
+ * changes nothing is not known from Java. The modify trigger does recompute when the derived field itself differs between
  * the old and the new record (measured: a hand-written value is overwritten by the computed one), so the backfill WRITES a value that
  * cannot be the computed one - the fixed {@link #SENTINEL} for a text field - and the trigger overwrites it in the same transaction: the
  * sentinel is never persisted. A derived field that is not text cannot take a string; there the current value is replaced by {@code null}

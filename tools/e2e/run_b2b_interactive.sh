@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the B2B end-to-end scenario against the local RC, asking for the administrator's credentials in the terminal.
+# Runs the B2B end-to-end scenario against a local instance, asking for the administrator's credentials in the terminal.
 # The password is read without echo, kept in this process's environment only, and never written to disk or printed.
 # Usage: tools/e2e/run_b2b_interactive.sh [extra b2b_scenario.sh arguments]
 set -euo pipefail

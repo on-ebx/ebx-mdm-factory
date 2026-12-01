@@ -11,7 +11,7 @@ import com.on.ebx.factory.wizard.RationaleText;
 
 /**
  * Lot G2 (2026-10-17, docs/UX-STAGING-TEST-FIXES-G2.md): the REASON a proposal was held back, in the words the proposer wrote it, for the cards of the
- * Mapping matrix. Measured on the live test (project TiersB2CRetestFinal): a field capped at 20 % by lot A's {@code staging.ProposalChecks} read only
+ * Mapping matrix. A field capped at 20 % by lot A's {@code staging.ProposalChecks} read only
  * "confidence 20 %, under the 60 % bar" on its card, while its own rationale started with the real reason ("To check: ... this field is a duplicate on
  * Customer (suggestion: reject it)"). Two kinds of note, both read from stored text, neither invented here:
  * <ul>

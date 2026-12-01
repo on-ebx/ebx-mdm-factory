@@ -54,7 +54,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <b>Corrections to the original brief, made while verifying every affected class - see
  * docs/STEP-RESET.md for the full reasoning:</b>
  * <ul>
- * <li>{@code Xref} rows are never DELETED (the brief's "lignes MatchPlan, Xref" for the {@code MATCHING}
+ * <li>{@code Xref} rows are never DELETED (the brief's "MatchPlan and Xref rows" for the {@code MATCHING}
  * stage read literally). Deleting them would destroy the landing/staging provenance of every record, matching
  * or not. Instead: a {@code MATCHING}-only reset clears {@code Xref.goldenKey} alone (the master record and
  * its provenance survive); a reset that also reaches {@code MASTER} clears {@code masterTable}/{@code
@@ -765,7 +765,7 @@ public final class StepResetter
 
 				// ProjectSource fields memorizing the landing zone - only when LANDING is reset (the source
 				// selection itself, ProjectSource.sourceSystem/catalogSource/connector/schemaFilter/trustRank,
-				// is never touched: "les sources choisies ne sont pas remises en cause" - the product owner's own words)
+				// is never touched: the chosen sources are not called into question)
 				if (landingInScope)
 				{
 					final AdaptationTable projectSourceTable = pFactory.getTable(FactoryPaths.PROJECT_SOURCE);

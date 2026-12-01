@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * JUnit-free, like the sibling {@code master} tests: run the main, a failure throws.
  * <p>
- * The fixture for "current" is the plain shape `docs/MASTER-ZONE.md` &sect;1.1 recorded live on the real,
+ * The fixture for "current" is the plain shape `docs/MASTER-ZONE.md` &sect;1.1 recorded on the real,
  * unmodified {@code Companies} table BEFORE this lot: {@code recordSelectionFunctionChain: [mostCompleted]},
  * {@code defaultFieldMergeFunctionChain: [longest]}, {@code survivors: []} - turning into {@link
  * MatchingPolicyTranslator#buildMergePolicy}'s desired trusted-source shape is exactly the real-world case
@@ -77,8 +77,8 @@ public final class MergeConfigPatchPlannerTest
 
 	/**
 	 * The real, documented pre-lot Companies shape turning into the trusted-source desired shape built by
-	 * {@link MatchingPolicyTranslator#buildMergePolicy} - pinning the exact op list the two live refusals
-	 * (`docs/MATCHING.md` &sect;14.6, "measured live, 2026-09-22 23:40" and "2026-09-23 01:10") forced this
+	 * {@link MatchingPolicyTranslator#buildMergePolicy} - pinning the exact op list the two refusals
+	 * (`docs/MATCHING.md` &sect;14.6) forced this
 	 * class to correct: positions are 1-BASED, an appended entry carries NO position at all, and every
 	 * chain-entry {@code value} - {@code add_survivor_field} included - is a JSON STRING (a bare function
 	 * name when the entry has no parameter, the entry object JSON-ENCODED AS A STRING when it does), never a
@@ -144,7 +144,7 @@ public final class MergeConfigPatchPlannerTest
 	}
 
 	/**
-	 * Lot M1 (2026-10-17), the GUARD for tables configured before the fix: the stored policy of E2EMASTER20261017212914 (a {@code constant "MDM"} survivor on
+	 * Lot M1 (2026-10-17), the GUARD for tables configured before the fix: the stored policy of a project (a {@code constant "MDM"} survivor on
 	 * {@code /sourceSystem}, no {@code autoCreateNewGoldenSource}) must be turned into the safe shape by a re-configure - one {@code set_chain_entry} replacing the
 	 * constant by {@code no merge} and one {@code set_merge_policy_param}; and once converted, a second plan is empty.
 	 */
@@ -232,7 +232,7 @@ public final class MergeConfigPatchPlannerTest
 	}
 
 	/**
-	 * simulation-preview-policy lot (2026-09-22), task brief item 5: {@code get_matching_config} readers must
+	 * simulation-preview-policy lot (2026-09-22): {@code get_matching_config} readers must
 	 * ignore a preview policy ({@code <Entity>__preview}, {@code ebx.MatchingPreviewPolicy}) when looking for
 	 * the REAL one. {@link MergeConfigPatchPlanner#findMergePolicy} already does, by construction (it matches
 	 * by EXACT code, and a preview entry's code is never equal to the plain entity name it looks up) - this

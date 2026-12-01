@@ -7,7 +7,7 @@ import com.on.ebx.factory.ebx.Favorites;
 /**
  * The favorite star of the project explorer: the button of a card, the client script that toggles it through
  * the page's AJAX endpoint ({@code #mdmxFavEndpoint}), and the localized error texts. Ported from
- * ebx-connectors' class of the same name (2026-09-23, at the product owner's request: "to be consistent" with the
+ * ebx-connectors' class of the same name (2026-09-23, to be consistent with the
  * connector explorer) - a faithful copy, with only the CSS/element vocabulary renamed to the factory's own
  * ({@code ftcx-fav} &rarr; {@code mdmx-fav}, {@code ftcc-card} &rarr; {@code mdmc-card}, {@code ftFacets}
  * &rarr; {@code mdmxFacets}) and this module's own {@link FactoryHtml#esc}/{@link Messages} used for escaping

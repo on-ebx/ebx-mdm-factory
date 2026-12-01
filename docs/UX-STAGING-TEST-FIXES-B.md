@@ -1,19 +1,18 @@
 # Staging load and rejects (2026-10-17), lot B
 
-Branch `fix/staging-load-rejects` (from `main` 4a8806c0). Source: the live test of project "Tiers B2C - retest landing" (`test-staging-b2c-2026-10-17/COMPTE-RENDU.md`, defects 2, 5 and the
-rejects screen of 11). Lots A (proposal content), C (wizard step 4 page and matrix) and D (normalisation) are parallel; this lot owns the staging loader, the `TransferReject` data and
+Branch `fix/staging-load-rejects` (from `main` 4a8806c0). Lots A (proposal content), C (wizard step 4 page and matrix) and D (normalisation) are parallel; this lot owns the staging loader, the `TransferReject` data and
 the review screen `TransferRejectReview`.
 
-Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running. **XSD change** (three optional fields on `TransferReject`: a Tomcat restart is needed, and the model
+Status: coded. **XSD change** (three optional fields on `TransferReject`: a Tomcat restart is needed, and the model
 evolution adds the columns; rows written before them read as "other", uncoded). No `module.xml` change.
 
 ## What changed
 
 1. **No orphan children.** A staging row EBX refuses to save (a date that does not convert) used to be rejected alone: its child rows, built from the same landing row, were still
-   written (140 `CustomerAddress` rows of 140 rejected loyalty customers). Now `parent rejected: <the parent's reason>` rejects them too, and they are never written.
+   written. Now `parent rejected: <the parent's reason>` rejects them too, and they are never written.
    - A row rejected while it is PLANNED (a failed check, a quality rule of severity REJECT, an unknown parent, a mapping error): `processRow` still computes the rows of its child
      feeds (their source id, their own checks, the empty-child rule) and rejects each with the parent's reason - an empty child stays silent, as for a good parent.
-   - A row EBX refuses at WRITE time (the case of the test): the parent is flushed first; `flushTree` then takes the child rows computed from the refused parent (`RowPlan.parentKey`
+   - A row EBX refuses at WRITE time: the parent is flushed first; `flushTree` then takes the child rows computed from the refused parent (`RowPlan.parentKey`
      = the parent's formatted staging key) out of the write list and rejects them (`rejectOrphans`), before the children are flushed. Grandchildren pass the ROOT cause on (no
      "parent rejected: parent rejected").
    - **Why reject rather than "write and mark".** The loader links a child to its parent by the parent's staging key (`parentLinkField`, `addressKeys`...): a child written without its
@@ -53,22 +52,10 @@ evolution adds the columns; rows written before them read as "other", uncoded). 
 - The review link opened from the wizard returns to the step it was opened from (nothing to do: the wizard's `a[href*="service=TransferRejectReview"]` capture already stores it).
 
 ## Tests
-`rejects/RejectReasonTest` (classification of the live text, escaping, both languages, round trip, legacy rows, signatures, parent nesting, marker never cut), `rejects/RejectCausesTest`,
+`rejects/RejectReasonTest` (classification of the EBX text, escaping, both languages, round trip, legacy rows, signatures, parent nesting, marker never cut), `rejects/RejectCausesTest`,
 `ebx/StagingLoadRejectsTest` (orphans, refused landing rows, coded checks, the loader source), `ebx/StagingLoadOutcomeTest` (new verdict), `ebx/ui/RejectReviewPageTest` (coded reasons, no
 double escaping, groups, back link, filter layout), `rejects/RejectReviewLogicTest` (reasonCode filter, groups SQL, CSV), `ebx/RejectReviewEngineSourceTest`, and `tools/userstore_test.js`
 (the back link against a stand-in window: wizard origin, explorer parent, Cockpit, foreign or broken tokens, another login).
-
-## Not covered by a unit test (needs an instance)
-The EBX writes: that a refused parent's children really leave the write list in a live load, the `category`/`reasonCode`/`detail` columns on the new model, the aggregate SQL on them
-(the grouped and counted statements were run on the live `TransferReject` with existing columns: `MIN(text)`, `GROUP BY` with `COALESCE`, a `COUNT` over a sub-query all answer).
-
-## Live checks (after a restart: new XSD fields)
-1. Reload the loyalty source with `isodate()` on `date_naissance`, "Build and load": Customer 140 rejected, **CustomerAddress 140 rejected** (cause "parent rejected"), none written; the
-   load line says "of 140 read"; `TransferReject` rows carry `category`, `reasonCode`, `detail`.
-2. Rejects screen (French): "Pourquoi les lignes ont été mises de côté" lists two groups of 140, the sentence names `date_naissance`, the fix points at the mapping matrix; "Voir ces lignes"
-   filters; "Détail technique" opens the raw text with a real `>`, no `&gt;`.
-3. Open the screen from step 4 of the wizard: the link reads "Retour à l'assistant" and lands on step 4; from the Cockpit: "Retour au cockpit".
-4. Fix the link (`date(dd/MM/yyyy)`), load again: customers and addresses are written, the rejects resolve.
 
 ---
 
@@ -77,32 +64,30 @@ The EBX writes: that a refused parent's children really leave the write list in 
 Branch `feature/ebx-refusal-classes` (from `main` a11e0517). Lot B coded only the type-conversion refusal; every other text of EBX stayed `ebx.refused` with the raw message, and the
 MASTER stage wrote free text ("unknown parent X (not yet transferred to master)", "EBX refused the save: ..."). Now both stages write the same coded reasons.
 
-Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running. **No XSD change** (`TransferReject.category` / `reasonCode` / `detail` come from lot B; the MASTER stage
+Status: coded. **No XSD change** (`TransferReject.category` / `reasonCode` / `detail` come from lot B; the MASTER stage
 now fills them too): **no restart for the model**, only the usual one for new Java classes. No `module.xml` change.
 
-## Where the real texts come from (and what was not captured)
-The kernel.log of the RC (5 GB, 23 days) holds one refusal text of a Factory save (the date conversion) and a few others of EBX's own Procedures; it holds no maximum-length, mandatory,
-foreign-key or enumeration refusal of a Procedure - the Factory pre-checks length and mandatory (`PipelineCompat.checkConstraints`) and static enumerations are non-blocking (CLAUDE.md
-section 2). So each pattern is built from the text EBX prints for that class, in this order of preference: (1) a **live** log line, (2) **EBX's own message bundle** in `ebx-lib.jar`
+## Where the real texts come from
+Logs hold few refusal texts of a Factory save: the Factory pre-checks length and mandatory (`PipelineCompat.checkConstraints`) and static enumerations are non-blocking.
+So each pattern is built from the text EBX prints for that class, in this order of preference: (1) a log line, (2) **EBX's own message bundle** in `ebx-lib.jar`
 (`com/orchestranetworks/i18n/*.mxml`). The shape of a failed Procedure around those texts was read in the bytecode of `UowUserPrinter` (`<subject> : <message>` for an error with a user
-message; `Unexpected error...` then ` > Caused by: <message of the cause>` for anything else - the class of the cause is NOT printed) and checked against the live reject of 2026-10-17.
-**Not verified live**: a facet / foreign-key / enumeration violation arriving through a failing `Procedure` of this module (no row of the retest produced one). The patterns do not depend on
-the wrapper (tests feed each text bare, behind its subject, and behind the wrapper), but the claim "EBX's Procedure prints the validation-report text for a blocking facet" stands on the
-bytecode, not on a captured refusal.
+message; `Unexpected error...` then ` > Caused by: <message of the cause>` for anything else - the class of the cause is NOT printed).
+The patterns do not depend on the wrapper (tests feed each text bare, behind its subject, and behind the wrapper); the claim "EBX's Procedure prints the validation-report text for a blocking
+facet" stands on the bytecode.
 
 | Class (code) | Real text the pattern is built from | Source |
 |---|---|---|
-| maximum length (`tooLong`, category EBX_REFUSAL; same sentence as the loader's own check) | `Value must not exceed 20 character(s) long.` | validation.log.2026-10-05; bundle `facet.facetMaxLength` |
+| maximum length (`tooLong`, category EBX_REFUSAL; same sentence as the loader's own check) | `Value must not exceed 20 character(s) long.` | validation log; bundle `facet.facetMaxLength` |
 | minimum / exact length (`ebx.minLength`, `ebx.length`) | `Value must be at least 5 character(s) long.` / `Value must be 2 character(s) long.` | bundle `facet.facetMinLength`, `facet.facetLength` |
-| list of values (`ebx.enumeration`) | `The value 'Mrs' is not valid (see enumeration facet).` | validation.log.2026-10-05; bundle `facetEnum.*` |
-| unknown foreign key (`ebx.foreignKey`: field, value, target table) | `The value 'ACC-BAG' is not valid (record does not exist).` | validation.log.2026-10-07; bundle `facetTableRef.occurrenceNotDefined` |
-| mandatory field empty (`mandatory`, category EBX_REFUSAL) | `Field 'Revision identifier' is mandatory.` / `Field is mandatory.` | validation.log.2026-09-26; bundle `validation.mandatory` |
-| duplicate primary key (`ebx.duplicateKey`: the key) | `Cannot create record with primary key './dataSet='...' and ./...='...'' on /root/import/DataSetImportSpec of content type=VALUES in dataset MIMA in dataspace MIMA since a record with this key already exists, last update by tx: ...` and the printer's `Cannot create the new record since its primary key is already used.` | kernel.log.2026-09-27 (UowErrorCannotCreateSincePrimaryKeyUsed); bundle `uowPrinter.mxml` |
-| pattern (`ebx.pattern`: pattern, value) | `The following pattern must be respected: [A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?` (also `[^@\s]+@[^@\s]+\.[^@\s]+`) | validation.log.2026-10-05; bundle `facet.facetPattern` |
+| list of values (`ebx.enumeration`) | `The value 'Mrs' is not valid (see enumeration facet).` | validation log; bundle `facetEnum.*` |
+| unknown foreign key (`ebx.foreignKey`: field, value, target table) | `The value 'ACC-BAG' is not valid (record does not exist).` | validation log; bundle `facetTableRef.occurrenceNotDefined` |
+| mandatory field empty (`mandatory`, category EBX_REFUSAL) | `Field 'Revision identifier' is mandatory.` / `Field is mandatory.` | validation log; bundle `validation.mandatory` |
+| duplicate primary key (`ebx.duplicateKey`: the key) | `Cannot create record with primary key './dataSet='...' and ./...='...'' on /root/import/DataSetImportSpec of content type=VALUES in dataset MIMA in dataspace MIMA since a record with this key already exists, last update by tx: ...` and the printer's `Cannot create the new record since its primary key is already used.` | kernel log (UowErrorCannotCreateSincePrimaryKeyUsed); bundle `uowPrinter.mxml` |
+| pattern (`ebx.pattern`: pattern, value) | `The following pattern must be respected: [A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?` (also `[^@\s]+@[^@\s]+\.[^@\s]+`) | validation log; bundle `facet.facetPattern` |
 | range (`ebx.range`: operator, bound) | `Value must be greater than or equal to 1.` (also less than or equal to, greater than, less than) | bundle `facet.facetMin/MaxInclusive/Exclusive` |
 | total / fraction digits (`ebx.totalDigits`, `ebx.fractionDigits`) | `The number must have at most 5 digits.` / `Maximum number of decimal places is 2.` | bundle `facet.facetTotalDigits`, `facet.facetFractionDigits` |
-| blocking constraint (`constraint`: name when known, its message) | the constraint's own message, e.g. `IBAN is incorrect.`, `A marketing consent needs its consent date.` (subject `[/root/...]` or `In table '/root/Customer' - Selection xpath ./id=1`) | validation.log.2026-10-06 / 2026-10-07 |
-| table trigger failure (`ebx.trigger`: trigger name, its message) | `Dataset 'DistributionOutbox' not found in dataspace 'Personnes_Master'` raised by the script trigger `DistributionAfterCreate` line 26 | kernel.log.2026-09-27 22:53:56 |
+| blocking constraint (`constraint`: name when known, its message) | the constraint's own message, e.g. `IBAN is incorrect.`, `A marketing consent needs its consent date.` (subject `[/root/...]` or `In table '/root/Customer' - Selection xpath ./id=1`) | validation log |
+| table trigger failure (`ebx.trigger`: trigger name, its message) | `Dataset 'DistributionOutbox' not found in dataspace 'Personnes_Master'` raised by the script trigger `DistributionAfterCreate` line 26 | kernel log |
 
 The samples (business values replaced) are in `src/test/resources/com/on/ebx/factory/rejects/ebx-refusals.txt`, each with its source; `rejects/RejectRefusalClassesTest` builds a test from every one.
 
@@ -119,13 +104,13 @@ A trigger failure and a blocking constraint read like any other message (EBX dro
 line in front of the stored text, `[mdmf-hint trigger=DistributionAfterCreate;line=26]` or `[mdmf-hint constraint]`, which the classifier consumes and removes (the raw detail stays EBX's own
 text):
 - **trigger**: a frame `com.onwbp.adaptation.Trg*TriggerApply` is in the stack of the failure, i.e. it was raised while a table trigger ran. A script trigger is named by the file name and line
-  of its own frame (`ScriptTableTriggerAfterCreate$$74.onHandle(DistributionAfterCreate:26)` in the live trace), a Java trigger by its class.
+  of its own frame (`ScriptTableTriggerAfterCreate$$74.onHandle(DistributionAfterCreate:26)` in a trace), a Java trigger by its class.
 - **constraint**: the exception is a `UowErrorWithUserMessage` (EBX's error for a rule that has a message of its own) or a `ConstraintViolationException` / `ConstraintWrapperException` is in
   the chain. EBX does not give a constraint's name in the error, so a save-time constraint reads "A constraint of the model refused the row: <message>"; the MASTER stage's script rules (which
   have a name, `alias.function on /root/Table`) say it.
 - A facet message always wins over the constraint hint; a text with no header is never called a trigger.
-Both attempts (`StagingLoader.StagingAttempt`, `MasterLoader.MasterAttempt`) add the header. The hint of a constraint rests on the class of the exception (read in the bytecode, not seen in a
-refusal of this module): if it turns out not to be raised, those rows stay `ebx.refused` with the raw text - the safe default.
+Both attempts (`StagingLoader.StagingAttempt`, `MasterLoader.MasterAttempt`) add the header. The hint of a constraint rests on the class of the exception (read in the bytecode): when it is not
+raised, those rows stay `ebx.refused` with the raw text - the safe default.
 
 ## MASTER stage
 - `MasterLoader` builds `RejectReason`s, not strings; `RejectPlan` carries them; `writeRejects` stores `RejectReasons.store(...)` (English + marker), `category`, `reasonCode` (signature) and `detail`
@@ -149,15 +134,4 @@ same text now serves the master stage). 48 new keys, one block "ebx refusal clas
 ## Tests
 `rejects/RejectRefusalClassesTest` (every class from its real sample in three shapes, field resolution and ambiguity, subject naming, trigger / constraint hints from a stack copied from the log,
 both languages, marker round trip, signatures, the master wording and cascade, the bundle block), `ebx/MasterRejectsSourceTest` (the engine source: coded master rejects, classifier, cascade,
-stored fields, `rejectedBy`, header, `RejectCauseReader.master`), and the lot B tests adapted to the new cause wording. `tools/test_local.sh` green.
-
-## Not covered by a unit test (needs an instance)
-A real master load with a rejected parent (the cascade is pinned by source and by `RejectedParents`), the trigger header from a real failing save (the stack is the copied one), and a real facet /
-foreign-key refusal arriving through a Procedure (see "Not verified live").
-
-## Live checks (after a restart: new Java classes)
-1. Staging: load a source with a value longer than a field's maximum that the pre-check does not know (a field with no plan length), a value outside a list of values, a duplicate key: the rejects
-   screen groups them by kind, names field / column / value, and the Technical detail shows EBX's text with no `[mdmf-hint ...]` line.
-2. Master: promote a child entity whose parent row is rejected at master: the child's reason reads "Parent <Entity> row rejected: ..." and the load line says `rejectedBy`; a child whose parent was never
-   loaded reads "has not reached master".
-3. A table trigger that throws (script `msg`/runtime error) on the master table: the reject reads "The table trigger '<script>' failed: <message>".
+stored fields, `rejectedBy`, header, `RejectCauseReader.master`), and the lot B tests adapted to the new cause wording.

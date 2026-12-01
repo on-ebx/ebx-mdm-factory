@@ -28,7 +28,7 @@
  * the hidden inputs mdfdRulesInput / mdfdSourceIdPipelinesInput that travel with the form - see
  * that class' own Javadoc for the exact JSON shape each one carries on submit.
  *
- * ES5 only (no arrow functions, no let/const, no window.scrollY - CLAUDE.md sec 9/15): this page
+ * ES5 only (no arrow functions, no let/const, no window.scrollY): this page
  * runs inside a UserServicePane, whose scrolling container is an EBX div, never the window itself.
  *
  * Bug fix, 2026-09-24 (project Personnes, entity Personne): FeedDesignerUserService used to send only
@@ -108,7 +108,7 @@
 
 	// ------------------------------------------------------------ guard/suggestion decisions (designer lot)
 	// One-shot posts through the hidden #mdfdDecideSubmit button - see FeedDesignerUserService#onDecide's own
-	// Javadoc (CLAUDE.md sec 9 "Posting a user service's own inputs"). Never posted while `dirty`: the form
+	// Javadoc. Never posted while `dirty`: the form
 	// would still carry the pending mdfdRulesInput/mdfdSourceIdPipelinesInput edits, but onDecide's own
 	// handler never calls onSave, so they would be silently discarded on the next render - refused instead,
 	// client-side here and again server-side (mdfdDirtyInput).
@@ -235,7 +235,7 @@
 			// shown and still a normal drop target - the designer is precisely where a person reviews the rules
 			// already drawn onto it before deciding it (docs/FEED-DESIGNER.md) - just tagged, never locked.
 			var proposed = side === 'R' && !!(x.field && x.field.status === 'PROPOSED');
-			// "shown but not droppable" (task brief) applies to a TARGET-side technical (primary-key) attribute
+			// "shown but not droppable" applies to a TARGET-side technical (primary-key) attribute
 			// or the child's own link attribute - never to a SOURCE-side technical/key column, which remains a
 			// perfectly normal drag source (a source's own key is often exactly what feeds a business key).
 			var locked = side === 'R' && (technical || linkAttr);
@@ -554,7 +554,7 @@
 	function rulesFeedingTarget(path) { var out = []; for (var i = 0; i < rules.length; i++) { if (rules[i].target === path) { out.push(rules[i]); } } return out; }
 	// ebx.GuardWrites: QUALITY writes a validation SEVERITY (WARN/REJECT/MODEL_CONSTRAINT - a value already
 	// meaningful on its own, kept as-is); SCRIPT_CONSTRAINT writes a TRANSFER POLICY, where WARN/REJECT mean
-	// exactly "flag the record" / "stop the row before the master" (task brief's own wording) - a different
+	// exactly "flag the record" / "stop the row before the master" - a different
 	// label set for the same two codes.
 	function severityOptionLabel(nature, v) {
 		if (v === '') { return t('designer.guard.notSet'); }

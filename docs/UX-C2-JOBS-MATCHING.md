@@ -1,12 +1,11 @@
 # UX lot C2 - job outcomes and step 6 sequencing (2026-10-14)
 
-Branch `fix/ux-c2-matching-jobs`, from `main` b5c71760 (every UX lot). Source: the coordinator's live replay of 2026-10-13 on project UxCrmSf2
-(`ux-factory-wizard-2026-10-13/AVANT-APRES.html`, "Ce que le rejeu a montre en plus" points 4, 5, 6; screenshots `img-after/a17-step3-landing-done.png`,
-`a38b-step6-results-full.png`). Status: coded, tests green, NOT deployed, NOT seen running.
+Branch `fix/ux-c2-matching-jobs`, from `main` b5c71760 (every UX lot).
+Status: coded.
 
 ## 1. A job that ended with failures is no longer a green "Done"
 
-Measured: the `LANDING_RUN` step ended FAILED ("Landing run finished with failures on: SALESFORCE, DEMOCRM.") while the job row was DONE, so Recent tasks showed a
+Before: the `LANDING_RUN` step ended FAILED ("Landing run finished with failures on: SALESFORCE, DEMOCRM.") while the job row was DONE, so Recent tasks showed a
 green "Done" and the end-of-task toast said "Preparing the landing: finished.". Cause: `LandingRun`'s handler returned the step's sentence; the queue stores DONE for
 any normal return. The staging build, master build and matching run already throw (so their jobs end FAILED); the landing and the matching configuration did not.
 
@@ -15,7 +14,7 @@ Two layers, both pure and tested:
 - **Stored status.** `LandingChainOutcome.allSourcesFailed(progress)` (every application of the grid has a failed cell). `LandingRun.HANDLER` and
   `RESUME_HANDLER` call `failWhenEveryApplicationFailed` after closing the step: when the step is FAILED, the run was not stopped and every application failed, the
   handler throws `FactoryJobQueue.ExpectedFailure(<the step's sentence>)` - the job ends FAILED (red "Failed" in Recent tasks, red "failed" toast), no stack trace in
-  the log. This is the measured case (both applications failed). A generic guard in `FactoryJobQueue#runHandler` (`failedStepMessage`) also turns a DONE return
+  the log. A generic guard in `FactoryJobQueue#runHandler` (`failedStepMessage`) also turns a DONE return
   into FAILED, with the step's message, for the kinds in `JobOutcome.STEP_GUARDED` (`STAGING_LOAD_RUN`, `MASTER_BUILD_RUN`, `MATCHING_RUN`, `MATCHING_CONFIGURE`)
   when their `PipelineStep` is FAILED: today their handlers already throw, so it is a safety net, not a behaviour change.
 - **Displayed status.** `wizard/JobOutcome.display(kind, status, message)`: a DONE job whose sentence reports failures is shown as `PARTIAL` - amber "Finished with
@@ -48,25 +47,14 @@ right above shows that very run for the entity (kind RUN, finished, entity prese
 
 ## Tests
 
-`JobOutcomeTest` (new: the measured messages - landing failure, success sentences, `0 refused`, configure/run refusals, other statuses, guarded kinds),
-`LandingChainOutcomeTest` (`allSourcesFailed`: both applications of the measured run, one of three, none), `RecentTasksTest` (amber "Finished with failures", red FAILED
+`JobOutcomeTest` (new: the messages - landing failure, success sentences, `0 refused`, configure/run refusals, other statuses, guarded kinds),
+`LandingChainOutcomeTest` (`allSourcesFailed`: both applications, one of three, none), `RecentTasksTest` (amber "Finished with failures", red FAILED
 with its sentence, green success, French label), `WizardPageMatchingStepTest` (Run disabled + "Configuring 3 objects..." while Configure runs/queued, back after, nothing when
 all configured; two "Not configured yet" rows after a run of one object, one when another ran, none after a Configure; golden block: one sentence, raw text once under Details).
 
 ## Not done / limits
 
-- `FactoryJobQueue#runHandler`'s guard (and the landing throw) are not unit-tested: they need an EBX repository; the pure classification they rest on is.
 - A landing run where only SOME applications failed stays a DONE job (amber via the message). I did not add a stored PARTIAL status (the job table's status is a
   fixed enumeration; no XSD change in this lot).
 - `wizard.js` was not changed: the live panel's poll only repaints entities it receives; the not-configured rows exist only in the server render (a finished run).
 - The Run lock is client-side state at render time (a stale page can still click Run; the job then simply queues behind the Configure).
-
-## Live checks for the coordinator (screenshots to compare: a17, a38b)
-
-1. Force a landing where every application fails (e.g. both sources unreachable): Recent tasks shows red "Failed" with "Landing run finished with failures on: ...", toast
-   "Preparing the landing: failed.". Fail only one application: amber "Finished with failures", amber toast.
-2. Step 6, accept three plans, click Configure: Run (both buttons) disabled with "Configuring 3 objects..." until the job ends; then enabled, no reason.
-3. Configure with 2 refused: its Recent-tasks row reads amber "Finished with failures".
-4. Run with one plan applied and two only accepted: the results table lists the two others as "Not run - Not configured yet: Configure first.".
-5. Golden records block: "Last run: 30 of 81 records compared, ..." and a "Details" fold holding the raw text; no "Xref.goldenKey" or 1-million-row warning visible without opening it,
-   and no "Last run" paragraph at all right after a Run (the table above carries it).

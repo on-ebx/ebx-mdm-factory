@@ -5,7 +5,7 @@ import com.on.ebx.factory.quality.ChildKeysDerivation;
 /**
  * JUnit-free, like the tests of the sibling modules: run the main, a failure throws. The pure decisions of the {@code
  * CHILD_KEYS} post-pass ({@link ChildKeysPass}, lot M3, 2026-10-03): when a sweep is due, and when the stored computation
- * no longer matches the definition. The EBX reads and writes themselves need a running instance and are not covered here.
+ * no longer matches the definition.
  */
 public final class ChildKeysPassTest
 {

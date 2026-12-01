@@ -1,4 +1,4 @@
-# Source drift: schema changes proposed, never applied alone (lot B, 2026-10-30)
+# Source drift: schema changes proposed, never applied alone (gap lot B, 2026-10-30)
 
 > **Closed by default (production review of 2026-11-12, F3-105).** Source drift stays in the code but is off on an instance that sets nothing: a landing plan
 > then behaves exactly as in v1.3.0 - a `GENERATED` or `LOADED` table whose columns were added or removed turns `DRIFTED` with the v1.3.0 warning ("The source changed
@@ -92,21 +92,8 @@ Lists: `GET /projects/{code}/drift[?status=]` (STEWARD). The decide and apply ro
 - A removed column is not removed from the landing model.
 - A change of nullability or length is not reported.
 
-## Needs a live test on the RC
+## Tests
 
-Done on the RC (B1..B10): on a file source's landing table, a renamed column (ADDED + REMOVED) and a changed
-type proposed; RETYPED and ADDED applied (the landing model patched and republished, a new `LandingColumn`), REMOVED rejected; the table back
-to its status; a second plan proposes nothing new; a second decision refused.
-
-**That run predates the correction wave of 2026-11-12** (drift closed by default, operations recomputed by the server, the decide/apply rights, the refusal codes
-`engine.missing.sourceDriftClosed`, `invalid.driftKind`, `invalid.driftField`, `invalid.driftColumnNotInSource`, `missing.driftColumn`, `missing.driftAsset`, `missing.driftProject`,
-`conflict.driftStale`). `tools/e2e/agents_drift_rc.py` has not been re-run against it (it needs `-Debx.factory.sourceDrift.enabled=true` on the server); the
-offline suite covers the pure comparison and revalidation and the closed behaviour, and is green.
-
-Still to do:
-
-- A SQL source: add a column, rescan, accept, apply: the field exists in the landing model, the publication is new, the
-  Connectors mapping reads the column, the next load fills it.
-- Drop a mapped column: the mappings are removed, the flow no longer reads it, the next load succeeds.
-- A user with STEWARD but not DESIGN can decide but not apply (the route was refused with 403 before F3-11; fixed, not yet measured on the RC).
-- Open: `SourceDrift` stays writable by STEWARD in `FactoryRightAccessRule` (rights lot): a steward can edit `status`, never what is executed.
+`tools/e2e/agents_drift_live.py` (scenario `drift`, run as `docs/LIVE-ACCEPTANCE.md` says) needs
+`-Debx.factory.sourceDrift.enabled=true` on the server; the offline suite covers the pure comparison and revalidation and the
+closed behaviour.

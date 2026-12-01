@@ -7,12 +7,11 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * The structural test behind "a case change must not run BEFORE a regex that reads letter case" (lot M8b, 2026-10-04; found by the 1-million-row
- * volume project Vol1m and the 100,000-row Vol100k): a mapping's cleaning steps ({@code MappingStep}) run on the raw text BEFORE the mapping's own
+ * The structural test behind "a case change must not run BEFORE a regex that reads letter case" (lot M8b, 2026-10-04): a mapping's cleaning steps ({@code MappingStep}) run on the raw text BEFORE the mapping's own
  * pipeline ({@code AttributeMapping.pipeline}, {@code docs/TARGET-MAPPING.md} sec 3.3 step 1). The language model proposed, for a source whose full
- * name sits in one column ({@code Aurélie-Sophie Navret}, {@code SALNIER Nathalie-Julie}), a last-name pipeline whose pattern tells the token in
+ * name sits in one column ({@code Marie-Claire Dupont}, {@code DUPONT Marie-Claire}), a last-name pipeline whose pattern tells the token in
  * capitals from the token holding a lower-case letter - and, in the quality pass, an {@code UPPER} cleaning step on the same mapping. The step ran
- * first, every token became a token in capitals, the pattern fell on its first branch and returned the FIRST token as the last name on 153,937 rows.
+ * first, every token became a token in capitals, the pattern fell on its first branch and returned the FIRST token as the last name.
  * The correct form puts the case change at the END of the pipeline: {@code regex(...)|upper}.
  * <p>
  * Purely structural, never semantic: it reads the TEXT of a pipeline and the KIND of a step, never a value, and does not guess what the regex is

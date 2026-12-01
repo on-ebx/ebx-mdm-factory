@@ -1,7 +1,7 @@
 package com.on.ebx.factory.landing;
 
 /**
- * Distribution round 4 fix (2026-09-26, task brief item 2): "every selected ('ticked') table of every
+ * Distribution round 4 fix (2026-09-26): "every selected ('ticked') table of every
  * application is LOADED" - the exact rule {@code wizard.WizardRules#allTickedTablesLoaded} already uses to
  * gate the Staging step's reachability, factored out into this pure, dependency-free class so
  * {@code ebx.DistributionRunner}'s arming checklist ("landing loaded from every source") can share it

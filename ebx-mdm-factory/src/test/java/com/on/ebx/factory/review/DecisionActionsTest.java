@@ -56,7 +56,7 @@ public final class DecisionActionsTest
 		DecisionActionsTest.check("PROPOSED offers Reject", actions.reject);
 	}
 
-	/** The exact defect reported live: an ACCEPTED row must never still offer "Accept". */
+	/** The exact defect reported: an ACCEPTED row must never still offer "Accept". */
 	private static void acceptedOffersOnlyReject()
 	{
 		final DecisionActions.Actions actions = DecisionActions.forStatus(ReviewLine.ACCEPTED);
@@ -84,7 +84,7 @@ public final class DecisionActionsTest
 		DecisionActionsTest.check("an unexpected status is not silently locked out: both offered, same as the original behaviour", actions.accept && actions.reject);
 	}
 
-	/** Apply lot (2026-09-21): the ONE case the nature-aware overload treats differently - Remove AND Measure again, no Accept/Reject (coordinator review: bounded automatic measurement needs an on-demand re-run). */
+	/** Apply lot (2026-09-21): the ONE case the nature-aware overload treats differently - Remove AND Measure again, no Accept/Reject (review: bounded automatic measurement needs an on-demand re-run). */
 	private static void appliedScriptConstraintOffersRemove()
 	{
 		final DecisionActions.Actions actions = DecisionActions.forStatus(ReviewLine.APPLIED, ReviewLine.SCRIPT_CONSTRAINT);
@@ -181,7 +181,7 @@ public final class DecisionActionsTest
 		DecisionActionsTest.check("same reapply (both false)", twoArg.reapply == threeArgNotStale.reapply);
 	}
 
-	/** Re-apply lot (2026-09-21), task brief's own instruction: Re-apply is single-row-only, never part of the multi-select batch. */
+	/** Re-apply lot (2026-09-21): Re-apply is single-row-only, never part of the multi-select batch. */
 	private static void reapplyNeverMakesALineDecidable()
 	{
 		DecisionActionsTest.check("a stale APPLIED SCRIPT_CONSTRAINT line is still NOT decidable",

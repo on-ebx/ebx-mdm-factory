@@ -37,11 +37,10 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * (pure, unit-tested); this class only isolates the EBX reads/writes around it, the same split {@code
  * MasterLoader}/{@code MasterUpsertDecision} already use.
  * <p>
- * <b>Public API, not a metadataset read (refactor, 2026-09-24, CLAUDE.md &sect;9 "use the public API
- * wherever it can do the job").</b> Until this fix the class looked a row up directly in the add-on's
+ * <b>Public API, not a metadataset read (refactor: use the public API
+ * wherever it can do the job).</b> Until this fix the class looked a row up directly in the add-on's
  * {@code RecordMetadata} metadataset table by the master record's own formatted key and read its {@code
- * goldenId} field. That depended on {@code MameMetadataset}'s naming convention (itself only measured live
- * 2026-09-22) AND on {@code RecordMetadata}'s primary key format matching the master record's own - two
+ * goldenId} field. That depended on {@code MameMetadataset}'s naming convention  AND on {@code RecordMetadata}'s primary key format matching the master record's own - two
  * undocumented assumptions this table no longer needs. It now resolves the master record itself
  * ({@code masterTable.lookupAdaptationByPrimaryKey}, the same call {@code ebx.RecordLineageReader} already
  * uses for the identical lookup) and asks {@link MameRecordState#read} for its state and golden - {@code
@@ -58,7 +57,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * a master transfer.
  * <p>
  * <b>Two entry points, genuinely different strategies since volume lot 2a (2026-09-28, docs/VOLUME.md, task
- * 5) - the coordinator verified live that a declared {@code <index>} is a no-op on EBX 6.3 (javap,
+ * 5) - verified live: a declared {@code <index>} is a no-op on EBX 6.3 (javap,
  * {@code CfTableFunction.setIndex} discards the value), so the primary key is the only indexed access this
  * schema offers:</b>
  * <ul>

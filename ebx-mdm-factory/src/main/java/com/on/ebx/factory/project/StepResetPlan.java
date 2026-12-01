@@ -15,8 +15,7 @@ import com.on.ebx.factory.project.ProjectDeletionPlan.SourceFacts;
  * MatchingFacts} - not duplicated) rather than the object it decides about (this is a RESET, not a delete of
  * the project itself: the project's own rows, {@code ProjectSource} included, are never touched).
  * <p>
- * Written 2026-09-23 answering the product owner's request: <i>"Pouvoir nettoyer cette etape en cas d'erreur serait
- * interessant. Sachant que nettoyer une etape doit egalement nettoyer les suivantes."</i> - a second LLM pass
+ * Written 2026-09-23: cleaning a step after an error must also clean the steps after it - a second LLM pass
  * on the Staging step created a duplicate entity; the fix needed a way to blow away Staging (and everything
  * downstream of it: Master, Matching) without deleting the whole project and starting over from Sources.
  * <p>
@@ -32,10 +31,9 @@ import com.on.ebx.factory.project.ProjectDeletionPlan.SourceFacts;
  * the master dataspace; flows before dataspaces before models.
  * <p>
  * <b>Three-way disposition per generated object, DELIBERATELY STRICTER than {@link ProjectDeletionPlan}'s own
- * plain eligible/ineligible</b> (the product owner's own framing, quoted in full because it inverts the deletion
- * screen's own posture): <i>"NON eligible, et alors le reset est REFUSE (pas ignore : on ne peut pas remettre
- * une etape a zero en laissant un objet genere en place - c'est different de la suppression ou l'option est
- * simplement decochee)"</i>:
+ * plain eligible/ineligible</b>, which inverts the deletion screen's own posture: a non-eligible object
+ * REFUSES the reset (it is not skipped: a step cannot be reset to zero while a generated object stays in
+ * place - unlike the deletion screen, where the option is simply unticked):
  * <ul>
  * <li>{@link Disposition#DELETE} - a generated object this reset must remove for the stage to be genuinely
  * clean;</li>
@@ -43,8 +41,7 @@ import com.on.ebx.factory.project.ProjectDeletionPlan.SourceFacts;
  * landing dataspace ({@link ProjectDeletionPlan#foreignFlowReason}, 2026-10-03: left alone, the reset goes on), and the
  * master zone (dataspace and model) of a {@code TARGET_EXISTS} project: never touched (it belongs to the target instance), but this does NOT block
  * the rest of the reset - the factory's own rows and the matching configuration on that table are still
- * cleaned (the product owner: <i>"zone MDM d'un projet TARGET_EXISTS -&gt; jamais supprimee, mais les lignes de la
- * factory et la config matching le sont"</i>). This is the one place {@link #build} does NOT propagate
+ * cleaned. This is the one place {@link #build} does NOT propagate
  * upward the way {@link ProjectDeletionPlan#matchingItem} does (an ineligible master dataspace there also
  * makes its matching item ineligible) - see {@link #build}'s own comment on {@code MATCHING_CONFIG} for why
  * that propagation is deliberately NOT repeated here;</li>

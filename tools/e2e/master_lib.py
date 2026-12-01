@@ -825,8 +825,8 @@ def pick_unmerge_golden(meta_rows, avoid=()):
 def unmerge_paths(master_space, dataset, table, record_id):
     """The URLs to try, in order, for DELETE /rest/v1/mergingProcesses/{dataspace}/{dataset}/{pathSegments} (the add-on's `unMerge`, read by javap in MergingProcessesController: the path
     segments after the dataset are the table path then, LAST, the record's primary key; the table path is the segments joined with '/'). The dataspace is the DataSpace key with its B prefix
-    (HomeKey.parse), then without; the table path 'root/<Table>' (relative, as the controller joins it) then '/root/<Table>' (an empty first segment, the double slash). Never seen live
-    before lot S4: the scenario tries them in this order and reports which one the add-on accepted."""
+    (HomeKey.parse), then without; the table path 'root/<Table>' (relative, as the controller joins it) then '/root/<Table>' (an empty first segment, the double slash).
+    The scenario tries them in this order and reports which one the add-on accepted."""
     import urllib.parse
     base = "/ebx-addon-mame/rest/v1/mergingProcesses"
     q = lambda x: urllib.parse.quote(_text(x), safe="")

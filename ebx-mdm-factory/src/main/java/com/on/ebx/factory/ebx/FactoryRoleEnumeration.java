@@ -30,7 +30,7 @@ import com.orchestranetworks.service.directory.DirectoryHandler;
  * reflection, and when it is missing the list falls back to "Everyone" and the three default role names, so that the model
  * always loads. What is accepted never depends on that list: the check below only uses the documented API
  * ({@code Profile.parse}, {@code DirectoryHandler.isSpecificRoleDefined}). Like any programmatic enumeration it does not
- * block a value written over Data Services (CLAUDE.md section 2): {@link FactoryAccessRightTable} re-checks every row it reads.
+ * block a value written over Data Services: {@link FactoryAccessRightTable} re-checks every row it reads.
  * <p>
  * <b>Documented exception (audit F2-08, decision 6 of the audit README): the only use of {@code ProfileListContextBridge}, kept because the public
  * API offers no way to build the argument of {@code getProfiles}.</b> What breaks if the editor renames it: the dropdown offers "Everyone" and the

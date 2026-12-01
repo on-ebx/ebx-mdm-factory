@@ -12,10 +12,10 @@ import java.util.Set;
  * MEASURED coverage, not from the model's own number. Pure (no EBX class): {@code ebx.CapabilityLlmSuggester}
  * measures, this class decides.
  * <p>
- * <b>Why.</b> Volume test PersVol4: the derived key {@code phoneE164} was stored at 50%, so the Mapping
- * matrix's one-click "Accept the N unflagged proposals &gt;= 60%" left it (and its suggestion) out, while the
- * rule-proposed FOLD_KEY keys of the same entity ({@code quality.CrossSystemFold}, confidence 85) went through.
- * Without it the matching plan used neither phone nor birth date and person recall fell from 75% to 71%. A
+ * <b>Why.</b> A derived key such as {@code phoneE164} stored at 50% is left out (with its suggestion) by the Mapping
+ * matrix's one-click "Accept the N unflagged proposals &gt;= 60%", while the rule-proposed FOLD_KEY keys of the
+ * same entity ({@code quality.CrossSystemFold}, confidence 85) go through: the matching plan then loses that key
+ * and part of its recall. A
  * key's worth for matching is a measurable fact - is its source filled on every system that feeds the entity -
  * not something the model can know better than the data.
  * <p>

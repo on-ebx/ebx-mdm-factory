@@ -21,7 +21,7 @@ public final class MasterTransferPlanTest
 	}
 
 	/**
-	 * The exact live case the coordinator's review flagged: a project WITHOUT a {@code Company} canonical
+	 * The exact live case the review flagged: a project WITHOUT a {@code Company} canonical
 	 * promotes {@code Account} directly, and the real staging data already has {@code Account.parentAccountId}
 	 * as a self reference (`PLAN.md`, lot 3). The self-referencing FK must be detected and deferred, never
 	 * silently left as an ordinary (immediate) one.

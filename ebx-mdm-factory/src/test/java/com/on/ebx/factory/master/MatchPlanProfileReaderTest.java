@@ -16,7 +16,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * JUnit-free, like the rest of this module's tests: run the main, a failure throws. Fixtures are the
  * {@code match-merge} MCP server's own response shapes, hand-built with placeholder values (never a real
  * one) - both {@code profile_table_for_matching}'s shape and {@code matching_config_schema}'s were captured
- * live by the coordinator (2026-09-21; the schema shape on a SECOND review, after the first revision's
+ * live (2026-09-21; the schema shape on a SECOND review, after the first revision's
  * guessed flat keys turned out not to exist - `docs/MATCHING.md` &sect;4.2.1 has the full story), quoted in
  * full in this class' fixtures.
  */
@@ -50,7 +50,7 @@ public final class MatchPlanProfileReaderTest
 
 	// -------------------------------------------------------------------------------------- profile_table_for_matching
 
-	/** The coordinator's own live example (docs/MATCHING.md), placeholders instead of the real value/token. */
+	/** The live example (docs/MATCHING.md), placeholders instead of the real value/token. */
 	private static JsonNode profileResponse()
 	{
 		return MatchPlanProfileReaderTest.parse("{\"success\":true,\"data\":{\"table\":\"/root/Company\",\"rowCount\":107,\"fields\":["
@@ -147,7 +147,7 @@ public final class MatchPlanProfileReaderTest
 		MatchPlanProfileReaderTest.check("cardinality provenance EXACT", "EXACT".equals(stats.cardinalityProvenance));
 	}
 
-	/** A soft-miss response ({@code success:false}) carries no usable {@code data} - the reader must not crash reading rowCount/fields off it, and {@link MatchPlanProfileReader#describeSoftMiss} must surface the real {@code message}/{@code nextStep} (measured live shape), not a guessed hint. */
+	/** A soft-miss response ({@code success:false}) carries no usable {@code data} - the reader must not crash reading rowCount/fields off it, and {@link MatchPlanProfileReader#describeSoftMiss} must surface the real {@code message}/{@code nextStep} (its real shape), not a guessed hint. */
 	private static void softMissResponse_rowCountAndFieldsAreEmptyAndDescribed()
 	{
 		final JsonNode softMiss = MatchPlanProfileReaderTest
@@ -164,7 +164,7 @@ public final class MatchPlanProfileReaderTest
 	// ------------------------------------------------------------------------------------------- matching_config_schema
 
 	/**
-	 * The REAL shape, measured live by the coordinator 2026-09-21 (second revision - see class Javadoc): a
+	 * The REAL shape (second revision - see class Javadoc): a
 	 * JSON Schema of {@code MameConfig}, with the enums this class needs at deep, specific paths - AND the
 	 * whole document is a JSON-encoded STRING inside {@code data} (unlike {@code profile_table_for_matching},
 	 * whose {@code data} is already an object) - {@link MatchPlanProfileReader#resolveSchemaData} must unwrap
@@ -178,8 +178,8 @@ public final class MatchPlanProfileReaderTest
 
 	/**
 	 * @param pTreeNull the enum of {@code decisionTree.fields[].bothNullValueHandling/oneNullValueHandling}
-	 * @param pPolicyFieldNull when non-null, the enum of {@code matchingPolicies[].fields[].bothNullValueHandling/oneNullValueHandling} (add-on build 6.3.0.5-RC3
-	 *            of 2026-10-10 has both: tree {@code MATCH, NOT_MATCH}, policy field {@code DO_NOTHING, NOT_MATCH, MATCH}); null = the older single-enum shape
+	 * @param pPolicyFieldNull when non-null, the enum of {@code matchingPolicies[].fields[].bothNullValueHandling/oneNullValueHandling} (the add-on
+	 *            has both: tree {@code MATCH, NOT_MATCH}, policy field {@code DO_NOTHING, NOT_MATCH, MATCH}); null = the older single-enum shape
 	 */
 	private static JsonNode schemaResponse(final String[] pTreeNull, final String[] pPolicyFieldNull)
 	{
@@ -261,7 +261,7 @@ public final class MatchPlanProfileReaderTest
 				&& !result.vocabulary.recordSelections.get(0).contains("."));
 	}
 
-	/** Add-on build 6.3.0.5-RC3 (2026-10-10): the tree enum is {@code MATCH, NOT_MATCH}, the matching-policy-field one still {@code DO_NOTHING, NOT_MATCH, MATCH}. */
+	/** The tree enum is {@code MATCH, NOT_MATCH}, the matching-policy-field one still {@code DO_NOTHING, NOT_MATCH, MATCH}. */
 	private static void vocabulary_rc3TwoEnums_treeAndPolicyFieldReadSeparately()
 	{
 		final JsonNode resolved = MatchPlanProfileReader
@@ -278,7 +278,7 @@ public final class MatchPlanProfileReaderTest
 			.equals(Arrays.asList("MATCH", "NOT_MATCH")));
 	}
 
-	/** Builds before RC3: the schema has the tree definition only - it serves for the policy fields too, and nothing is forbidden. */
+	/** Older builds: the schema has the tree definition only - it serves for the policy fields too, and nothing is forbidden. */
 	private static void vocabulary_olderSingleEnum_servesBoth()
 	{
 		final MatchPlanProfileReader.VocabularyResult result = MatchPlanProfileReader.readVocabulary(MatchPlanProfileReader.resolveSchemaData(MatchPlanProfileReaderTest.schemaResponse()));
@@ -350,7 +350,7 @@ public final class MatchPlanProfileReaderTest
 	}
 
 	/**
-	 * The EXACT shape captured live by the coordinator, 2026-09-21 22:1x (class Javadoc, second correction):
+	 * The EXACT shape captured live, 2026-09-21 22:1x (class Javadoc, second correction):
 	 * {@code matching_config_schema(table="/root/Company")}'s {@code data} (a JSON string, resolved first here
 	 * exactly like a real caller would) parses to a document whose {@code fieldCapabilities} OBJECT (itself
 	 * carrying {@code description}/{@code table} siblings) nests the actual {@code fields} array - there is NO

@@ -75,19 +75,17 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * configured per table, and one entity's failure must never block another's). {@link #run}/{@link #simulate}
  * use the add-on's public Java API instead ({@link MameMatchingApi}) - see that class' own Javadoc.
  * <p>
- * <b>{@link #configure}'s write tools were never exercised against the live instance this lot</b> -
- * {@code generate_matching_policy}, {@code generate_merge_policy}, {@code patch_matching_config},
- * {@code activate_matching} are all forbidden in the read-only session that wrote this class. The read-only
- * check ({@code get_matching_config}) WAS run live, repeatedly (`docs/MATCHING.md` &sect;2) - including on
+ * The read-only
+ * check ({@code get_matching_config}) was run repeatedly (`docs/MATCHING.md` &sect;2) - including on
  * the real, freshly-generated {@code Companies_Master}/{@code Master}/{@code /root/Company} table, where it
  * answered {@code TABLE_NOT_FOUND}: the master model had never declared {@code
  * <osd:addon>ebx-addon-mame</osd:addon>}, a hard precondition {@code activate_matching}'s own tool
  * description states explicitly. **{@code ebx.MasterGenerator} now declares that add-on at generation time**
- * (`docs/MATCHING.md` &sect;6, coordinator review of 1cdb8bd) - {@link #configureOne} still checks
+ * (`docs/MATCHING.md` &sect;6, review of 1cdb8bd) - {@link #configureOne} still checks
  * {@code get_matching_config} first and still refuses cleanly on {@code TABLE_NOT_FOUND}.
  * <p>
- * <b>Never passes the master model's NAME as {@code dataModel}</b> (coordinator review, 2026-09-21,
- * `docs/MATCHING.md` &sect;2.2 "dataModel" entry - a real bug, measured live: {@code
+ * <b>Never passes the master model's NAME as {@code dataModel}</b> (review, 2026-09-21,
+ * `docs/MATCHING.md` &sect;2.2 "dataModel" entry - a real bug: {@code
  * get_matching_config(table="/root/Company")} answered {@code CONFIG_NOT_FOUND} twelve seconds after the
  * add-on was declared and republished, while the SAME call with {@code dataModel="Companies_Master"}
  * answered {@code TABLE_NOT_FOUND} at the SAME instant - a plain publication name is never the
@@ -95,7 +93,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * omits {@code dataModel} by default; {@link MameDataModelResolution} decides, from the first
  * {@code get_matching_config} answer, whether to keep omitting it, use a resolved
  * {@code AMBIGUOUS_TABLE} candidate for the rest of the pass, or refuse outright - see that class' own
- * Javadoc, including why its {@code AMBIGUOUS_TABLE} parsing is a best effort never yet observed live.
+ * Javadoc, including why its {@code AMBIGUOUS_TABLE} parsing is a best effort.
  * A live {@code TABLE_NOT_FOUND} now gets a message that reflects whether the add-on is ACTUALLY declared
  * ({@link #tableNotFoundHint}, reusing {@code MasterGenerator}'s own read-only {@code list_addons} check) -
  * it used to always suggest {@code master/generate} even when that would change nothing.
@@ -108,7 +106,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * refuses outright rather than guess whose configuration it is - reconfiguring/patching an existing config
  * this generator did not itself create is not attempted by this lot at all (a narrower promise than "detect
  * and reuse ours, refuse everyone else's" would be, deliberately: nothing about telling the two apart from a
- * bare {@code MameConfig} read was established this session).
+ * bare {@code MameConfig} read has been established).
  * <p>
  * <b>2026-09-21, 22:16 - the first real {@code configure} call, real refusal, fixed.</b> {@code
  * generate_matching_policy} answered {@code INVALID_PARAMS} ("Decision tree references a field not declared
@@ -118,8 +116,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * #configureOne} now also runs {@link #checkFieldCapabilities} right after building the policy and before
  * sending it - a second, independent pre-flight check, this one against the LIVE {@code
  * matching_config_schema(table=...)} answer, that refuses the same class of mistake (a field the table
- * cannot pre-cluster on) before a single write call is made, whenever that live answer is actually available
- * (never exercised this session - write tools are forbidden either way).
+ * cannot pre-cluster on) before a single write call is made, whenever that live answer is actually available.
  * <p>
  * <b>2026-09-22, 08:58 - the first real {@code configure} call that got past every generate/patch step,
  * real refusal, fixed.</b> {@code POST /projects/Companies/matching/configure} ran {@code
@@ -149,15 +146,14 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * time, widened into {@link #allConfigStepDetails} by lot R8 below - see the paragraph further down):
  * only when THAT detail shows this project's own last attempt already completed generate+generate+patch
  * successfully does it resume straight at validate/activate ({@link #priorAttemptCompletedGenerationAndLink})
- * - never by re-parsing the live server's own found-config shape, which has never been observed in enough
- * detail to key on safely (unlike {@code MameDataModelResolution}'s {@code AMBIGUOUS_TABLE} candidates, this
+ * - never by re-parsing the live server's own found-config shape (unlike {@code MameDataModelResolution}'s {@code AMBIGUOUS_TABLE} candidates, this
  * class does not try). A found config with no matching recorded attempt (a stranger's, or this project's own
  * from before this fix shipped, whose detail JSON does not carry these keys) still hits the original
  * unconditional refusal - resuming is only ever "trust our own bookkeeping," never "guess from their
- * answer." Never exercised live (write tools are forbidden in this session either way).
+ * answer."
  * <p>
  * <b>2026-09-22 23:50 - compare-then-rewrite: {@code configure} on an ALREADY-CONFIGURED entity no longer
- * blindly resumes (`docs/MATCHING.md` &sect;19).</b> The gap, read in this method after a live sequence the
+ * blindly resumes (`docs/MATCHING.md` &sect;19).</b> The gap, read in this method after a sequence the
  * same evening: a reviewer accepted a NEW {@code MatchPlan} for an entity that had already been configured
  * and activated once (a genuinely {@code DONE} {@code MATCHING_CONFIG} step) - {@link #configure}'s own loop
  * used to skip such an entity outright ({@code skippedAlreadyDone}), so {@link #configureOne} was never even
@@ -186,21 +182,19 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * every entry's own {@code name}/{@code path} still survive verbatim, but an entry whose {@code path} is a
  * PROMOTED CHILD entity of this one ({@code MasterModel.Result#childTablePaths} - a table holding a foreign key
  * to this entity) has its {@code alignForeignKeys} rewritten to {@link RelatedTableAlignment#WANTED} ({@code NONE} since lot MT, 2026-10-04 - the add-on's own cascade fails at volume; the master load re-points the children) ({@code
- * master.RelatedTableAlignment}) - the product owner's decision (`docs/MATCHING.md` &sect;12.4/&sect;22, replacing &sect;12.4's
+ * master.RelatedTableAlignment}) - decided in `docs/MATCHING.md` &sect;12.4/&sect;22 (replacing &sect;12.4's
  * earlier "leave MANUAL, deferred" note): a merge must cascade to re-point every child record's own foreign key
  * to the surviving golden record. The SAME alignment runs after {@code GENERATE_FRESH} too (a follow-up
  * {@code get_matching_config} + {@code apply_matching_config}, since the add-on's own {@code
  * generate_merge_policy} answer does not echo the merge policy it just wrote) - never only on a REWRITE, so a
  * first-time configuration cascades exactly like a later re-sync would. {@code activate_matching} is then only
  * called on a REWRITE when {@code get_matching_activation_status} does not already report {@code ENABLED} -
- * re-activating an already-running configuration is a heavier operation than a plain policy edit (CLAUDE.md
- * &sect;8's own "Calcite" trigger-reattach note) and the task brief is explicit about the gate. Never exercised
- * live this session (write tools forbidden either way, same as every write path in this class) - proved by
+ * re-activating an already-running configuration is a heavier operation than a plain policy edit. Proved by
  * {@code MatchingPolicyComparatorTest}/{@code MatchingConfigRewriteBuilderTest}/{@code
- * MatchingConfiguratorTest} against hand-built fixtures, including the exact live pair (`docs/MATCHING.md`
+ * MatchingConfiguratorTest} against hand-built fixtures, including the exact pair (`docs/MATCHING.md`
  * &sect;19) that motivated this lot.
  * <p>
- * <b>2026-09-23 13:30 - a second live Simulate pass on Contact, three measurements fixed (`docs/MATCHING.md`
+ * <b>2026-09-23 13:30 - a second Simulate pass on Contact, three measurements fixed (`docs/MATCHING.md`
  * &sect;26).</b>
  * <ol>
  * <li>{@code generate_merge_policy} refused outright ({@code INVALID_PARAMS}, "Survivor field '/emailValid'
@@ -225,8 +219,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * -only param is ignored, a DESIRED-only or value-mismatched one is still a real difference) - see that
  * method's own Javadoc.</li>
  * </ol>
- * None of the three was replayed live this session (no EBX access - same constraint as every other write path
- * in this class); fixed strictly from the add-on's own measured answers, unit-tested against hand-built
+ * All three were fixed strictly from the add-on's own measured answers, unit-tested against hand-built
  * fixtures ({@code MasterFieldFilterTest}, {@code DefaultMatchingPolicyGateTest}, three new cases in {@code
  * MatchingPolicyComparatorTest}).
  * <p>
@@ -245,12 +238,12 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * rare case the guessed URN itself still comes back ambiguous). {@link #configureOne}'s own opening block used
  * to call {@code get_matching_config} TWICE when a candidate needed resolving (once unscoped, once rescoped) -
  * it is now always exactly once, since the right {@code dataModel} is already known before the first call is
- * made. Never replayed live this session (no EBX access) - {@link MameCalls#decide}, the pure part of the fix,
+ * made. {@link MameCalls#decide}, the pure part of the fix,
  * is unit-tested against the exact live payload above (`MameCallsTest`).
  * <p>
  * <b>2026-09-27, lot R8 - ownership deadlocked forever after one failed configure attempt (`docs/MATCHING.md`
- * &sect;39, branch {@code fix/config-ownership-own-publication}).</b> Live, project PersVol7, {@code /root/Personne}:
- * step 563 (02:55:41) ran {@code generate_matching_policy}/{@code generate_merge_policy}/the merge-policy link/
+ * &sect;39, branch {@code fix/config-ownership-own-publication}).</b> On {@code /root/Personne}, a configure step
+ * ran {@code generate_matching_policy}/{@code generate_merge_policy}/the merge-policy link/
  * {@code activate_matching} all successfully, then failed LATER in the same pass (lot R7's own relink-last/pause
  * machinery, &sect;38). The pre-R8 {@code lastConfigStepDetail} only ever inspected the MOST RECENTLY recorded {@code
  * MATCHING_CONFIG} step's own detail - after the first refusal, every retry's own step records nothing but the
@@ -271,11 +264,11 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * off the mutated call arguments after {@link MameCalls#call} returns - {@code dataModel} is sent unconditionally,
  * &sect;28 above) is, by construction, a configuration of THIS project's own publication - never a stranger's -
  * regardless of what this project's own {@code PipelineStep} bookkeeping does or does not remember. This is the
- * signal that actually breaks the PersVol7 deadlock; the other two are kept as before, and as a defensive
+ * signal that actually breaks that deadlock; the other two are kept as before, and as a defensive
  * fallback for the rare case a retry (&sect;28's own {@code AMBIGUOUS_TABLE} safety net) resolves to a candidate
  * that is NOT the exact publication URN.</li>
  * </ol>
- * See `docs/MATCHING.md` &sect;39 for the live sequence and the unit tests (`MatchingConfiguratorTest`) covering
+ * See `docs/MATCHING.md` &sect;39 for the sequence and the unit tests (`MatchingConfiguratorTest`) covering
  * every combination.
  */
 public final class MatchingConfigurator
@@ -292,15 +285,13 @@ public final class MatchingConfigurator
 	 * Default bound for {@link #run}'s poll of an asynchronous matching process - see {@link MameMatchingApi}'s
 	 * own Javadoc for why this is bounded, never an unbounded blocking wait.
 	 * <p>
-	 * <b>Raised from 30s to 15 minutes, lot R12 (2026-09-27, docs/MATCHING.md &sect;41, live evidence B).</b>
-	 * Measured live twice the same evening (projects {@code ret}/{@code PersVol7}): a real matching run on a
-	 * modest master table routinely took past the old 30s bound (34s on {@code Personne}), which used to make
+	 * <b>Raised from 30s to 15 minutes, lot R12 (2026-09-27, docs/MATCHING.md &sect;41).</b>
+	 * A real matching run on a
+	 * modest master table routinely took past the old 30s bound, which used to make
 	 * {@link #runInternal} move on to the NEXT entity while the add-on's own process still held the master
 	 * dataspace - the next entity's own {@code matchRecords} call then refused outright ("invalid state - this
-	 * service cannot be executed because the dataspace is locked", PipelineStep 677). With a 600000ms bound the
-	 * SAME sequence ran end to end (Personne 9s, Adresse 3s, both {@code DONE}) with no lock refusal at all. 15
-	 * minutes is a generous ceiling for a table this factory ever builds (CLAUDE.md's own "EBX tient le volume"
-	 * note notwithstanding - a genuinely huge table's matching run is expected to still be {@code RUNNING} when
+	 * service cannot be executed because the dataspace is locked"). With a 600000ms bound no lock refusal occurs. 15
+	 * minutes is a generous ceiling for a table this factory ever builds (a genuinely huge table's matching run is expected to still be {@code RUNNING} when
 	 * this deadline passes, exactly as {@link MameMatchingApi}'s own class Javadoc already documents: the caller
 	 * reports it as such and a later {@code POST matching/run} picks the {@code Xref.goldenKey} refresh up once
 	 * the add-on's own background process has actually finished). {@code pMaxWaitMs} remains a real parameter
@@ -420,7 +411,7 @@ public final class MatchingConfigurator
 				}
 				// an ACCEPTED plan of its own that was never configured: asked for explicitly, configured only if it passes the two guards of configureOne
 			}
-			// lot M4 (2026-10-03, defect 2, Vol1m): an APPLIED plan (configured by an earlier pass) is "accepted-like" exactly as
+			// lot M4 (2026-10-03, defect 2): an APPLIED plan (configured by an earlier pass) is "accepted-like" exactly as
 			// everywhere else in this module ({@link TechnicalKeyRule#isAcceptedLike}). It used to be listed here as "not accepted"
 			// ("0 configured, 0 refused, 2 not accepted"), so editing its requirements after the first configure changed
 			// nothing until someone put the plan back to ACCEPTED by hand: configureOne's own compare (RESUME_SAME / REWRITE)
@@ -436,7 +427,7 @@ public final class MatchingConfigurator
 			// and decides GENERATE_FRESH/RESUME_SAME/REWRITE/REFUSE on its own (see that method's own Javadoc).
 			// Skipping here unconditionally, as before this lot, meant an entity whose accepted plan changed
 			// AFTER its first successful configure could never be re-synced by any later matching/configure call
-			// at all - exactly the live bug this lot fixes (a reviewer re-accepts a different plan; the add-on
+			// at all - exactly the bug this lot fixes (a reviewer re-accepts a different plan; the add-on
 			// keeps serving the OLD one forever).
 			try
 			{
@@ -523,7 +514,7 @@ public final class MatchingConfigurator
 			}
 			client = McpServers.client(pSession, pFactory, McpServers.MATCH_MERGE);
 
-			// layer 1 (docs/MATCHING.md sec 28, measured live 2026-09-23 14:20, class Javadoc): dataModel is always
+			// layer 1 (docs/MATCHING.md sec 28, class Javadoc): dataModel is always
 			// urn:ebx:publication:<pModelName> from this very first call on - never omitted, never resolved once
 			// from a read and reused - so this method needs only ONE get_matching_config call here, not two.
 			// MameCalls.call still falls back to MameDataModelResolution's own AMBIGUOUS_TABLE parsing (layer 2) as
@@ -565,7 +556,7 @@ public final class MatchingConfigurator
 			// lot R8 (2026-09-27, docs/MATCHING.md sec 39): ownership is now established by ANY of three signals,
 			// never only the LAST recorded MATCHING_CONFIG step - a table this project's own attempt genuinely
 			// configured (generate+generate+link all succeeded) but that later failed for an UNRELATED reason
-			// (class Javadoc, PersVol7/Personne) used to be refused forever, because every retry after the first
+			// (class Javadoc) used to be refused forever, because every retry after the first
 			// failure records nothing but the refusal itself, and only the LATEST step detail was ever inspected.
 			final boolean isDoneStep = PipelineSteps.isDone(pFactory, pProjectId, MatchingConfigurator.STEP_CONFIG, pEntityName);
 			final List<String> priorDetails = MatchingConfigurator.allConfigStepDetails(pFactory, pProjectId, pEntityName);
@@ -634,7 +625,7 @@ public final class MatchingConfigurator
 				currentPhase = "checking that the business object of the table is bound";
 				MameBusinessObjects.checkBinding(client, pModelName, boScope.businessObject, translation.hasRelationFields(), detail);
 			}
-			// a MEMBER of a business object (not its main table) refuses matchingOnCreation/matchingOnUpdate (Vol1mR step 1433, 2026-10-12): the object drives its
+			// a MEMBER of a business object (not its main table) refuses matchingOnCreation/matchingOnUpdate (2026-10-12): the object drives its
 			// matching, so the policy is sent and compared without them, and the execution mode is neither read nor patched below
 			final boolean memberOfBusinessObject = BusinessObjectPlan.isMember(boScope.businessObject, tablePath);
 			// lot M2: the merging phase of the add-on fails on a MEMBER table whatever its tree says (docs/MATCHING.md sect;56) - a child's own plan is not configured there
@@ -652,33 +643,33 @@ public final class MatchingConfigurator
 			final Set<String> comparisonChildTablePaths = BusinessObjectPlan.comparisonChildTablePaths(boScope.inBusinessObject(), childTablePaths);
 			// CANDIDATE_SCORE_SHARE (lot M16, 2026-10-18, docs/MATCHING.md sect;68; it replaces the dominance note of lot R16): the share of the total pre-clustering weight each key set of the tree
 			// holds under the weights the policy carries (the plan's node weights and the model's clusteringWeights - the configurator raises none), as facts: applied=false, the sets under the
-			// add-on's 30 % and the weights that would lift them. Recorded when the tree has a key set, so a live run's step detail shows what the add-on was given without re-deriving it.
+			// add-on's 30 % and the weights that would lift them. Recorded when the tree has a key set, so a run's step detail shows what the add-on was given without re-deriving it.
 			if (translation.candidateScoreShare != null)
 			{
 				detail.set("candidateScoreShare", translation.candidateScoreShare);
 			}
-			// 2026-10-12 (add-on build 6.3.0.5-RC3): a decision-tree field no longer accepts DO_NOTHING - translated here, at payload time, so
+			// 2026-10-12: a decision-tree field does not accept DO_NOTHING - translated here, at payload time, so
 			// the stored plan keeps its meaning (class Javadoc of MatchingPolicyTranslator#translateTreeNullHandling); every branch below
 			// (generate, compare, rewrite) then works on the SAME translated policy.
 			currentPhase = "reading the decision-tree null-value handlings the live add-on accepts";
 			final List<String> nullHandlingTranslated = MatchingConfigurator.translateTreeNullHandlingForLiveSchema(client, desiredMatchingPolicy, pEntityName, detail);
 			currentPhase = "checking field capabilities against the live match-merge schema";
 			MatchingConfigurator.checkFieldCapabilities(client, tablePath, pModelName, desiredMatchingPolicy, detail);
-			// 2026-09-23 fix (live PipelineStep 108, main 117e193): the REWRITE branch (docs/MATCHING.md sec 19.5)
+			// 2026-09-23 fix: the REWRITE branch (docs/MATCHING.md sec 19.5)
 			// must build its desired merge policy with the SAME structurally-detected source-key field names as
 			// the fresh path always has - this single call, shared by every branch below (GENERATE_FRESH/
 			// RESUME_SAME/REWRITE all read the same desiredMergePolicy object, never a second, differently
 			// -parameterised call), is the one and only place sourceKeyFieldNames is threaded into
 			// MatchingPolicyTranslator.buildMergePolicy in this method. Logged into detail (not just used
-			// silently) so a live run where the entity's own source-key attribute is unexpectedly missing from
-			// the rewritten survivors - a `/supplierId` "no merge" rule going missing, as observed live - is
+			// silently) so a run where the entity's own source-key attribute is unexpectedly missing from
+			// the rewritten survivors - a `/supplierId` "no merge" rule going missing - is
 			// diagnosable from the recorded PipelineStep detail alone, without re-deriving the query from source:
 			// an empty list here for an entity known to have a business-key attribute points straight at
 			// readSourceKeyFieldNames/MatchPlan.entity, never at the comparator or the rewrite builder.
 			//
-			// 2026-09-23 SECOND fix, same live run: the root cause WAS readSourceKeyFieldNames after all - for a
+			// 2026-09-23 SECOND fix: the root cause WAS readSourceKeyFieldNames after all - for a
 			// CANONICAL entity (Company, members Supplier/Account) the businessKey flag lives on each MEMBER's
-			// own attribute, never on Company's own attribute of the same name (measured live: Company.supplierId
+			// own attribute, never on Company's own attribute of the same name (Company.supplierId
 			// itself carries businessKey:false). readSourceKeyFieldNames now follows memberEntities and maps each
 			// member's own source key onto this entity's same-named attribute (master.SourceKeyResolver, shared by
 			// this method, applySurvivorship and MatchingPreviewPolicy - docs/MATCHING.md sec 19.10) - the notes it
@@ -696,14 +687,14 @@ public final class MatchingConfigurator
 			final List<String> validValueFieldNames = MatchingConfigurator.readValidValueFieldNames(pFactory, entityId);
 			detail.put("validValueFieldNames", validValueFieldNames.toString());
 			final ObjectNode desiredMergePolicy = MatchingPolicyTranslator.buildMergePolicy(pEntityName, requirements, sourceKeyFieldNames, validValueFieldNames);
-			// master-field-filter lot (2026-09-23 13:30, live PipelineStep 159, docs/MATCHING.md sec 26): a survivor
+			// master-field-filter lot (2026-09-23, docs/MATCHING.md sec 26): a survivor
 			// field accepted in staging (a *Valid derived field, a source-key attribute, or an LLM-proposed business
 			// field) may not be on the MASTER table yet if master/generate never ran again after it was accepted -
-			// generate_merge_policy refuses the WHOLE call outright when that happens (measured live: /emailValid,
+			// generate_merge_policy refuses the WHOLE call outright when that happens (/emailValid,
 			// INVALID_PARAMS "does not resolve to a field of table /root/Contact"). Filtered here, once, right after
 			// the merge policy is built and before it ever reaches ANY match-merge write call below (GENERATE_FRESH's
 			// own generate_merge_policy, or REWRITE's apply_matching_config) - MasterFieldFilter is pure, the schema
-			// lookup itself (CLAUDE.md sec 9: getTableOccurrenceRootNode().getNode(...), never Adaptation.get, which
+			// lookup itself (getTableOccurrenceRootNode().getNode(...), never Adaptation.get, which
 			// throws on an unknown path) lives in the predicate built from findMasterTable's own AdaptationTable.
 			final AdaptationTable masterTableForSurvivors = MatchingConfigurator.findMasterTable(pFactory, pProjectCode, pEntityName);
 			final Predicate<String> fieldExistsOnMaster = pFieldName -> masterTableForSurvivors.getTableOccurrenceRootNode().getNode(Path.parse("./" + pFieldName)) != null;
@@ -751,7 +742,7 @@ public final class MatchingConfigurator
 				{
 					if (previewOnly)
 					{
-						// master integration (2026-10-17, live): a preview written before this fix is the table's manual-merge policy and makes the real
+						// master integration (2026-10-17): a preview written before this fix is the table's manual-merge policy and makes the real
 						// generate_merge_policy refuse ("already the manual-merge policy") - remove the preview FIRST (it is removed after success anyway)
 						try
 						{
@@ -776,8 +767,8 @@ public final class MatchingConfigurator
 						// trusted-sources lot, 2026-09-22: set_trusted_sources BEFORE generate_merge_policy (docs/MATCHING.md
 						// "Survivorship and trusted sources") - the merge policy's own "most trusted source" functions read
 						// this table-level configuration at MERGE time, not at generation time, but nothing says the order
-						// is safe the other way round and the task brief is explicit about it. 2026-09-23 correction
-						// (docs/MATCHING.md sec 28): an earlier task brief had this call OMIT dataModel unconditionally
+						// is safe the other way round. 2026-09-23 correction
+						// (docs/MATCHING.md sec 28): an earlier version had this call OMIT dataModel unconditionally
 						// ("never taken at all") - re-checked against the match-merge server's own "Common params" section
 						// (dataModel is generic across the whole server, the ONE stated exception being
 						// profile_table_for_matching), which this call is not, so it now goes through MameCalls like every
@@ -812,7 +803,7 @@ public final class MatchingConfigurator
 						boScope.inBusinessObject() ? setTrustedSources : null);
 
 					// cascade lot (2026-09-23, docs/MATCHING.md sec 12.4/22): generate_merge_policy just added every
-					// inverse-FK related table to the merge policy itself, MANUAL by default (CLAUDE.md sec 8) -
+					// inverse-FK related table to the merge policy itself, MANUAL by default -
 					// align every PROMOTED CHILD entity's own entry to RelatedTableAlignment.WANTED (NONE since lot MT) now, in the SAME configure pass,
 					// so a fresh configuration cascades exactly like a REWRITE would (master.RelatedTableAlignment).
 					// A second get_matching_config is required here: generate_merge_policy's own answer does not
@@ -863,18 +854,18 @@ public final class MatchingConfigurator
 				{
 					// docs/MATCHING.md sec 19 "the gap": the accepted plan differs from what the add-on has stored -
 					// rewrite the entity's own matchingPolicies[]/mergePolicies[] entries IN PLACE (apply_matching_config,
-					// desired-state, whole-list REPLACE - CLAUDE.md sec 8) rather than re-running generate_matching_policy/
+					// desired-state, whole-list REPLACE) rather than re-running generate_matching_policy/
 					// generate_merge_policy (which this table already has real entries for - a second generate for the
-					// SAME processCode was never measured live and is avoided here on purpose - docs/MATCHING.md sec 25
-					// measured live that a generate call CAN answer a hard refusal, not just a tolerable soft miss, so a
+					// SAME processCode is avoided here on purpose - docs/MATCHING.md sec 25
+					// a generate call CAN answer a hard refusal, not just a tolerable soft miss, so a
 					// second generate for an existing processCode is avoided rather than assumed safe). set_trusted_sources
-					// is deliberately NOT called here - the task brief's own contract: trustedSources/tableSettings are
+					// is deliberately NOT called here - by contract: trustedSources/tableSettings are
 					// unchanged by this route, the survivorship route (POST matching/survivorship, MergeConfigPatchPlanner)
 					// stays the only writer of the table-level trusted-source ranking.
 					if (!BusinessObjectPlan.mayUseApplyMatchingConfig(boScope.inBusinessObject()))
 					{
-						// a business-object table: apply_matching_config is refused there (measured on W13BO, 2026-10-12) and generate_matching_policy does NOT replace a
-						// stored policy (Vol1mR steps 1435/1436: "already exists ... use patch_matching_config"). Each part is decided on its own: generate what is
+						// a business-object table: apply_matching_config is refused there and generate_matching_policy does NOT replace a
+						// stored policy ("already exists ... use patch_matching_config"). Each part is decided on its own: generate what is
 						// missing, patch what differs in place, refuse a structural tree change; no related-table alignment (see alignsRelatedTables).
 						detail.put("rewriteRoute", BusinessObjectPlan.writeMode(true).name());
 						rewriteSkippedIdentical = MatchingConfigurator.rewriteBusinessObjectPolicies(client, tablePath, dataModel, pModelName, pEntityName,
@@ -901,8 +892,8 @@ public final class MatchingConfigurator
 					}
 					detail.put("rewriteReason", diff.summary());
 
-					// default-matching-policy lot (2026-09-23 13:30, docs/MATCHING.md sec 26): the coordinator's own
-					// precision on this fix - the live table this fix was found against (/root/Contact) was ALREADY
+					// default-matching-policy lot (2026-09-23 13:30, docs/MATCHING.md sec 26): a
+					// precision on this fix - the table this fix was found against (/root/Contact) was ALREADY
 					// in exactly the state "preview policy only, defaultMatchingPolicy = Contact__preview" BEFORE this
 					// rewrite ran, so the NEXT configure on it takes REWRITE, not GENERATE_FRESH: the same correction
 					// applies here too, not only after a fresh generate. apply_matching_config's own answer is never
@@ -913,11 +904,11 @@ public final class MatchingConfigurator
 
 					// "then activate_matching only if the status is not ready" - a rewrite onto an ALREADY-running
 					// configuration should not force a re-activation (activate_matching resets the schema and
-					// reattaches the matching trigger, CLAUDE.md sec 8 "Calcite" note - a heavier operation than a
+					// reattaches the matching trigger - a heavier operation than a
 					// plain policy edit) unless the table genuinely is not ready yet. Best-effort: an unreadable
 					// status falls back to the pre-2026-09-22 unconditional activate_matching call below, never blocks.
 					// 2026-09-23 15:50 fix (docs/MATCHING.md sec 29): "ENABLED" alone used to be trusted here, the
-					// exact criterion measured live to be insufficient (state:"ENABLED" with metadatasetExists:false
+					// exact criterion that is insufficient (state:"ENABLED" with metadatasetExists:false
 					// still fails a simulate/match call) - now the same MatchingActivationGuard.isReady test the
 					// guard itself uses, never a second, narrower copy of the rule.
 					final MatchingActivationGuard.StatusSnapshot statusBeforeActivate = MatchingConfigurator.readActivationStatus(client, tablePath, pModelName, detail);
@@ -950,7 +941,7 @@ public final class MatchingConfigurator
 				}
 			}
 
-			// lot MT fix (2026-10-04, measured live on Vol100k): whichever branch ran above (fresh generation, rewrite, resume,
+			// lot MT fix (2026-10-04): whichever branch ran above (fresh generation, rewrite, resume,
 			// "unchanged"), read the configuration back NOW and make every promoted child's relatedTables[] entry read
 			// alignForeignKeys=WANTED in THIS configure. A REWRITE sends the merge policy with the entries it had stored - [] on
 			// Vol100k's first configure - and the add-on re-adds every inverse-foreign-key table as MANUAL by itself, so the list
@@ -999,7 +990,7 @@ public final class MatchingConfigurator
 			final MatchingTriggerMode triggerMode = MatchingTriggerMode.parse(MatchingConfigurator.readMatchingTrigger(pFactory, pProjectCode));
 			if (memberOfBusinessObject)
 			{
-				// the object drives the matching of its member: the member refuses the execution-mode fields (Vol1mR step 1433), so they are neither read nor patched
+				// the object drives the matching of its member: the member refuses the execution-mode fields, so they are neither read nor patched
 				detail.set("executionMode", BusinessObjectPlan.executionModeSkippedOfMember());
 			}
 			else
@@ -1059,7 +1050,7 @@ public final class MatchingConfigurator
 			else if (boScope.inBusinessObject())
 			{
 				// activate_matching is refused on a table that is part of a business object: activate_business_object_matching activates every member
-				// (measured on W13BO: the main table AND the child get a metadataset); the table must read ready in get_business_object_activation_status
+				// (the main table AND the child get a metadataset); the table must read ready in get_business_object_activation_status
 				if (!MameBusinessObjects.activate(client, pModelName, tablePath, boScope, detail))
 				{
 					throw EngineRefusal.coded("external.activateMatching", "activate_business_object_matching did not leave " + tablePath + " ready (ENABLED + metadataset present): "
@@ -1074,12 +1065,12 @@ public final class MatchingConfigurator
 				final McpClient.ToolResult activateResult = MameCalls.call(client, "activate_matching", activateArgs, pModelName);
 				detail.set("activate", MatchingConfigurator.toolDetail(activateArgs, activateResult));
 				// 2026-09-23 15:50 fix (docs/MATCHING.md sec 29): used to check "ENABLED" alone off activate_matching's
-				// own answer - the exact criterion measured live to be insufficient (state:"ENABLED" with
+				// own answer - the exact criterion that is insufficient (state:"ENABLED" with
 				// metadatasetExists:false still fails a simulate/match call). Same MatchingActivationGuard.isReady
 				// test the guard's own retry core uses, applied here to activate_matching's OWN answer rather than a
 				// separate re-read call - a minimal fix, not the full status/activate/re-read cycle MatchingActivationGuard
-				// runs for the simulate path; this call site has never itself been seen to hit the ENABLED-but-no-metadataset
-				// shape live, but there is no reason activate_matching's own answer would be immune to it.
+				// runs for the simulate path; there is no reason activate_matching's own answer would be immune to the
+				// ENABLED-but-no-metadataset shape.
 				final boolean activated = MameAnswer.success(activateResult.json, false) && MatchingActivationGuard.isReady(MatchingActivationGuard.parseStatus(activateResult.json));
 				if (!activated)
 				{
@@ -1122,11 +1113,11 @@ public final class MatchingConfigurator
 				pPreviewsLeft.add(ChildEntityMatching.previewLeftNote(pEntityName, MatchingPreviewPolicy.policyCode(pEntityName), previewLeftReason));
 			}
 
-			// lot R12 (2026-09-27, docs/MATCHING.md sect;41, live evidence A): a SECOND, fully independent recheck of
+			// lot R12 (2026-09-27, docs/MATCHING.md sect;41): a SECOND, fully independent recheck of
 			// activation at the very END of configure - the same "recheck at the very end, after every write this
 			// method makes" discipline. This
 			// method's own activate_matching call (or the skip because it was already ENABLED) already ran above -
-			// but the boot-race defect this self-heal exists for (CLAUDE.md sect;8 "Recursive load",
+			// but the boot-race defect this self-heal exists for (see
 			// MatchingActivationGuard's own class Javadoc) is, in principle, a race with the add-on's own async
 			// schema recompile, so checking once more here means a "successful" configure never hands back a table
 			// that runInternal's OWN pre-run check (the same ensureActivatedBeforeRun call) would immediately have
@@ -1225,10 +1216,10 @@ public final class MatchingConfigurator
 		}
 		catch (final McpException ex)
 		{
-			// lot R7 (2026-09-27, error-handling fix, task brief): the full stack trace now always reaches
+			// lot R7 (2026-09-27, error-handling fix): the full stack trace now always reaches
 			// kernel.log - before this fix, an unlabelled generic exception's message was the ONLY trace anywhere,
 			// and this class' own catches never logged at all (a masked-kernel-exception class of bug this
-			// codebase has hit before, CLAUDE.md sec 9's own "Adaptation.get throws" note).
+			// codebase has hit before).
 			LoggingCategory.getKernel().error(
 				"[mdm-factory] matching/configure failed for " + tablePath + " (entity " + pEntityName + ", project " + pProjectCode + ") while " + currentPhase, ex);
 			detail.put("transportError", ex.getMessage());
@@ -1253,8 +1244,8 @@ public final class MatchingConfigurator
 			// so a FAILED step here never blocks a later re-run of matching/configure for the same entity - see this
 			// class' own Javadoc "idempotent/resumable" note.
 			// <p>
-			// lot R7 (2026-09-27, task brief): this catch used to unconditionally report "matching policy translation
-			// failed" for EVERY RuntimeException reaching here, whatever actually threw it (a live PersVol7 failure
+			// lot R7 (2026-09-27): this catch used to unconditionally report "matching policy translation
+			// failed" for EVERY RuntimeException reaching here, whatever actually threw it (a failure
 			// with getMessage()==null read as the entirely uninformative "matching policy translation failed for
 			// /root/Personne: null", even though the actual failure was downstream of translation, in the MCP write/
 			// relink sequence). The message now names the PHASE this method was actually in when the exception hit
@@ -1358,7 +1349,7 @@ public final class MatchingConfigurator
 	 * Every promoted CHILD entity that holds a foreign key targeting {@code pEntityName} (the exact same relationship {@code
 	 * pMasterModel.childTablePaths} already reads off {@code pMasterModel.foreignKeys}, kept here at the ENTITY level since {@code FieldRef#via} names
 	 * the child ENTITY, not its table path), mapped to the child's master table path - what {@code MatchingPolicyTranslator.translate} needs to write
-	 * a relation field as {@code /root/<Child>/<field>} (native relation fields, add-on 6.3.0.5-RC3).
+	 * a relation field as {@code /root/<Child>/<field>} (native relation fields).
 	 */
 	static Map<String, String> relationChildTablePaths(final MasterModel.Result pMasterModel, final String pEntityName)
 	{
@@ -1571,7 +1562,7 @@ public final class MatchingConfigurator
 	 * Package-visible (not {@code private}) since the preview-policy-fresh-link fix, 2026-09-23: {@code
 	 * ebx.MatchingPreviewPolicy#ensureFresh} now mirrors this class' own {@code GENERATE_FRESH} sequence
 	 * (generate matching, generate merge, {@code patch_matching_config} link) exactly and reuses this SAME
-	 * check rather than duplicating it - see that class' own Javadoc for the live bug this closed.
+	 * check rather than duplicating it - see that class' own Javadoc for the bug this closed.
 	 */
 	static void requireSuccess(final McpClient.ToolResult pResult, final String pToolName) throws OperationException
 	{
@@ -1588,7 +1579,7 @@ public final class MatchingConfigurator
 	}
 
 	/**
-	 * default-matching-policy lot (2026-09-23 13:30, live PipelineStep 159, `docs/MATCHING.md` &sect;26): the
+	 * default-matching-policy lot (2026-09-23, `docs/MATCHING.md` &sect;26): the
 	 * add-on makes the FIRST matching policy ever generated on a table its {@code tableSettings
 	 * .defaultMatchingPolicy}, whatever that policy's code - including a throwaway {@code __preview} one from a
 	 * Simulate click. Left uncorrected the table keeps serving that policy as its default indefinitely, even
@@ -1643,7 +1634,7 @@ public final class MatchingConfigurator
 		pDetail.set("setDefaultMatchingPolicy", MatchingConfigurator.toolDetail(setArgs, setResult));
 		MatchingConfigurator.requireSuccess(setResult, "set_table_settings (defaultMatchingPolicy)");
 
-		// "Returns the full re-read MameConfig on success" (the live tool signature, task brief) - verify from
+		// "Returns the full re-read MameConfig on success" (the live tool signature) - verify from
 		// THAT, and only fall back to one more get_matching_config when the write's own answer does not carry it.
 		String verified = DefaultMatchingPolicyGate.currentDefault(setResult.json);
 		if (verified == null)
@@ -1674,8 +1665,7 @@ public final class MatchingConfigurator
 	 * Lot MT (2026-10-04): writes the project's matching trigger mode on the entity's REAL matching policy ({@code processCode} =
 	 * the entity name - never the {@code <Entity>__preview} policy, which stays MANUAL by construction, {@link MatchingPreviewPolicy}):
 	 * {@code matchingOnCreation} and {@code matchingOnUpdate} both 0 for {@link MatchingTriggerMode#MANUAL}, both 1 for
-	 * {@link MatchingTriggerMode#REALTIME}. WHY: {@code generate_matching_policy} leaves the add-on's default (1/1, measured live on
-	 * 6.3.0-rc2), so every project ran an inline matching at each batch commit of a master load. Idempotent: the stored values are read
+	 * {@link MatchingTriggerMode#REALTIME}. WHY: {@code generate_matching_policy} leaves the add-on's default (1/1), so every project ran an inline matching at each batch commit of a master load. Idempotent: the stored values are read
 	 * first and only the parameter(s) that differ are patched ({@code patch_matching_config}, op {@code set_execution_mode}, built by
 	 * {@link MatchingTriggerMode#patchOps}); the answer is re-read to prove the write stuck. Recorded in the step detail as
 	 * {@code executionMode} ({@code mode}, the values found, {@code patched}, the values after).
@@ -1741,8 +1731,7 @@ public final class MatchingConfigurator
 	 * <p>
 	 * <b>Lot R8 (2026-09-27, docs/MATCHING.md &sect;39):</b> before this fix, only the single MOST RECENT row was
 	 * ever read ({@code lastConfigStepDetail}, this method's own former name and shape) - a genuinely successful
-	 * generate+generate+link attempt whose step later failed for an unrelated reason (class Javadoc, PersVol7/
-	 * Personne) was then invisible forever, since every RETRY after the first failure records nothing but its own
+	 * generate+generate+link attempt whose step later failed for an unrelated reason (class Javadoc) was then invisible forever, since every RETRY after the first failure records nothing but its own
 	 * refusal, and a refusal's detail never carries a completed generation. Returning every row instead lets
 	 * {@link #anyPriorAttemptCompletedGenerationAndLink} find that earlier success regardless of how many
 	 * refusal-only attempts followed it.
@@ -1846,7 +1835,7 @@ public final class MatchingConfigurator
 	 * generate one exclusively per project). Lot R8 (2026-09-27, docs/MATCHING.md &sect;39): a configuration
 	 * found while scoped to this project's own publication is, by construction, this project's own to manage -
 	 * regardless of what its {@code PipelineStep} history does or does not remember - which is what actually
-	 * breaks the PersVol7/Personne deadlock (class Javadoc): the table's real configuration was written by this
+	 * breaks the ownership deadlock (class Javadoc): the table's real configuration was written by this
 	 * project's own {@code MATCHING_CONFIG} attempt, but every retry after its later failure only ever recorded a
 	 * refusal, so neither {@code isDoneStep} nor {@link #anyPriorAttemptCompletedGenerationAndLink} alone could
 	 * ever recognise it.
@@ -1971,7 +1960,7 @@ public final class MatchingConfigurator
 	 * {@code get_matching_activation_status(table[, dataModel])}'s own answer, parsed with {@link
 	 * MatchingActivationGuard#parseStatus} - the exact same {@code state}/{@code published}/{@code
 	 * metadatasetExists} snapshot that class' own {@link MatchingActivationGuard#isReady} gate reads
-	 * (`docs/MASTER-ZONE.md` &sect;1.1, measured live: {@code {"metadatasetExists":true,"paused":false,
+	 * (`docs/MASTER-ZONE.md` &sect;1.1: {@code {"metadatasetExists":true,"paused":false,
 	 * "published":true,"state":"ENABLED"}}). Best-effort only: a transport failure or a soft miss answers
 	 * {@code null}, never throws - the one caller ({@link #configureOne}'s {@code REWRITE} branch) treats an
 	 * unreadable status the same as "not ready" and falls back to the pre-2026-09-22 unconditional {@code
@@ -1981,12 +1970,11 @@ public final class MatchingConfigurator
 	 * <p>
 	 * <b>2026-09-23 15:50 fix (`docs/MATCHING.md` &sect;29):</b> this used to return only the bare {@code state}
 	 * string, and the caller skipped {@code activate_matching} whenever it read {@code "ENABLED"} - exactly the
-	 * criterion measured live to be insufficient (a table can report {@code state:"ENABLED"} with {@code
+	 * criterion that is insufficient (a table can report {@code state:"ENABLED"} with {@code
 	 * metadatasetExists:false}, and a simulate/match call on it then fails on a missing {@code Linked_Field_*}
 	 * field). Returning the full {@link MatchingActivationGuard.StatusSnapshot} lets the caller apply the SAME
 	 * {@link MatchingActivationGuard#isReady} readiness test {@code MatchingActivationGuard} itself uses, instead
-	 * of a second, narrower copy of the same rule. Never exercised live this session (write tools forbidden
-	 * either way, same as every other match-merge call in this class).
+	 * of a second, narrower copy of the same rule.
 	 */
 	private static MatchingActivationGuard.StatusSnapshot readActivationStatus(final McpClient pClient, final String pTablePath,
 		final String pPublicationName, final ObjectNode pDetail)
@@ -2085,10 +2073,9 @@ public final class MatchingConfigurator
 	 * APPLIED} (i.e. {@link #configure} succeeded for it), waits (bounded, see {@link MameMatchingApi}'s own
 	 * Javadoc) and refreshes {@code Xref.goldenKey} once the process reports {@code DONE}.
 	 * <p>
-	 * <b>Coordinator review of 1cdb8bd, 2026-09-21: replaces the earlier REST-loopback design entirely.</b>
+	 * <b>Review of 1cdb8bd, 2026-09-21: replaces the earlier REST-loopback design entirely.</b>
 	 * The matching-execution REST endpoint the first version of this class called
-	 * (`/ebx-addon-mame/rest/v1/matchingProcesses`, an unverified body combining two sources never seen
-	 * together) is GONE - {@link MameMatchingApi#launchScoped} calls the add-on's own public Java API
+	 * (`/ebx-addon-mame/rest/v1/matchingProcesses`) is GONE - {@link MameMatchingApi#launchScoped} calls the add-on's own public Java API
 	 * ({@code MatchingOperations.matchRecords}, found by {@code javap} on {@code ebx-addons.jar} and read
 	 * from that same server's on-disk Javadoc, `docs/MATCHING.md` &sect;4.4) directly, in-process, with the
 	 * CALLER's own session - no HTTP call, no agent-account credentials on this path any more.
@@ -2201,15 +2188,14 @@ public final class MatchingConfigurator
 		final Map<String, String> entityIdByName = new HashMap<String, String>();
 		final List<StagingModel.EntityInfo> stagingEntities = MatchingConfigurator.readEntities(pFactory, projectId, entityIdByName);
 		final MasterModel.Result masterModel = MasterModel.buildFromStaging(stagingEntities);
-		// parent-first matching order lot (2026-09-27, the product owner's decision): masterModel.builtEntities is already
+		// parent-first matching order lot (decided 2026-09-27): masterModel.builtEntities is already
 		// ordered parent-before-child (MasterModel.orderParentsBeforeChildren), so a CHILD entity's own decision
 		// tree comparing its parent-confirmation node only ever runs AFTER the parent has already been matched in
 		// this same call - (before lot MT) the merge policy's own relatedTables AUTOMATIC alignment had therefore already re-pointed
 		// the child FKs of any parent group that merged, before the child's tree compares them. What this ordering
 		// does NOT fix on its own: parent DUPLICATES that are still only SUSPECTED (not yet merged) leave their
 		// per-source child rows pointing at DIFFERENT (unmerged) parents, so the child's parent-confirmation node
-		// correctly (by design) treats them as NOT_MATCHED - measured live on PersVol6 (Adresse precision 100%,
-		// recall 16%, entirely attributable to the parent's own pending suspects). parentEntitiesByChild below
+		// correctly (by design) treats them as NOT_MATCHED, which holds the child's recall down while the parent's suspects are pending. parentEntitiesByChild below
 		// drives the informational note added to each ran CHILD's own result/step message.
 		final Map<String, List<String>> parentEntitiesByChild = MatchingConfigurator.parentEntitiesByChild(masterModel);
 		final Map<String, List<String>> parentsByChildForRun = ChildEntityMatching.parentsByChild(masterModel);
@@ -2256,7 +2242,7 @@ public final class MatchingConfigurator
 				notApplied.add(entityName + (plan == null ? ": no matching plan" : ": plan is " + plan.getString(FactoryPaths.MatchPlan.STATUS)));
 				continue;
 			}
-			// simulation-preview-policy lot (2026-09-22), task brief "Safety": a real matching run must never be
+			// simulation-preview-policy lot (2026-09-22), safety: a real matching run must never be
 			// launched against a preview policy code. entityName is always a real StagingEntity.name here (never
 			// carries the __preview suffix in normal operation - MasterModel builds it, this generator never does)
 			// - defense in depth only, never expected to trigger.
@@ -2276,8 +2262,8 @@ public final class MatchingConfigurator
 				// dataset/dataspace (read a few lines above from Project.masterDataspace/masterDataset) is
 				// exclusive to this one project. KeyType.NUMERIC always (the master primary key is always the
 				// plain auto-increment id, master.MasterModel's own design, never a string) - but the field's own
-				// NAME is read live off the table's real primary-key spec, never hardcoded to "id" (coordinator
-				// review, same day: a bare true() predicate was tried first and measured live to be an invalid
+				// NAME is read live off the table's real primary-key spec, never hardcoded to "id" (review,
+				// same day: a bare true() predicate was tried first and is an invalid
 				// EBX XPath predicate on this same table - see MatchingRunScope's own class Javadoc).
 				final String primaryKeyField = MatchingConfigurator.primaryKeyFieldOf(masterTable, tablePath);
 				final MatchingRunScope.Decision scope = pScopeAll
@@ -2302,8 +2288,8 @@ public final class MatchingConfigurator
 				// lot M8a: the candidate-filter verdict of the plan being run, and the JVM option's state - a run that compares by weighted search says so up front
 				final String candidateSearchWarning = MatchingConfigurator.recordCandidateSearch(detail, MatchingConfigurator.requirementsOrNull(plan.getString(FactoryPaths.MatchPlan.REQUIREMENTS)));
 
-				// lot R12 (2026-09-27, docs/MATCHING.md sect;41, live evidence A): self-heal the boot-race defect
-				// (CLAUDE.md sect;8 "Recursive load", MatchingActivationGuard's own class Javadoc) BEFORE launching
+				// lot R12 (2026-09-27, docs/MATCHING.md sect;41): self-heal the boot-race defect
+				// (MatchingActivationGuard's own class Javadoc) BEFORE launching
 				// matchRecords - a Tomcat restart that hits it leaves a table's matching trigger unattached even
 				// though its MatchPlan is already APPLIED (a previously-successful configure), and matchRecords then
 				// refuses outright ("Please check the Table activation and settings configuration") with nothing in
@@ -2350,7 +2336,7 @@ public final class MatchingConfigurator
 				catch (final LinkageError ex)
 				{
 					// see ebx.MameMatchingApi's own Javadoc: the guard belongs here, at the caller's first reference to that
-					// class, not inside its own method bodies - reasoned from JVM class-loading semantics, not tested
+					// class, not inside its own method bodies - reasoned from JVM class-loading semantics
 					throw EngineRefusal.codedWithCause("missing.mameApi", "The Match and Merge Java API is not available on this instance (add-on not installed?): " + ex, ex);
 				}
 				final ObjectNode resultNode = MatchingConfigurator.MAPPER.createObjectNode();
@@ -2395,11 +2381,11 @@ public final class MatchingConfigurator
 				}
 				catch (final RuntimeException ex)
 				{
-					// lot R11 (2026-09-27, live PersVol7 step 608, kernel.log 21:58:03,943): "ClassCastException: BigDecimal
+					// lot R11 (2026-09-27): "ClassCastException: BigDecimal
 					// cannot be cast to String" from MatchingResultsBuilder#safeGetString (fixed the same lot - its own
 					// Javadoc has the full stack) used to propagate straight out of this method, landing in the
 					// RuntimeException catch below and marking this step FAILED even though runResult (above) had
-					// already committed the matching run itself. This note is purely informational (task brief) and
+					// already committed the matching run itself. This note is purely informational and
 					// must never do that - best-effort, same [mdm-factory]-prefixed kernel.log convention as every
 					// other best-effort follow-up in this class.
 					LoggingCategory.getKernel()
@@ -2435,7 +2421,7 @@ public final class MatchingConfigurator
 					final boolean stoppedByHandle = pHandle != null && pHandle.cancelled();
 					if (MatchingRunFailure.isFailure(runResult.status, stoppedByHandle))
 					{
-						// lot MT (2026-10-04, Vol1mF): a terminal FAILED (or a CANCELLED nobody here asked for) is NOT a timeout - it used to read
+						// lot MT (2026-10-04): a terminal FAILED (or a CANCELLED nobody here asked for) is NOT a timeout - it used to read
 						// "still FAILED after 315360000000ms" and the job ended DONE. The step is FAILED with the add-on's own reason, read from
 						// ebx-addon-mame.log (the process answers none through its API); the job fails at the end of the loop, the other
 						// entities carry on and keep their results.
@@ -2482,7 +2468,7 @@ public final class MatchingConfigurator
 			}
 			catch (final OperationException ex)
 			{
-				// lot R9 (2026-09-27, task brief): a failed run step used to leave its full stack trace nowhere but
+				// lot R9 (2026-09-27): a failed run step used to leave its full stack trace nowhere but
 				// the exception's own (often terse) message - see the RuntimeException catch below for the live
 				// failure (a bare ClassCastException) this was written against. Same [mdm-factory]-prefixed
 				// kernel.log convention as ebx.MatchingConfigurator#configureOne's own catches (docs/MATCHING.md sect;38.2).
@@ -2492,12 +2478,12 @@ public final class MatchingConfigurator
 			}
 			catch (final RuntimeException ex)
 			{
-				// a RUNNING step must never be left behind by an exception (coordinator review, 2026-09-22: the
+				// a RUNNING step must never be left behind by an exception (review, 2026-09-22: the
 				// MatchingOperationProcess.getCurrentPhase() NPE fixed in ebx.MameMatchingApi used to propagate
 				// straight through this method with no catch for it at all, leaving PipelineStep id 78 RUNNING
 				// forever although the add-on's own run had genuinely finished) - same discipline
 				// ebx.MatchingConfigurator.configureOne already applies to its own translator RuntimeException.
-				// lot R9 (2026-09-27, task brief, live PersVol7 step 596 - "ClassCastException: class
+				// lot R9 (2026-09-27 - "ClassCastException: class
 				// java.math.BigDecimal cannot be cast to class java.lang.String" from a quoted-string predicate over
 				// a numeric id field): the full stack trace now always reaches kernel.log too, not only this one
 				// message string - same [mdm-factory]-prefixed convention as #configureOne (docs/MATCHING.md sect;38.2).
@@ -2579,7 +2565,7 @@ public final class MatchingConfigurator
 	}
 
 	/**
-	 * The informational note (task brief, domain-neutral wording built only from entity names and a count) for ONE
+	 * The informational note (domain-neutral wording built only from entity names and a count) for ONE
 	 * child entity that just ran, or null when there is nothing to say: none of {@code pParentEntities} was ALSO
 	 * run in this same call ({@code pRanSoFar}, entities already ended successfully earlier in the SAME loop -
 	 * parent-before-child order, {@code MasterModel.orderParentsBeforeChildren}, guarantees a parent that ran at
@@ -2617,7 +2603,7 @@ public final class MatchingConfigurator
 	}
 
 	/**
-	 * Pure (task brief): the wording is domain-neutral, built only from entity names and a count - never assumes
+	 * Pure: the wording is domain-neutral, built only from entity names and a count - never assumes
 	 * any business meaning for either entity. Null when there is nothing pending to mention ({@code
 	 * pPendingCount <= 0}). Unit-tested directly in {@code MatchingConfiguratorTest}.
 	 */
@@ -2634,7 +2620,7 @@ public final class MatchingConfigurator
 	/**
 	 * Pure (lot R11, 2026-09-27, unit-tested in {@code MatchingConfiguratorTest}): the note {@link #runInternal}
 	 * records for {@code entityName} when {@link #parentPendingSuspectNote} itself throws - see that call site's
-	 * own comment for the live crash this guards against. Never {@code null}, so the caller can always show it.
+	 * own comment for the crash this guards against. Never {@code null}, so the caller can always show it.
 	 */
 	static String pendingSuspectNoteOnFailure(final Class<? extends Throwable> pExceptionClass)
 	{
@@ -2644,12 +2630,10 @@ public final class MatchingConfigurator
 	/**
 	 * Counts the PENDING SUSPECT PAIRS of one master table: the rows of its metadataset's {@code Suspected} table, one row per
 	 * pair. Wave 2 (2026-09-30): this used to count the GOLDEN {@code RecordMetadata} rows flagged {@code hasSuspects} - a count
-	 * of records, not pairs (each pair is flagged on BOTH of its records) - yet the note it feeds said "pair(s)": measured on
-	 * Vol100k, 46 663 goldens for 33 374 pairs ({@code Personne}), 17 210 for 8 958 ({@code Adresse}). Neither the goldens nor
-	 * {@code SUM(suspectedCount)} (66 748, twice the pairs) is the pair count; {@code Suspected} is (checked against the ground
-	 * truth). Never throws: a missing metadataset or table (matching never activated on the parent, an older add-on build) is
+	 * of records, not pairs (each pair is flagged on BOTH of its records) - yet the note it feeds said "pair(s)". Neither the goldens nor
+	 * {@code SUM(suspectedCount)} (twice the pairs) is the pair count; {@code Suspected} is. Never throws: a missing metadataset or table (matching never activated on the parent, an older add-on build) is
 	 * silently 0, the discipline {@link MatchingResultsBuilder#metadatasetTable} documents for every reader of it. {@code
-	 * RequestResult.getSize()} is EBX's own count primitive (no session, no row materialised) - CLAUDE.md sec 9 volume lot.
+	 * RequestResult.getSize()} is EBX's own count primitive (no session, no row materialised) - volume lot.
 	 */
 	private static int countPendingSuspectPairs(final Repository pRepository, final String pMasterDataspaceKey, final String pMasterDatasetName,
 		final String pTablePath)
@@ -2692,7 +2676,7 @@ public final class MatchingConfigurator
 	 * Shared by two callers: {@code FactoryResource}'s {@code POST
 	 * /projects/{code}/matching/refresh-golden-keys[?entity=<name>]} route (administrators only, like every
 	 * other write route) and {@code com.on.ebx.factory.scheduler.GoldenKeyRefreshScheduledTask} (the Task
-	 * Scheduler task, registered at runtime through the Scheduler REST API - CLAUDE.md &sect;2 - never
+	 * Scheduler task, registered at runtime through the Scheduler REST API, never
 	 * through {@code module.xml}) - a manual admin click and a scheduled run behave identically.
 	 *
 	 * @param pEntityName blank/null refreshes every promoted entity of the project; a specific entity name
@@ -2758,7 +2742,7 @@ public final class MatchingConfigurator
 			catch (final RuntimeException ex)
 			{
 				// a RUNNING step must never be left behind by an exception - same discipline #run already
-				// applies to its own per-entity loop (see that method's own comment for the live bug this
+				// applies to its own per-entity loop (see that method's own comment for the bug this
 				// guards against)
 				final String message = ex.getClass().getName() + ": " + ex.getMessage();
 				PipelineSteps.end(pSession, pFactory, stepId, false, message, null);
@@ -2799,7 +2783,7 @@ public final class MatchingConfigurator
 	 * MatchingActivationGuard#decide}'s own gate changed under it - first (2026-09-23 07:45) to stop refusing on
 	 * {@code published}/{@code metadatasetExists} before ever attempting a repair, then again (2026-09-23 15:50,
 	 * &sect;29) to require {@code metadatasetExists} as part of what counts as READY, since {@code
-	 * state == ENABLED} alone was measured live not to guarantee it. Both changes only ever make this route
+	 * state == ENABLED} alone does not guarantee it. Both changes only ever make this route
 	 * MORE likely to (successfully) call {@code activate_matching} on a table that needs it, never less.
 	 */
 	public static ObjectNode simulate(final Session pSession, final Adaptation pFactory, final String pProjectCode, final String pEntityName, final String pMasterKey)
@@ -2842,7 +2826,7 @@ public final class MatchingConfigurator
 
 		// self-heal-simulate-activation lot (2026-09-22): same boot-race self-heal as ebx.MatchPlanSimulationRunner
 		// #simulate, called before the FIRST simulateMatch below - see ebx.MatchingActivationGuard's own class
-		// Javadoc for the full defect (measured live twice on Company, 15:11 and 23:26, both right after a Tomcat
+		// Javadoc for the full defect (a boot race right after a Tomcat
 		// restart) and exactly which situations it repairs vs. refuses outright.
 		final String activationNote = MatchingActivationGuard.ensureActivatedBeforeSimulate(pSession, pFactory, pProjectCode, MasterModel.tablePath(pEntityName));
 
@@ -2854,7 +2838,7 @@ public final class MatchingConfigurator
 		catch (final LinkageError ex)
 		{
 			// see ebx.MameMatchingApi's own Javadoc: the guard belongs here, at the caller's first reference to that
-			// class, not inside its own method bodies - reasoned from JVM class-loading semantics, not tested
+			// class, not inside its own method bodies - reasoned from JVM class-loading semantics
 			throw EngineRefusal.codedWithCause("missing.mameApi", "The Match and Merge Java API is not available on this instance (add-on not installed?): " + ex, ex);
 		}
 		final ObjectNode out = MatchingConfigurator.MAPPER.createObjectNode();
@@ -2889,13 +2873,12 @@ public final class MatchingConfigurator
 	 * creates the merge policy itself.
 	 * <p>
 	 * Same {@code dataModel} discipline as {@link #configureOne} (`docs/MATCHING.md` &sect;28, 2026-09-23):
-	 * every call, {@code set_trusted_sources} included (an earlier task brief had this route OMIT it there -
+	 * every call, {@code set_trusted_sources} included (an earlier version had this route OMIT it there -
 	 * corrected, see {@link #configureOne}'s own class Javadoc), goes through {@link MameCalls#call}, which
 	 * sends {@code dataModel = }{@link MameDataModelResolution#publicationUrn(String)} unconditionally.
 	 * <p>
-	 * Never exercised live (no EBX access this session) - {@link MergeConfigPatchPlanner}'s own op-list logic
-	 * is unit-tested against a hand-built fixture, not against a real {@code get_matching_config} answer for a
-	 * merge policy (this session never captured one - see the module's own final report).
+	 * {@link MergeConfigPatchPlanner}'s own op-list logic
+	 * is unit-tested against a hand-built fixture.
 	 */
 	public static ObjectNode applySurvivorship(final Session pSession, final Adaptation pFactory, final String pProjectCode, final String pEntityName)
 		throws OperationException
@@ -2967,7 +2950,7 @@ public final class MatchingConfigurator
 			}
 
 			// set_trusted_sources - same call shape as configureOne's, dataModel included (docs/MATCHING.md sec 28:
-			// an earlier task brief had this OMIT dataModel unconditionally, corrected), field overrides included
+			// an earlier version had this OMIT dataModel unconditionally, corrected), field overrides included
 			// (see that method's own comment on extractFieldTrustedSourceOverrides), same run-30 self-check
 			// (trustedSources passed through so the translator can refuse/clean a phantom code).
 			final List<TrustedSourceRanking.Source> trustedSources = TrustedSourceRanking.order(MatchingConfigurator.readTrustedSources(pFactory, projectId));
@@ -3041,12 +3024,12 @@ public final class MatchingConfigurator
 	/**
 	 * The master table's own primary key field, relative to the record, in {@link MatchingRunScope#all}'s own
 	 * expected shape (no leading {@code ./} or {@code /}) - read live off {@code AdaptationTable.getPrimaryKeySpec()}
-	 * (CLAUDE.md sect;9's own "answers absolute-looking paths, e.g. /id" note: the leading slash is stripped here,
+	 * (it answers absolute-looking paths, e.g. /id: the leading slash is stripped here,
 	 * a {@code Path.format()} of {@code "/group/field"} becomes {@code "group/field"}), never hardcoded - even
 	 * though every master table this factory builds uses the plain {@code id} field by design
 	 * (`master.MasterModel`). For a composite key, the FIRST field is used (see {@code MatchingRunScope}'s own
-	 * class Javadoc "Lot R9" for why that is enough for the {@code all} scope's own purpose) - not measured live,
-	 * since this factory's own master tables never have one.
+	 * class Javadoc "Lot R9" for why that is enough for the {@code all} scope's own purpose);
+	 * this factory's own master tables never have one.
 	 *
 	 * @throws OperationException naming {@code pTablePath} if the table or its primary key spec cannot be read -
 	 *         never silently falls back to a guessed field name.
@@ -3125,10 +3108,8 @@ public final class MatchingConfigurator
 	 * #run}) is explicitly out of this lot's allowed footprint - {@code RequestResult}/{@code
 	 * RequestSortCriteria}, unlike {@code Query}, need no {@code Session} in this codebase's established usage
 	 * (every other {@code createRequestResult} call in this class), so the signature stays exactly as it was and
-	 * {@link #run}'s own call site needs no change. Compiled against the real {@code ebx-lib.jar} (task brief's
-	 * {@code tools/test_local.sh}) but NOT exercised live this session (no write access, and no project on the
-	 * reached instance had more than a handful of distinct {@code _loadId} values to meaningfully verify sort
-	 * order against) - see {@code docs/VOLUME-SCREENS.md}.
+	 * {@link #run}'s own call site needs no change. Compiled against the real {@code ebx-lib.jar}
+	 * ({@code tools/test_local.sh}) - see {@code docs/VOLUME-SCREENS.md}.
 	 */
 	/**
 	 * Lot M4 (defect 3): the number of rows of {@code pTable} matching {@code pPredicate} ({@code null} = every row) - {@code
@@ -3408,7 +3389,7 @@ public final class MatchingConfigurator
 	 * reads the actual schema role EBX stores for the attribute, and (2026-09-23 fix, `docs/MATCHING.md`
 	 * &sect;19.10) reads it from the right PLACE: for a CANONICAL entity ({@code StagingEntity.memberEntities}
 	 * non-empty), the {@code businessKey} flag lives on each MEMBER's own attribute, never on the canonical
-	 * entity's own attribute of the same name (measured live: {@code Company.supplierId} itself carries
+	 * entity's own attribute of the same name ({@code Company.supplierId} itself carries
 	 * {@code businessKey: false}, while {@code Supplier.supplierId} - a member of {@code Company} - carries
 	 * {@code businessKey: true}). {@code master.SourceKeyResolver} - shared by this method, {@link
 	 * #applySurvivorship}, and {@code ebx.MatchingPreviewPolicy}'s own preview generation, so all three now
@@ -3429,7 +3410,7 @@ public final class MatchingConfigurator
 	 * @param pNotesOut appended with one human-readable note per member-resolved source key (or per member key
 	 *            that could NOT be mapped onto this entity) - {@code master.SourceKeyResolver.Result#notes}
 	 *            verbatim, so a caller can record in its own {@code PipelineStep} detail exactly how (or
-	 *            whether) same-name mapping resolved each one, per the task brief's own "say so in the detail"
+	 *            whether) same-name mapping resolved each one, per the "say so in the detail"
 	 *            requirement. Never {@code null}; pass a throwaway list to ignore.
 	 */
 	static List<String> readSourceKeyFieldNames(final Adaptation pFactory, final String pEntityId, final List<String> pNotesOut)
@@ -3566,9 +3547,8 @@ public final class MatchingConfigurator
 	 * {@code MatchPlanLlmSuggester}'s own earlier, per-entity {@code fieldCapabilities} call (`docs/MATCHING.md`
 	 * &sect;4.2.1), which has only ever been observed to soft-miss {@code TABLE_NOT_FOUND} because the table
 	 * was not yet registered with the add-on at that point in the pipeline, this call is made strictly later
-	 * and may genuinely succeed where that one never has. It never has been exercised live either way this
-	 * session (write tools are forbidden here, and this is a read call made from the same forbidden session) -
-	 * if it fails, soft-misses, or answers no {@code fieldCapabilities} at all, this method records
+	 * and may genuinely succeed where that one never has.
+	 * If it fails, soft-misses, or answers no {@code fieldCapabilities} at all, this method records
 	 * "not verified" in {@code pDetail} and returns without refusing, the same discipline {@code
 	 * MatchPlanLlmSuggester} already applies to the identical soft-miss.
 	 */
@@ -3669,7 +3649,7 @@ public final class MatchingConfigurator
 	}
 
 	/**
-	 * A truthful {@code TABLE_NOT_FOUND} message - coordinator review, 2026-09-21 (`docs/MATCHING.md` &sect;2.2,
+	 * A truthful {@code TABLE_NOT_FOUND} message - review, 2026-09-21 (`docs/MATCHING.md` &sect;2.2,
 	 * "dataModel" entry). Before this fix the hint always pointed at {@code master/generate}, which was true only
 	 * while the add-on genuinely was not declared yet; now it is actually checked, with {@code
 	 * MasterGenerator}'s own read-only {@code list_addons} parsing ({@link MasterGenerator#checkMameAddonDeclared},

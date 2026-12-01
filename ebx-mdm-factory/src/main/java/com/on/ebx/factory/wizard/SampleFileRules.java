@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 /**
  * sample-files lot (2026-09-23): pure rules for the wizard's "Sources from sample files" panel (step 2) -
  * turning a dropped file into a Connectors {@code sample-file} connection id, its dedicated host (so two
- * sample-file connections never collide on the same namespace, CLAUDE.md &sect;14), a proposed application
+ * sample-file connections never collide on the same namespace), a proposed application
  * code, and the RFC 2397 data URL contract this lot shares with the parallel Connectors lot
  * ({@code feature/sample-file-name}): {@code data:<mime>;name=<encodeURIComponent(file name)>;base64,<payload>}
  * - the {@code ;name=} parameter carries the original file name through so the catalog asset (and the landing
@@ -24,8 +24,7 @@ import java.util.regex.Pattern;
  * in {@link SampleFileRulesTest}. The live side, {@code ebx.SampleSourceImporter}, is the only caller.
  * <p>
  * <b>{@link #RAW_BYTES_CAP} is deliberately never read from anywhere</b> - there is no reliable way to learn
- * Tomcat's own {@code maxPostSize} from inside EBX (measured on this instance's {@code server.xml}: the 8080
- * connector sets none, so the default 2 MB applies to the WHOLE form POST, sample data included). 1,400,000
+ * Tomcat's own {@code maxPostSize} from inside EBX (a connector that sets none uses the default 2 MB, which applies to the WHOLE form POST, sample data included). 1,400,000
  * raw bytes base64-inflates to about 1.87 MB of text, which leaves headroom for the rest of the wizard's own
  * hidden fields under that 2 MB ceiling. Raising the connector's {@code maxPostSize} in {@code server.xml}
  * lifts the practical limit to the connector's own 2 MB per file - this constant would then be
@@ -107,7 +106,7 @@ public final class SampleFileRules
 
 	/**
 	 * {@code Personnes_SAP_Sample.json} -&gt; {@code PersonnesSapSample}; {@code clients export (v2).csv} -&gt;
-	 * {@code ClientsExportV2} (task brief's own two examples). Never blank, never longer than
+	 * {@code ClientsExportV2}. Never blank, never longer than
 	 * {@link #CONNECTION_ID_MAX}, always starts with a letter (an all-digit/symbol base name is prefixed with
 	 * {@code File}) - safe as-is for {@code Connector.id}.
 	 */
@@ -145,7 +144,7 @@ public final class SampleFileRules
 	// ------------------------------------------------------------------------------------------------------- host
 
 	/**
-	 * A dedicated host for {@code pConnectionId}, never {@code localhost}: CLAUDE.md &sect;14 - the catalog's
+	 * A dedicated host for {@code pConnectionId}, never {@code localhost}: the catalog's
 	 * namespace is derived from the connection's {@code baseUrl} HOST alone, so two sample-file connections on
 	 * the same host collide. {@code PersonnesSapSample} -&gt; {@code https://personnes-sap-sample.sample-file.local/data}.
 	 */
@@ -162,7 +161,7 @@ public final class SampleFileRules
 
 	// -------------------------------------------------------------------------------------------- source system code
 
-	/** {@code WizardRules.suggestSourceSystemCode} applied to {@link #baseName(String)} - the person can still edit it before submitting (task brief). */
+	/** {@code WizardRules.suggestSourceSystemCode} applied to {@link #baseName(String)} - the person can still edit it before submitting. */
 	public static String sourceSystemCode(final String pFileName)
 	{
 		return WizardRules.suggestSourceSystemCode(SampleFileRules.baseName(pFileName));

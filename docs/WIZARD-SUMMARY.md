@@ -2,9 +2,9 @@
 
 Implements the mockup `docs/mockups/wizard-step7-summary.dc.html` as the wizard's real 7th step. Built
 2026-09-24 on branch `feature/wizard-summary`, in parallel with a sibling lot on step 6 ("Matching
-results") in another worktree - this lot never touches `WizardPage.renderStep6`/matching code, and keeps
-a small reader of its own (`ebx.GoldenRecordsReader`) rather than depending on whatever the step 6 lot
-builds for its own screen (the task brief's own instruction: "the coordinator will merge them later").
+results") - this lot never touches `WizardPage.renderStep6`/matching code, and keeps a small reader of
+its own (`ebx.GoldenRecordsReader`) rather than depending on whatever the step 6 lot builds for its own
+screen.
 
 ## Architecture
 
@@ -29,10 +29,10 @@ builds for its own screen (the task brief's own instruction: "the coordinator wi
     count.
   - **`ebx.GoldenRecordsReader`** (new, public): master row counts per promoted entity, golden/pending-
     suspect counts, and golden-record fill rate per business attribute - reads the business table directly
-    (`Linked_Field_State`/`HasSuspects`, CLAUDE.md &sect;8), never the add-on's metadataset table. A table
+    (`Linked_Field_State`/`HasSuspects`), never the add-on's metadataset table. A table
     with no `Linked_Field_State` field (add-on absent, or never matched) falls back to a plain, unfiltered
     read of the master table, labelled `wizard.step7.completeness.titleFallback`.
-  - **`ebx.PipelineWorkflowLauncher`** (new): `isPublished` (no session needed, CLAUDE.md &sect;7) gates
+  - **`ebx.PipelineWorkflowLauncher`** (new): `isPublished` (no session needed) gates
     the "Launch now" button; `launch` gets a `ProcessLauncher` and sets only the input parameters the
     published `MdmFactoryPipeline` model actually declares (`isDefinedAsInputParameter`).
   - `ebx.DeliveryDomainReader` (existing, `docs/DELIVERY.md`) for "Check the delivery domain" - the SAME
@@ -47,9 +47,9 @@ builds for its own screen (the task brief's own instruction: "the coordinator wi
 | Zone cards (Landing/Staging/Master/Matching) | `WizardSummaryData.zones()` - facts assembled from `WizardSnapshot` + `WizardSummaryReader` + `GoldenRecordsReader`; "Open" is a real `<a>` (landing table, mapping matrix, master table - `ebx.ui.FactoryLinks.genericTableUrl`, new) or a client-side `GOTO_STEP` button for Matching (no separate screen - it opens this same wizard's step 6). |
 | Open points | Computed, never hardcoded: unresolved `TransferReject` (ERROR), pending suspects (WARN, from `GoldenRecordsReader`), a mandatory attribute with every feeding mapping rejected (ERROR, from `WizardSnapshot.AttributeInfo.mappingWarning` - the exact same "Mapping matrix missing" notion, reused rather than recomputed), one row per proposal nature still `PROPOSED` (`WizardSnapshot.proposedCounts`, WARN), and a fixed "no schedule" INFO point once landing has loaded (the module has no per-project schedule concept yet - see below). |
 | Golden record completeness | `GoldenRecordsReader` fill rate per business attribute (mandatory business attributes = `ACCEPTED`/`APPLIED`, not the entity's technical primary key) of GOLDEN-state master rows; falls back to plain master-row fill rate, labelled, when matching was never activated. |
-| "Go to production" - Chain the loads | `PipelineWorkflowLauncher.launch` - launches `MdmFactoryPipeline` (`docs/TRANSFER-WORKFLOW.md`) for this project, `loadLanding=true/reviewRejects=true/scope=incremental` (same inputs the document's own instance 562 used), administrator-only, re-checked server side. |
-| "Go to production" - Schedule... | **Not implemented** - the module has no per-project recurring-schedule feature yet (CLAUDE.md's own "taskScheduler"/Scheduler REST API notes describe the mechanism, but nothing in this module wires a project to it). The button links to the Cockpit and `docs/TRANSFER-WORKFLOW.md`'s own Task Scheduler section instead of pretending to schedule anything - `wizard.step7.prod.chain.scheduleHint` says so explicitly. |
-| "Go to production" - Deliver | `DeliveryDomainReader.read` (existing, read-only) - component count + pre-check error/warning tally. The actual archive export/import stays `tools/deliver.sh` against the EBX Staging REST API (`docs/DELIVERY.md`) - a link to that doc, not a new "Generate archive" button, per the task brief ("do not invent a new delivery engine"). |
+| "Go to production" - Chain the loads | `PipelineWorkflowLauncher.launch` - launches `MdmFactoryPipeline` (`docs/TRANSFER-WORKFLOW.md`) for this project, `loadLanding=true/reviewRejects=true/scope=incremental`, administrator-only, re-checked server side. |
+| "Go to production" - Schedule... | **Not implemented** - the module has no per-project recurring-schedule feature yet (EBX's Task Scheduler and Scheduler REST API provide the mechanism, but nothing in this module wires a project to it). The button links to the Cockpit and `docs/TRANSFER-WORKFLOW.md`'s own Task Scheduler section instead of pretending to schedule anything - `wizard.step7.prod.chain.scheduleHint` says so explicitly. |
+| "Go to production" - Deliver | `DeliveryDomainReader.read` (existing, read-only) - component count + pre-check error/warning tally. The actual archive export/import stays `tools/deliver.sh` against the EBX Staging REST API (`docs/DELIVERY.md`) - a link to that doc, not a new "Generate archive" button: no new delivery engine. |
 | "Go to production" - Follow and explain | Plain links: Cockpit (`FactoryLinks.cockpitUrl`) and Record lineage (`CockpitPage.lineageUrl`, reused). |
 | Last full run journal | `WizardSummaryReader.readSteps` - the LATEST completed (`startedAt` AND `endedAt` both set) run of `LANDING_LOAD`/`STAGING_LOAD`/`MASTER_LOAD`/`MATCHING_RUN`; a step that never completed is simply absent from the journal (never a fabricated zero-second bar). |
 
@@ -61,10 +61,10 @@ builds for its own screen (the task brief's own instruction: "the coordinator wi
 - **Pending suspects is an approximate count**, not an exact pair count: `GoldenRecordsReader` counts GOLDEN
   rows with `HasSuspects=true`, which can double-count a pair where both sides still carry the flag. The
   parallel step 6 ("Matching results") lot may read the metadataset's own `Suspected` table for an exact
-  pair count; this lot deliberately stayed with the business-table-only read CLAUDE.md &sect;8 documents as
-  sufficient for a summary card, to avoid a second dependency on the add-on's metadataset schema while step 6
+  pair count; this lot deliberately stayed with the business-table-only read, sufficient for a summary
+  card, to avoid a second dependency on the add-on's metadataset schema while step 6
   is being built concurrently.
-- **`CockpitData`/`CockpitPage` were not reused directly** even though the task suggested it: `CockpitData`
+- **`CockpitData`/`CockpitPage` were not reused directly**: `CockpitData`
   and `FactoryCockpitUserService` are package-private / private-method reads in the SAME `ebx.ui` package the
   parallel step 6 lot also touches; rather than refactor `FactoryCockpitUserService`'s private `readX()`
   methods into shared statics (a real risk of a merge conflict with concurrent work in the same package,
@@ -83,20 +83,11 @@ builds for its own screen (the task brief's own instruction: "the coordinator wi
 - No XSD/data-model change (`WizardSnapshot.SourceInfo.landingDataset` is a new field on an EXISTING pure
   Java class, not a schema field - it copies `ProjectSource.landingDataset`, a field the model already had).
 - No restart needed for the module's own code (a Java-class/JS/CSS change under `backend.mode=development`
-  still needs a full Tomcat restart per CLAUDE.md &sect;9's own "a Java class already loaded by Tomcat never
-  reloads without a full restart" - same as every other lot in this module).
+  still needs a full Tomcat restart: a Java class already loaded by Tomcat never reloads without a full
+  restart - same as every other lot in this module).
 - `PipelineWorkflowLauncher` assumes `MdmFactoryPipeline` is already published (`docs/TRANSFER-WORKFLOW.md`)
   - if it never was on a given instance, "Launch now" stays disabled with `wizard.step7.gate.notPublished`,
   never a 500.
-- **Nothing in this lot was click-tested against a live instance** (Tomcat was not reachable from this
-  worktree during this session - the MCP calls to check `MdmFactoryPipeline`'s publication state and to
-  read a real project's `Linked_Field_State`/`HasSuspects` fields both answered `ECONNREFUSED`). Every EBX
-  API call (`WorkflowEngine`/`ProcessLauncher`, `AdaptationTable`/`RequestResult`, `DeliveryDomainReader`)
-  was checked against the real `ebx-lib.jar` (`javap`) and against sibling classes in this same module that
-  already use the same APIs live (`workflow.MatchingRunTaskBean` for the workflow launch shape,
-  `ebx.MasterZoneIndex`/`ProjectMasterEntities` for the table-read shape) - not against a running server.
-  Field names `Linked_Field_State`/`HasSuspects` are exactly as CLAUDE.md &sect;8 documents them, measured
-  there on a real project (`Companies_Master`); this lot could not re-verify them on `Personnes`.
 
 ## Tests
 

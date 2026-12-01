@@ -7,4 +7,4 @@ com.on.ebx.factory.ebx.AddonMameGroups              Match and Merge group operat
 com.on.ebx.factory.ebx.AddonMameRecordState         Match and Merge record state, same guard
 com.on.ebx.factory.ebx.AddonMameSuspectDecision     Match and Merge suspect decision, same guard
 com.on.ebx.factory.ebx.MameMatchingApi              the facade that catches LinkageError when the add-on is absent
-com.on.ebx.connect.core.MameGoldenRecords           on-ebx-mapping.jar (Connectors): golden-record reads, catches LinkageError (CLAUDE.md section 8, MetadataHelper)
+com.on.ebx.connect.core.MameGoldenRecords           on-ebx-mapping.jar (Connectors): golden-record reads, catches LinkageError (MetadataHelper)

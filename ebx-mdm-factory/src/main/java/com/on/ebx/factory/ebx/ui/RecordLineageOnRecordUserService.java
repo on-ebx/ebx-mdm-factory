@@ -18,8 +18,8 @@ import com.orchestranetworks.userservice.UserServiceSetupObjectContext;
  * activation rule that keeps it off every table outside a project's own promoted master zone).
  * <p>
  * <b>Derives project/entity/key from the record being viewed, then reuses the exact same read+render as
- * the original screen</b> (task brief: "render the same page through the same reader ... no second read
- * path"): everything past {@link #setupObjectContext} below - the lookup itself, the page, the posted-back
+ * the original screen</b> (the same page through the same reader, no second read
+ * path): everything past {@link #setupObjectContext} below - the lookup itself, the page, the posted-back
  * project/entity/key form that still lets a steward look up a DIFFERENT record without leaving the screen -
  * lives in {@link AbstractRecordLineageUserService}, shared verbatim with {@link RecordLineageUserService}.
  * <p>
@@ -45,7 +45,7 @@ import com.orchestranetworks.userservice.UserServiceSetupObjectContext;
  */
 public final class RecordLineageOnRecordUserService extends AbstractRecordLineageUserService<RecordEntitySelection>
 {
-	/** Always record-bound (coordinator review, 2026-09-23): project/entity/key are resolved from the record being viewed, below - see {@code AbstractRecordLineageUserService#isRecordBound}'s own Javadoc for what this hides and what it does not. */
+	/** Always record-bound (review, 2026-09-23): project/entity/key are resolved from the record being viewed, below - see {@code AbstractRecordLineageUserService#isRecordBound}'s own Javadoc for what this hides and what it does not. */
 	@Override
 	boolean isRecordBound()
 	{
@@ -95,7 +95,7 @@ public final class RecordLineageOnRecordUserService extends AbstractRecordLineag
 		}
 		final String masterDataspaceKey = masterHome.getKey().getName();
 		// AdaptationName.getStringName(), never .toString() - see RecordLineageOnRecordPermissionRule's own
-		// Javadoc for the javap -c evidence (coordinator review, 2026-09-22, "fact 2"): .toString() is a debug
+		// Javadoc for the javap -c evidence (review, 2026-09-22, "fact 2"): .toString() is a debug
 		// representation ("<ShortClassName>[...]@<hex hashcode>"), never the plain dataset name this method
 		// compares against Project.masterDataset for. Same bug, same fix, found in the same sweep.
 		final String masterDatasetName = masterDataset.getAdaptationName().getStringName();

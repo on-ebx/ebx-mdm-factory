@@ -321,7 +321,7 @@ public final class ProposalReviews
 	/**
 	 * A canonical (LLM) entity's proposition names its members ({@code review.prop.entity.unifies}, e.g.
 	 * "Unifies Supplier (ERP), Account (CRM)") read from the real {@code memberEntities} foreign key, not
-	 * from parsing the rationale text (2026-09-20 coordinator review) - {@link ReviewEntityFormat} does the
+	 * from parsing the rationale text (2026-09-20 review) - {@link ReviewEntityFormat} does the
 	 * (tested) formatting once every member's name and source system are resolved here. Falls back to the
 	 * existing "feeds master table" / "new entity" text when {@code memberEntities} is empty (a
 	 * rule-proposed entity, or an older canonical row whose backfill has not run/resolved).
@@ -508,7 +508,7 @@ public final class ProposalReviews
 				}
 				// a canonical (LLM) attribute has one AttributeMapping row per source it aligns (StagingLlmPass.CreatedAttribute.mappings):
 				// several lines here can share the same target, so the source must be in the ELEMENT text too, not only the proposition,
-				// or two such rows read as duplicates (coordinator review, 2026-09-20) - e.g. "SUPPLIER.NAME1 -> Company.name"
+				// or two such rows read as duplicates (review, 2026-09-20) - e.g. "SUPPLIER.NAME1 -> Company.name"
 				final String element = sourceColumn + " → " + target;
 				final String transformation = ProposalReviews.text(row, FactoryPaths.AttributeMapping.TRANSFORMATION);
 				final String argument = ProposalReviews.text(row, FactoryPaths.AttributeMapping.ARGUMENT);
@@ -539,13 +539,13 @@ public final class ProposalReviews
 	 * <li>order dependency (docs/NORMALISATION.md sec 3.2: a step's decision is independent per step) - a step
 	 * whose evidence was computed assuming an EARLIER step of the same pipeline would run, when that earlier
 	 * step is actually REJECTED, carries a note rather than being blocked;</li>
-	 * <li>evidence staleness (coordinator finding, 2026-09-21, {@code quality.WithdrawalRule}) - a step a
+	 * <li>evidence staleness (finding, 2026-09-21, {@code quality.WithdrawalRule}) - a step a
 	 * person already decided on (ACCEPTED/REJECTED/APPLIED) whose mapping is no longer accepted-like is
 	 * flagged, never silently left to look current.</li>
 	 * </ul>
 	 */
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test, Mapping matrix "Accept the N unflagged proposals"): the
+	 * Bug fix (2026-09-25, Mapping matrix "Accept the N unflagged proposals"): the
 	 * SAME {@code MappingStep} rows {@link #addMappingStepLines} builds for one mapping, exposed publicly so
 	 * {@code ebx.ui.MappingMatrixUserService}'s bulk-accept sweep can decide them too. {@code mappingmatrix.
 	 * MatrixModel}/{@code MatrixCompute} never model a mapping's own cleaning steps at all (only {@code
@@ -687,14 +687,14 @@ public final class ProposalReviews
 	/**
 	 * Every {@code CapabilitySuggestion} of one entity - entity-level (attribute empty) and attribute-level
 	 * alike - as {@link ReviewLine#SCRIPT_CONSTRAINT}/{@link ReviewLine#EXTERNAL_SERVICE} lines (capability-
-	 * suggestion lot): the two natures the task asked for, wired through the same generic {@code
+	 * suggestion lot): the two natures of that lot, wired through the same generic {@code
 	 * ReviewLine}/{@code ReviewPage} machinery {@link #addMappingStepLines}/{@link #addQualityRuleLines}
 	 * already established for MAPPING_STEP/QUALITY - no new rendering branch needed. The proposition is
 	 * built in plain words by {@link ProposalWording#scriptConstraintProposition}/{@link
 	 * ProposalWording#externalServiceProposition}, never the raw {@code binding} JSON; the binding itself is
 	 * appended to the rationale by {@link ProposalWording#capabilityBinding} so a reviewer can see exactly
 	 * which attribute feeds which parameter/input without leaving the table. Decision only (accept/reject) -
-	 * this screen never attaches a script constraint or calls a service, per the task brief.
+	 * this screen never attaches a script constraint or calls a service.
 	 */
 	private static void addCapabilitySuggestionLines(final Adaptation pFactory, final String pEntityId, final String pEntityName,
 		final Map<String, String> pAttributeNames, final Locale pLocale, final List<ReviewLine> pOut)
@@ -742,7 +742,7 @@ public final class ProposalReviews
 						final String detail = ProposalReviews.text(row, FactoryPaths.CapabilitySuggestion.READINESS_DETAIL);
 						ProposalReviews.appendSpaced(rationale, ReviewMessages.get(pLocale, "review.capability.notReady", detail));
 					}
-					// service-choice lot (coordinator, 2026-09-21, item 2): never hide a NOT_CONFIGURED/costlier
+					// service-choice lot (2026-09-21, item 2): never hide a NOT_CONFIGURED/costlier
 					// suggestion - alternativeTo says which READY/free service it was offered ahead of, so a
 					// reviewer sees the trade-off without reading every row in the table
 					final String alternativeTo = ProposalReviews.text(row, FactoryPaths.CapabilitySuggestion.ALTERNATIVE_TO);
@@ -751,10 +751,10 @@ public final class ProposalReviews
 						ProposalReviews.appendSpaced(rationale, ReviewMessages.get(pLocale, "review.capability.alternativeTo", alternativeTo));
 					}
 				}
-				// apply lot (2026-09-21): accepting a SCRIPT_CONSTRAINT applies it directly (product owner's decision) -
+				// apply lot (2026-09-21): accepting a SCRIPT_CONSTRAINT applies it directly -
 				// an APPLIED line shows the plain-language explanation and measured effect a reviewer never gets from the
 				// script source itself; a failed apply attempt leaves the line ACCEPTED with applyMessage explaining why.
-				// Coordinator review: phase B (explanation/measurement) failures never revert an APPLIED row - applyMessage
+				// Phase B (explanation/measurement) failures never revert an APPLIED row - applyMessage
 				// on an APPLIED line is a WARNING about a missing part, not a failure, and reads with different wording.
 				String explanation = null;
 				String measuredEffect = null;
@@ -1039,7 +1039,7 @@ public final class ProposalReviews
 	// --------------------------------------------------------------------------------- survivorship review input
 
 	/**
-	 * Survivorship-review lot (2026-09-22, coordinator follow-up): attaches a real {@code
+	 * Survivorship-review lot (2026-09-22, follow-up): attaches a real {@code
 	 * MatchSurvivorshipBlock.Input} to every {@link ReviewLine#MATCH} line - source cards (the project's own
 	 * trusted-source ranking + wizard descriptions, {@link TrustedSourceRanking#order}/{@code
 	 * MatchingConfigurator#readTrustedSources}, plus per-system record counts, {@code
@@ -1058,8 +1058,7 @@ public final class ProposalReviews
 	 * List<MatchPlanFieldEvidence>} block 2 uses): the measures {@code MatchPlanLlmSuggester#toLlmEntity}
 	 * computes at PROPOSAL time are persisted into {@code MatchPlanEvidence.Field#filledBySystem} by {@code
 	 * master.MatchPlanLlmPass#mergeSurvivorshipEvidence} already, so this method has nothing further to do for
-	 * that part - exactly the "persist at proposal time, read back at render time" split the task brief asked
-	 * for.
+	 * that part - exactly the "persist at proposal time, read back at render time" split.
 	 * <p>
 	 * A project with no {@code MASTER_DATASPACE}/{@code MASTER_DATASET} set yet (no master zone), or one whose
 	 * master dataset cannot be opened, degrades to source cards with no record count - never a crash, never a
@@ -1438,7 +1437,7 @@ public final class ProposalReviews
 			// attribute's AttributeMapping rows. No review-screen line or counter for this yet (lot 3's own scope,
 			// docs/TARGET-MAPPING.md sec 4.3) - the cascade itself must not wait for it.
 			ProposalReviews.cascadeFeeds(pContext, pFactory, row.getOccurrencePrimaryKey().format(), pTargetStatus);
-			// staging-proposal-run lot (2026-09-24, task brief "rejecting a business object cascades through its
+			// staging-proposal-run lot (2026-09-24, "rejecting a business object cascades through its
 			// fields"): REJECT only - accepting an entity still leaves each of its (non-technical) fields to be
 			// decided on its own, unchanged behaviour; every field this sweeps is itself cascaded exactly like an
 			// ordinary attribute rejection (its own mappings, quality rules and capability suggestions follow).
@@ -1452,7 +1451,7 @@ public final class ProposalReviews
 		if (ReviewLine.ATTRIBUTE.equals(pNature) && (ReviewLine.ACCEPTED.equals(pTargetStatus) || ReviewLine.REJECTED.equals(pTargetStatus)))
 		{
 			pOut.mappingsFollowed = ProposalReviews.cascadeMappings(pContext, pFactory, row.getOccurrencePrimaryKey().format(), pTargetStatus);
-			// staging-proposal-run lot (2026-09-24, task brief "rejecting a FIELD also rejects its PROPOSED quality
+			// staging-proposal-run lot (2026-09-24, "rejecting a FIELD also rejects its PROPOSED quality
 			// rules and PROPOSED capability suggestions anchored on it"): REJECT only, same posture as every other
 			// guard cascade in this method - an ACCEPTED/APPLIED guard is never touched.
 			if (ReviewLine.REJECTED.equals(pTargetStatus))
@@ -1471,7 +1470,7 @@ public final class ProposalReviews
 		{
 			pOut.mappingsFollowed = ProposalReviews.cascadeMappingsOfFeed(pContext, pFactory, row.getOccurrencePrimaryKey().format(), pTargetStatus);
 		}
-		// staging-proposal-run lot (2026-09-24, task brief "rejecting a mapping rejects its PROPOSED MappingSteps" /
+		// staging-proposal-run lot (2026-09-24, "rejecting a mapping rejects its PROPOSED MappingSteps" /
 		// "accepting a mapping that has alternativeTo rejects the mapping it replaces"): the only nature-specific
 		// cascade a MAPPING row's own decision needed until now (its ATTRIBUTE-follow direction is cascadeMappings
 		// above; the reverse direction - a mapping cascading onto its OWN MappingSteps/sibling - had none before).
@@ -1719,7 +1718,7 @@ public final class ProposalReviews
 	}
 
 	/**
-	 * Staging-proposal-run lot (2026-09-24, task brief "rejecting a FIELD also rejects its PROPOSED quality
+	 * Staging-proposal-run lot (2026-09-24, "rejecting a FIELD also rejects its PROPOSED quality
 	 * rules and PROPOSED capability suggestions (SCRIPT_CONSTRAINT/EXTERNAL_SERVICE/SCRIPT_DERIVATION)
 	 * anchored on it"): every still-{@code PROPOSED} {@code QualityRule}/{@code CapabilitySuggestion} row of
 	 * {@code pAttributeId} is rejected - an {@code ACCEPTED}/{@code APPLIED} one is never touched (same "never
@@ -1840,12 +1839,12 @@ public final class ProposalReviews
 	}
 
 	/**
-	 * Staging-proposal-run lot (2026-09-24, task brief "accepting a mapping that has alternativeTo rejects the
+	 * Staging-proposal-run lot (2026-09-24, "accepting a mapping that has alternativeTo rejects the
 	 * mapping it replaces"): {@code pAcceptedRow} is the mapping JUST ACCEPTED; when it carries {@link
 	 * FactoryPaths.AttributeMapping#ALTERNATIVE_TO}, the original mapping it names is rejected too (a review
 	 * comment says why - same field/convention as an ordinary reviewer-entered rejection comment), UNLESS it is
 	 * already {@link ReviewLine#REJECTED} (nothing to do - never re-writes an already-settled row, and never
-	 * touches an {@code ACCEPTED}/{@code APPLIED} original either way: task brief says "rejects", not "forces",
+	 * touches an {@code ACCEPTED}/{@code APPLIED} original either way: the rule says "rejects", not "forces",
 	 * and a person who had already accepted the original before accepting this alternative made a choice this
 	 * cascade must not silently overturn). The original's own {@code PROPOSED} {@code MappingStep} rows follow
 	 * it, exactly like an ordinary mapping rejection.
@@ -1924,7 +1923,7 @@ public final class ProposalReviews
 		// carry no extra accept precondition beyond canDecide (already checked by the caller): any non-APPLIED
 		// status reads as "ok" here, so this reuses canDecide(null) rather than adding a second public factory
 		// method on Decision. Accepting a capability suggestion is a decision only - nothing is attached or
-		// called (task brief, capability-suggestion lot). A FEED's own accept precondition (docs/TARGET-MAPPING.md
+		// called (capability-suggestion lot). A FEED's own accept precondition (docs/TARGET-MAPPING.md
 		// sec 4.3, "Load the staging" gated on feed coverage) lives in WizardRules, not here - it blocks the
 		// LOAD action, not the feed's own accept decision.
 		return ReviewRules.canDecide(null);
@@ -2054,7 +2053,7 @@ public final class ProposalReviews
 	 * reviewer's comment when one was given (a blank comment leaves any earlier comment untouched - the
 	 * partial-update convention this class already follows everywhere else) - never touches {@code
 	 * requirements}/{@code rationale}/{@code confidence}, so the old plan stays exactly as it was and stays
-	 * acceptable at any moment (coordinator instruction, 2026-09-22: "never a hole"). Refused only when the
+	 * acceptable at any moment (rule of 2026-09-22: never a hole). Refused only when the
 	 * row is {@link ReviewLine#APPLIED} ({@link ReviewRules#canDecide}) - every other status (PROPOSED/
 	 * SUPERSEDED/ACCEPTED/REJECTED) may be superseded, matching what {@code review.DecisionActions
 	 * .forStatus(String, String)} offers "Propose another" on.
@@ -2114,7 +2113,7 @@ public final class ProposalReviews
 	 * this entity - the pass skipped it, failed, or threw before reaching it: reverts the row from {@link
 	 * ReviewLine#SUPERSEDED} back to {@link ReviewLine#PROPOSED}, {@code requirements}/{@code rationale}/
 	 * {@code confidence}/{@code reviewComment} all untouched, with a plain-words {@code message} explaining
-	 * why (case (c) of the coordinator's own outcomes list, 2026-09-22 13:20: "never a hole"). Best-effort:
+	 * why (case (c) of the outcomes list, 2026-09-22 13:20: never a hole). Best-effort:
 	 * a failure here is logged as a refusal reason on the CALLER's own notice, never thrown further - the
 	 * row would otherwise stay stuck at {@code SUPERSEDED} with no path back, which is worse than an
 	 * inaccurate {@code message}.
@@ -2156,8 +2155,8 @@ public final class ProposalReviews
 	 * {@link ReviewLine#PROPOSED} or {@link ReviewLine#ACCEPTED} - the same rule {@code
 	 * review.MatchPlanView#renderAutoMergeControl} uses to decide whether to show a checkbox at all, enforced
 	 * again here since a stale page (or a hand-crafted request) must never be trusted to have applied it
-	 * client-side. In particular an {@link ReviewLine#APPLIED} plan is always refused: the task brief is
-	 * explicit that this control must never re-apply the policy on the add-on by itself (unlike {@code
+	 * client-side. In particular an {@link ReviewLine#APPLIED} plan is always refused:
+	 * this control must never re-apply the policy on the add-on by itself (unlike {@code
 	 * ebx.MatchingConfigurator.configure}'s own "compare-then-rewrite" path, which DOES pick up a changed
 	 * {@code autoMerge} on an ACCEPTED plan the next time it runs - see that class's own Javadoc, "2026-09-22
 	 * 23:50 - compare-then-rewrite" - re-running Configure is therefore how an APPLIED entity's automatic-merge
@@ -2212,8 +2211,8 @@ public final class ProposalReviews
 	}
 
 	/**
-	 * Apply lot, coordinator review (2026-09-21): "the bulk preview text must say how many constraints will be
-	 * put on which model and that ONE publication per model follows". Counts, per model, the {@code
+	 * Apply lot, review (2026-09-21): the bulk preview text must say how many constraints will be
+	 * put on which model and that ONE publication per model follows. Counts, per model, the {@code
 	 * SCRIPT_CONSTRAINT} candidates of a pending bulk decision - {@code StagingNames}/{@code MasterNames}, the
 	 * exact naming {@code ebx.CapabilityApplier} itself uses, so this needs no MCP call, only each candidate's
 	 * own stored {@code zone}. A dangling id (deleted between building the candidate list and this call) is

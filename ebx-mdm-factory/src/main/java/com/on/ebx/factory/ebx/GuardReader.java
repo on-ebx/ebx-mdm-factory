@@ -49,7 +49,7 @@ public final class GuardReader
 	/**
 	 * Every guard of every {@code StagingEntity} of the project named {@code pProjectCode}, grouped by
 	 * {@link Guard#attributeId} - {@link #ENTITY_LEVEL} for an entity-level row. A {@code REJECTED} or
-	 * {@code SUPERSEDED} row is skipped outright (task brief); every other status ({@code PROPOSED}/
+	 * {@code SUPERSEDED} row is skipped outright; every other status ({@code PROPOSED}/
 	 * {@code ACCEPTED}/{@code APPLIED}) is included, since a reviewer needs to see an already-decided guard
 	 * too, not only open proposals. An entity itself {@code REJECTED}/{@code SUPERSEDED} is skipped entirely
 	 * (same "hide what nobody acts on" rule {@code ebx.MappingMatrixReader}'s own class Javadoc already

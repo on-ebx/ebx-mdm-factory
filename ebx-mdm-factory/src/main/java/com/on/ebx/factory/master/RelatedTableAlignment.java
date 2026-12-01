@@ -19,19 +19,17 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * {@code master.MasterModel.Result#childTablePaths}) the value is {@link #WANTED}, left EXACTLY as stored for
  * everything else (a table belonging to another model/project, or one this generator never promoted).
  * <p>
- * <b>Lot MT (2026-10-04): {@link #WANTED} is now {@code NONE}, no longer {@code AUTOMATIC}.</b> Measured live on
- * 6.3.0-rc2 (project Vol1mF, 576,692 persons, 889,165 addresses): with a related table in {@code AUTOMATIC}, an
- * automatic merge at volume fails inside the add-on with {@code LxiDuplicateKeyException: Duplicate key ...
- * /root/CascadingRecords} and the whole run is rolled back (product defect, reported); the same run with {@code NONE}
- * completes (180,746 groups merged, no false merge). The Factory does not need the add-on's cascade: at the next
- * master load {@code MasterLoader} re-points every child row to the golden itself (counter {@code referencesToGolden},
- * 637,795 addresses re-pointed on that project). <b>To go back to the add-on's cascade once the defect is fixed,
+ * <b>Lot MT (2026-10-04): {@link #WANTED} is now {@code NONE}, no longer {@code AUTOMATIC}.</b> With a related table in {@code AUTOMATIC}, an
+ * automatic merge at volume can fail inside the add-on with {@code LxiDuplicateKeyException: Duplicate key ...
+ * /root/CascadingRecords} and the whole run is rolled back (product defect); the same run with {@code NONE}
+ * completes. The Factory does not need the add-on's cascade: at the next
+ * master load {@code MasterLoader} re-points every child row to the golden itself (counter {@code referencesToGolden}). <b>To go back to the add-on's cascade once the defect is fixed,
  * change {@link #WANTED} to {@link #AUTOMATIC}</b> - nothing else: the comparator, the rewrite builder and the
  * configurator all read this one constant, and a re-configure then rewrites every stored child entry accordingly.
  * <p>
  * <b>This class never adds or removes a {@code relatedTables[]} entry.</b> {@code generate_merge_policy} is
  * the only tool that ever adds one (every inverse-FK table, {@code MANUAL} by default), and no
- * {@code patch_matching_config} op targets the list at all (`docs/MATCHING.md` &sect;12.4/&sect;22, measured against the
+ * {@code patch_matching_config} op targets the list at all (`docs/MATCHING.md` &sect;12.4/&sect;22, per the
  * schema's own {@code patchOps} catalogue) - so the add-on, not this generator, owns membership of the list.
  * {@link #align} only ever rewrites the {@code alignForeignKeys} enum of an entry ALREADY present, matched by
  * {@code path} - never {@code name} (two related tables could in principle share a display name; {@code path}
@@ -120,7 +118,7 @@ public final class RelatedTableAlignment
 	 * Lot MT fix (2026-10-04): the same selection as {@link #alignedPaths} but KEEPING the value found, so a configure can
 	 * record what it read before writing and name the offending table in a failure message.
 	 * <p>
-	 * Why it exists: measured live on Vol100k, a REWRITE sends the merge policy with {@code relatedTables: []} (the stored
+	 * Why it exists: a REWRITE sends the merge policy with {@code relatedTables: []} (the stored
 	 * policy had no entry at that moment) and the add-on re-adds every inverse-foreign-key table as {@code MANUAL} on its own;
 	 * only a read AFTER the write shows the entry that really stands. The configurator therefore reads the configuration back
 	 * after the branch's writes, aligns what that read shows and verifies it again - never trusting the list it sent. An entry

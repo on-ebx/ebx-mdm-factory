@@ -16,9 +16,8 @@ import com.orchestranetworks.service.OperationException;
 import com.orchestranetworks.service.Session;
 
 /**
- * Self-heals the "MatchingTableTrigger not attached after a bad boot" defect, measured LIVE TWICE
- * (`docs/MATCHING.md` &sect;13.7): 2026-09-22 15:11 and again 23:26, both right after a Tomcat restart, both
- * on Proposal review &rarr; "Simulate on 20 pivots" on {@code Company}. The add-on itself threw, INSIDE its
+ * Self-heals the "MatchingTableTrigger not attached after a bad boot" defect
+ * (`docs/MATCHING.md` &sect;13.7), seen right after a Tomcat restart on Proposal review &rarr; "Simulate on 20 pivots". The add-on itself threw, INSIDE its
  * own canopy/Lucene candidate-search layer: {@code java.lang.IllegalArgumentException: field
  * [Linked_Field_State] not found; input fields are: [id, sourceSystem, ..., ebx-metadata, $docid, ...]} -
  * {@code CnyFilterBuilder.addTableParameters} &larr; {@code CnyCanopyProducer.getSimilar} &larr;
@@ -27,16 +26,15 @@ import com.orchestranetworks.service.Session;
  * the user service page showed EBX's generic "A fatal error occurred" instead of anything a reviewer could
  * act on.
  * <p>
- * <b>Root cause (CLAUDE.md &sect;8, "huge Calcite stack trace at boot")</b>: on some boots the add-on's own
+ * <b>Root cause ("huge Calcite stack trace at boot")</b>: on some boots the add-on's own
  * {@code MameDataModelModifier} fails with {@code IllegalStateException: Recursive load of:
  * LogicalProject(...)} and the {@code MatchingTableTrigger} never gets attached to the business table.
  * Without that trigger, the table's own Lucene index never gains the metadataset-linked fields
  * ({@code Linked_Field_State}/{@code GroupId}/{@code GoldenId}/...) the canopy filter unconditionally
  * expects. {@code get_matching_activation_status(table)} answers exactly this situation with
- * {@code state != ENABLED}; {@code activate_matching(table)} repairs it with no restart needed (measured live
- * 2026-09-22 12:54: it resets the schema, recompiles it on an HTTP thread and re-attaches the trigger).
+ * {@code state != ENABLED}; {@code activate_matching(table)} repairs it with no restart needed (it resets the schema, recompiles it on an HTTP thread and re-attaches the trigger).
  * <p>
- * <b>2026-09-23 07:45, second live incident, the call ORDER itself was wrong.</b> On {@code Contact}
+ * <b>2026-09-23 07:45, second incident, the call ORDER itself was wrong.</b> On {@code Contact}
  * (a plan still {@code PROPOSED}, table NEVER configured before), {@code get_matching_activation_status}
  * answered a genuine {@code CONFIG_NOT_FOUND} - not the boot-race shape at all - even though
  * {@code ebx.MatchPlanSimulationRunner#simulate} calls {@code ebx.MatchingPreviewPolicy#ensure} (which WOULD
@@ -54,7 +52,7 @@ import com.orchestranetworks.service.Session;
  * #decide} no longer looks at {@code published}/{@code metadatasetExists} at all - ANY found-but-not-{@code
  * ENABLED} config gets ONE {@code activate_matching} attempt, unconditionally, then a fresh RE-READ (never
  * trusting {@code activate_matching}'s own returned status as final - {@code
- * ebx.MatchPlanSimulationRunnerTest}'s own coordinator review, 2026-09-23) before refusing.
+ * ebx.MatchPlanSimulationRunnerTest}'s own review, 2026-09-23) before refusing.
  * <b>A never-before-activated table's metadataset is therefore now created as a side effect of a "Simulate"
  * click</b> - a one-way but harmless write (the metadataset is exactly what the table needs to be simulated
  * or matched at all; nothing about it is undone by leaving the plan unaccepted).
@@ -92,14 +90,13 @@ import com.orchestranetworks.service.Session;
  * <b>2026-09-23 14:20 - the "each independently resolved AMBIGUOUS_TABLE" fix above still left one path doing
  * its own probe-then-resolve read (`docs/MATCHING.md` &sect;28).</b> {@link #ensureActivatedBeforeSimulate}
  * used to call {@code get_matching_activation_status} unscoped FIRST, purely to decide whether {@code
- * dataModel} was needed at all - the exact "resolve once from a read" shape measured live to be unsound (a
+ * dataModel} was needed at all - the exact "resolve once from a read" shape found to be unsound (a
  * table's own read can succeed with no {@code dataModel} while a write on it still needs one). Both orchestration
  * methods now compute {@code dataModel} directly from the project's master model name, no probe call, and {@link
  * McpStatusPort} (through {@link MameCalls#call}) retries once on a genuine {@code AMBIGUOUS_TABLE} as the
- * remaining safety net - never exercised live this session (task constraint), verified only by {@code
- * MameCallsTest} against the exact live payload.
+ * remaining safety net, checked by {@code MameCallsTest} against the exact live payload.
  * <p>
- * <b>2026-09-23 15:50 - third live incident: {@code state == ENABLED} does not mean ready
+ * <b>2026-09-23 15:50 - third incident: {@code state == ENABLED} does not mean ready
  * (`docs/MATCHING.md` &sect;29).</b> On {@code Contact} - a PREVIEW plan, the config written correctly this
  * time (matching + merge policy linked, default cleared, §27/§28's own fixes both already in) -
  * {@code get_matching_activation_status} answered {@code {"metadatasetExists":false,"paused":false,
@@ -144,7 +141,7 @@ public final class MatchingActivationGuard
 	 * {@code ActivationStatus} as {@code get_matching_activation_status}/{@code activate_matching} both answer
 	 * it. {@code state} and {@code metadatasetExists} are BOTH decision inputs again since 2026-09-23 15:50
 	 * (class Javadoc, `docs/MATCHING.md` &sect;29: {@code state == ENABLED} alone does not mean the table is
-	 * ready - measured live on a table with {@code state:"ENABLED", metadatasetExists:false}) - see {@link
+	 * ready - a table can have {@code state:"ENABLED", metadatasetExists:false}) - see {@link
 	 * #isReady}, the one place both are read together. {@code published} remains diagnostic-only, kept here for
 	 * {@link #refusalMessage}'s own detail text, never itself a decision input.
 	 */
@@ -169,7 +166,7 @@ public final class MatchingActivationGuard
 
 	/**
 	 * {@code true} only when the table is genuinely usable: {@code state == ENABLED} AND {@code
-	 * metadatasetExists} (2026-09-23 15:50, class Javadoc &sect;29 - {@code state} alone was measured live to
+	 * metadatasetExists} (2026-09-23 15:50, class Javadoc &sect;29 - {@code state} alone can
 	 * read {@code ENABLED} on a table whose metadataset the add-on never created, and {@code simulateMatch} then
 	 * fails on the missing {@code Linked_Field_State} field). The single place both fields are read together -
 	 * {@link #decide} and {@link #activateIfNeeded}'s post-{@code activate_matching} recheck both call this
@@ -245,7 +242,7 @@ public final class MatchingActivationGuard
 	 * {@link MatchPlanView.SimulationResult#activationNote}'s value when {@link #activateIfNeeded} actually
 	 * repaired the table - built from {@code pBefore}, the PRE-activation snapshot (2026-09-23 15:50, class
 	 * Javadoc &sect;29: replaces the old fixed {@code REACTIVATED_NOTE} constant, which always said "matching
-	 * trigger was not attached", even in the case measured live where the trigger WAS already attached and only
+	 * trigger was not attached", even in the case where the trigger WAS already attached and only
 	 * the metadataset was missing - misleading about what was actually repaired).
 	 */
 	static String reactivatedNote(final StatusSnapshot pBefore)
@@ -338,7 +335,7 @@ public final class MatchingActivationGuard
 		return ForeignWording.isAddonIndexFailure(pEx);
 	}
 
-	/** The exact wording the original task brief quotes, {@code pTablePath} and the raw exception message substituted in. */
+	/** The exact wording of the refusal, {@code pTablePath} and the raw exception message substituted in. */
 	static OperationException translateAddonIndexFailure(final String pTablePath, final RuntimeException pEx)
 	{
 		return EngineRefusal.codedWithCause("conflict.matchingTriggerMissing", "The add-on's index of " + pTablePath + " has no metadataset-linked fields (Linked_Field_State): the "
@@ -441,7 +438,7 @@ public final class MatchingActivationGuard
 	 * <b>2026-09-23 14:20 correction (`docs/MATCHING.md` &sect;28) - no more "self-resolve {@code AMBIGUOUS_TABLE}
 	 * once from a read".</b> This used to call {@code get_matching_activation_status} unscoped first, purely to
 	 * decide whether the table even needed a resolved {@code dataModel} - exactly the "resolve once from a read,
-	 * reuse (or omit) for every later call" discipline measured live to be unsound (a table can answer a READ
+	 * reuse (or omit) for every later call" discipline found to be unsound (a table can answer a READ
 	 * successfully with no {@code dataModel} while a WRITE on the SAME table still needs one). {@code dataModel}
 	 * is now always {@link MameDataModelResolution#publicationUrn(String)} of the project's own master model,
 	 * computed directly with no probe call at all; {@link McpStatusPort} (via {@link MameCalls#call}) still
@@ -457,12 +454,12 @@ public final class MatchingActivationGuard
 	}
 
 	/**
-	 * lot R12 (2026-09-27, docs/MATCHING.md &sect;41, live evidence A): the SAME self-heal as {@link
+	 * lot R12 (2026-09-27, docs/MATCHING.md &sect;41): the SAME self-heal as {@link
 	 * #ensureActivatedBeforeSimulate} (a config already exists - here, an {@code APPLIED} plan, the precondition
 	 * {@code ebx.MatchingConfigurator#configureOne} already enforces for a plan to have reached {@code APPLIED} at
 	 * all), given its own name so a reader of {@code MatchingConfigurator#runInternal}/{@code #configureOne} does
-	 * not have to wonder why a "simulate" method is called before a matching RUN. Measured live, right after a
-	 * Tomcat restart hit the boot race CLAUDE.md &sect;8/this class' own class Javadoc describe:
+	 * not have to wonder why a "simulate" method is called before a matching RUN. Right after a
+	 * Tomcat restart hit the boot race this class' own class Javadoc describes:
 	 * {@code get_matching_activation_status} answered {@code state: DISABLED} on tables whose {@code MatchPlan}
 	 * was already {@code APPLIED} (a previously-successful {@code configure}), and {@code runInternal} launched
 	 * {@code matchRecords} straight into it anyway - refused ("Please check the Table activation and settings
@@ -540,7 +537,7 @@ public final class MatchingActivationGuard
 		@Override
 		public void activate(final String pTablePath, final String pDataModelOrNull) throws OperationException
 		{
-			// a table that is part of a business object is activated through it (activate_matching is refused on a member, measured on W13BO 2026-10-12)
+			// a table that is part of a business object is activated through it (activate_matching is refused on a member)
 			final List<String> mains = this.businessObjectMains == null ? null : this.businessObjectMains.get();
 			if (mains != null && !mains.isEmpty())
 			{

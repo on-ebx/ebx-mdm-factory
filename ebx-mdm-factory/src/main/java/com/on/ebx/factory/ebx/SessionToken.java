@@ -11,10 +11,9 @@ import com.orchestranetworks.service.UserReference;
 
 /**
  * The {@code EBXUID} cookie EBX itself sets at login, minted here for a session's user, so a call to EBX's own MCP
- * servers ({@code /ebx-assistant/mcp/v1/*}) runs as that user with no password (lot 3, measured 2026-09-24 through
- * {@code /connection/auth-probe}: accepted by data-model, match-merge and scripting).
+ * servers ({@code /ebx-assistant/mcp/v1/*}) runs as that user with no password (lot 3: accepted by data-model, match-merge and scripting).
  * <p>
- * Internal EBX API ({@code com.orchestranetworks.security.JsonWebTokenHandler}, found by {@code javap} on 6.3.0-dev):
+ * Internal EBX API ({@code com.orchestranetworks.security.JsonWebTokenHandler}, found by {@code javap}):
  * {@code createToken(user, activitySeconds, sessionId, trustSeconds, sessionSeconds)} then {@code formatToken}. The
  * session id must not be null (EBX answers 500 without one); a fresh random one per token. Any failure - the class
  * gone after an upgrade, a changed signature, a refused user - returns null, and the caller falls back to the agent

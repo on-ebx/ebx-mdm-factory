@@ -13,7 +13,7 @@ import com.on.ebx.factory.matching.KeyFacts;
 
 /**
  * JUnit-free: run the main, a failure throws. Lot M5 (2026-10-18, {@code docs/MATCHING.md} &sect;60): the matching language-model pass looped on the same refusal until the
- * token budget died (live run 433: "'mobileE164' is not near-unique enough ..." four times in a row inside four different trees). The breaker on the refusal itself, the cap on
+ * token budget died (a run: "'mobileE164' is not near-unique enough ..." four times in a row inside four different trees). The breaker on the refusal itself, the cap on
  * proposals per entity, the way out every MATCH-terminal refusal names, and the verdict line the prompt gives each entity.
  */
 public final class MatchPlanLlmPassLoopTest
@@ -99,7 +99,7 @@ public final class MatchPlanLlmPassLoopTest
 		return "{\"field\":\"" + pName + "\",\"algorithm\":\"ebx-addon-mame@jarowinkler\",\"minimumScore\":85,\"weight\":3,\"bothNullValueHandling\":\"NOT_MATCH\",\"oneNullValueHandling\":\"NOT_MATCH\"}";
 	}
 
-	/** The refusal of the live run: the exact MATCH-terminal node on the phone, then the model varies everything after it. */
+	/** The refusal of the run: the exact MATCH-terminal node on the phone, then the model varies everything after it. */
 	private static String phoneMatch(final String pSecondNodeField, final String pRationale)
 	{
 		return "{\"entity\":\"Person\",\"root\":\"N1\",\"nodes\":[{\"id\":\"N1\",\"function\":\"ALL_FIELDS\",\"fields\":[" + MatchPlanLlmPassLoopTest.key("mobile") + "],\"onTrue\":\"MATCH\",\"onFalse\":\"N2\"},"
@@ -272,7 +272,7 @@ public final class MatchPlanLlmPassLoopTest
 		return "{\"entity\":\"Person\",\"root\":\"N1\",\"nodes\":[" + pNodes + "],\"clusteringFields\":[],\"rationale\":\"" + pRationale + "\",\"confidence\":70}";
 	}
 
-	/** (a) Live run 454: N7, N8, N11 each referenced by two parents were refused as NODE_SHARED three times. */
+	/** (a) A run: N7, N8, N11 each referenced by two parents were refused as NODE_SHARED three times. */
 	private static void aNodeSeveralBranchesLeadToIsCopiedNotRefused()
 	{
 		final MatchPlanLlmPass.Session session = MatchPlanLlmPassLoopTest.session(null);
@@ -332,7 +332,7 @@ public final class MatchPlanLlmPassLoopTest
 		MatchPlanLlmPassLoopTest.check(SharedNodeCloner.declone("N1", nodes).isEmpty() && nodes.size() == 9, "a tree is left as it is");
 	}
 
-	/** (b) Live run 454: "candidate search NOT filtered" came twice with no concrete rewrite and the entity ended with no plan. */
+	/** (b) A run: "candidate search NOT filtered" came twice with no concrete rewrite and the entity ended with no plan. */
 	private static void theFilterRefusalNamesTheRewriteAndTheSecondUnfilteredPlanIsKeptWithAWarning()
 	{
 		// lot M10a: on facts where no key identifies a record (unsafeFacts: the people sharing a phone have different names) the path rule does not apply, so this stays a test of the filter alone
@@ -363,7 +363,7 @@ public final class MatchPlanLlmPassLoopTest
 		MatchPlanLlmPassLoopTest.check(noKeys.isError && !noKeys.text.contains("Rewrite, with the exact keys"), "without a measured key there is no rewrite to name: " + noKeys.text);
 	}
 
-	/** (d) Live run 454: the model's prose after seven refusals was shown to the user as the reason. */
+	/** (d) A run: the model's prose after seven refusals was shown to the user as the reason. */
 	private static void aSkipAfterRefusalsIsRecordedWithTheFactorysLastRefusal() throws Exception
 	{
 		final MatchPlanLlmPass.Session session = MatchPlanLlmPassLoopTest.session(null);

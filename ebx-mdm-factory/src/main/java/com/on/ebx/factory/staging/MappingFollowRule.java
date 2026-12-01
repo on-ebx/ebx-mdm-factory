@@ -1,13 +1,13 @@
 package com.on.ebx.factory.staging;
 
 /**
- * A mapping FOLLOWS its attribute unless a person already decided otherwise. Coordinator review, 2026-09-20,
+ * A mapping FOLLOWS its attribute unless a person already decided otherwise. Review, 2026-09-20,
  * after the live refusal on project {@code Companies}: 62 {@code AttributeMapping} rows still {@code
  * PROPOSED} (Supplier 22, Account 17, Contact 11, Company 12) even though every one of their attributes is
- * {@code APPLIED} - "nobody thinks of accepting 62 individual mapping lines one by one, and for a
+ * {@code APPLIED} - nobody thinks of accepting 62 individual mapping lines one by one, and for a
  * rule-proposed attribute the mapping is not a separate decision at all: 'supplierId comes from
  * SUPPLIER.SUPPLIER_ID, trimmed' is part of the same proposal. For a canonical (LLM) attribute the mappings
- * ARE the proposal (the alignment)."
+ * ARE the proposal (the alignment).
  * <p>
  * Same shape as {@link TechnicalKeyRule} (a technical-key attribute follows its entity) - a DISTINCT rule
  * rather than a reuse of that one, because the ELIGIBILITY differs: a technical key has NO decision of its

@@ -32,7 +32,7 @@ public final class MatchingResultsBuilderTest
 
 	/**
 	 * The live PersVol7 crash: {@code RecordMetadata.groupId}/{@code goldenId} are {@link BigDecimal} at the
-	 * EBX-Java boundary (CLAUDE.md sec 2's {@code db.field<T>}/decimal note). {@code toPlainString()}, never
+	 * EBX-Java boundary (EBX Script's {@code db.field<T>}/decimal rule). {@code toPlainString()}, never
 	 * {@code toString()}, so a large id never renders in scientific notation.
 	 */
 	private static void renderMetadataText_bigDecimal_plainStringNeverScientificNotation()

@@ -8,7 +8,7 @@
    selector they already set. Class names and layout copied from the approved mockup
    (docs/mockups/mdm-factory.html, screen 2).
 
-   Note (2026-09-22, coordinator review of the record-lineage graphic rebuild): an earlier version of this
+   Note (2026-09-22, record-lineage graphic rebuild): an earlier version of this
    comment wrote an asterisk directly followed by a slash TWICE, mid-sentence, in an informal wildcard
    notation for two different class-name families - each occurrence was read by the CSS parser as an
    accidental end-of-comment, not as a wildcard. Measured before/after in `docs/RECORD-LINEAGE.md` (a
@@ -19,15 +19,14 @@
 
 /* wizard-visual-pass lot (2026-09-24): the boards' own page background sits behind every step's cards -
    the topbar (white, its own -6px bleed) is the only part that is NOT on this grey */
-/* fix/wizard-live-wave1 (2026-09-24, live bug item 4): 28px was not enough clearance from EBX's own bottom
+/* wizard wave 1 (2026-09-24, bug item 4): 28px was not enough clearance from EBX's own bottom
    "Close" bar (a fixed element painted over the pane's own content, not part of this page's flow) - it
    overlapped the last buttons of every step (e.g. step 3's "Continue to the landing"). 88px matches the
    bar's own real height plus the same breathing room every other panel already gets. */
 .mdmf-wizard{max-width:1360px;margin:0 auto;padding:6px 6px 88px;background:#f4f5f8}
 
-/* wizard-visual-pass ROUND 3 (2026-09-24, coordinator): one global rule for every plain link inside the
-   wizard - accent colour, no underline, 600 weight, never the browser's default blue+underline (seen live
-   on step 5's "Open the Person table" and step 7's zone-card links). Excludes .mdmf-btn entirely
+/* wizard-visual-pass ROUND 3 (2026-09-24): one global rule for every plain link inside the
+   wizard - accent colour, no underline, 600 weight, never the browser's default blue+underline (on step 5's "Open the Person table" and step 7's zone-card links). Excludes .mdmf-btn entirely
    (:not(), not a color override after the fact) - review.css's own .mdmf-btn/.mdmf-btn-primary rules (white
    text on a purple background, among others) must never compete on specificity with this one; a first
    version here instead re-set color:inherit on .mdmf-btn links, which still OUTRANKED
@@ -47,7 +46,7 @@
    coloured by its state - the same --good/--muted/--bad tokens factory.css already declares, no new one added. ---- */
 .mdmf-onboard-checklist{margin-top:14px}
 .mdmf-onboard-steps{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px}
-/* fix lot (2026-09-25, bug 2): flex-wrap - a narrow card (measured live, 943px viewport, ~176px of usable
+/* fix lot (2026-09-25, bug 2): flex-wrap - a narrow card (943px viewport, ~176px of usable
    content in a 3-card row) left .mdmf-onboard-text only ~21px once .mdmf-onboard-name's own intrinsic width
    (nowrap, flex:0 0 auto - never shrinks) was subtracted from a nowrap row - one/two letters per line, ~700px
    tall. The name+icon now form their own short line (flex-wrap), the message (flex-basis:100% below) always
@@ -59,12 +58,12 @@
 .mdmf-onboard-step-blocked .mdmf-onboard-icon{color:var(--bad)}
 .mdmf-onboard-step-waiting{color:var(--muted)}
 .mdmf-onboard-step-waiting .mdmf-onboard-icon{color:var(--muted)}
-/* coordinator review (2026-09-23), from a re-rendered static mockup: .mdmf-onboard-step is a flex row, and the
+/* 2026-09-23, from a re-rendered static mockup: .mdmf-onboard-step is a flex row, and the
    bold step name was just another flex item competing for width with the message - "Source du catalogue"
    wrapped over three lines while the message text claimed the row. mdmf-onboard-name (white-space:nowrap,
    flex:0 0 auto) keeps the name at its own intrinsic width, never shrinking or wrapping.
    fix lot (2026-09-25, bug 2): mdmf-onboard-text now has flex-basis:100% (flex:1 1 100%) instead of auto - it
-   no longer tries to share the FIRST line with the name at all (which only worked above some untested card
+   no longer tries to share the FIRST line with the name at all (which only worked above some card
    width); it always wraps to a full-width second line, where min-width:0 still lets it wrap normally instead
    of forcing the row wider than the card. The row's own " - " separator moved inside <b class="mdmf-onboard-
    name"> (WizardPage), so this is now exactly two flex items, never a stray unstyled text-node item. */
@@ -74,8 +73,8 @@
 
 /* ---- wizard shell (wizard-visual-pass lot, 2026-09-24, docs/mockups/wizard-flow, board files): a white top
    bar (eyebrow + step line on the left, the horizontal 7-step rail on the right) instead of the previous
-   sidebar list, content full width below on the page's own #f4f5f8 background - product owner: "the step
-   breadcrumb must be at the TOP, the colours are wrong, do a complete pass on the whole wizard". The rail's
+   sidebar list, content full width below on the page's own #f4f5f8 background - the step
+   breadcrumb is at the TOP. The rail's
    markup (<ol class="mdmf-wiz-steps"><li data-step="n"><button><b>n</b><span>Name</span>) is untouched -
    only its layout changes, so wizard.js's stepLi()/panel() lookups and the GOTO_STEP action keep working. */
 .mdmf-wiz{display:flex;flex-direction:column}
@@ -84,7 +83,7 @@
 .mdmf-wiz-topbar-left{display:flex;flex-direction:column;gap:3px;min-width:0}
 .mdmf-wiz-eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#98a2b3;white-space:nowrap}
 .mdmf-wiz-stepline{font-size:13px;color:var(--muted)}
-/* audit F-40: the link to the user guide, next to the step line */
+/* the link to the user guide, next to the step line */
 .mdmf-wiz-help{margin-left:8px;font-weight:600;color:var(--accent-fg);text-decoration:none;border-bottom:1px dotted currentColor}
 .mdmf-wiz-help:hover,.mdmf-wiz-help:focus-visible{text-decoration:none;border-bottom-style:solid}
 
@@ -99,8 +98,8 @@
 /* current = filled accent circle, white number */
 .mdmf-wiz-steps li.current button{color:var(--ink)}
 .mdmf-wiz-steps li.current b{border-color:var(--accent);background:var(--accent);color:var(--accent-text)}
-/* done (not current) = light green circle with a check mark instead of the number (product owner,
-   2026-09-24) - the number stays in the markup (still useful with CSS off / to assistive tech that reads
+/* done (not current) = light green circle with a check mark instead of the number
+   (2026-09-24) - the number stays in the markup (still useful with CSS off / to assistive tech that reads
    text content) but is visually replaced by a check glyph */
 .mdmf-wiz-steps li.done:not(.current) b{border-color:#87c9a3;background:var(--good-soft);color:transparent}
 .mdmf-wiz-steps li.done:not(.current) b::after{content:"\2713";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--good);font-size:12px;font-weight:800}
@@ -120,7 +119,7 @@
    pattern (.mdmf-choice-card) so both read as the same kind of control; the whole label is the click target,
    selection is never colour-only (accent border + tint + a check mark), the availability chip sits in the
    card's own top-right corner via absolute positioning, never inside a sentence. ---- */
-/* the axis: product owner missed it once ("didn't notice it"), 2026-09-21 - made noticeable with an intro
+/* the axis: it went unnoticed once, 2026-09-21 - made noticeable with an intro
    sentence, normal-weight readable end captions (no more tiny grey uppercase) and a real arrow-ended line */
 .mdmf-style-axis-intro{font-size:12.5px;color:var(--muted);margin:2px 0 8px;line-height:1.5;max-width:640px}
 .mdmf-style-axis{display:flex;align-items:center;gap:12px;margin:2px 0 14px;font-size:13px;font-weight:600;color:var(--ink)}
@@ -333,8 +332,8 @@
 
 /* sources-landing lot SOURCES (2026-09-24): one application's ApplicationStages 4-stage progress card
    (WizardPage.renderApplicationProgressCard) - same visual family as .mdmf-proposal-stage* above, a
-   horizontal row instead of a vertical list. Only mdmf-stage-needs-person is orange (--warn): the task
-   brief's own rule, "orange only when a person must act" - running/waiting reuse the accent/muted tokens
+   horizontal row instead of a vertical list. Only mdmf-stage-needs-person is orange (--warn): the
+   rule is orange only when a person must act - running/waiting reuse the accent/muted tokens
    every other progress indicator on this screen already uses. */
 .mdmf-app-progress{margin:10px 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fafbfc}
 .mdmf-app-stages{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
@@ -353,9 +352,9 @@
    renderApplicationProgressCards) - vertical stack, each .mdmf-app-progress card keeps its own margin. */
 .mdmf-app-progress-list{display:flex;flex-direction:column;gap:4px}
 
-/* sources-landing lot SOURCES follow-up (2026-09-24): the Review screen (task brief item 2). Key chips reuse
-   the vocabulary lot LANDING's own step 3 key chooser is expected to use (task brief: "same chip markup...
-   keep them") - defined here first since this lot landed first; a composite key elsewhere in the wizard
+/* sources-landing lot SOURCES follow-up (2026-09-24): the Review screen. Key chips reuse
+   the vocabulary lot LANDING's own step 3 key chooser is expected to use (same chip markup)
+   - defined here first since this lot landed first; a composite key elsewhere in the wizard
    should read identically. */
 .mdmf-key-chip{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;margin:0 1px}
 .mdmf-key-plus{font-size:11px;color:var(--muted);margin:0 1px}
@@ -369,8 +368,8 @@
    layout/hierarchy (docs/mockups/sources-landing/Main.dc.html, SourcesAdding.dc.html, SourcesReview.dc.html)
    - main column + right sidebar, a big dashed drop zone as the first way in, the 4-circle pipeline joined by
    lines, orange only for "needs a person". Every color comes from the SAME tokens factory.css already
-   declares (--accent/--good/--warn/--muted/--line) - "reuse the look of the staging lot's step-4 screens
-   where it overlaps" (coordinator). Prefix mdmf-src2- for everything new here, so it never collides with a
+   declares (--accent/--good/--warn/--muted/--line) - the look of the staging lot's step-4 screens is reused
+   where it overlaps. Prefix mdmf-src2- for everything new here, so it never collides with a
    class name from another lot/screen. */
 .mdmf-src2-layout{display:flex;gap:26px;align-items:flex-start}
 .mdmf-src2-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:16px}
@@ -424,7 +423,7 @@
 .mdmf-src2-table-icon{color:var(--accent-fg)}
 .mdmf-src2-table-meta{flex:1 1 220px;min-width:0}
 .mdmf-src2-table-meta b{font-size:12.5px}
-/* fix/wizard-live-wave1 (2026-09-24, live bug item 5): was flex-direction:column, which stacked the "Key:"
+/* wizard wave 1 (2026-09-24, bug item 5): was flex-direction:column, which stacked the "Key:"
    label above the chip row instead of reading as one line - row + wrap so the label, the chips and the
    origin chip flow together and only wrap onto a second line when the row is genuinely too narrow. */
 .mdmf-src2-table-key{font-size:10.5px;color:var(--muted);display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-end;gap:4px 6px}
@@ -445,7 +444,7 @@
 .mdmf-src2-trust-row-first{border-color:var(--accent-line);background:var(--accent-soft)}
 .mdmf-src2-trust-n{width:22px;height:22px;border-radius:50%;background:#eef0f4;color:var(--muted);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
 .mdmf-src2-trust-n-first{background:var(--accent);color:var(--accent-text)}
-/* fix/wizard-live-wave1 (2026-09-24, live bug item 1): flex:1 1 auto alone still keeps the browser default
+/* wizard wave 1 (2026-09-24, bug item 1): flex:1 1 auto alone still keeps the browser default
    min-width:auto on this item, which floors it at its own unwrapped text width - a long application name
    never shrank, so it pushed the up/down buttons off the edge of the row (measured 23px overflow). min-width:0
    lets it actually shrink; overflow/text-overflow keeps a very long name readable as an ellipsis instead of
@@ -480,7 +479,7 @@
 .mdmf-landing-cell-waiting{background:var(--warn-soft);color:var(--warn);font-weight:600}
 .mdmf-landing-cell-skipped{opacity:.65}
 
-/* coordinator follow-up (2026-09-24): the real key chooser - candidate cards, the composite builder and the
+/* follow-up (2026-09-24): the real key chooser - candidate cards, the composite builder and the
    highlighted sample table (WizardPage.renderLandingKeyChooser, wizard.js's live recompute block). */
 .mdmf-key-candidates{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 .mdmf-key-candidate{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;cursor:pointer;font:inherit;min-width:180px}
@@ -492,7 +491,7 @@
 .mdmf-key-stats{font-size:12px;min-height:20px}
 .mdmf-key-highlight{background:var(--accent-soft);color:var(--accent-fg);font-weight:600}
 
-/* visual parity pass (coordinator, 2026-09-24): closing the layout/hierarchy gaps against the
+/* visual parity pass (2026-09-24): closing the layout/hierarchy gaps against the
    docs/mockups/sources-landing mockups - the applications strip and the 4-card "what the factory does"
    row on the intro (Landing.dc.html), a bigger primary call-to-action block, and a small state dot on every
    running-grid cell (LandingRunning.dc.html). Kept under this file's existing --tokens (factory.css), no new
@@ -505,7 +504,7 @@
 .mdmf-landing-card-n{width:26px;height:26px;border-radius:8px;background:var(--accent-soft);color:var(--accent-fg);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
 .mdmf-landing-cta{border:1px solid var(--accent-line);background:var(--accent-soft)}
 .mdmf-btn-big{padding:12px 20px;font-size:14px;border-radius:11px}
-/* coordinator follow-up round 2 (2026-09-24): the state dot used to be an absolutely-positioned ::before
+/* follow-up round 2 (2026-09-24): the state dot used to be an absolutely-positioned ::before
    competing with the cell's own td padding (a more specific ".mdmf-table td" rule from factory.css always
    won the padding, so the dot sat ON TOP of the first letter instead of before it) - a real inline-block
    circle, in normal text flow with its own right margin, cannot be pushed under the text by ANY other
@@ -518,11 +517,11 @@
 .mdmf-landing-circle-failed{background:var(--bad)}
 .mdmf-landing-circle-waiting{background:var(--warn)}
 .mdmf-landing-circle-skipped{background:#fff;border:2px dashed var(--line);color:var(--muted)}
-/* coordinator follow-up round 3 (2026-09-24): a FLOW/LOAD cell WAITING on its key - passive, same look as
+/* follow-up round 3 (2026-09-24): a FLOW/LOAD cell WAITING on its key - passive, same look as
    SKIPPED (dashed/muted), never the KEY column's own solid orange alert - see WizardPage#renderStateCircle. */
 .mdmf-landing-circle-waiting-passive{background:#fff;border:2px dashed var(--line);color:var(--muted)}
 
-/* coordinator follow-up round 2 (2026-09-24): the intro's local two-column layout (main + sidebar - never
+/* follow-up round 2 (2026-09-24): the intro's local two-column layout (main + sidebar - never
    the shared wizard shell) and its flow picture (application table -> key -> landing table). */
 .mdmf-landing-layout{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
 .mdmf-landing-main{flex:1 1 420px;min-width:0}
@@ -532,7 +531,7 @@
 .mdmf-landing-flow-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-width:150px;flex:1 1 150px;display:flex;flex-direction:column;gap:4px}
 .mdmf-landing-flow-card-target{border-color:var(--accent-line);background:var(--accent-soft)}
 .mdmf-landing-flow-arrow{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:16px;color:var(--muted)}
-/* fix/wizard-live-wave1 (2026-09-24, live bug item 7): at ~600px, two 150px-min cards plus an arrow no longer
+/* wizard wave 1 (2026-09-24, bug item 7): at ~600px, two 150px-min cards plus an arrow no longer
    fit one row - flex-wrap alone let them wrap mid-row (arrow ending up between a card and the next line, "out
    of line" per the live report). Below 640px the whole row stacks as a single column instead, and the arrow
    glyph rotates from pointing right to pointing down so it still reads as "flows into" between the stacked
@@ -544,7 +543,7 @@
 }
 .mdmf-landing-flow-techchips{display:flex;flex-wrap:wrap;gap:4px}
 
-/* coordinator follow-up round 2 (2026-09-24): the done view's per-table list and composite bars. */
+/* follow-up round 2 (2026-09-24): the done view's per-table list and composite bars. */
 .mdmf-landing-done-row{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .mdmf-landing-done-row:first-of-type{border-top:none}
 .mdmf-landing-done-preview{flex-basis:100%}
@@ -674,7 +673,7 @@
 
 /* two-column layout: a growing main column + a fixed 320px side column, stacking under 900px (the
    pane's own width, not just the viewport's - EBX_UI_SERVICE_PARAMS panes are narrower than the window).
-   fix/wizard-live-wave1 (2026-09-24, live bug item 1, measured by DOM inspection in a 654px-wide iframe):
+   fix/wizard-live-wave1 (2026-09-24, live bug item 1, in a 654px-wide iframe):
    below the breakpoint .mdmf-2col switches to column direction, but align-items:flex-start (needed in ROW
    mode so the side card does not stretch to the main column's full height) also applies in COLUMN mode,
    where the cross axis is horizontal - a flex item with align-items:flex-start never stretches to fill the
@@ -808,7 +807,7 @@
 /* ---- wizard-visual-pass lot (2026-09-24): step 4e/5's "business object x column" grid
    (docs/mockups/wizard-flow/StagingLoad.dc.html, MasterDone.dc.html) - one row per business object, one
    column per application/build stage, each cell a state circle + two lines of text ---- */
-/* fix/wizard-live-wave1 (2026-09-24, live bug item 1): overflow:hidden silently cropped rows/columns of a
+/* wizard wave 1 (2026-09-24, bug item 1): overflow:hidden silently cropped rows/columns of a
    wide grid (measured 750-961px against a 654px pane) instead of ever letting the person reach them -
    overflow-x:auto adds a horizontal scrollbar instead (overflow-y stays hidden so the panel's own rounded
    corners keep clipping the table the way overflow:hidden used to). */

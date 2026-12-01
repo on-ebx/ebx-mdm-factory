@@ -9,7 +9,7 @@ import com.on.ebx.factory.distribution.DistributionMappingRules.Rule;
 import com.orchestranetworks.service.OperationException;
 
 /**
- * JUnit-free: run the main, a failure throws. Wave 13 (cross-project leak, measured live 2026-10-12): the OUTBOUND mapping document of a distribution
+ * JUnit-free: run the main, a failure throws. Wave 13 (cross-project leak, 2026-10-12): the OUTBOUND mapping document of a distribution
  * target must name the master DATASPACE of its project, next to the dataset - the dataset name alone ("Master") is every project's, and Connectors
  * then resolved it to the first dataspace that held one (an orphan project's), publishing 300 rows of the wrong project.
  */

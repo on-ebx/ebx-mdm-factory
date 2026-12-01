@@ -44,14 +44,14 @@ import com.orchestranetworks.userservice.UserServiceValidateContext;
  * proposal tables, listed as uniform lines with Accept/Reject. Same plain-HTML-posted-back technique
  * as the sibling data-catalog module's {@code TagReviewUserService}: one real (hidden) submit button,
  * everything else a {@code type="button"} whose click sets hidden fields then clicks it - never the
- * AJAX callback endpoint (CLAUDE.md §9). All the actual consistency logic and rendering lives in
+ * AJAX callback endpoint. All the actual consistency logic and rendering lives in
  * {@link ReviewRules}/{@link ReviewData}/{@link ReviewPage} (pure) and {@link ProposalReviews}
  * (EBX-bound reading/writing); this class is the thin glue: read the posted parameters, call them,
  * keep the little bit of state a multi-step confirmation needs between one postback and the next.
  * <p>
  * <b>Briefly not {@code final}, 2026-09-22</b>: a now-reverted toolbar lot had a {@code
  * ProposalReviewOnMasterUserService} subclass launch this screen directly from a master table's own toolbar
- * button. the product owner decided the same day (16:40) that Cockpit/Proposal review belong on the factory's own
+ * button. It was decided the same day (16:40) that Cockpit/Proposal review belong on the factory's own
  * {@code Project} table, not the master tables (`docs/MASTER-ZONE.md` §12) - that subclass was deleted and
  * this class is {@code final} again.
  */
@@ -78,7 +78,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 	List<ReviewRules.AffectedRow> pendingRows;
 
 	// ------------------------------------------------------------------ review-match-plan lot (2026-09-22): SIMULATE
-	// A separate, clearly delimited block (task brief): the Matching line's own "Simulate on N pairs" action, kept
+	// A separate, clearly delimited block: the Matching line's own "Simulate on N pairs" action, kept
 	// apart from every ACCEPT/REJECT/APPLY/REMOVE/MEASURE decision path above. Results are kept HERE, on the
 	// service instance (never persisted to EBX - see review.MatchPlanView.SimulationResult's own Javadoc), keyed
 	// by MatchPlan rowId, and re-rendered on every subsequent postback until the project changes.
@@ -344,7 +344,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 		{
 			// Re-apply lot (2026-09-21): the EXACT same call as a plain Apply - re-applying an already-APPLIED
 			// row is not skipped (docs/CAPABILITY-APPLY.md section 2, "same name replaces in place") - reused,
-			// never forked, per the task brief's own instruction.
+			// never forked.
 			this.applyOneDirectly(pContext);
 			return;
 		}
@@ -431,8 +431,8 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 		}
 		this.notice = Messages.get(ProposalReviewUserService.class, this.locale, ReviewLine.ACCEPTED.equals(targetStatus) ? "review.notice.accepted" : "review.notice.rejected");
 		this.noticeKind = "ok";
-		// apply lot (2026-09-21): accepting a SCRIPT_CONSTRAINT applies it directly - the product owner's own
-		// decision, "he will not read script code": no separate button, the accept click IS the trigger. An
+		// apply lot (2026-09-21): accepting a SCRIPT_CONSTRAINT applies it directly - a decision
+		// of 2026-09-21 (script code is not read by the reviewer): no separate button, the accept click IS the trigger. An
 		// apply failure never undoes the accept decision itself (ProposalReviews.decide already committed it) -
 		// ebx.CapabilityApplier leaves the row ACCEPTED with its own applyMessage, surfaced here as a warning.
 		// script-backed-derivation lot (2026-09-23): SCRIPT_DERIVATION follows the exact same rule - see
@@ -457,8 +457,8 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 
 	/**
 	 * Reject/repropose lot (2026-09-22): "Propose another" on a {@code MATCH} line - {@code
-	 * DecisionActions.Actions#repropose} is the only line this action is ever offered on. Two steps, per the
-	 * coordinator's own instruction (2026-09-22 13:20, "never a hole: the previous plan stays acceptable at
+	 * DecisionActions.Actions#repropose} is the only line this action is ever offered on. Two steps
+	 * (2026-09-22 13:20, "never a hole: the previous plan stays acceptable at
 	 * every moment"): (1) {@link ProposalReviews#startMatchRepropose} marks the row {@code SUPERSEDED},
 	 * keeping the old plan and storing the comment; (2) {@code ebx.MatchPlanLlmSuggester.suggest}, scoped to
 	 * this one entity. If that pass did not actually write/refresh/repeat a plan for the entity - it skipped
@@ -575,7 +575,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 			"review.notice.removeQueued");
 	}
 
-	/** Coordinator review, apply lot (2026-09-21): re-measures an APPLIED SCRIPT_CONSTRAINT on demand, whatever its table's size - {@code ebx.CapabilityApplier.measure} never rolls anything back and never touches {@code status}. */
+	/** Review, apply lot (2026-09-21): re-measures an APPLIED SCRIPT_CONSTRAINT on demand, whatever its table's size - {@code ebx.CapabilityApplier.measure} never rolls anything back and never touches {@code status}. */
 	void measureOne(final UserServiceEventContext pContext)
 	{
 		if (this.refuseUnlessAdmin(pContext))
@@ -628,8 +628,8 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 	 * simulate against. The result is kept on {@link #matchSimulationResults} (this service instance), never
 	 * persisted.
 	 * <p>
-	 * <b>No longer requires {@code APPLIED}</b> (task brief, 2026-09-22: "Oui, c'est bien" - the product owner's own
-	 * decision on the defect where Simulate on a PROPOSED plan used to answer a flat refusal). Only a plan
+	 * <b>No longer requires {@code APPLIED}</b> (decided 2026-09-22, on the defect where
+	 * Simulate on a PROPOSED plan used to answer a flat refusal). Only a plan
 	 * that will NEVER be matched at all - {@code REJECTED}, or none proposed yet - still refuses; {@code
 	 * PROPOSED}/{@code ACCEPTED}/{@code APPLIED} all simulate, on the preview policy for the first two and on
 	 * the real one for the last (see {@link com.on.ebx.factory.review.MatchPlanView.SimulationResult#onPreviewPolicy}).
@@ -668,7 +668,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 		catch (final OperationException ex)
 		{
 			// self-heal-simulate-activation lot (2026-09-22): a refusal from ebx.MatchingActivationGuard (the
-			// table could not be made runnable before simulating - CLAUDE.md sec 8 boot-race, or the table was
+			// table could not be made runnable before simulating - a boot race, or the table was
 			// never activated at all) gets its OWN, more specific wording instead of the generic "Simulation
 			// failed: ..." every other OperationException from this method still uses - see that class' own
 			// class Javadoc for exactly which refusals carry the marker this checks.
@@ -733,7 +733,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 		this.pendingRows = rows;
 		String message = Messages.get(ProposalReviewUserService.class, this.locale, "review.bulk.confirm.message", Integer.valueOf(rows.size()),
 			Integer.valueOf(this.bulkThreshold));
-		// coordinator review, apply lot (2026-09-21): "the bulk preview text must say how many constraints will be
+		// review, apply lot (2026-09-21): "the bulk preview text must say how many constraints will be
 		// put on which model and that ONE publication per model follows" - a publish takes tens of seconds to
 		// minutes, so this is the one thing a reviewer must know before confirming a bulk accept that includes any
 		message = message + ProposalReviewUserService.capabilityBulkSummary(this.factory, this.projectCode, rows, this.locale) + noFeedNotice;
@@ -798,7 +798,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 
 	/**
 	 * fix-apply-ux (2026-09-21), item 3: the selection bar's own preview step - "confirmation/preview states
-	 * what will happen before executing" (the coordinator's own instruction). Every selected line is
+	 * what will happen before executing". Every selected line is
 	 * re-validated against the SAME {@link com.on.ebx.factory.review.DecisionActions} a single-row button
 	 * would have used (never the checkbox's own, possibly stale, {@code data-mdmf-can-*} attributes) - a
 	 * selection that mixes eligible and ineligible lines (e.g. one already APPLIED, changed by someone else
@@ -824,7 +824,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 			final DecisionActions.Actions actions = DecisionActions.forStatus(line.status, line.nature);
 			// reject/repropose lot (2026-09-22): a reject that needs the explicit "No matching for this entity"
 			// confirmation is never bulk-selectable - the selection bar has no confirmation dialog of its own, and
-			// the coordinator was explicit that this one action "genuinely has a product consequence" (DecisionActions'
+			// this one action "genuinely has a product consequence" (DecisionActions'
 			// own Javadoc); only its single-row button, with the inline confirmation, may trigger it.
 			final boolean eligible = pKind == ProposalReviewUserService.SelectionKind.ACCEPT ? actions.accept
 				: pKind == ProposalReviewUserService.SelectionKind.REJECT ? actions.reject && !actions.confirmReject : actions.apply;
@@ -866,7 +866,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 	/**
 	 * fix-apply-ux (2026-09-21), item 3: "Apply selected", confirmed - goes straight through
 	 * {@code ebx.CapabilityApplier.applyAll} with the confirmed ids, exactly the batching (one publish per
-	 * model) the coordinator's own instruction asked for. Unlike {@link #confirmBulk} (which applies only
+	 * model). Unlike {@link #confirmBulk} (which applies only
 	 * the {@code SCRIPT_CONSTRAINT} rows IT just moved to {@code ACCEPTED}, fix-bulk-accept-applies,
 	 * 2026-09-21), every row given to this method was already {@code ACCEPTED} going in - applying is the
 	 * whole action here, not a side effect of an accept decision. Kept unchanged by that fix.
@@ -936,7 +936,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 	 * like a single decision - none of this trusts that what was true when the preview was built is still
 	 * true now.
 	 * <p>
-	 * A bulk ACCEPT of {@link ReviewLine#ATTRIBUTE} lines also cascades their mappings (coordinator review,
+	 * A bulk ACCEPT of {@link ReviewLine#ATTRIBUTE} lines also cascades their mappings (review,
 	 * 2026-09-20: {@code MappingFollowRule} - "supplierId comes from SUPPLIER.SUPPLIER_ID, trimmed" is part
 	 * of the same proposal, not a second decision nobody thinks to make) - the summary message says so
 	 * ("N attribute(s) accepted, M mapping(s) followed") whenever at least one mapping actually followed,
@@ -950,7 +950,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 	 * {@code ACCEPTED} before this call ran, which cannot happen here anyway since {@link #previewBulkAccept}/
 	 * {@link #previewSelected} only ever offer a row that {@link com.on.ebx.factory.review.DecisionActions}
 	 * says can still be accepted) is applied right after, through {@link #applyAcceptedScriptConstraints} -
-	 * the product owner's own decision that acceptance applies directly (CLAUDE.md/{@code docs/CAPABILITY-
+	 * the decision that acceptance applies directly ({@code docs/CAPABILITY-
 	 * APPLY.md}) applied here exactly as it already is to a single-row accept click
 	 * ({@link #decideOne}/{@link #applyOne}), so a threshold-based bulk accept and "Accept selected" now
 	 * behave identically to a single accept and to each other - and identically to what
@@ -1058,7 +1058,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 	void write(final UserServicePaneWriter pWriter, final Session pSession)
 	{
 		// fix/review-assets (2026-09-21): Assets.version() changes with every build.sh run - a fixed "?v=1" was
-		// exactly why the product owner's browser kept serving the OLD review.css (no .mdmf-selection-bar, no
+		// exactly why a browser kept serving the OLD review.css (no .mdmf-selection-bar, no
 		// .mdmf-progress) across the real CSS change that added both - see Assets' own Javadoc.
 		pWriter.add("<link rel=\"stylesheet\" href=\"").add(pWriter.getURLForResource(ResourceType.STYLESHEET, "factory/factory.css")).add("?v=").add(Assets.version())
 			.add("\"/>");
@@ -1205,12 +1205,11 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 	 * clicks the one real submit button - same technique as the sibling data-catalog module's
 	 * {@code TagReviewUserService} ({@code MODEL_JS}/the main select-and-act script).
 	 * <p>
-	 * <b>Coordinator review, apply lot (2026-09-21)</b>: the whole request (this submit included) is
+	 * <b>Review, apply lot (2026-09-21)</b>: the whole request (this submit included) is
 	 * SYNCHRONOUS - accepting a {@code SCRIPT_CONSTRAINT} line, Apply, Remove, Measure again, or confirming
 	 * a bulk accept that includes any {@code SCRIPT_CONSTRAINT} line calls {@code ebx.CapabilityApplier},
 	 * which can publish a data model (tens of seconds to minutes). There is no AJAX progress channel to poll
-	 * here (see the class Javadoc's own "posting a user service's own inputs" reference, CLAUDE.md
-	 * &sect;9), so {@code progress(...)} below is the only feedback this synchronous, full-page-postback UI
+	 * here (see the class Javadoc's own "posting a user service's own inputs" reference), so {@code progress(...)} below is the only feedback this synchronous, full-page-postback UI
 	 * can give while the request is in flight - shown immediately on click, before the real postback fires.
 	 * <p>
 	 * <b>fix-apply-ux (2026-09-21), item 4</b>: {@code progress(...)} reuses, verbatim, the indeterminate
@@ -1223,7 +1222,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 	 * {@link #measureOne}/{@link #applyOneDirectly}/{@link #confirmBulk} each set a clear, specific result
 	 * notice on the re-rendered page ({@code review.notice.applied}/{@code applyFailed}/{@code removed}/
 	 * {@code removeFailed}/{@code measured}/{@code measureFailed}/{@code bulk.done}) - the two together are
-	 * what the coordinator's own review asked to confirm: a visible "in progress" state, then a clear result.
+	 * what the review asked to confirm: a visible "in progress" state, then a clear result.
 	 */
 	static String pageJs(final Locale pLocale)
 	{
@@ -1319,7 +1318,7 @@ public final class ProposalReviewUserService implements UserService<TableViewEnt
 			// a request that may reach ebx.CapabilityApplier (accepting/removing/re-measuring/applying a
 			// SCRIPT_CONSTRAINT line, confirming a bulk accept, or confirming a selection-bar action) is
 			// synchronous and can publish a model - show the progress strip immediately, before the real submit
-			// click fires (coordinator's own instruction: arm on Accept/Apply/Remove/Measure again/the
+			// click fires (arm on Accept/Apply/Remove/Measure again/the
 			// selection bar - every one of its three confirm actions, reject-selected included even though it
 			// alone never publishes, for one consistent "in progress" experience across the whole bar)
 			// audit F-34 (wave 10): accepting a script constraint, Apply, Remove, Measure again, Apply selected and Propose another now QUEUE their work (a

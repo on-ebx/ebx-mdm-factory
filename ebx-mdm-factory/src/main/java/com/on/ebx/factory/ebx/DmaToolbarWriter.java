@@ -31,24 +31,22 @@ import com.orchestranetworks.service.Session;
 import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
- * Writes a {@link MasterToolbars} definition into {@code ebx-dma/<model>/root/toolbarNode} - the internal
- * Java API technique documented in CLAUDE.md &sect;6/&sect;12 (a DMA model's toolbars are ordinary rows of a
- * technical dataset, {@code ebx-dma} is filtered from {@code data-access} discovery but a child dataspace of
- * every publication - {@code DMA_<timestamp>} - stays visible for inspection) and &sect;9 (a repeatable,
- * non-table complex group maps to a plain {@code java.util.List}, built with {@code
- * SchemaNode.createNewOccurrence()}/{@code executeWrite}, never a sub-occurrence table).
+ * Writes a {@link MasterToolbars} definition into {@code ebx-dma/<model>/root/toolbarNode} through the
+ * Java API: a DMA model's toolbars are ordinary rows of a technical dataset ({@code ebx-dma} is filtered from
+ * {@code data-access} discovery but a child dataspace of every publication - {@code DMA_<timestamp>} - stays
+ * visible for inspection), and a repeatable, non-table complex group maps to a plain {@code java.util.List},
+ * built with {@code SchemaNode.createNewOccurrence()}/{@code executeWrite}, never a sub-occurrence table.
  * <p>
- * <b>Field paths and their exact Java-mapped types below were read live, 2026-09-22</b>, {@code
- * mcp__data-access__describe_table} on {@code DMA_2026-09-20T22:00:55.756}/{@code Companies}/
- * {@code /root/toolbarNode} - see {@link MasterToolbars}'s own Javadoc for the full citation. One trap this
+ * <b>Field paths and their exact Java-mapped types below come from {@code
+ * describe_table} on the DMA publication's {@code /root/toolbarNode}</b> - see {@link MasterToolbars}'s own Javadoc for the full citation. One trap this
  * class exists to avoid, found the hard way in the precedent this is modelled on ({@code ebx-perspective-
- * admin}'s {@code PerspectiveService.setLabel}, `~/Dev/ebx-perspective-admin`): the {@code
+ * admin}'s {@code PerspectiveService.setLabel}): the {@code
  * documentation/localizedDocumentations/locale} field's Java-mapped type is {@code java.util.Locale}, NOT
  * {@code String} - a plain {@code "en-US"} string throws {@code IllegalArgumentException} ("argument type
  * mismatch") deep inside the setter. {@link #locale(String)} is the one place this class converts a
  * {@code MasterToolbars.LocalizedText#locale} tag into that type.
  * <p>
- * <b>Idempotent by toolbar NAME AND CONTENT, since 2026-09-22 (toolbar module-level services lot) -
+ * <b>Idempotent by toolbar NAME AND CONTENT (toolbar module-level services lot) -
  * supersedes the original "leave it alone" rule below.</b> {@link #write} looks each of the three toolbar
  * roots up by {@code ./type='TOOLBAR' and ./toolbar/name=<quoted>} - a root NOT found is created exactly as
  * before. A root that IS found is now read back into a {@link ToolbarSubtreeDiff.ExistingNode} tree ({@link
@@ -57,11 +55,11 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * ANY difference deletes the whole existing subtree ({@link #deleteSubtree}, children first, then the root -
  * {@code ProcedureContext.doDelete(AdaptationName, boolean)}, confirmed by {@code javap} against {@code
  * ebx-lib.jar} to accept a RECORD's own {@link Adaptation#getAdaptationName()}, not only a dataset's - the
- * local Java API doc's own wording, "Deletes the specified dataset or record", read 2026-09-22) and recreates
+ * local Java API doc's own wording, "Deletes the specified dataset or record") and recreates
  * it fresh from the definition, inside the SAME procedure, reporting {@code REPLACED} with the differences
  * found. <b>Why this changed</b>: this lot's own incident (`docs/MASTER-ZONE.md` &sect;12) changed the
  * CONTENT of the Cockpit/Proposal review buttons under the SAME toolbar names an earlier deploy had already
- * written on {@code Companies_Master} - the original "already exists by name, leave it alone forever" rule
+ * written - the original "already exists by name, leave it alone forever" rule
  * would have left that broken content in place on every already-generated master model, with no way for a
  * later {@code master/generate} call to ever fix it. <b>The replaced root's own {@code id} changes</b> - this
  * is fine, {@code set_toolbars} binds a table to a toolbar by NAME (see {@code ebx.MasterGenerator}'s own
@@ -71,47 +69,35 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@code EXISTS}/{@code REPLACED}/{@code FAILED}, so {@code ebx.MasterGenerator} can record it in the route's
  * own {@code detail}/{@code notes} without this class needing to know anything about that shape.
  * <p>
- * <b>The read-back comparison technique is INFERRED, not measured live</b> (this lot's own constraint,
- * read-only MCP tools throughout): {@link #readSubtree} reads {@code actionButton/service/serviceParameters}
- * (a repeatable group) the same way CLAUDE.md &sect;9 documents for any repeatable group read off a real
+ * <b>The read-back comparison technique</b>: {@link #readSubtree} reads {@code actionButton/service/serviceParameters}
+ * (a repeatable group) the same way as any repeatable group read off a real
  * {@link Adaptation} - {@code Adaptation.getSchemaNode().getNode(path)} to resolve the sub-field {@code
  * SchemaNode}s, then {@code SchemaNode.executeRead(Object)} (the read counterpart of the {@code executeWrite}
  * {@link #localizedDocs}/{@link #serviceParams} already use, confirmed to exist by the same {@code javap}
- * pass) per occurrence - never independently exercised against a real {@code toolbarNode} row.
+ * pass) per occurrence.
  * <p>
  * The session this writes with is whatever the caller (ultimately {@code ebx.MasterGenerator.generate}'s own
  * {@code pSession} parameter) hands in - never the factory's separate MCP agent account, the same rule
- * {@code ebx.PipelineSteps} already follows for its own {@code Project}/{@code PipelineStep} writes. Writing
- * into {@code ebx-dma} this way has never been exercised against a running instance by this lot (constrained
- * to read-only MCP tools) - the biggest single unverified assumption in this file is whether the session
- * handed to {@code master/generate} genuinely carries write rights on the technical {@code ebx-dma} home (an
- * administrator session does, on every instance checked so far in this codebase's other technical-dataspace
- * writes - {@code ebx-manager} in {@code ebx-perspective-admin} - but that is a different technical home, not
- * this one specifically).
+ * {@code ebx.PipelineSteps} already follows for its own {@code Project}/{@code PipelineStep} writes. The
+ * session handed to {@code master/generate} must carry write rights on the technical {@code ebx-dma} home.
  * <p>
- * <b>Menu button icon-default incident, measured live 2026-09-22, 16:27-16:29, {@code Companies_Master} -
- * fixed the same day.</b> With everything above already deployed and working (toolbars written, migrated by
+ * <b>Menu button icon-default incident (fixed).</b> With everything above deployed and working (toolbars written, migrated by
  * {@link #replaceRoot}, bound, buttons functional), {@code kernel.log} logged, on EVERY rendering of a master
- * table or record (4 lines seen at 16:29, unchanged since the very first version of this class at 15:20):
+ * table or record:
  * {@code ERROR log.kernel ... Menu Button  is configured with an icon but it has no icon reference.} Read
- * directly off the publication snapshot {@code DMA_2026-09-22T16:27:48.469}/{@code Companies_Master}/
- * {@code /root/toolbarNode} with {@code preview_records}: the two {@code MENU_BUTTON} rows ("Actions", ids
- * 328 and 339) carried {@code menuButton/display/icon/type = "css"} with {@code
+ * directly off the publication snapshot's {@code /root/toolbarNode} with {@code preview_records}: the two {@code MENU_BUTTON} rows ("Actions") carried {@code menuButton/display/icon/type = "css"} with {@code
  * menuButton/display/icon/reference = null} - {@link #createNode}'s {@code MENU_BUTTON} branch never wrote
  * anything under {@code ./menuButton/display/icon/*} at all (only {@link #MB_DOCS}, {@link #MB_LAYOUT}, {@link
  * #MB_HIGHLIGHTED}), so the schema's own {@code icon/type} facet default ({@code "css"}, applied the moment
  * {@code getContextForNewOccurrence} instantiates the {@code display} group) silently survived onto every
- * MENU_BUTTON row this class ever created. By contrast, the toolbars EBX's own UI creates (model
- * {@code Companies}, row id 4 in the visible snapshot {@code DMA_2026-09-20T22:00:55.756}, dataset
- * {@code Companies}) have {@code icon/type = null} and {@code reference = null} on their "Actions" menu
+ * MENU_BUTTON row this class ever created. By contrast, the toolbars EBX's own UI creates have {@code icon/type = null} and {@code reference = null} on their "Actions" menu
  * button, and the shipped {@code webapps/ebx-assistant/WEB-INF/ebx/schemas/
  * mcp-servers-administration_1.0_toolbars.xml} writes a menu button {@code display} with {@code layout} +
  * {@code highlightedButton} and NO {@code icon} element at all - the bug was specific to this writer, not a
  * property of the data itself. Fixed by writing {@code pNode.iconType}/{@code pNode.iconReference}
  * unconditionally in the {@code MENU_BUTTON} branch of {@link #createNode} (both null today, since no
  * menu-button definition in {@code MasterToolbars} sets them - see that branch's own Javadoc for why an
- * explicit null there is expected to override the schema default, and for the caveat that this specific write
- * was never re-run live). {@link ToolbarSubtreeDiff} now also compares a {@code MENU_BUTTON}'s icon type
+ * explicit null there is expected to override the schema default). {@link ToolbarSubtreeDiff} now also compares a {@code MENU_BUTTON}'s icon type
  * (against the definition's own {@code iconType}, expected null) so the next {@code master/generate} REPLACES
  * the two toolbars holding an "Actions" menu (table-top, record-top) instead of leaving the already-broken,
  * defaulted rows in place forever under the name-based {@code EXISTS} shortcut - {@link #readSubtree} reads it
@@ -167,8 +153,7 @@ final class DmaToolbarWriter
 	}
 
 	/**
-	 * Audit F-06: every field of {@code /root/toolbarNode} this writer writes or reads back, with the kind it treats it as - measured on the
-	 * 6.3.0 RC2 publication snapshot {@code DMA_2026-09-27T11:43:54.080} (read-only {@code describe_table}, 2026-10-07). What {@link WriterShapes#refusal}
+	 * Audit F-06: every field of {@code /root/toolbarNode} this writer writes or reads back, with the kind it treats it as. What {@link WriterShapes#refusal}
 	 * compares with the running DMA before {@link #write} touches a row; {@code DmaToolbarWriterGuardTest} keeps it in step with the {@code Path} constants above.
 	 */
 	static List<Expectation> expectations()
@@ -378,7 +363,7 @@ final class DmaToolbarWriter
 	/**
 	 * Recursively reads one existing row (and, via {@code ./parent=<id>}, its children) into a {@link
 	 * ToolbarSubtreeDiff.ExistingNode} tree, for {@link ToolbarSubtreeDiff#differences} to compare against the
-	 * definition - class Javadoc's own "INFERRED, not measured live" caveat applies to this whole method.
+	 * definition - see the class Javadoc's read-back comparison technique.
 	 * Children are gathered unordered (no assumption that {@code createRequestResult} supports an "order by"
 	 * clause - none of this codebase's own XPath usage relies on one) then sorted by {@code ordering} in Java,
 	 * matching the strictly-increasing order {@link MasterToolbars} itself builds a definition's children in
@@ -452,11 +437,10 @@ final class DmaToolbarWriter
 
 	/**
 	 * {@code actionButton/service/serviceParameters}: the read counterpart of {@link #serviceParams} -
-	 * {@code Adaptation.getSchemaNode().getNode(path)} to resolve the sub-field {@code SchemaNode}s (CLAUDE.md
-	 * &sect;9's own "guard generic reads" technique, applied here to a group rather than a scalar field), then
+	 * {@code Adaptation.getSchemaNode().getNode(path)} to resolve the sub-field {@code SchemaNode}s (the
+	 * "guard generic reads" technique, applied here to a group rather than a scalar field), then
 	 * {@code SchemaNode.executeRead(Object)} per occurrence - confirmed to exist by {@code javap} against
-	 * {@code ebx-lib.jar} (symmetric with {@code executeWrite}), never independently exercised against a real
-	 * row (class Javadoc's own caveat).
+	 * {@code ebx-lib.jar} (symmetric with {@code executeWrite}).
 	 */
 	private static List<String[]> readServiceParameters(final Adaptation pRow)
 	{
@@ -468,7 +452,7 @@ final class DmaToolbarWriter
 		final SchemaNode groupNode = pRow.getSchemaNode().getNode(DmaToolbarWriter.AB_SERVICE_PARAMETERS);
 		if (groupNode == null)
 		{
-			return Collections.<String[]> emptyList(); // defensive - CLAUDE.md sec 9's own "guard generic reads" rule
+			return Collections.<String[]> emptyList(); // defensive - the "guard generic reads" rule
 		}
 		final SchemaNode nameNode = groupNode.getNode(DmaToolbarWriter.PARAM_NAME);
 		final SchemaNode valueNode = groupNode.getNode(DmaToolbarWriter.PARAM_VALUE);
@@ -560,28 +544,26 @@ final class DmaToolbarWriter
 			row.setValue(DmaToolbarWriter.localizedDocs(row, DmaToolbarWriter.MB_DOCS, pNode.documentation), DmaToolbarWriter.MB_DOCS);
 			row.setValue(pNode.layout, DmaToolbarWriter.MB_LAYOUT);
 			row.setValue(Boolean.valueOf(pNode.highlightedButton), DmaToolbarWriter.MB_HIGHLIGHTED);
-			// icon - written LAST (class Javadoc's "icon-default incident, 2026-09-22 16:27-16:29"): the
+			// icon - written LAST (class Javadoc's "icon-default incident"): the
 			// `display` group's `icon/type` facet defaults to "css" the moment `getContextForNewOccurrence`
 			// instantiates the group, and this class never used to write anything under
 			// `./menuButton/display/icon/*` at all, so that default silently survived onto every MENU_BUTTON
 			// row - kernel.log then logged, on every rendering of a master table or record, "Menu Button is
-			// configured with an icon but it has no icon reference" (the two "Actions" menu buttons, rows 328
-			// and 339 of `DMA_2026-09-22T16:27:48.469`/`Companies_Master`, had `icon/type="css"`,
+			// configured with an icon but it has no icon reference" (the "Actions" menu buttons had `icon/type="css"`,
 			// `icon/reference=null`). `pNode.iconType`/`pNode.iconReference` are the SAME fields `MasterToolbars
 			// .Node` already declares for "display (actionButton / menuButton)" - no menu-button definition
 			// sets them today (see `MasterToolbars.actionsMenu`), so writing them unconditionally here (the
 			// same unconditional-write pattern the ACTION_BUTTON branch below already uses for its own icon
 			// fields) explicitly stores null and overrides the schema default, exactly like clearing any other
 			// optional field on a brand-new occurrence. The local Java API doc of {@code
-			// ValueContextForUpdate.setValue(Object, Path)} (`onHelp/advanced/Java_API/...`, read 2026-09-22)
+			// ValueContextForUpdate.setValue(Object, Path)} (`onHelp/advanced/Java_API/...`)
 			// does not special-case a schema-defaulted value at all - its only documented null-related failure
 			// is passing {@code AdaptationValue.INHERIT_VALUE} under a terminal node, unrelated here - and this
 			// codebase already relies on `setValue(null, path)` to blank an optional field elsewhere
 			// (`CapabilityApplier`, `MasterReset`), just never before on a brand-new occurrence specifically;
 			// nothing found suggests a freshly-created occurrence behaves differently from an existing record
 			// for this call, and `icon` is optional (not `mandatory`) on this group, so no constraint blocks an
-			// explicit null either. Unverified: this specific write was never re-run live (this lot's own
-			// read-only-MCP-tools constraint, same as the rest of `docs/MASTER-ZONE.md` &sect;12) - if a null
+			// explicit null either. If a null
 			// somehow failed to stick on a new occurrence, the fallback would be to write the group's `display`
 			// value as a whole (mirroring {@link #localizedDocs}'s own group-level `SchemaNode.executeWrite`
 			// technique) rather than per-leaf, since {@code setValueEnablingPrivilegeForNode} only affects

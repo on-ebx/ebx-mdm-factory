@@ -26,7 +26,7 @@ import com.on.ebx.factory.matching.KeyFacts;
  * {@link Pair}s (verdict, the two records' values of the plan's key fields, the add-on's visit order) and the stored plan ({@code requirements}); the text goes to the model's prompt (English), to the
  * step detail ({@link Result#toJson}) and, as one line, to the plan's rationale (the bundle keys {@code matchfb.rationale.*}).
  * <p>
- * <b>What is measured, per group of pairs</b> ({@link #ORIGIN_ENGINE}: the candidates the add-on evaluated for the pivots the runner drew - the sample the figures are about;
+ * <b>What is counted, per group of pairs</b> ({@link #ORIGIN_ENGINE}: the candidates the add-on evaluated for the pivots the runner drew - the sample the figures are about;
  * {@link #ORIGIN_PROBE}: the pairs the runner chose because they share a key across source systems, counted apart because they are selected, not drawn):
  * <ul>
  * <li>how many pairs the plan routes to {@code MATCH} / {@code SUSPECTED} / {@code NOT_MATCHED};</li>

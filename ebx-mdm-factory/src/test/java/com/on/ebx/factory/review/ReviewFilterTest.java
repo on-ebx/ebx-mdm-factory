@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * JUnit-free, like the tests of the sibling modules: run the main, a failure throws. Covers the
- * Reference search box's own override rule (coordinator report, 2026-09-21: "Je ne vois pas les Ids
- * des choses a revoir dans l'ecran") - see {@link ReviewFilter#matches} and {@link ReviewReference}.
+ * Reference search box's own override rule (2026-09-21: the ids of the lines to review were not shown on
+ * the screen) - see {@link ReviewFilter#matches} and {@link ReviewReference}.
  */
 public final class ReviewFilterTest
 {
@@ -39,7 +39,7 @@ public final class ReviewFilterTest
 		ReviewFilterTest.check("blank reference: ordinary status filter still applies (ACCEPTED excluded)", !filter.matches(accepted));
 	}
 
-	/** The real captured miss: a coordinator typing STEP-8 must find it even though the screen is on Status = Pending and the line is ACCEPTED. */
+	/** The real captured miss: a person typing STEP-8 must find it even though the screen is on Status = Pending and the line is ACCEPTED. */
 	private static void fullyQualifiedReferenceOverridesTheStatusFilter()
 	{
 		final ReviewFilter pending = new ReviewFilter(ReviewFilter.ALL, ReviewFilter.ALL, ReviewLine.PROPOSED, 0, "STEP-8");
@@ -47,7 +47,7 @@ public final class ReviewFilterTest
 		ReviewFilterTest.check("STEP-8 shows the line although the filter is Status=Pending and the line is ACCEPTED", pending.matches(acceptedStep8));
 	}
 
-	/** "whatever the other filters say" (task brief) - nature, origin and the confidence floor are bypassed too, not only status. */
+	/** "whatever the other filters say" - nature, origin and the confidence floor are bypassed too, not only status. */
 	private static void fullyQualifiedReferenceOverridesEveryFilterDimension()
 	{
 		final ReviewFilter narrow = new ReviewFilter(ReviewLine.ENTITY, "LLM", ReviewLine.APPLIED, 95, "STEP-8");
@@ -71,7 +71,7 @@ public final class ReviewFilterTest
 		ReviewFilterTest.check("STEP-8 does not match MAP-8 (same row id, different nature/prefix)", !filter.matches(mapping8));
 	}
 
-	/** Task brief: "a bare 8 combined with the Nature filter" - a bare number alone cannot resolve a nature, so it needs the Nature filter narrowed to one. */
+	/** "A bare 8 combined with the Nature filter" - a bare number alone cannot resolve a nature, so it needs the Nature filter narrowed to one. */
 	private static void bareNumberCombinedWithNatureFilterResolves()
 	{
 		final ReviewFilter filter = new ReviewFilter(ReviewLine.MAPPING_STEP, ReviewFilter.ALL, ReviewLine.APPLIED, 0, "8");

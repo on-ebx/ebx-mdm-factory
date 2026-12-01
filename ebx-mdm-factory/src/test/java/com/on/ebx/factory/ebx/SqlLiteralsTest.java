@@ -97,7 +97,7 @@ public final class SqlLiteralsTest
 		SqlLiteralsTest.eq("an object class", "'k'", SqlLiterals.literal(Object.class, "k"));
 	}
 
-	/** The text the live run sent: not a date literal, whatever the field. */
+	/** The text that was sent: not a date literal, whatever the field. */
 	private static void theDateToStringOfTheLiveFailureIsNeverAnXsString()
 	{
 		SqlLiteralsTest.eq("kept as a string, never DATE", "'Tue Jan 20 00:00:00 CET 2026'", SqlLiterals.literal(java.util.Date.class, "Tue Jan 20 00:00:00 CET 2026"));

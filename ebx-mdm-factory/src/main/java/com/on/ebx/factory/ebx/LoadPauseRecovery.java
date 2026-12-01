@@ -27,8 +27,6 @@ import com.orchestranetworks.service.Session;
  * passes. Every pause lifted is logged at WARN with the step and the user that paused it; one that could not be lifted is logged at ERROR (and said on the interrupted
  * step's message) with the exact call that lifts it by hand, and its row stays so that the next start tries again. After a target is re-armed, the {@code changed}
  * catch-up send that the end of a load would have made is attempted at most {@link #MAX_CATCH_UP_ATTEMPTS} times.
- * <p>
- * Not exercised against a running instance when written: see docs/DISTRIBUTION.md "A pause that outlives its load".
  */
 final class LoadPauseRecovery
 {

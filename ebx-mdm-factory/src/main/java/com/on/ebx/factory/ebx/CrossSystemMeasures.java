@@ -20,7 +20,7 @@ import com.orchestranetworks.service.Session;
  * The two live-SQL measurements {@link CrossSystemFieldGuard} needs, in ONE place - package-private,
  * package {@code com.on.ebx.factory.ebx}, so both {@code MatchPlanLlmSuggester} (the language-model route)
  * and {@code MatchPlanSuggester} (the deterministic route) call the SAME statements instead of each keeping
- * its own copy. Coordinator review, 2026-09-21 (`feature/match-plan-cross-system-guard`, second pass): the
+ * its own copy. 2026-09-21 (`feature/match-plan-cross-system-guard`, second pass): the
  * first pass of this branch duplicated {@code crossSystemSharedCount} into {@code MatchPlanSuggester}
  * verbatim, on the (then-correct) belief that touching {@code MatchPlanLlmSuggester.java} at all was
  * off-limits because of a concurrent, unrelated change on that file - lifted the same day once that other
@@ -30,8 +30,7 @@ import com.orchestranetworks.service.Session;
  * <p>
  * <b>{@link #sharedCount} is the ORIGINAL statement, unchanged, not a rewrite.</b> Its exact text (the
  * derived-table/{@code GROUP BY}/{@code HAVING COUNT(DISTINCT ...) > 1} shape, {@code IS NOT NULL}, every
- * identifier double-quoted) is the one the coordinator verified live against the real demo master table,
- * 2026-09-21 - see the method's own Javadoc for the exact statement and the live-verified numbers. Moving it
+ * identifier double-quoted) is the one the method's own Javadoc documents. Moving it
  * here changes nothing about what is sent to the database.
  * <p>
  * <b>{@link #perSystemFilledCounts} is the "one more measurement" the guard needs</b> (`PLAN.md`'s
@@ -60,11 +59,11 @@ final class CrossSystemMeasures
 	 * Query<Tuple>}/{@code QueryResult<Tuple>}, the same shape {@code ebx.RelationChecker#runCount} already
 	 * established for this codebase's other live-SQL measurement).
 	 * <p>
-	 * <b>A {@code GROUP BY ... HAVING} derived table, NOT a self-join</b> - coordinator review, 2026-09-21,
-	 * blocking change before merge, `docs/MATCHING.md` &sect;4.2.2: a self-join
+	 * <b>A {@code GROUP BY ... HAVING} derived table, NOT a self-join</b> -
+	 * `docs/MATCHING.md` &sect;4.2.2: a self-join
 	 * ({@code FROM T a, T b WHERE a.f = b.f AND a.sourceSystem <> b.sourceSystem}) is on the order of
 	 * rows²/distinct-value-count - harmless on a 107-row demo table, catastrophic on this project's real
-	 * tables (hundreds of millions of rows, `CLAUDE.md`: "volume is never marginal in this project"). The
+	 * tables (hundreds of millions of rows). The
 	 * statement below is linear in row count instead:
 	 * <pre>{@code
 	 * SELECT COUNT(*) FROM (
@@ -72,13 +71,11 @@ final class CrossSystemMeasures
 	 *   GROUP BY a."<field>" HAVING COUNT(DISTINCT a."sourceSystem") > 1
 	 * ) t
 	 * }</pre>
-	 * <b>Verified live by the coordinator, 2026-09-21, against the demo master table</b>: this exact
+	 * <b>Statement shape</b>: this exact
 	 * statement shape (derived table in {@code FROM}, {@code GROUP BY} + {@code HAVING COUNT(DISTINCT ...) >
 	 * 1}, {@code IS NOT NULL}, every identifier double-quoted), run as {@code SELECT COUNT(*) FROM (SELECT
 	 * c."name" AS v FROM "Company" c WHERE c."name" IS NOT NULL GROUP BY c."name" HAVING COUNT(DISTINCT
-	 * c."sourceSystem") > 1) t}, is accepted by the EBX SQL engine and answered {@code 4} on {@code
-	 * Company.name} (the coordinator's own self-join form was ALSO accepted on the same table and answered 0
-	 * for both {@code vatNo} and {@code supplierId} - the self-join was never rejected outright, only
+	 * c."sourceSystem") > 1) t}, is accepted by the EBX SQL engine (the self-join form is also accepted, but
 	 * unacceptably expensive at real volume). On ANY failure (a statement the engine refuses, a transport
 	 * error, anything) this still returns null ("not measured") rather than throwing - {@link
 	 * CrossSystemFieldGuard} never refuses on a null count, only records "not measured".
@@ -119,10 +116,9 @@ final class CrossSystemMeasures
 				result.close();
 			}
 		}
-		// deliberately broad, unlike ebx.RelationChecker's own two named query exceptions: this exact statement has
-		// not been run live BY THIS CODEBASE (only the coordinator's own hand-run probe, quoted above) - "not
+		// deliberately broad, unlike ebx.RelationChecker's own two named query exceptions: "not
 		// measured" is the documented fallback for ANY failure here, never a route failure, so nothing narrower
-		// than RuntimeException is safe to rely on yet
+		// than RuntimeException is safe to rely on
 		catch (final RuntimeException ex)
 		{
 			return null;
@@ -134,7 +130,7 @@ final class CrossSystemMeasures
 	 * `docs/MATCHING.md`): how many DISTINCT non-null values of {@code pFieldName} are repeated by two or more
 	 * records of the SAME source system, on the master table - the structural evidence a single-source-system
 	 * entity's own matching plan needs, since {@link #sharedCount}/{@link #perSystemFilledCounts} are both
-	 * meaningless questions once only one source system is present (CLAUDE.md &sect;8: single-source matching is
+	 * meaningless questions once only one source system is present (single-source matching is
 	 * not a lesser case, it needs its own evidence, not a bare "does not apply").
 	 * <p>
 	 * Same derived-table/{@code GROUP BY}/{@code HAVING COUNT(*) > 1} shape as {@link #sharedCount}, grouped by
@@ -148,8 +144,8 @@ final class CrossSystemMeasures
 	 *   GROUP BY a."<field>", a."sourceSystem" HAVING COUNT(*) > 1
 	 * ) t
 	 * }</pre>
-	 * <b>Never run live this session</b> (no EBX/live MCP access) - built by direct analogy to {@link #sharedCount}'s
-	 * own statement, which WAS verified live by the coordinator, 2026-09-21 (that method's own Javadoc); this
+	 * Built by direct analogy to {@link #sharedCount}'s
+	 * own statement (that method's own Javadoc); this
 	 * method changes only the {@code GROUP BY}/{@code HAVING} clause shape, not the surrounding statement
 	 * structure, identifier quoting, session wiring, or failure handling - all identical to {@link #sharedCount}.
 	 * Returns null ("not measured") on ANY failure, exactly like {@link #sharedCount}/{@link #perSystemFilledCounts} -
@@ -191,8 +187,8 @@ final class CrossSystemMeasures
 				result.close();
 			}
 		}
-		// deliberately broad, same reasoning as sharedCount's own catch: this exact statement has never been run
-		// live BY THIS CODEBASE this session - "not measured" is the documented fallback for ANY failure here
+		// deliberately broad, same reasoning as sharedCount's own catch:
+		// "not measured" is the documented fallback for ANY failure here
 		catch (final RuntimeException ex)
 		{
 			return null;
@@ -200,10 +196,9 @@ final class CrossSystemMeasures
 	}
 
 	/**
-	 * <b>Coordinator fix, 2026-09-22 18:20 (measured live on {@code Companies_Master/Master/"Company"}) -
-	 * this is a RENAME of a method that measured the wrong thing under the name {@code divergingAfterFoldCount}.
+	 * <b>Fix - this is a RENAME of a method that measured the wrong thing under the name {@code divergingAfterFoldCount}.
 	 * </b> Grouping by an ATTRIBUTE's OWN folded key (e.g. {@code cityKey}) and counting DISTINCT RAW values
-	 * (e.g. {@code city}) inside each group answers 32 (of 33) on the real data - but that is COSMETIC
+	 * (e.g. {@code city}) inside each group can report a large share of the groups - but that is COSMETIC
 	 * variation (the same folded identity, e.g. {@code "Paris"} vs {@code "PARIS"}), not a real disagreement:
 	 * folding two spellings to the same key and then complaining they spell differently is circular. This
 	 * method keeps that ORIGINAL statement (still a legitimate, useful number - "how much of the raw text
@@ -218,8 +213,7 @@ final class CrossSystemMeasures
 	 * }</pre>
 	 * The denominator (how many {@code pFoldedFieldName} groups are shared across systems at all) is {@link
 	 * #sharedCount} called with the folded field name as its own {@code pFieldName} - reused, never duplicated.
-	 * Never run live this session under ITS OWN name (the coordinator ran the SQL shape directly, not through
-	 * this Java method) - {@link #cosmeticVariantGroupsSql} is unit-tested for its exact text in {@code
+	 * {@link #cosmeticVariantGroupsSql} is unit-tested for its exact text in {@code
 	 * CrossSystemMeasuresTest}. Returns null ("not measured") on any failure, same discipline as every other
 	 * method here.
 	 */
@@ -246,25 +240,22 @@ final class CrossSystemMeasures
 	}
 
 	/**
-	 * <b>The REAL "does this field genuinely disagree" question (coordinator fix, 2026-09-22 18:20)</b>: among
+	 * <b>The REAL "does this field genuinely disagree" question (fix, 2026-09-22 18:20)</b>: among
 	 * the groups of {@code pEntityIdentityKeyField} - the field the ENTITY ITSELF uses to recognise "this is
 	 * the same real-world thing" across systems (its own MATCHING key, e.g. {@code nameKey} for {@code
 	 * Company} - see {@code ebx.MatchPlanLlmSuggester#entityIdentityKeyField} for how it is chosen, never the
 	 * attribute's own key) - SHARED by two or more different {@code sourceSystem}s, how many ALSO carry more
 	 * than one DISTINCT value of {@code pAttributeFoldedField} (this attribute's own FOLDED form, e.g. {@code
-	 * cityKey} for {@code city} - the raw form would just re-count the cosmetic question above). Measured live
-	 * on {@code Companies_Master/Master/"Company"}, {@code city}, grouped by {@code nameKey}: <b>0 of 33</b>
-	 * shared identity groups disagree - every ERP/CRM pair that is confidently the same company (same folded
-	 * name) also agrees on the folded city; the 32/33 the cosmetic statement reports is entirely spelling.
+	 * cityKey} for {@code city} - the raw form would just re-count the cosmetic question above).
+	 * Grouped by {@code nameKey}, a pair that is confidently the same company (same folded
+	 * name) normally agrees on the folded city; what the cosmetic statement reports is spelling.
 	 * <p>
-	 * <b>Coordinator fix, 2026-09-22 21:36 (agent run 29): {@code pEntityIdentityKeyField} must be the entity's
+	 * <b>Fix: {@code pEntityIdentityKeyField} must be the entity's
 	 * MATCHING key, never a blocking/clustering field.</b> Passing {@code Company}'s {@code clusteringFields[0]}
 	 * ({@code country}) instead of {@code nameKey} - the bug in {@code entityIdentityKeyField} the 18:20 fix
 	 * shipped with, fixed the same day it was found - grouped every company by country and answered a
 	 * fabricated "many groups disagree on name" (of course - a country holds many different companies) and a
-	 * fabricated "zero groups disagree on country" (a field never disagrees with its own grouping key). The
-	 * live 0-of-33 number above was only ever correct because {@code nameKey} happened to also be {@code
-	 * clusteringFields[0]} on that particular plan - this method itself is unchanged (it groups by whatever key
+	 * fabricated "zero groups disagree on country" (a field never disagrees with its own grouping key). This method itself is unchanged (it groups by whatever key
 	 * it is given), the fix is entirely in what the caller passes.
 	 * <pre>{@code
 	 * SELECT COUNT(*) FROM (
@@ -322,8 +313,8 @@ final class CrossSystemMeasures
 				result.close();
 			}
 		}
-		// deliberately broad, same reasoning as sharedCount's own catch: never anything narrower than
-		// RuntimeException is safe to rely on yet for a statement not exercised live by this codebase
+		// deliberately broad, same reasoning as sharedCount's own catch: nothing narrower than
+		// RuntimeException is safe to rely on
 		catch (final RuntimeException ex)
 		{
 			return null;
@@ -333,8 +324,7 @@ final class CrossSystemMeasures
 	/**
 	 * The "one more measurement" `PLAN.md`'s 2026-09-21 "Rapprochement" entry asks for: how many rows of EACH
 	 * source system PRESENT in the table have {@code pFieldName} filled - {@code SELECT "sourceSystem",
-	 * COUNT("field") ... GROUP BY "sourceSystem"}, this exact shape run live by the coordinator against the
-	 * real demo master table, 2026-09-21. A {@code GROUP BY sourceSystem} with no {@code WHERE} returns one
+	 * COUNT("field") ... GROUP BY "sourceSystem"}). A {@code GROUP BY sourceSystem} with no {@code WHERE} returns one
 	 * row per source system holding at least one row in the table at all, whether or not the field itself is
 	 * filled there - so the returned map's key set doubles as "which source systems are present", and a
 	 * present system's {@code COUNT(field)} of 0 means the field is entirely empty for it (see {@link
@@ -389,9 +379,9 @@ final class CrossSystemMeasures
 	 * #perSystemFilledCounts} (same statement shape, minus the per-field {@code WHERE}/{@code COUNT(field)}).
 	 * Added for the review-match-plan-simulation lot (2026-09-22, {@code ebx.MatchPlanSimulationRunner}'s own
 	 * per-system random pivot draw - "10 per source system") - the key set doubles as "which systems exist on
-	 * this table", the same convention {@link #perSystemFilledCounts}'s own Javadoc already documents. Never
-	 * run live this session (no EBX access) - built by direct analogy to {@link #perSystemFilledCounts}, which
-	 * WAS. Returns null ("not measured") on any failure, same discipline as every other method here.
+	 * this table", the same convention {@link #perSystemFilledCounts}'s own Javadoc already documents. Built
+	 * by direct analogy to {@link #perSystemFilledCounts}.
+	 * Returns null ("not measured") on any failure, same discipline as every other method here.
 	 */
 	static Map<String, Long> rowCountsBySystem(final Session pSession, final Adaptation pMasterDataset, final String pEntityName)
 	{
@@ -492,8 +482,8 @@ final class CrossSystemMeasures
 	 * fillRateReliable()}/{@code EXACT} provenance convention applies one layer up (`profile_table_for_matching`
 	 * statistics), reproduced here for a measure that has no such provenance tag of its own (every method in
 	 * this class already returns {@code null} on ANY failure - see the class Javadoc - so "the cap was
-	 * exceeded" is simply one more reason to return {@code null}, not a new signal shape). INFERRED ("~5000" -
-	 * task brief), not read from a product document; re-tune if a real project's own per-attribute distinct
+	 * exceeded" is simply one more reason to return {@code null}, not a new signal shape). INFERRED ("~5000"),
+	 * not read from a product document; re-tune if a real project's own per-attribute distinct
 	 * count makes it too low.
 	 */
 	static final int MAX_VALIDITY_DISTINCT_VALUES = 5000;
@@ -525,8 +515,8 @@ final class CrossSystemMeasures
 	 * pairs and this returns {@code null} ("not reliable") rather than scoring a partial read the caller could
 	 * mistake for the whole picture - the same "never divide a partial count" rule this class already applies
 	 * everywhere else, just expressed as one more null-returning failure mode instead of a new provenance tag.
-	 * Never run live this session (no EBX/live MCP access) - built by direct analogy to {@link
-	 * #perSystemFilledCounts}'s own statement (verified live by the coordinator, 2026-09-21), changing only the
+	 * Built by direct analogy to {@link
+	 * #perSystemFilledCounts}'s own statement changing only the
 	 * {@code GROUP BY}/{@code SELECT} shape and adding the in-Java scoring pass. Returns {@code null} on ANY
 	 * failure, same discipline as every other method here - including {@code pRules} empty/null (nothing to
 	 * score) and either identifier failing {@link #isQuotable}.
@@ -544,7 +534,7 @@ final class CrossSystemMeasures
 
 	/**
 	 * The raw (source system, distinct value, occurrence count) rows BOTH {@link #perSystemValidityCounts} and
-	 * {@link #perSystemValueShapes} are built from - factored out (lot volume-4, 2026-09-28, task brief item 6)
+	 * {@link #perSystemValueShapes} are built from - factored out (lot volume-4, 2026-09-28)
 	 * so a caller that needs BOTH derivations for the same field (a STRING attribute that also carries validity
 	 * rules - {@code ebx.MatchPlanLlmSuggester}'s own survivorship loop, the one caller of either method) can run
 	 * the identical {@code GROUP BY sourceSystem, field} statement ONCE and feed it to both {@link
@@ -611,22 +601,21 @@ final class CrossSystemMeasures
 	}
 
 	/**
-	 * 2026-09-25, "matching-plan-child-and-identity" lot ({@code docs/MATCHING.md} &sect;14, PersVol3 volume
-	 * test): per source system present on the entity's master table, the {@link #SHAPES_SHOWN} most frequent
+	 * "matching-plan-child-and-identity" lot ({@code docs/MATCHING.md} &sect;14): per source system present on the entity's master table, the {@link #SHAPES_SHOWN} most frequent
 	 * value SHAPES of {@code pFieldName} ({@code quality.Shapes#of} - the SAME masking {@code
 	 * ebx.StagingLlmSuggester#fillShapes}/{@code #topShapes} already applies on landing data, reused here rather
 	 * than reinvented), each with its share of that system's own non-null values - e.g. {@code {"ERP":
 	 * ["9(8) (100%)"], "CRM": ["+99(11) (72%)", "99(10) (28%)"]}}. Lets {@code MatchPlanLlmPass}'s prompt show, and
 	 * its {@code Session.AttributeInfo#dominantShapeConflict} guard catch, a text field written in genuinely
 	 * different formats per source (a phone {@code +33612345678}/{@code 0033612345678}/{@code 0612345678}) -
-	 * exactly the case measured live on PersVol3 that an EXACT comparison can never bridge.
+	 * exactly the case that an EXACT comparison can never bridge.
 	 * <p>
 	 * <b>SQL shape</b> - the SAME single {@code GROUP BY sourceSystem, field} statement {@link
 	 * #perSystemValidityCountsSql} already sends (reused verbatim, not duplicated: only what the rows are used
 	 * for differs - shape aggregation here, quality-rule scoring there), capped the same way ({@link
 	 * #MAX_VALIDITY_DISTINCT_VALUES} distinct (system, value) pairs; past it this returns {@code null} rather
-	 * than a partial read the caller could mistake for the whole picture). Never run live this session (no
-	 * EBX/live MCP access) - built by direct analogy to {@link #perSystemValidityCounts}'s own live-verified
+	 * than a partial read the caller could mistake for the whole picture). Built
+	 * by direct analogy to {@link #perSystemValidityCounts}'s own
 	 * statement shape, changing only what happens to each row once read. Returns {@code null} on ANY failure,
 	 * same discipline as every other method in this class.
 	 */

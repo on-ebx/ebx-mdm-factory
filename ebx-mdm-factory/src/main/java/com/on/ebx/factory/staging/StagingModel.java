@@ -26,14 +26,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * {@link #build} gives both the {@code build_data_model} tree ({@link Result#tree}) and the ordered
  * {@code apply_data_model_patch} operations ({@link Result#operations}) for what the tree cannot carry -
  * {@code maxLength}, {@code mandatory} (together with {@code minOccurs=1}: {@code mandatory} alone only
- * writes {@code osd:checkNullInput}, the model would validate and then fail to compile) - measured live
- * against a real EBX instance, 2026-09-20 ({@code build_data_model(dry_run=true)} on a throwaway two-table
- * probe): a plain field's {@code mandatory}/{@code maxLength}/{@code minOccurs} in the tree's {@code
- * constraints} block come back {@code TREE_FACET_NOT_LOWERED} every time, exactly as the knowledge base
- * already documents for the landing model's own facets. A primary-key field needs no such op: listing it in
+ * writes {@code osd:checkNullInput}, the model would validate and then fail to compile): a plain field's {@code mandatory}/{@code maxLength}/{@code minOccurs} in the tree's {@code
+ * constraints} block come back {@code TREE_FACET_NOT_LOWERED} every time, as for the landing model's own facets. A primary-key field needs no such op: listing it in
  * the table's {@code primaryKey} array is enough for {@code build_data_model} to set {@code minOccurs=1} on
- * it by itself (confirmed on the same probe, and independently on the deployed landing model's own
- * {@code _sourceId}) - so this class never puts a primary-key field in {@code constraints} either.
+ * it by itself - so this class never puts a primary-key field in {@code constraints} either.
  * <p>
  * <b>Foreign keys, and the one place this class disagrees with its own brief:</b> an accepted attribute with
  * an accepted {@code referenceEntity} gets a generated field {@code <attribute>Ref} (string, optional -
@@ -53,7 +49,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * either: the original attribute stays, plain, and the skip is reported in {@link Result#notes}.
  * <p>
  * <b>The technical key (a {@code primaryKey=true} attribute) has no decision of its own</b> - {@link
- * TechnicalKeyRule}, added after a coordinator review, 2026-09-20, of a live refusal on project {@code
+ * TechnicalKeyRule}, added after a review, 2026-09-20, of a live refusal on project {@code
  * Companies}: an entity's {@code sourceSystem}/{@code sourceId} attributes are included here purely
  * because their ENTITY is accepted-like, whatever their own stored status happens to be (a fresh proposal
  * still {@code PROPOSED}, or an older row a backfill has not reached yet - see {@code
@@ -65,7 +61,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * <p>
  * <b>A canonical (language-model) entity and one of its members can both be accepted at once</b> - this
  * class does NOT decide, silently, that the canonical entity makes the member's own table unnecessary (a
- * coordinator review, 2026-09-20, was explicit that this must not be an automatic decision): every
+ * review, 2026-09-20, was explicit that this must not be an automatic decision): every
  * accepted entity is generated as its own table regardless of whether it is somebody else's {@code
  * EntityInfo#memberEntities}, and the overlap is only ever surfaced as a note in {@link Result#notes}
  * ({@code "<Canonical> and its member <Member> are both accepted: both tables are generated; decide which
@@ -271,7 +267,7 @@ public final class StagingModel
 		// this lot does NOT decide, silently, that an accepted canonical entity makes its accepted member entities'
 		// own tables unnecessary: every accepted entity is generated as its own table regardless (the loop below is
 		// unconditional, same as any other candidate) - only surfaced here as a note for a person to act on, per the
-		// coordinator review of 2026-09-20 ("decide which one feeds the master")
+		// review of 2026-09-20 ("decide which one feeds the master")
 		for (final EntityInfo entity : candidates)
 		{
 			for (final String member : entity.memberEntities)

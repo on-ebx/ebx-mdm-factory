@@ -26,7 +26,7 @@ public final class FieldAvailabilityRuleTest
 		FieldAvailabilityRuleTest.check("nothing missing", result.missing.isEmpty());
 	}
 
-	/** The coordinator's exact scenario: an attribute ACCEPTED in the review, staging/generate not re-run yet - the field is real to the plan but not to the live schema. */
+	/** The exact scenario: an attribute ACCEPTED in the review, staging/generate not re-run yet - the field is real to the plan but not to the live schema. */
 	private static void aCandidateNotYetOnTheTableIsMissing()
 	{
 		final Set<String> existing = new HashSet<String>(Arrays.asList("name"));

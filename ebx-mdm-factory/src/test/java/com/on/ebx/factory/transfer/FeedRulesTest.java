@@ -15,8 +15,8 @@ import com.on.ebx.connect.core.TransformationContext;
 import com.on.ebx.factory.quality.CleaningSteps;
 
 /**
- * JUnit-free: run the main, a failure throws. Lot M6 (2026-10-04): the ECOM feed of Personne as measured on Vol100k / Vol1m -
- * two mappings on one landing column ({@code FULL_NAME}), the regexes of the live mappings, an {@code UPPER} step on {@code lastName}
+ * JUnit-free: run the main, a failure throws. Lot M6 (2026-10-04): the ECOM feed of Personne -
+ * two mappings on one landing column ({@code FULL_NAME}), the regexes of the mappings, an {@code UPPER} step on {@code lastName}
  * only. Before the fix the cleaned value replaced the shared column and {@code firstName} came out empty.
  */
 public final class FeedRulesTest

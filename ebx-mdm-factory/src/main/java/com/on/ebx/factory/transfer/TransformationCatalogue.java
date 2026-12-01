@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * language-model pass ({@code staging/StagingLlmPass}, docs/TARGET-MAPPING.md sec 4.2). Pure: no EBX type,
  * no {@code on-ebx-mapping.jar} class either - a plain, hand-kept mirror of {@code
  * com.on.ebx.connect.core.Transformations}'s own registered names (README of
- * {@code ~/Dev/wt/ebx-connectors-mapping-jar}, section "Mapping engine jar", read 2026-09-23), so this class
+ * the Connectors module, section "Mapping engine jar", read 2026-09-23), so this class
  * compiles and is unit-tested even before {@code tools/mapping_jar.sh} has put the jar in place.
  * <p>
  * <b>Excluded on purpose (7 of the 35 registered names, not 6 - docs/TARGET-MAPPING.md sec 4.2's own
@@ -68,7 +68,7 @@ public final class TransformationCatalogue
 		}
 	}
 
-	// Order and argument syntax exactly as the README's own table (~/Dev/wt/ebx-connectors-mapping-jar,
+	// Order and argument syntax exactly as the README's own table (Connectors module,
 	// "Mapping engine jar" section) lists them, minus the seven excluded names - see the class Javadoc.
 	private static final Entry[] ENTRIES = {
 		new Entry("trim", "", "Removes leading/trailing whitespace.", "Supprime les espaces en debut et fin de chaine."),

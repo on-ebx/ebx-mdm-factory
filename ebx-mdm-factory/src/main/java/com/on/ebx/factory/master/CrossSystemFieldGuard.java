@@ -18,16 +18,16 @@ import java.util.Map;
  * property that decides whether an exact comparison, or a clustering bucket, can ever bridge two systems at
  * all.
  * <p>
- * <b>Purely structural, on purpose</b> (the product owner's standing rule: suggestions come from the LLM, the Java
+ * <b>Purely structural, on purpose</b> (standing rule: suggestions come from the LLM, the Java
  * side only checks structure against measured data - no field-name list, no "country-like" detection). This
  * class knows nothing about field names or domains, only two numbers a caller measures live and hands in:
  * how many DISTINCT values of the field are shared by at least two different source systems ({@code
  * ebx.CrossSystemMeasures#sharedCount} - one shared helper both {@code ebx.MatchPlanLlmSuggester} and {@code
- * ebx.MatchPlanSuggester} call, coordinator review 2026-09-21 second pass - already used for the
+ * ebx.MatchPlanSuggester} call, review 2026-09-21 second pass - already used for the
  * accepted-tier rationale, see {@link MatchPlanLlmPass.CrossSystemUsageLookup}), and, new this lot, how many rows of EACH source system
  * PRESENT in the table have the field filled at all ({@link MatchPlanLlmPass.PerSystemFillLookup} - the "one
  * more measurement" `PLAN.md` asks for: {@code SELECT "sourceSystem", COUNT("field") ... GROUP BY
- * "sourceSystem"}, run live by the coordinator on the real demo master table, 2026-09-21). Used identically
+ * "sourceSystem"}). Used identically
  * by {@link MatchPlanLlmPass.Session} (the language-model pass - a clustering field, and any field compared
  * with the exact algorithm in any tier) and by {@link MatchPlanRules} (the deterministic pass, for the exact
  * same reason: a rule proposing a validated identifier as both an exact tier and a clustering field is
@@ -80,7 +80,7 @@ public final class CrossSystemFieldGuard
 		 * Non-null iff {@link #guardApplicable}, not {@link #refuse}, and everything needed was actually
 		 * measured - the full measured picture (distinct-among-shared count, out of the field's own total
 		 * distinct count when known, plus the per-system fill breakdown), e.g. {@code "city: 3 value(s)
-		 * shared across systems out of 47 distinct; ERP 55 filled, CRM 52 filled."} - coordinator review,
+		 * shared across systems out of 47 distinct; ERP 55 filled, CRM 52 filled."} - review,
 		 * 2026-09-21, second pass: a measurement the guard actually made must reach the plan's own stored
 		 * rationale whenever the guard accepts the field, not only when the share happens to be low, so a
 		 * reviewer always sees what was checked. Ends with " Low share - review." when the share is below
@@ -93,7 +93,7 @@ public final class CrossSystemFieldGuard
 		 * parameter): "no cross-system question to ask" is then worded as an actual within-system finding
 		 * ("N value(s) repeated within this source, out of M distinct") instead of a bare "does not apply"
 		 * sentence with nothing to show for it - single-source matching is exactly as legitimate as cross-system
-		 * matching (CLAUDE.md &sect;8), so its own rationale/evidence text must never read like a lesser, emptier
+		 * matching, so its own rationale/evidence text must never read like a lesser, emptier
 		 * case. Null (the original behaviour, unchanged) when that parameter was not given - the 4-/5-arg
 		 * overloads below always pass null, so every existing caller keeps reading {@code evidence == null} on a
 		 * single-source table exactly as before.
@@ -183,7 +183,7 @@ public final class CrossSystemFieldGuard
 	 *            ({@code ebx.CrossSystemMeasures#withinSystemDuplicateCount} - the within-system mirror of
 	 *            {@code pSharedCount}'s own cross-system measurement). Used ONLY to word {@link Check#evidence} on
 	 *            an otherwise-{@code notApplicable} (single-source-system) table - single-source matching is not a
-	 *            lesser case (CLAUDE.md &sect;8), so its own evidence should show what WAS measured (within-system
+	 *            lesser case, so its own evidence should show what WAS measured (within-system
 	 *            duplicates) instead of a bare "does not apply". Null when not measured, or when the caller never
 	 *            wired this measurement at all (every 4-/5-arg overload above) - never changes {@link
 	 *            Check#guardApplicable}/{@link Check#refuse} either way, only the wording of a non-applicable
@@ -246,7 +246,7 @@ public final class CrossSystemFieldGuard
 
 		// Every number needed is present at this point (missing.isEmpty() just above required both) - the measurement
 		// this call just made always reaches the plan's own rationale when the field is accepted, not only when the
-		// share happens to be low (coordinator review, 2026-09-21, second pass: "a measurement made for the guard
+		// share happens to be low (review, 2026-09-21, second pass: "a measurement made for the guard
 		// must also reach the plan's stored rationale/evidence when accepted, so a reviewer always sees what was
 		// checked").
 		final StringBuilder evidence = new StringBuilder();

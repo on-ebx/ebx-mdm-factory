@@ -7,7 +7,7 @@ import java.util.function.Function;
 
 /**
  * Audit F2-100 (2026-10-24): the Mapping matrix of a project, kept between the renders of the wizard's step 4, the Validation desk and the matrix itself.
- * The key holds everything the Factory tables say (their {@code getLastModificationDate()}, CLAUDE.md section 9, plus the project, the user and the locale);
+ * The key holds everything the Factory tables say (their {@code getLastModificationDate()}, plus the project, the user and the locale);
  * what lives outside them - the landing tables a sample reads, the staging table a computed field is measured on - is listed with the entry
  * ({@code externals}) and re-checked on every hit, so a load or a landing write is seen as well. Bounded in entries and in age ({@link ReadCache}).
  * <p>

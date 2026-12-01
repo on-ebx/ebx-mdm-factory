@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /** Turns blocks and pack cores into {@code apply_data_model_patch} operations and script bodies. Pure. */
 public final class PackOps
 {
-	/** Operations the data-model patch vocabulary knows (`CLAUDE.md` section 5, `MasterModel`, `StagingModelDiff`). */
+	/** Operations the data-model patch vocabulary knows (`MasterModel`, `StagingModelDiff`). */
 	public static final Set<String> KNOWN_OPS = Collections.unmodifiableSet(new HashSet<String>(Arrays.asList("create_complex_type",
 			"create_simple_type", "create_table", "create_group", "create_field", "set_primary_key", "add_foreign_key", "set_linked_field",
 			"set_association", "set_element_property", "unset_element_property", "delete_element")));

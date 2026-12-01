@@ -2,7 +2,7 @@
 <!--IntakeSignal: data model of the ebx-mdm-factory module (com.on.ebx.factory), packaged separately from MdmFactory.xsd (tools/build_xsd.py
     only builds that one file) so it can be instantiated as a dataset INSIDE a project's own LANDING dataspace, next to the landing datasets -
     docs/AUTOMATIC-INTAKE.md. The landing tables carry generated script triggers (IntakeAfterCreate / IntakeAfterModify) that only serve as a
-    wake-up: a table trigger cannot open `execute transaction` (measured live in the distribution lot, PipelineStep 395), so it can only write
+    wake-up: a table trigger cannot open `execute transaction` (distribution lot), so it can only write
     through its own ambient `_ebx.transaction`, which is scoped to `_ebx.dataspace` - the record's OWN dataspace. The signal therefore lives
     in that same dataspace, as a second dataset reached with `db.findDataset(_ebx.dataspace, 'MdmFactoryIntakeSignal')`; same design as
     DistributionOutbox.xsd (its Control table is the proven primary-key lookup this table copies). One row per source system of the project

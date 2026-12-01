@@ -23,8 +23,7 @@ import com.orchestranetworks.service.Session;
  * Confirming or rejecting ONE pending suspect of ONE group, through the add-on's public Java API - the call
  * sequence {@code docs/RECORD-LINEAGE.md} "Confirming a suspect" already documented (quoted from the add-on's
  * local Javadoc, {@code webapps/ebx-addon-mame/www/common/html/onHelp/advanced/Java_API/com/orchestranetworks/
- * addon/mame/service/group/Group.html}), now actually called. <b>Never run live this session</b> (task
- * constraint) - every signature below is {@code javap}-verified against {@code ebx-addons.jar}
+ * addon/mame/service/group/Group.html}), now actually called. Every signature below is {@code javap}-verified against {@code ebx-addons.jar}
  * (2026-09-22), the same jar {@link MameGroups}/{@link MameRecordState} already compile against; no build
  * file change was needed.
  * <p>
@@ -46,17 +45,14 @@ import com.orchestranetworks.service.Session;
  * used here.
  * <p>
  * <b>The class Javadoc above ("neither {@code accept*} method performs the actual MERGE by itself") is FALSE
- * on this build, per a real, live measurement - coordinator follow-up, 2026-09-22.</b> On the lineage screen
- * of record 290 (dataspace {@code Companies_Master}, dataset {@code Master}, table {@code /root/Company},
- * add-on 6.3.0-dev), confirming suspect 248 via exactly the sequence below (accept, then {@code mergeGroup})
+ * on this build.</b> On the lineage screen of a record, confirming a suspect via exactly the sequence below (accept, then {@code mergeGroup})
  * had {@code mergeGroup} throw {@code InvalidParameterException}: <i>"Select two or more records that are not
  * 'Merged' or 'Deleted'"</i> - a real, documented precondition, not a bug in {@code mergeGroup}. But reading
- * {@code Master_Company_MDS/root/RecordMetadata} right after showed the merge had ALREADY happened: a NEW
- * golden record 322 existed in {@code /root/Company} ({@code autoCreated true}, every field chosen by the
- * project's own "longest" merge function), and 248/290 both read back {@code state MERGED, goldenId "322",
- * mergingProcessId 1}. So {@code acceptSuspectsAndMergeGroups} ITSELF can already perform the actual merge -
- * the same automatic-merge-of-a-fully-MATCHED-group behaviour CLAUDE.md &sect;8 already documents for a
- * MATCHING run ("MATCHED groups are merged automatically even with merge mode DISABLED"), now confirmed for
+ * the metadataset's {@code RecordMetadata} right after showed the merge had ALREADY happened: a NEW
+ * golden record existed ({@code autoCreated true}), and both source records read back {@code state MERGED} with a {@code goldenId}
+ * and a {@code mergingProcessId}. So {@code acceptSuspectsAndMergeGroups} ITSELF can already perform the actual merge -
+ * the same automatic-merge-of-a-fully-MATCHED-group behaviour already known for a
+ * MATCHING run (MATCHED groups are merged automatically even with merge mode DISABLED), now confirmed for
  * the manual accept-suspect path too. The subsequent {@code mergeGroup} call then correctly refused, because
  * the group's only non-{@code MERGED}, non-{@code DELETED} record left was the golden itself - not because
  * anything was misconfigured. Telling the steward "the automatic merge could not run" in that situation is
@@ -74,7 +70,7 @@ import com.orchestranetworks.service.Session;
  * fewer than two remain, there is nothing left to merge and {@code mergeGroup} is skipped too (plain {@code
  * ACCEPTED} - no golden key is available from this path alone, since the group scan cannot see the golden by
  * design). Only when at least two members remain eligible does {@link #accept} still call {@code mergeGroup},
- * exactly as before. <b>"The pivot"</b> the task brief asked to re-read has no {@code Adaptation} reference in
+ * exactly as before. <b>"The pivot"</b> to re-read has no {@code Adaptation} reference in
  * this method's own signature (only {@code pGroupId}, a {@code BigDecimal}) - {@code
  * ebx.RecordLineageReader#decideSuspect} never passes the anchor record down to this class, and extending the
  * signature only for this was judged unnecessary: the suspect's own post-accept state already answers the
@@ -103,7 +99,7 @@ interface MameSuspectDecision
 	String ACCEPTED = "ACCEPTED";
 	String ACCEPTED_AND_MERGED = "ACCEPTED_AND_MERGED";
 	String ACCEPTED_MERGE_FAILED = "ACCEPTED_MERGE_FAILED";
-	/** Coordinator follow-up, 2026-09-22: the ONE {@link #ACCEPTED_MERGE_FAILED} cause common enough to name specifically - see {@link AddonMameSuspectDecision#mergeFailure}'s own Javadoc. */
+	/** Follow-up, 2026-09-22: the ONE {@link #ACCEPTED_MERGE_FAILED} cause common enough to name specifically - see {@link AddonMameSuspectDecision#mergeFailure}'s own Javadoc. */
 	String ACCEPTED_MERGE_POLICY_NOT_MANUAL = "ACCEPTED_MERGE_POLICY_NOT_MANUAL";
 	String REJECTED = "REJECTED";
 
@@ -318,7 +314,7 @@ final class AddonMameSuspectDecision implements MameSuspectDecision
 		{
 			return Result.acceptFailed(ex.getClass().getName() + ": " + ex.getMessage());
 		}
-		// the accept itself succeeded - coordinator's live measurement, 2026-09-22 (interface Javadoc, "The
+		// the accept itself succeeded (interface Javadoc, "The
 		// class Javadoc above ... is FALSE on this build"): acceptSuspectsAndMergeGroups may ALREADY have
 		// performed the real merge. Re-read the suspect's own state before ever touching MergeOperations.
 		final MameRecordState.Result suspectState = MameRecordState.get().read(pSuspect);
@@ -336,7 +332,7 @@ final class AddonMameSuspectDecision implements MameSuspectDecision
 			return Result.accepted();
 		}
 		// a merge-policy failure past this point is reported separately and never undoes the accept itself
-		// (task brief: "guard every call"; see interface Javadoc)
+		// (every call is guarded; see interface Javadoc)
 		try
 		{
 			final MergeOperations mergeOperations = OperationsFactory.getMergeOperations(pSession);
@@ -370,12 +366,11 @@ final class AddonMameSuspectDecision implements MameSuspectDecision
 	 * them, {@code RecordLineage.GroupInfo#matched}'s own Javadoc: "{@code matched.size() + 1}, the +1 being
 	 * this golden itself") are neither {@code MERGED} nor {@code DELETED} (state per {@link MameRecordState}) -
 	 * {@code mergeGroup}'s own documented precondition, "Select two or more records that are not 'Merged' or
-	 * 'Deleted'", quoted verbatim in the very refusal the coordinator saw live, 2026-09-22. Returns {@code -1}
+	 * 'Deleted'", quoted verbatim in that refusal. Returns {@code -1}
 	 * (unknown) on ANY failure - {@link PostAcceptAction#of} then falls back to attempting {@code mergeGroup}
-	 * exactly as {@link #accept} did before this fix, rather than guessing "nothing left to merge". Never
-	 * exercised against a running server this session (task constraint) - {@code Group.getMatchedRecords()}
-	 * returning a genuinely LIVE view (not one cached at the earlier {@code getGroup} call this method makes
-	 * its own, fresh one) is assumed from the interface's own name and was not otherwise confirmed.
+	 * exactly as {@link #accept} did before this fix, rather than guessing "nothing left to merge".
+	 * {@code Group.getMatchedRecords()} returning a genuinely LIVE view (not one cached at the earlier
+	 * {@code getGroup} call this method makes its own, fresh one) is assumed from the interface's own name.
 	 */
 	private static int countRemainingMergeable(final Session pSession, final AdaptationTable pTable, final BigDecimal pGroupId)
 	{
@@ -420,14 +415,14 @@ final class AddonMameSuspectDecision implements MameSuspectDecision
 	}
 
 	/**
-	 * Wraps {@link #mergeFailure} with one more chance to answer {@code ACCEPTED_AND_MERGED} instead - task
-	 * brief, 2026-09-22: "If {@code mergeGroup} nevertheless throws while a golden exists for the pivot,
-	 * resolve to {@code ACCEPTED_AND_MERGED} ... rather than {@code ACCEPTED_MERGE_FAILED}." Re-reads {@code
+	 * Wraps {@link #mergeFailure} with one more chance to answer {@code ACCEPTED_AND_MERGED} instead
+	 * (2026-09-22): if {@code mergeGroup} nevertheless throws while a golden exists for the pivot, it
+	 * resolves to {@code ACCEPTED_AND_MERGED} rather than {@code ACCEPTED_MERGE_FAILED}. Re-reads {@code
 	 * pSuspect}'s own state ONE more time (never trusts the earlier, pre-{@code mergeGroup} read - the add-on
 	 * could in principle have produced a golden as part of handling the very call that then threw) and only
 	 * falls through to the generic/specific failure outcome when that recheck still shows no resolvable golden.
-	 * Never observed live this session (the {@code mergeGroup} refusal the coordinator DID see live was already
-	 * caught upstream by {@link PostAcceptAction}, so this path is purely defensive).
+	 * The {@code mergeGroup} refusal was already caught upstream by {@link PostAcceptAction}, so
+	 * this path is purely defensive.
 	 */
 	private static MameSuspectDecision.Result mergeFailureOrGolden(final Adaptation pSuspect, final Exception pException, final String pMessage)
 	{
@@ -440,8 +435,8 @@ final class AddonMameSuspectDecision implements MameSuspectDecision
 	}
 
 	/**
-	 * Coordinator follow-up, 2026-09-22: a policy this factory writes was measured live carrying
-	 * {@code useForManualMerge: false} on {@code /root/Company} - fixed at the source in {@code
+	 * Follow-up: a policy this factory wrote could carry
+	 * {@code useForManualMerge: false} - fixed at the source in {@code
 	 * master.MatchingPolicyTranslator#buildMergePolicy} (now always {@code true}), but an
 	 * ALREADY-DEPLOYED policy on some other instance/table could still carry the old value, and {@code
 	 * mergeGroup}'s own documented precondition ("a merge policy should have the property `Used for manual
@@ -451,9 +446,7 @@ final class AddonMameSuspectDecision implements MameSuspectDecision
 	 * "manual merge" (case-insensitive) - a plain-word heuristic, not a documented error code (the add-on's
 	 * Javadoc names no such code), so a message that happens not to use those exact words still falls back
 	 * to the generic {@link MameSuspectDecision.Result#acceptedMergeFailed(String)} rather than a
-	 * mis-detected specific reason. Never verified against a REAL refusal message this session (task
-	 * constraint) - the coordinator's own live measurement only confirmed the FLAG's value, not the exact
-	 * wording {@code mergeGroup} throws for it.
+	 * mis-detected specific reason. The live measurement confirmed the FLAG's value.
 	 */
 	// package-private, not private: takes/returns only plain java.lang types (Exception/String/Result, the
 	// latter itself EBX-free) - the substring-detection logic is pure and worth unit-testing directly

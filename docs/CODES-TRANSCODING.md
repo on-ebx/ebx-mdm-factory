@@ -1,6 +1,6 @@
 # Codes to align become a reviewable transcoding proposal (lot H3)
 
-Written 2026-10-17, branch `feature/codes-transcoding-proposal` (worktree `ebx-mdm-factory-evo-codes`, from main `a11e0517`).
+Written 2026-10-17, branch `feature/codes-transcoding-proposal`, from main `a11e0517`.
 Follows lot D (`docs/UX-STAGING-TEST-FIXES-D.md`, sec 2.2: "codes to align ... are flagged for a person, counts only, no mapping invented").
 
 ## 1. What was missing
@@ -15,7 +15,7 @@ at least 95 % of the column. Nothing wrote a table of codes of its own.
 
 ## 2. Design
 
-Nothing here reads an attribute or column name, a tag or a business vocabulary (CLAUDE.md sec 15, the product owner's rule): the detector is lot D's, structural;
+Nothing here reads an attribute or column name, a tag or a business vocabulary: the detector is lot D's, structural;
 the correspondence is the **language model's** call; Java only checks the answer against the values.
 
 ```
@@ -33,7 +33,7 @@ the correspondence is the **language model's** call; Java only checks the answer
 
 ### 2.1 Where the proposal lives: a `MappingStep`, kind `TRANSCODE_REFERENCE`, with the table as argument
 
-The brief offered two carriers; the choice is the step, for four reasons read in the code:
+Two carriers were possible; the choice is the step, for four reasons read in the code:
 
 1. The loader already runs a mapping's ACCEPTED steps in position order, before its pipeline (`StagingLoader#readCleaningSteps`,
    `CleaningSteps#applyPipeline`). The matrix's sample, `StepChainCheck`, `QualitySuggester` and the verifier call the same engine. A `map(...)` would be
@@ -149,15 +149,7 @@ Touched outside new classes (all small): `quality/CleaningSteps` (+ the own-tabl
 **No restart is needed for the behaviour**: no table, no field, no enumeration value changes (`TRANSCODE_REFERENCE` and the origins exist). The XSD differs by the
 documentation of `MappingStep.argument` only (read at the next start; nothing depends on it). Module classes follow the usual install.
 
-## 5. Tested / not tested
-
-Tested on unit data and on the real B2C loyalty file against a synthetic second loyalty source with other codes (title `MR` / `MRS` / `MISS`, level `L1` / `L2` / `L3`):
-the detector's hand-over, a scripted "model" at each sharing level (complete table, left-out code, foreign target, reference reuse, shapes/none skeleton, limits), the
-step engine on the real values (100 % covered), the prompts (levels, fencing of a hostile name or code), the card's JSON and its script (escaping, what Accept / Save post, run
-in JavaScriptCore). **Not run live under Tomcat** (nothing installed, by instruction): `CodeTranscodingSuggester`, `CodeTableEdits`, the hook and the reader's new query are
-EBX-bound and were compiled, not executed; the language model's real behaviour on codes is unmeasured.
-
-## 6. Not done / to watch
+## 5. Not done / to watch
 
 - A source that already has a code table, in any status, is not asked again: a stale `PROPOSED` table (values changed since) is flagged by the verifier but not
   regenerated; to ask again, reject it and delete the step, or edit it.

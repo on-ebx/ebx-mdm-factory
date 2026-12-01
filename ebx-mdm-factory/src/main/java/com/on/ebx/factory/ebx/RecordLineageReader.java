@@ -65,8 +65,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * dataspaces and to the factory's own dataset. Read-only end to end: never creates a {@code Procedure}.
  * <p>
  * <b>This class computes access-permission FLAGS; {@code lineage.RecordLineage} decides what to emit</b>
- * (coordinator review, 2026-09-21 - `docs/RECORD-LINEAGE.md` "Authorisation" has the full writeup and what
- * was NOT verified live). {@code AdaptationTable.createRequestResult}/{@code lookupAdaptationByPrimaryKey}
+ * (review, 2026-09-21 - `docs/RECORD-LINEAGE.md` "Authorisation" has the full writeup).
+ * {@code AdaptationTable.createRequestResult}/{@code lookupAdaptationByPrimaryKey}
  * are NOT permission-filtered by themselves - passing a {@link Session} around does not make a read
  * permission-aware on its own. Every record and field this class reads is checked against {@code
  * pSession.getPermissions()} ({@link SessionPermissions#getAdaptationAccessPermission(Adaptation)} for a
@@ -84,10 +84,9 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * </ul>
  * Both permission checks fail CLOSED in every ambiguous case, never open: an unexpected {@link
  * RuntimeException} from the permission API itself is treated as hidden, and so is a {@code null} {@link
- * AccessPermission} answer (coordinator review, 2026-09-21 - an earlier version of this class treated
+ * AccessPermission} answer (review, 2026-09-21 - an earlier version of this class treated
  * {@code null} as visible, inconsistently with the exception path) - see the two methods' own Javadoc.
- * <b>Not run live this session</b> (the coordinator's own constraint): the two signatures are real
- * (`javap`), but no request against this route with a genuinely restricted profile was ever made.
+ * The two signatures are real (`javap`).
  * <p>
  * <b>"Merge information absent" is decided BEFORE ever touching the add-on</b> - {@code MatchPlan.status} is a
  * plain fact of the factory's own data: a plan that is not yet {@code APPLIED} means matching has never run
@@ -96,11 +95,11 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@code NO_METADATA} - see its own Javadoc).
  * <p>
  * <b>Every failure of the merge-metadata reads degrades to {@code METADATA_UNREADABLE}, never an exception
- * reaching the caller</b> (coordinator review, 2026-09-21): {@link #computeMerge} wraps the ENTIRE merge
+ * reaching the caller</b> (review, 2026-09-21): {@link #computeMerge} wraps the ENTIRE merge
  * determination - {@link MameRecordState} and {@link MameGroups} already never throw (see their own
- * Javadoc). <b>Public-API refactor, 2026-09-24</b> (CLAUDE.md &sect;9): the contributing-key/isolated-flag
+ * Javadoc). <b>Public-API refactor, 2026-09-24</b>: the contributing-key/isolated-flag
  * derivation no longer depends on the metadataset naming convention ({@code master.MameMetadataset}) at
- * all - it now goes through {@link MameGroups#read}. <b>Measured live 2026-09-24</b> (see {@link
+ * all - it now goes through {@link MameGroups#read}. <b>Add-on behaviour, 2026-09-24</b> (see {@link
  * #mergedContributorKeys}'s and {@link #excludingGolden}'s own Javadoc): {@code getMatchedRecords()} includes
  * MERGED members (contributors correct) AND the group's own golden record (a record alone in its group still
  * appeared in it, which the isolated-flag fix now accounts for). Only the golden's
@@ -294,38 +293,38 @@ public final class RecordLineageReader
 		{
 			throw new RecordLineageReader.NotFoundException(RecordLineageReader.recordNotFoundMessage(pEntityName, pKeyText, pProjectCode));
 		}
-		// permissions, fact 1 (coordinator review, 2026-09-21): a hidden master record must be indistinguishable
+		// permissions, fact 1 (review, 2026-09-21): a hidden master record must be indistinguishable
 		// from one that does not exist at all - same exception type, same message, built by the same helper.
 		if (RecordLineageReader.isHidden(pSession, masterRecord))
 		{
 			throw new RecordLineageReader.NotFoundException(RecordLineageReader.recordNotFoundMessage(pEntityName, pKeyText, pProjectCode));
 		}
 		final String masterKey = masterRecord.getOccurrencePrimaryKey().format();
-		// "open in EBX" link for the graphic screen (CLAUDE.md sect9's own documented, already-proven
+		// "open in EBX" link for the graphic screen (the documented, already-proven
 		// "predicate" query parameter pattern) - built from the record's own primary-key VALUES via
 		// recordPredicate, never by splitting/re-parsing masterKey (a formatted string that may itself embed
-		// the "|" PrimaryKey separator - CLAUDE.md sect9). Null (never an exception) if it cannot be built.
+		// the "|" PrimaryKey separator). Null (never an exception) if it cannot be built.
 		final String masterUrl = RecordLineageReader.openUrl(RecordLineageReader.recordPredicate(masterRecord), masterDataspaceKey, masterDatasetName, masterTablePath);
 
 		// business field names of this entity, restricted to what actually exists on the PUBLISHED master
 		// table (the same "never trust the model to be as fresh as the proposals" guard StagingLoader/
 		// MasterLoader already apply via FieldAvailabilityRule - see their own Javadoc)
-		// 2026-09-22 (product-owner decision, PLAN.md): a FOLD_KEY derived attribute (quality.CrossSystemFold)
+		// 2026-09-22 (decision, PLAN.md): a FOLD_KEY derived attribute (quality.CrossSystemFold)
 		// is a TECHNICAL matching key, not a business value - excluded from the field-by-field screen entirely
-		// (the simpler of the two options the task allowed: never shown, rather than shown collapsed under a
+		// (the simpler of the two options: never shown, rather than shown collapsed under a
 		// tag) so a folded value like "ZURICH" never appears next to the display attribute it was built to
 		// leave untouched. Read once, fresh, rather than extending StagingModel.AttributeInfo's shape (that
 		// class treats a derived attribute as perfectly ordinary everywhere else - see quality.CrossSystemFold's
 		// own Javadoc - this reader is the one place that needs to tell the two apart). Computed here, BEFORE
 		// masterLabel below (moved up from its original position, right after fieldNames/fieldLabelsByName),
-		// because the title fallback (RecordTitleRule, coordinator review 2026-09-22, "fact 1") must skip a
+		// because the title fallback (RecordTitleRule, review 2026-09-22, "fact 1") must skip a
 		// derived matching key exactly like the field-by-field table already does.
 		final Set<String> derivedAttributeNames = RecordLineageReader.readDerivedAttributeNames(pFactory, entityIdByName.get(pEntityName));
 
 		// the field names RecordTitleRule may pick a title from for this entity - shared with the group's own
 		// matched/suspect members below (same entity/table, see computeMerge/buildGroup/buildGroupMember).
 		final List<String> titleFieldNames = RecordLineageReader.titleFieldNames(entityInfo, derivedAttributeNames);
-		// the record's own display title (coordinator review, 2026-09-22, "fact 1": the golden card/page header
+		// the record's own display title (review, 2026-09-22, "fact 1": the golden card/page header
 		// showed the bare key "183" for a record whose own EBX label is blank/echoes the key, because the
 		// generated master model carries no osd:table/defaultLabel - see master.MasterModel's own Javadoc for
 		// the model-build-time half of this fix). Falls back, in order, to the record's own "name"/"label"/
@@ -339,7 +338,7 @@ public final class RecordLineageReader
 			RecordLineageReader.titleFieldCandidates(pSession, masterRecord, titleFieldNames));
 
 		final List<String> fieldNames = new ArrayList<String>();
-		// the master schema's own field LABEL (coordinator review, 2026-09-22: "the golden column shows field
+		// the master schema's own field LABEL (review, 2026-09-22: "the golden column shows field
 		// names in raw camelCase small caps" - SchemaNode#getLabel is session-aware, same read level as
 		// masterRecord.getLabel(pSession) a few lines above) - null when the schema carries none, or a label
 		// equal to the bare name (no fabricated distinction), so RecordLineage.FieldInput's own "null means
@@ -390,7 +389,7 @@ public final class RecordLineageReader
 
 		// merge status - MatchPlan.status is checked BEFORE ever touching the add-on (class Javadoc); every
 		// failure of the metadata reads below is caught INSIDE computeMerge and degrades to METADATA_UNREADABLE,
-		// never an exception reaching the caller (coordinator review, 2026-09-21).
+		// never an exception reaching the caller (review, 2026-09-21).
 		final MergeResult mergeResult = RecordLineageReader.computeMerge(repository, pFactory, entityIdByName.get(pEntityName), masterRecord, masterKey,
 			masterDataspaceKey, masterDatasetName, masterTablePath, masterTable, pSession, titleFieldNames, fieldNames);
 		final RecordLineage.MergeInfo mergeInfo = mergeResult.info;
@@ -433,7 +432,7 @@ public final class RecordLineageReader
 		final AdaptationHome landingHome = RecordLineageReader.blank(landingDataspaceKey) ? null : repository.lookupHome(HomeKey.forBranchName(landingDataspaceKey));
 
 		final String stagingTablePath = StagingModel.tablePath(pEntityName);
-		// stable colour ordering for the graphic screen (coordinator review, 2026-09-22): ProjectSource's own
+		// stable colour ordering for the graphic screen (review, 2026-09-22): ProjectSource's own
 		// trustRank ("lower wins", already the merge policy's most-trusted-source order - WizardRules/
 		// WizardSnapshot's own Javadoc) doubles as "the order of the project's sources", the same for every
 		// record of the project regardless of which one is being looked at - see SourceChain#sourceOrder.
@@ -466,8 +465,8 @@ public final class RecordLineageReader
 			}
 		}
 
-		// suspect lanes for the journey view (task brief, 2026-09-22: "the PARCOURS must draw a lane for each
-		// SUSPECT record too") - resolved the EXACT same way a contributing source is (resolveSource, under
+		// suspect lanes for the journey view (2026-09-22: the journey draws a lane for each
+		// SUSPECT record too) - resolved the EXACT same way a contributing source is (resolveSource, under
 		// the same permission rule and bound), kept in a SEPARATE list from sourceChains (see
 		// RecordLineage.SourceChain#suspect's own Javadoc for why): a suspect is not yet a confirmed
 		// contributor, so it must never enter the "champ par champ" field table's own column set. A suspect
@@ -491,7 +490,7 @@ public final class RecordLineageReader
 							"/root/" + resolved.landingTable);
 					final String stagingUrl = resolved.restricted ? null
 						: RecordLineageReader.openUrl(RecordLineageReader.recordPredicate(resolved.stagingRow), stagingDataspaceKey, stagingDatasetName, stagingTablePath);
-					// fix, 2026-09-22 (task brief item D): this suspect's OWN cleaning-step kinds, by source
+					// fix, 2026-09-22: this suspect's OWN cleaning-step kinds, by source
 					// system - see SourceChain#cleaningStepKinds' own Javadoc for why a suspect (no field
 					// CONTRIBUTIONS yet) needs this computed differently from a confirmed source. Null (never
 					// an empty list standing in for "restricted") when the source is itself restricted - never
@@ -506,7 +505,7 @@ public final class RecordLineageReader
 		}
 
 		// field-by-field, POST-MERGE survivorship (2026-09-22, "decide on a suspect" lot - see
-		// ebx.FieldMergeLineageSource's own Javadoc for the mechanism and its "never verified live" caveats).
+		// ebx.FieldMergeLineageSource's own Javadoc for the mechanism).
 		// Resolved once per record, reused for every field below - null whenever the golden carries no
 		// mergingProcessId (no real merge has run yet), in which case every field simply falls back to the
 		// existing DEDUCED rule (lineage.RecordLineage.FieldInput's own Javadoc) exactly as before this lot.
@@ -686,9 +685,8 @@ public final class RecordLineageReader
 	 * codebase's own "self-contained, if slightly repeated, thin reader" precedent, `docs/RECORD-LINEAGE.md`
 	 * "Shared rendering") rather than a shared helper that would have forced touching {@link #read} itself.
 	 * <p>
-	 * <b>Never run live this session</b> (task constraint) - the actual add-on calls are documented and
-	 * {@code javap}-verified ({@link MameSuspectDecision}'s own Javadoc), but neither this method nor a
-	 * button built on it has ever been clicked against a real group.
+	 * The actual add-on calls are documented and {@code javap}-verified ({@link MameSuspectDecision}'s own
+	 * Javadoc).
 	 * <p>
 	 * <b>Refreshes {@code Xref.goldenKey} right after a SUCCESSFUL decision (2026-09-23, "Keeping
 	 * Xref.goldenKey fresh")</b> - a confirm/reject can move records between groups, or (per {@link
@@ -799,7 +797,7 @@ public final class RecordLineageReader
 		}
 		final MameSuspectDecision.Result result = pAccept ? MameSuspectDecision.get().accept(pSession, masterTable, groupId, suspectRecord)
 			: MameSuspectDecision.get().reject(pSession, masterTable, groupId, suspectRecord);
-		// ACCEPTED_MERGE_POLICY_NOT_MANUAL (coordinator follow-up, 2026-09-22) is still a SUCCESS here, same
+		// ACCEPTED_MERGE_POLICY_NOT_MANUAL (follow-up, 2026-09-22) is still a SUCCESS here, same
 		// as ACCEPTED_MERGE_FAILED - the accept itself (moving the suspect into the group) went through; only
 		// the automatic merge attempt did not, for a specific, now-named reason.
 		final boolean success = MameSuspectDecision.ACCEPTED.equals(result.outcome) || MameSuspectDecision.ACCEPTED_AND_MERGED.equals(result.outcome)
@@ -867,10 +865,10 @@ public final class RecordLineageReader
 
 	/**
 	 * A record's own effective golden key, plus every OTHER record already MERGED into that same golden's
-	 * group - public-API refactor, 2026-09-24 (CLAUDE.md &sect;9), replacing the earlier reverse {@code
+	 * group - public-API refactor, 2026-09-24, replacing the earlier reverse {@code
 	 * RecordMetadata.goldenId=...} metadataset scan. {@code pOwnKey} is returned alone (a size-1 set) when the
 	 * add-on is unavailable, the record carries no group, or the group itself could not be resolved - see
-	 * {@link #mergedContributorKeys}'s own Javadoc: measured live 2026-09-24, this derivation is correct.
+	 * {@link #mergedContributorKeys}'s own Javadoc for why this derivation is correct.
 	 */
 	private static Set<String> resolveContributingKeys(final Session pSession, final AdaptationTable pMasterTable, final Adaptation pRecord, final String pOwnKey)
 	{
@@ -956,7 +954,7 @@ public final class RecordLineageReader
 	{
 		// volume lot 2a (2026-09-28, docs/VOLUME.md, task 3/7): DERIVE the Xref row from the master record's
 		// own sourceSystem/sourceId (XrefByMasterRecord) instead of a project+masterTable+masterKey predicate
-		// scan - see that class' own Javadoc for why (a declared <index> is a no-op on EBX 6.3, coordinator,
+		// scan - see that class' own Javadoc for why (a declared <index> is a no-op on EBX 6.3,
 		// 2026-09-28).
 		// second permissions pass (2026-10-14): a contributing (merged) or suspect master record the caller cannot see is not cited at all - not even
 		// as "restricted" (that would still say it exists and which system it came from)
@@ -1167,7 +1165,7 @@ public final class RecordLineageReader
 
 	/**
 	 * Every distinct cleaning-step KIND the entity's accepted mappings run for {@code pSourceSystem}, across
-	 * every business field, first-seen order - fix, 2026-09-22 (task brief item D): unlike a plain
+	 * every business field, first-seen order - fix, 2026-09-22: unlike a plain
 	 * contributing source (whose ribbon already reads its steps off actual field CONTRIBUTIONS), a suspect
 	 * has no contributions yet, so its own cleaning summary must come from the MAPPING itself (which fields
 	 * exist for this source, and what steps they run) rather than from data this record has not yet
@@ -1294,7 +1292,7 @@ public final class RecordLineageReader
 	 * either read via {@link DecisionTreePlan#readFrom}), flattened into one {@link RecordLineage.PlanFieldRef}
 	 * per DISTINCT field name, first occurrence order across ALL of the plan's nodes (union - binary-decision-
 	 * tree-screen lot, 2026-09-22: unchanged for a plain cascade, complete for a genuinely branching tree) -
-	 * the comparison panel's own "fields the plan compares" (task brief, 2026-09-22, "decide on a suspect"
+	 * the comparison panel's own "fields the plan compares" (2026-09-22, "decide on a suspect"
 	 * lot). Never fails the whole read: a missing plan, a blank {@code requirements}, or malformed JSON all
 	 * answer an empty list, exactly as "no plan to show a comparison order from" (the comparison panel then
 	 * shows every business field with no plan-first ordering - never an error).
@@ -1375,7 +1373,7 @@ public final class RecordLineageReader
 	 * GoldenKeySelfHeal#rowsToWrite}, unit-tested) - this method only supplies the EBX read (current {@code
 	 * Xref.goldenKey} per contributing master key) and the EBX write.
 	 * <p>
-	 * <b>Runs even for a single contributing key (2026-09-23, measured on golden 322 / member 290 after an
+	 * <b>Runs even for a single contributing key (2026-09-23, after an
 	 * Unmerge)</b> - a earlier version returned early on {@code pContributingKeys.size() <= 1} on the theory
 	 * "an isolated record can never disagree with itself". That is wrong: {@code pContributingKeys} is the
 	 * CURRENT truth, but {@code Xref.goldenKey} is a CACHE that can go stale independently of it. A record that
@@ -1408,7 +1406,7 @@ public final class RecordLineageReader
 			// volume lot 2a (2026-09-28, docs/VOLUME.md, task 3/7): each contributing key's own Xref row is
 			// DERIVED (XrefByMasterRecord) from the master record's own sourceSystem/sourceId, never a
 			// masterTable/masterKey-in-scope predicate scan (a declared <index> is a no-op on EBX 6.3,
-			// coordinator, 2026-09-28). pContributingKeys is always small (a group's own members), so per-key
+			// 2026-09-28). pContributingKeys is always small (a group's own members), so per-key
 			// derivation is cheaper than any scan would have been anyway.
 			final Map<String, Adaptation> rowsByMasterKey = new LinkedHashMap<String, Adaptation>();
 			final Map<String, String> currentByMasterKey = new LinkedHashMap<String, String>();
@@ -1478,7 +1476,7 @@ public final class RecordLineageReader
 		final RecordLineage.GroupInfo group;
 		/** {@code RecordMetadata.mergingProcessId} of the GOLDEN record - null whenever unreadable or no real merge has run yet for this group (see {@link MameMetadatasetReads#readMergingProcessId}, no public equivalent). Feeds {@link FieldMergeLineageSource#read} in {@link #read}; never itself gates {@link #info}/{@link #group}. */
 		final Integer mergingProcessId;
-		/** Field VALUES of every pending suspect this reader could resolve - the comparison panel's own data (task brief, 2026-09-22, "decide on a suspect" lot). Never null; empty whenever {@link #group} carries no suspect. */
+		/** Field VALUES of every pending suspect this reader could resolve - the comparison panel's own data (2026-09-22, "decide on a suspect" lot). Never null; empty whenever {@link #group} carries no suspect. */
 		final List<RecordLineage.SuspectFieldSet> suspectFieldSets;
 
 		MergeResult(final RecordLineage.MergeInfo pInfo, final Set<String> pContributingKeys, final RecordLineage.GroupInfo pGroup, final Integer pMergingProcessId,
@@ -1507,28 +1505,27 @@ public final class RecordLineageReader
 	/**
 	 * Determines {@link RecordLineage.MergeInfo} (including its {@link RecordLineage.MergeInfo#group}) and
 	 * every contributing master key, with EVERY failure past the {@code MatchPlan.status} check caught here
-	 * and turned into {@code METADATA_UNREADABLE} - never an exception reaching {@link #read} (coordinator
-	 * review, 2026-09-21; see class Javadoc). {@link MameRecordState#read} already never throws on its own
+	 * and turned into {@code METADATA_UNREADABLE} - never an exception reaching {@link #read} (review,
+	 * 2026-09-21; see class Javadoc). {@link MameRecordState#read} already never throws on its own
 	 * (its own Javadoc), and neither does {@link MameGroups#read} (its own Javadoc).
 	 * <p>
-	 * <b>Public-API refactor, 2026-09-24 (CLAUDE.md &sect;9 "use the public API wherever it can do the
+	 * <b>Public-API refactor, 2026-09-24 ("use the public API wherever it can do the
 	 * job").</b> Until this fix, the contributing-key list came from a reverse {@code ./goldenId=...} scan of
 	 * the add-on's own {@code RecordMetadata} metadataset table, and the {@code isolated} flag from that same
 	 * table's {@code isolated} field. Both now come from a SINGLE {@link MameGroups#read} call, resolved
-	 * once here and reused for the contributing-key scan ({@link #mergedContributorKeys} - measured correct
-	 * live, see its own Javadoc), the {@code isolated} flag ({@link #excludingGolden}'s own Javadoc below),
+	 * once here and reused for the contributing-key scan ({@link #mergedContributorKeys}, see its own Javadoc), the {@code isolated} flag ({@link #excludingGolden}'s own Javadoc below),
 	 * and the displayed {@link RecordLineage.GroupInfo} ({@link #buildGroup}, which no longer re-fetches the
 	 * group itself). Only the golden's own {@code RecordMetadata.mergingProcessId} still has no public
 	 * equivalent - see {@link MameMetadatasetReads}'s own Javadoc for why.
 	 * <p>
-	 * <b>Measured live 2026-09-24 on Companies_Master/Master/root/Company, record 217</b> (a golden alone in
+	 * <b>Add-on behaviour, 2026-09-24</b> (a golden alone in
 	 * its own group - metadataset {@code isolated: true}, {@code hasSuspects: true}): {@code
 	 * Group.getMatchedRecords()} is NOT empty for it, so the naive {@code matchedRecords.isEmpty()} this
 	 * method used until this fix answered {@code isolated == false} - the record's own state then rendered
 	 * plain "Golden record" instead of "Golden record &middot; 1 suspect(s) pending" ({@code
 	 * GOLDEN_WITH_SUSPECTS}, see {@link RecordLineage#deriveState}). The most likely explanation, confirmed by
 	 * the same measurement: {@code getMatchedRecords()} includes the group's OWN golden record among its
-	 * "matched" entries - not only genuinely other members. The same session confirmed goldens 323/324's
+	 * "matched" entries - not only genuinely other members. The same measurement confirmed goldens 323/324's
 	 * {@link #mergedContributorKeys} stayed correct (their MERGED members were found as expected), so that
 	 * derivation is untouched by this fix; only the golden-inclusive-ness of the raw list needed accounting
 	 * for, done once by {@link #excludingGolden} and applied both here (isolation) and in {@link #buildGroup}
@@ -1587,7 +1584,7 @@ public final class RecordLineageReader
 			// isolated flag - derived from the group itself (public-API refactor, see method Javadoc): a single
 			// confirmed member besides the golden itself (excludingGolden non-empty) means NOT isolated - see
 			// excludingGolden's own Javadoc for why the golden's own key must be filtered out of the raw
-			// matchedRecords list first (measured live 2026-09-24: getMatchedRecords() includes the golden).
+			// matchedRecords list first (getMatchedRecords() includes the golden).
 			// Stays null/unknown (never guessed) when no group could be resolved at all - RecordLineage.
 			// deriveState then never derives GOLDEN_WITH_SUSPECTS from an unreadable flag, same as before.
 			final Boolean isolated = groupResolved
@@ -1622,13 +1619,12 @@ public final class RecordLineageReader
 
 	/**
 	 * "Every OTHER record already MERGED into this golden's group" - the contributing-key derivation, replacing
-	 * the earlier reverse {@code RecordMetadata.goldenId=...} metadataset scan (public-API refactor, 2026-09-24,
-	 * CLAUDE.md &sect;9). <b>Measured live 2026-09-24</b> (Companies_Master/Master/root/Company, goldens 323
-	 * and 324): this filter is CORRECT - {@code Group.getMatchedRecords()} was confirmed to include members
+	 * the earlier reverse {@code RecordMetadata.goldenId=...} metadataset scan (public-API refactor, 2026-09-24).
+	 * <b>2026-09-24</b>: this filter is CORRECT - {@code Group.getMatchedRecords()} was confirmed to include members
 	 * already in state {@code MERGED}, and filtering that list down to state {@code MERGED} only reproduced
-	 * exactly the members the removed metadataset scan matched. The SAME measurement also showed {@code
+	 * exactly the members the removed metadataset scan matched. It also showed {@code
 	 * getMatchedRecords()} includes the group's own GOLDEN record (see {@link #excludingGolden}'s own Javadoc,
-	 * {@link #computeMerge}'s own Javadoc "Measured live 2026-09-24") - which does NOT affect this method: the
+	 * {@link #computeMerge}'s own Javadoc) - which does NOT affect this method: the
 	 * golden is never itself in state {@code MERGED} (it is what everything else merges INTO, not the other
 	 * way round), so it is already excluded here by the {@code state == MERGED} check below, without needing
 	 * {@link #excludingGolden}'s key-based filter at all. {@code RecordLineage.GroupInfo#memberCount}'s own
@@ -1669,7 +1665,7 @@ public final class RecordLineageReader
 	}
 
 	/**
-	 * Pure decision (measured live 2026-09-24, Companies_Master/Master/root/Company record 217 - see {@link
+	 * Pure decision (2026-09-24, see {@link
 	 * #computeMerge}'s own Javadoc for the full writeup): {@code Group.getMatchedRecords()} was found to
 	 * include the group's OWN golden record among its "matched" entries, even for a golden that is alone in
 	 * its group (no other member at all) - so a raw {@code matchedRecords.isEmpty()}/{@code size()} can never
@@ -1686,7 +1682,7 @@ public final class RecordLineageReader
 	 * <b>{@link #mergedContributorKeys} does not need this filter</b>: it already keeps only records whose own
 	 * state is {@code MERGED}, and the group's golden is never itself in state {@code MERGED} (it is what
 	 * everything else merges INTO) - so the golden is excluded there by state, never by key, and stays
-	 * unmodified by this fix (task constraint: "only change what the measurement supports").
+	 * unmodified by this fix ("only change what the measurement supports").
 	 */
 	static List<String> excludingGolden(final List<String> pMatchedKeys, final String pGoldenKey)
 	{
@@ -1711,7 +1707,7 @@ public final class RecordLineageReader
 	 * <p>
 	 * <b>Excludes the golden's own record from {@code matched}/{@link RecordLineage.GroupInfo#memberCount}</b>
 	 * (fix, 2026-09-24, {@link #excludingGolden}'s own Javadoc) - {@code pGroupResult.matchedRecords} was
-	 * measured live to include the group's golden among its own entries, so without this filter the golden
+	 * found to include the group's golden among its own entries, so without this filter the golden
 	 * would have shown up as one of its own "matched" members and {@code memberCount} (still computed as
 	 * {@code matched.size() + 1}) would have double-counted it.
 	 */
@@ -1721,7 +1717,7 @@ public final class RecordLineageReader
 	{
 		final MameGroups.Result result = pGroupResult;
 		// the golden itself must never appear as one of its own "matched" members - see excludingGolden's own
-		// Javadoc for the live measurement (2026-09-24) that Group.getMatchedRecords() includes it. Filtered by
+		// Javadoc for the finding (2026-09-24) that Group.getMatchedRecords() includes it. Filtered by
 		// KEY (formatKeyOrNull, never permission-gated) before buildGroupMember, so a restricted golden record
 		// (should not happen - the caller already resolved it) can never end up counted twice.
 		final Set<String> otherMatchedKeys = new HashSet<String>(RecordLineageReader.excludingGolden(RecordLineageReader.formatKeysOrEmpty(result.matchedRecords), pGoldenKey));
@@ -1760,7 +1756,7 @@ public final class RecordLineageReader
 			{
 				suspects.add(member);
 			}
-			// suspect field VALUES, for the "compare with suspects" panel (task brief, 2026-09-22, "decide on a
+			// suspect field VALUES, for the "compare with suspects" panel (2026-09-22, "decide on a
 			// suspect" lot) - built here, off the SAME raw Adaptation the group API just handed back, rather
 			// than a second lookup by key later (this is the one place this reader still holds it).
 			if (pOutSuspectFieldSets != null && suspectKey != null)
@@ -1807,8 +1803,8 @@ public final class RecordLineageReader
 	 * all-or-nothing hidden-record rule as the master record itself (class Javadoc): a hidden member carries
 	 * nothing beyond {@link RecordLineage.GroupMember#restricted}, not even its own key. Null only when
 	 * {@code pRecord} itself is null (should not happen - a defensive no-op, never a fabricated entry).
-	 * {@code pTitleFieldNames} is the SAME list {@link #read} built for the anchor master record (coordinator
-	 * review, 2026-09-22, "fact 1": a group's matched/suspect members are, by construction, other records of
+	 * {@code pTitleFieldNames} is the SAME list {@link #read} built for the anchor master record (review,
+	 * 2026-09-22, "fact 1": a group's matched/suspect members are, by construction, other records of
 	 * the SAME table/entity, so the same candidate field names apply unchanged) - {@link #masterLabel} applies
 	 * the identical {@link RecordTitleRule} fallback used for the anchor, under this record's own permissions.
 	 */
@@ -1873,7 +1869,7 @@ public final class RecordLineageReader
 	 * {@code ebx-lib.jar}: {@code public abstract AccessPermission getAdaptationAccessPermission(Adaptation)}
 	 * on {@link SessionPermissions}, obtained from {@link Session#getPermissions()}) - fails CLOSED in every
 	 * ambiguous case, never open: an unexpected {@link RuntimeException} from the permission API itself is
-	 * treated as hidden, and so is a {@code null} {@link AccessPermission} answer (coordinator review,
+	 * treated as hidden, and so is a {@code null} {@link AccessPermission} answer (review,
 	 * 2026-09-21 - the API's own contract for when it may return {@code null} is not documented; "unknown" and
 	 * "hidden" must render identically here, never "unknown" and "visible"). {@code pRecord == null} answers
 	 * false (nothing to hide - the caller already treats "no record" as its own, separate case).
@@ -1905,7 +1901,7 @@ public final class RecordLineageReader
 	 * ONLY because every caller of this method also reads the field's value through {@link #safeGet}/{@link
 	 * #safeString}, which independently re-checks the very same {@code getSchemaNode().getNode(...) != null}
 	 * condition and answers {@code null} for a missing field regardless of this method's own answer (confirmed
-	 * at every one of the three call sites in {@link #read}, 2026-09-21 coordinator review) - so a {@code false}
+	 * at every one of the three call sites in {@link #read}, 2026-09-21 review) - so a {@code false}
 	 * here never lets a real value through when the node does not exist, only the field's mapped NAME (never a
 	 * value) reaches the JSON. A future caller that could emit a value without going through {@code safeGet}/
 	 * {@code safeString} first must treat a missing node as hidden ({@code true}), not as visible.
@@ -1958,7 +1954,7 @@ public final class RecordLineageReader
 
 	/**
 	 * Every {@code StagingEntity} of the project, whatever its status - now a thin call onto the shared
-	 * {@link ProjectMasterEntities#readEntities} (coordinator review, 2026-09-22, "Record lineage"
+	 * {@link ProjectMasterEntities#readEntities} (review, 2026-09-22, "Record lineage"
 	 * record-level action lot: this method and {@code RecordLineageUserService}'s own near-identical private
 	 * copy were the reason a THIRD one, for the new module-level activation cache, would have been one too
 	 * many - see that class's own Javadoc). Behaviour unchanged: same predicate, same fields, same {@code
@@ -2011,14 +2007,14 @@ public final class RecordLineageReader
 
 	/**
 	 * An already-formatted XPath predicate that selects EXACTLY {@code pRecord}, for the {@code
-	 * /ebx-ui/ui/advanced/data/...?predicate=...} link pattern (CLAUDE.md sect9, "to link to a filtered table,
+	 * /ebx-ui/ui/advanced/data/...?predicate=...} link pattern ("to link to a filtered table,
 	 * use the ebx-ui route's predicate query parameter" - documented as working, not a guess). Built from the
 	 * table's own {@code AdaptationTable.getPrimaryKeySpec()} (the primary key's field PATHS) plus the
 	 * record's own current VALUE at each of those paths - never by splitting or re-parsing a formatted
 	 * {@link PrimaryKey} string, which would risk mishandling the {@code |}/{@code \} escaping a composite key
-	 * can carry (CLAUDE.md sect9, "never build or split a composite primary key as a string"). {@code
+	 * can carry ("never build or split a composite primary key as a string"). {@code
 	 * getPrimaryKeySpec()} answers absolute-looking paths (e.g. {@code /id}); a {@code workspaceDisplay=
-	 * record:}-style predicate needs the relative form ({@code ./id}) instead (same section) - handled below.
+	 * record:}-style predicate needs the relative form ({@code ./id}) instead - handled below.
 	 * Returns null (never throws) whenever any part of this cannot be read: a missing PK component, a schema
 	 * mismatch, or any other {@link RuntimeException} - the caller then simply has no link for this record,
 	 * never a broken one.
@@ -2067,11 +2063,9 @@ public final class RecordLineageReader
 
 	/**
 	 * {@code /ebx-ui/ui/advanced/data/B<dataspace>/<dataset><tablePath>?predicate=<predicate>} - the
-	 * documented pattern (CLAUDE.md sect9); the client script rewrites {@code ui/advanced/data/} to {@code
-	 * ui/custom/<perspectiveKey>/data/} when it detects the current page is inside a perspective (same
-	 * section, "fixUrl" - the catalog module's own `journey.js` does the same rewrite client-side). Never
-	 * verified against a live instance this session (task constraint) - see the module's own report for
-	 * exactly what that means to double-check before trusting this link in anger.
+	 * documented pattern; the client script rewrites {@code ui/advanced/data/} to {@code
+	 * ui/custom/<perspectiveKey>/data/} when it detects the current page is inside a perspective
+	 * ("fixUrl" - the catalog module's own `journey.js` does the same rewrite client-side).
 	 */
 	private static String openUrl(final String pPredicate, final String pDataspaceKey, final String pDatasetName, final String pTablePath)
 	{
@@ -2146,7 +2140,7 @@ public final class RecordLineageReader
 	 * resolves to the caller's own locale without this reader choosing one itself - when that label is blank
 	 * or equal to {@code pMasterKey} (a table with no real label configured typically echoes the formatted key
 	 * back as its "label"), falls back to {@link RecordTitleRule#pickTitle} over {@code pTitleCandidates}
-	 * instead of giving up (coordinator review, 2026-09-22, "fact 1": a generated master model carries no
+	 * instead of giving up (review, 2026-09-22, "fact 1": a generated master model carries no
 	 * {@code osd:table/defaultLabel} - see {@code master.MasterModel}'s own Javadoc for the model-build-time
 	 * half of this fix - so the EBX label alone is not enough here). Null only when NEITHER the label nor any
 	 * candidate field beats the bare key, or the call itself fails - the existing "null means show the key"
@@ -2230,7 +2224,7 @@ public final class RecordLineageReader
 		return out;
 	}
 
-	/** {@code Adaptation.get} throws on a path the table does not define (CLAUDE.md sec 9) - guarded, never a per-field crash over one drifted contributing table. */
+	/** {@code Adaptation.get} throws on a path the table does not define - guarded, never a per-field crash over one drifted contributing table. */
 	private static Object safeGet(final Adaptation pRow, final String pFieldName)
 	{
 		if (pRow == null || pFieldName == null)

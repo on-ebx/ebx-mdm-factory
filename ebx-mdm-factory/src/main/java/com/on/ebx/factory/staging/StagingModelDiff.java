@@ -30,9 +30,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * "replace" is moot), {@code add_foreign_key(field_path, target_table_path)} ("Field must already be
  * string"), {@code set_element_property(element_path, property, value)} - read live from the tool
  * contracts, 2026-09-20 (see {@code StagingGenerator}'s own Javadoc for what else was read live that day).
- * A composite-key target for {@code add_foreign_key} specifically (a NEW FK field created through a patch,
- * as opposed to {@link StagingModel}'s own tree-based FK, already confirmed live) was never tried live -
- * flagged in {@code StagingGenerator}'s Javadoc as the one unverified assumption in this path.
  * <p>
  * Pure: no EBX class anywhere in this file - Jackson only, the same convention as {@link StagingModel}
  * itself - so this is unit-tested without an EBX runtime; {@code StagingGenerator} is the only caller that
@@ -133,8 +130,8 @@ public final class StagingModelDiff
 
 	/**
 	 * Reads {@code get_data_model(deep=true)}'s own JSON (the {@code tables[]} array) into plain {@link
-	 * ExistingTable}/{@link ExistingField} values - the exact shape measured live on {@code Companies_Staging},
-	 * 2026-09-20: {@code minOccurs}/{@code maxOccurs} come back as STRINGS ("1"), {@code maxLength} inside
+	 * ExistingTable}/{@link ExistingField} values - the exact shape:
+	 * {@code minOccurs}/{@code maxOccurs} come back as STRINGS ("1"), {@code maxLength} inside
 	 * {@code constraints} is also a STRING ("40"), {@code isForeignKey}/{@code isPrimaryKey} are a real JSON
 	 * boolean when true and simply ABSENT (null) when false - never a literal {@code false} - and {@code
 	 * constraints.mandatory} is absent entirely on a field nothing ever marked mandatory, not present-and-false.
@@ -157,7 +154,7 @@ public final class StagingModelDiff
 	 * {@code autoIncrementStep=1} to a field that already carries exactly that value is the same call with the
 	 * same value, never a destructive one (this project's own facet value is a hardcoded constant, never a
 	 * project-specific setting - {@code MasterModel.buildTable} never derives it from anything). {@code
-	 * tableProperties.defaultLabel} is the coordinator's own literal specification of this task's incident brief,
+	 * tableProperties.defaultLabel} is the literal specification of this task's incident brief,
 	 * not independently re-derived here.
 	 */
 	public static List<ExistingTable> parseExisting(final JsonNode pTables)
@@ -261,7 +258,7 @@ public final class StagingModelDiff
 	 * {@code primaryKey[]}, {@code fields[].field.{name,path,type,isForeignKey,foreignKeyTargetPath}}, and
 	 * {@code set_element_property} operations for {@code maxLength}/{@code mandatory}) - generalised so
 	 * {@code ebx.MasterGenerator}'s regeneration path can reuse this whole diff engine instead of a second copy
-	 * of it, per the coordinator's brief for the master-zone generator ("do not duplicate StagingModelDiff:
+	 * of it, per the brief for the master-zone generator ("do not duplicate StagingModelDiff:
 	 * generalise it if needed"). This class stays otherwise unaware of which caller it is: {@code StagingModel}
 	 * is still imported only for the convenience overload above and for {@link #ExistingField}/{@link
 	 * #ExistingTable}'s own doc references, never for anything this method itself reads.

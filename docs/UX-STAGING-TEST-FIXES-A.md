@@ -1,13 +1,13 @@
-# Lot A - staging proposal content fixes (test B2C, 2026-10-17)
+# Lot A - staging proposal content fixes (2026-10-17)
 
-Branch `fix/staging-proposal-quality` (from `main` 4a8806c0), 2026-10-17. Source: `test-staging-b2c-2026-10-17/COMPTE-RENDU.md`
-(project TiersB2CRetestLanding, defects 3, 8 and 10). Coded, tests green, **NOT deployed, NOT seen running**. Parallel lots: D
+Branch `fix/staging-proposal-quality` (from `main` 4a8806c0), 2026-10-17. Source: defects 3, 8
+and 10. Coded. Parallel lots: D
 (normalisation pass, transforms, dates, phone), B (loader / rejects), C (wizard step 4, matrix UI).
 
 ## 1. Computed fields accepted but empty (defect 3)
 
-**Root cause (read live, read-only).** `CapabilitySuggestion` 201 (`Customer.phoneE164`, `Fasttrack.lib.phone.toE164WithDefault`) and 202
-(`Customer.personNameKey`, `Fasttrack.lib.names.sortedKeyOf`) are `status = ACCEPTED` with `appliedAt`, `appliedModel`, `appliedElementPath`
+**Root cause.** The suggestions `Customer.phoneE164` (`Fasttrack.lib.phone.toE164WithDefault`) and
+`Customer.personNameKey` (`Fasttrack.lib.names.sortedKeyOf`) were `status = ACCEPTED` with `appliedAt`, `appliedModel`, `appliedElementPath`
 and `applyMessage` all empty: **never applied**. Accepting a script derivation and applying it are two moments (`docs/SCRIPT-DERIVATION.md`
 sec 11); the apply (declare the two table triggers on the staging model, author them, publish) is the "To apply" list of step 4, and the
 one-click "Build and load with what is accepted" (`StagingLoadRun`) ran neither it nor anything that replaces it. The loader then did what
@@ -34,7 +34,7 @@ Tests: `ScriptDerivationGateTest` (selection), `ComputedFieldFillTest` (report r
 
 ## 2. Modelling (defect 8)
 
-Measured on the test: `StoreTransaction` existed and its facts (`storePurchaseDate`, `storeCode`, `purchaseAmount`) were also on `Customer`;
+Before: `StoreTransaction` existed and its facts (`storePurchaseDate`, `storeCode`, `purchaseAmount`) were also on `Customer`;
 `Customer` kept `city` / `streetAddress` (0 source links) and `postalCode` (1 source) while `CustomerAddress` holds the address; every ticket
 became one `Customer` without a word.
 
@@ -83,13 +83,13 @@ Java classes need the usual Tomcat restart at deployment.
 
 # Lot G1 - the backfill of an applied derivation, stale rows, parameter asked where the build is asked (2026-10-17)
 
-Branch `fix/derivation-apply-backfill` (from `main` 4143edde). Coded, tests green, **NOT deployed, NOT seen running**: the live instance was read-only for this lot, so the
-fill of the 534 rows was exercised only against a fake table (`DerivationRepairSimulationTest`), never measured on EBX.
+Branch `fix/derivation-apply-backfill` (from `main` 4143edde). Coded. The
+fill of the rows is exercised against a fake table (`DerivationRepairSimulationTest`).
 
-## The live defect, read (read-only)
+## The defect
 
-TiersB2CRetestFinal, `CapabilitySuggestion` 226 (`Client.mobileE164`, `Fasttrack.lib.phone.toE164WithDefault`, binding `{"value":"mobile","defaultCountry":{"literal":"FR"}}`
-after the person entered FR): `status APPLIED`, `appliedAt 2026-10-17T18:42:50`, `applyMessage` "Applied, but the rows already in the staging table were not recomputed (skipped:
+A capability suggestion (`Client.mobileE164`, `Fasttrack.lib.phone.toE164WithDefault`, binding `{"value":"mobile","defaultCountry":{"literal":"FR"}}`
+after the person entered FR) read `status APPLIED`, `applyMessage` "Applied, but the rows already in the staging table were not recomputed (skipped:
 Another run is using the staging of this project (CAPABILITY_APPLY_STAGING, started by admin ...)). Run POST /projects/{code}/capabilities/1696/backfill." Three defects, one
 chain:
 
@@ -98,12 +98,12 @@ chain:
    SKIPPED. The lot A paragraph above ("the apply's own backfill cannot claim the STAGING resource the load holds ... only matters for rows already in the table") was wrong in
    this case: it matters whenever a table has rows. The same refusal happened for the apply that `DerivationAutoApply` runs inside a staging load.
 2. **A reload could not repair it.** The loader never writes an applied derivation and, with `_sourceHash` equal and every planned value equal (compare-before-write, lots V3-S /
-   V3-S2), skips the row: no write, so no `beforeModify`. The column stayed empty on all 534 rows and the UI offered nothing.
+   V3-S2), skips the row: no write, so no `beforeModify`. The column stayed empty on every row and the UI offered nothing.
 3. **The parameter was asked in the wrong place.** The matrix accepted the derivation without a word; the build went through (an unapplied derivation is held empty, lot M5); step 4
    then read "The staging is built and loaded"; the only input for `defaultCountry` was in the bottom "To apply" list.
 
-Also found on the way: `DerivationApplier` passed the PipelineStep id (1696) instead of the suggestion id to `runAfterApply`, so the backfill answer and the `applyMessage` hint
-named the wrong id ("POST .../capabilities/1696/backfill" for capability 226). Fixed.
+Also found on the way: `DerivationApplier` passed the PipelineStep id instead of the suggestion id to `runAfterApply`, so the backfill answer and the `applyMessage` hint
+named the wrong id. Fixed.
 
 ## 1. How the backfill works now
 
@@ -113,13 +113,11 @@ named the wrong id ("POST .../capabilities/1696/backfill" for capability 226). F
   `CAPABILITY_APPLY_STAGING` re-entered on its own thread, refused from another).
 - **How a row is recomputed (unchanged, chosen again).** The pass writes the fixed marker `__recompute__` into the DERIVED field of the row (`doModifyContent`, only that field,
   triggers ACTIVE) and the published `beforeModify` trigger overwrites it in the same transaction because the derived field differs between old and new record
-  (`differs_string(old derived, new derived)`; measured 2026-10-04: a value forced by hand is overwritten). The alternatives were rejected: "touch the source field" needs a
+  (`differs_string(old derived, new derived)`; a value forced by hand is overwritten). The alternatives were rejected: "touch the source field" needs a
   different value to write and then restore it (two writes, history rows, the Match and Merge trigger twice); "compute in Java" would duplicate the library, against the one-definition
   rule of `docs/SCRIPT-DERIVATION.md`. The marker is never stored: the first row is written alone and read back inside its own transaction, `TRIGGER_NOT_LIVE` ends the pass with
   nothing changed otherwise. Limitation (unchanged): a derived field that is not text takes `null` instead and a row already empty cannot be provoked that way
   (`skippedNullNonString`, reported).
-- Not measured here: that the marker really is replaced on a live table by this very code path after the claim fix (it was on `Vol100k_Staging`, 2026-10-04, and the guard stops the
-  pass at the first row otherwise).
 
 ## 2. A reload does not skip a stale row (`staging.DerivationStaleness`, pure)
 
@@ -130,17 +128,17 @@ again"):
 | Question (cheap first) | Answer | What is recomputed |
 |---|---|---|
 | table has no row, or `appliedAt` unknown | `NONE` | nothing |
-| `AdaptationTable.getLastModificationDate()` is not after `appliedAt` (nothing written since the apply: the live case) | `ALL_ROWS` | every row with an input or a value |
+| `AdaptationTable.getLastModificationDate()` is not after `appliedAt` (nothing written since the apply) | `ALL_ROWS` | every row with an input or a value |
 | otherwise | `EMPTY_DERIVED` | the rows matching `osd:is-null(./derived) and (osd:is-not-null(./src1) or ...)` whose own `Adaptation.getTimeOfLastModification()` is not after `appliedAt` |
 
 The per-row time test is what keeps a value the library legitimately refuses (an invalid phone gives null) from being rewritten at every load: the repair writes such a row once,
-it is then newer than `appliedAt`. The writes are the backfill pass of section 1 (same marker, same guard, same batches). The result is a note per derivation ("Client.mobileE164: 534
+it is then newer than `appliedAt`. The writes are the backfill pass of section 1 (same marker, same guard, same batches). The result is a note per derivation ("Client.mobileE164: N
 existing row(s) recomputed - the derivation was applied after they were written and nothing had been written to the table since"), in the load message, the pane's notes and the
 step detail `derivationsRepaired`; a repair that could not run (`SKIPPED`, `TRIGGER_NOT_LIVE`, `FAILED`) is a note, never a failed load. Cost in the common case: one row count and
 one predicate probe per applied derivation. **Known gap:** a FILLED but outdated value on a table that was partly rewritten since the apply is not found (it would need the write time
 of every row); `POST .../apply` on the APPLIED row (re-apply, ends with a full backfill) recomputes everything.
 
-Tests: `DerivationStalenessTest` (decision, row rule, predicate, wording), `DerivationRepairSimulationTest` (the 534-row case against a fake table with a trigger: every row the
+Tests: `DerivationStalenessTest` (decision, row rule, predicate, wording), `DerivationRepairSimulationTest` (the case above against a fake table with a trigger: every row the
 library accepts is filled, the next load finds nothing stale, a table without live triggers stops at the guard).
 
 ## 3. A parameter is asked where the build is asked (`wizard.DerivationParamGate`, pure)
@@ -167,4 +165,4 @@ library accepts is filled, the next load finds nothing stale, a table without li
 `ebx/DerivationAutoApply` (`repairStale`), `ebx/DerivationApplier` (suggestion id), `ebx/ScriptDerivations`, `ebx/StagingLoader`, `ebx/ui/MappingMatrixUserService` (notice only),
 `wizard/DerivationParamGate` (new), `wizard/WizardPage`, `wizard/StillToDecide`, `wizard.css`, `Messages_en/fr.properties`; tests `DerivationStalenessTest`,
 `DerivationRepairSimulationTest`, `DerivationBackfillClaimTest`, `DerivationParamGateTest`, `ScriptDerivationGateTest`, `WizardPageTest`. **No XSD change**; the Java classes need the usual
-Tomcat restart at deployment (nothing to do for the data already on the instance: the next "Build and load" of TiersB2CRetestFinal repairs `Client.mobileE164` through the new path).
+Tomcat restart at deployment (nothing to do for the data already in a staging table: the next "Build and load" repairs it through the new path).

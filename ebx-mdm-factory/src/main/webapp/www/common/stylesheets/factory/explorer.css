@@ -31,7 +31,7 @@
 .mdmx-links .mdmc-advanced{padding:5px 10px;border-radius:8px}
 .mdmx-links .mdmc-result-count{margin-right:8px}
 
-/* "New project" - a prominent button at the top right of the search row (task brief); disabled on a TARGET
+/* "New project" - a prominent button at the top right of the search row; disabled on a TARGET
    instance, with the refusal as its title (ProjectExplorerPage#newProjectButton). */
 .mdmx-newproject{margin-left:auto;flex:0 0 auto;height:42px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 16px;border:1px solid var(--btn);border-radius:10px;background:var(--btn);color:var(--btn-text)!important;font:inherit;font-size:13px;font-weight:700;text-decoration:none!important;cursor:pointer}
 .mdmx-newproject:hover{opacity:.92}
@@ -50,8 +50,8 @@
 .mdmc-card{display:block;position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 3px 12px rgba(16,24,40,.06);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
 .mdmc-card:hover,.mdmc-card:focus-within{transform:translateY(-3px);border-color:var(--accent-mid);box-shadow:0 12px 28px color-mix(in srgb,var(--accent-ink) 14%,transparent)}
 .mdmc-body{padding:14px 16px 16px}
-/* Favorites (2026-09-23, ported from ebx-connectors' FavoriteStars/Favorites - the product owner asked for the project
-   explorer to be "consistent" with the connector explorer): unlike that module's card (a single whole-card
+/* Favorites (2026-09-23, ported from ebx-connectors' FavoriteStars/Favorites - the project
+   explorer is kept consistent with the connector explorer): unlike that module's card (a single whole-card
    link, so its star has to be an absolutely positioned overlay outside it), a project card has no whole-card
    link - only the two .mdmc-btn buttons navigate - so .mdmc-meta drops justify-content:space-between for a
    plain flex row (chip, then the code shrinking with min-width:0 so its own ellipsis actually applies, then

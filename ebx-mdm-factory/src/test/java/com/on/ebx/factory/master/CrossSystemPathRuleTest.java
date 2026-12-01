@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * JUnit-free, like the rest of this module's tests: run the main, a failure throws. Pure fixtures (no EBX): the per-path half of the cross-system guard,
- * 2026-10-12, reproducing the case measured live on Vol100kN (four systems, {@code birthDate} never filled by ECOM).
+ * 2026-10-12, reproducing a case of four systems ({@code birthDate} never filled by ECOM).
  */
 public final class CrossSystemPathRuleTest
 {

@@ -35,8 +35,7 @@ import com.orchestranetworks.service.UserReference;
 import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
- * The durable queue in front of {@link FactoryJobs} (lot C1, 2026-09-24 - the product owner: "une pile d'évènements plutôt qu'un
- * gros verrou"). Every request - a click in the wizard, a REST call, a workflow, a schedule - becomes a {@code FactoryJob}
+ * The durable queue in front of {@link FactoryJobs} (lot C1, 2026-09-24): a stack of events rather than one big lock. Every request - a click in the wizard, a REST call, a workflow, a schedule - becomes a {@code FactoryJob}
  * row, QUEUED, with its kind, its parameters and who asked. A dispatcher starts the oldest QUEUED job whose resource of
  * the project is free (FIFO per resource; different resources of one project, and different projects, run side by side
  * up to {@code jobsMaxParallel}). Nothing is refused: a request for a busy resource simply waits its turn. A request
@@ -748,7 +747,7 @@ public final class FactoryJobQueue
 
 	/**
 	 * UX lot C2 (2026-10-14): for the kinds of {@link JobOutcome#stepGuarded}, the message of the job's own {@code PipelineStep} when that step ended FAILED
-	 * although the handler returned normally - the job must not read "Done" next to a failed step (the landing run was the measured case; the staging, master and
+	 * although the handler returned normally - the job must not read "Done" next to a failed step (the landing run was the case; the staging, master and
 	 * matching handlers already throw, this keeps it true if one of them stops doing so). Null otherwise, and on any read problem (the row keeps what the handler said).
 	 */
 	private static String failedStepMessage(final Adaptation pFactory, final FactoryJobs.Handle pHandle, final String pKind)

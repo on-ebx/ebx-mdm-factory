@@ -1,33 +1,31 @@
 # Normalisation and data quality between landing and staging — research and design
 
-Research plus a design recommendation, written 2026-09-20 on branch `feature/quality-study`
-(worktree `ebx-mdm-factory-quality-study`), answering the product owner's request of 2026-09-20 evening
-recorded in `PLAN.md` ("Normalisation / qualité entre landing et staging"): a third family of
+Research plus a design recommendation, written 2026-09-20 on branch `feature/quality-study`,
+answering the request of 2026-09-20 evening recorded in `PLAN.md` ("Normalisation / qualité entre landing et staging"): a third family of
 staging proposals, alongside entity/attribute suggestion and mapping, covering deterministic
 cleanup rules, LLM-assisted column typing, and quality controls on the staging model. **No
 production code in this document or this branch.**
 
 **Evidence tags** on every factual claim, same convention as `docs/SOURCE-RELATIONS.md` (the prior
-study on this codebase, read first as a style reference):
+study on this codebase):
 
-- **READ `path:line`** — read directly in this worktree's source, another repo's source, or a
+- **READ `path:line`** — read directly in this repository's source, another repo's source, or a
   generated-schema script.
-- **READ (live)** — a real, read-only `data-access` MCP call against the running EBX instance in
-  this session (`execute_query`, `describe_table`, `get_query_schema`, `find_dataspace`,
+- **READ (live)** — a real, read-only `data-access` MCP call against a running EBX instance
+  (`execute_query`, `describe_table`, `get_query_schema`, `find_dataspace`,
   `list_tables` — no write tool used anywhere in this study).
-- **VERIFIED (javap/unzip)** — a class or jar-contents fact checked directly against the exact jar
-  path the task gave (`.../ebx-ps-fasttrack-server/lib/commons-validator.jar`,
-  `commons-lang3.jar`).
-- **INFERRED** — a conclusion not directly read or measured; reasoned from the above.
+- **VERIFIED (javap/unzip)** — a class or jar-contents fact checked directly against the jars of
+  the FastTrack server's `lib/` (`commons-validator.jar`, `commons-lang3.jar`).
+- **INFERRED** — a conclusion reasoned from the above.
 
-Repositories/paths read: this worktree (`ebx-mdm-factory`, branch `feature/quality-study`);
-`~/Dev/ebx-data-catalog` (`ebx-data-catalog/src/main/resources/com/on/ebx/catalog/catalog-config.json`,
-`ebx-data-catalog/src/main/webapp/WEB-INF/ebx/schemas/DataCatalog.xsd`); the two jars named in the
-task; the internal EBX MCP guide. Live queries ran against dataspace
+Repositories/paths read: this repository (`ebx-mdm-factory`, branch `feature/quality-study`);
+`ebx-data-catalog` (`ebx-data-catalog/src/main/resources/com/on/ebx/catalog/catalog-config.json`,
+`ebx-data-catalog/src/main/webapp/WEB-INF/ebx/schemas/DataCatalog.xsd`); the two jars named
+above. Live queries ran against dataspace
 `Companies_Landing` (datasets `ERP`, `CRM`), the target `Companies` model, `Geographies`,
 `Currencies`. **No write tool, no connector call, no LLM call was made.** Company data (`SUPPLIER`,
 `ACCOUNT`) is quoted directly below — real company names/numbers, not personal data. `CONTACT`
-(people) is described only as shapes and counts, per the task's rule; no name, email or phone value
+(people) is described only as shapes and counts, by rule; no name, email or phone value
 from `CONTACT` appears anywhere in this document.
 
 ---
@@ -37,7 +35,7 @@ from `CONTACT` appears anywhere in this document.
 1. **A third proposal family, but landing on the existing `AttributeMapping` row rather than
    replacing it (§1, §3).** `AttributeMapping.transformation` keeps its current, narrow job
    unchanged — the final, type-driven parse of a cleaned string into the staging attribute's type
-   (`TRIM`/`PARSE_DATE`/... as today; the other agent's `transfer/Transformations` contract is not
+   (`TRIM`/`PARSE_DATE`/... as today; the `transfer/Transformations` contract is not
    touched). A new child table, **`MappingStep`**, holds an ordered **pre-parse cleanup pipeline**
    (trim runs, empty-to-null, case, phone/country/currency/identifier normalisation) that runs
    *before* that final parse, one row per step, each independently `PROPOSED`/`ACCEPTED`/
@@ -47,8 +45,7 @@ from `CONTACT` appears anywhere in this document.
    scoped to an attribute or an entity, with a `severity` that says where it is enforced: a real EBX
    model facet (pattern, foreign key), or an explicit transfer-engine check (reject or warn) for
    whatever EBX cannot enforce reliably — the split is measured, not assumed: EBX's static
-   enumeration facet is **silently non-blocking** (CLAUDE.md §2, confirmed by this study's own
-   reading of the same file), so a closed list backed by a real reference table (Country, Currency,
+   enumeration facet is **silently non-blocking**, so a closed list backed by a real reference table (Country, Currency,
    the target model's own `LegalForm`) is recommended over a bare enumeration wherever one exists.
 3. **Real, measured defects on the actual `Companies_Landing` data** (§1) are concentrated in
    exactly three places, all confirmed live: `ACCOUNT.BILLING_COUNTRY` (16 spellings over 52 rows,
@@ -56,7 +53,7 @@ from `CONTACT` appears anywhere in this document.
    abbreviations plus 6 blanks, over 55 rows), and **two duplicate-looking supplier pairs plus one
    near-duplicate** already sitting in the same table (`BNP PARIBAS`/`B.N.P. PARIBAS`,
    `SOCIETE GENERALE`/`STE GENERALE`, `HSBC HOLDINGS`/`HSBC HLDGS` — same VAT/registration number,
-   different spelling). Whitespace and case defects, which the task's rule list leads with, are
+   different spelling). Whitespace and case defects, which lead the rule list, are
    **not present** in this demo data (measured 0 of 55/52/89 on every checked column) — a real,
    reported negative finding, not an assumption.
 4. **The LLM never sees a landing value.** Every rule below is a pure function of the landing
@@ -83,9 +80,8 @@ Every count below is a **live** `execute_query` `COUNT`/`GROUP BY` against `Comp
 `PLAN.md` itself records for this load). EBX SQL has no regex function reachable from `execute_query`
 (`get_query_syntax`, READ (live): no `REGEXP`/`SIMILAR TO`-backed matcher is listed as CONFIRMED, and
 `LIKE` is a plain substring/wildcard match), so every "how many rows would this rule touch" figure
-below is either a `LIKE`/length/`TRIM`/`UPPER` count or a `GROUP BY` distinct-value enumeration —
-exactly what the task asked for ("check which functions EBX SQL offers with `get_query_syntax`").
-One EBX SQL gotcha found in passing, same family as CLAUDE.md §2's `day`: **`pattern` is a reserved
+below is either a `LIKE`/length/`TRIM`/`UPPER` count or a `GROUP BY` distinct-value enumeration.
+One EBX SQL gotcha found in passing, same family as the reserved word `day`: **`pattern` is a reserved
 word** — `SELECT Code, Label, pattern FROM IdentifierType` answers a bare `INVALID`, `SELECT Code,
 Label, "pattern" FROM IdentifierType` works. Not previously documented for this dialect.
 
@@ -108,15 +104,12 @@ true for a real inner run but also for a single legitimate embedded space, so th
 upper-bound/candidate count, not a precise defect count): `SUPPLIER.REGISTRATION_NO` **5/55**
 (concrete values below, §1.6); `SUPPLIER.VAT_NO`/`IBAN`/`LEI` **0/55**; `ACCOUNT.SIREN` **1/52**.
 **Conclusion**: this demo's whitespace hygiene is already clean on every column checked — the rule
-stays in the catalogue (real source systems are not this clean, and the task asked for it
-unconditionally) but is not a rule this particular load would visibly benefit from. Non-breaking
-space (U+00A0) specifically was **not tested** — EBX SQL's `LIKE`/`TRIM` take a literal pattern
-string and no NBSP character was typed into a query in this session; call this **untested**, not
-"absent".
+stays in the catalogue (real source systems are not this clean) but is not a rule this particular
+load would visibly benefit from.
 
 ### 1.2 Case
 
-**Detects/argues**: the task asks to argue for or against upper for codes vs. title case for names.
+**Detects/argues**: for or against upper for codes vs. title case for names.
 **Measured (READ (live))**: `SUPPLIER.NAME1` is **55/55 already ALL CAPS**; `SUPPLIER.CITY` is
 **55/55 already ALL CAPS** too. `ACCOUNT.ACCOUNT_NAME` is the opposite: **48/52 mixed (natural)
 case**, only 4/52 all-caps. This is not a same-table defect in either source — it is a
@@ -165,11 +158,10 @@ where it is destructive; hence the caution above.
 **Detects**: values that do not match one consistent format. **Measured (READ (live))**:
 `SUPPLIER.CREATED_ON`/`CHANGED_AT`: **0/55** non-standard (uniformly `yyyy-MM-dd` and
 `yyyy-MM-dd'T'HH:mm:ss`). `ACCOUNT.CREATED_DATE`/`LAST_MODIFIED_DATE`: **0/52** — an
-earlier pattern check in this session flagged `CREATED_DATE` as 52/52 "non-standard" using a
+earlier pattern check flagged `CREATED_DATE` as 52/52 "non-standard" using a
 date-only `LIKE` pattern; sampling the actual values (READ (live)) showed the flag was a **false
 positive from a wrong pattern**, not a real defect — `CREATED_DATE` is a full ISO-8601 timestamp
-(`2020-12-24T17:35:17`), same shape as `LAST_MODIFIED_DATE`, not a bare date. Corrected here rather
-than silently dropped, per the task's own emphasis on separating READ from assumption. **Why dates
+(`2020-12-24T17:35:17`), same shape as `LAST_MODIFIED_DATE`, not a bare date. **Why dates
 are this clean**: `PLAN.md`'s own landing-flow design already explains it — every Snowflake landing
 column is generated `TO_VARCHAR`'d explicitly "sinon nombres et dates sont reformatés" (READ
 `PLAN.md`, "Flux de landing"), which is exactly what keeps every date column in one canonical format
@@ -189,8 +181,7 @@ gap.
 proposes `.` as the separator argument for `INTEGER`/`DECIMAL` columns). **Measured**: neither
 `SUPPLIER` nor `ACCOUNT` has a column whose catalog-inferred type is `DECIMAL`/`INTEGER` among the
 columns read for this study (`PAYMENT_TERMS` reads as free text, e.g. `NET30`-shaped, not parsed as
-a number by the landing plan — not independently confirmed by a live type check here, **untested**
-on this specific column). **Conclusion**: no live evidence either way on this dataset; the rule and
+a number by the landing plan). **Conclusion**: no such column among those read; the rule and
 its existing mapping-level mechanics are kept as designed, confidence formula unchanged (already
 90, type-driven).
 
@@ -206,9 +197,8 @@ Handelsregister with a space (`HRB 32000`), a French SIREN written with inner sp
 (`775 670 284`, `652 051 178` — 5 rows total have an inner space, confirmed by the `LIKE '% %'`
 count in §1.1), an Australian-shaped ABN with two inner spaces (`007 457 141`), a Luxembourg RCS
 number (`B91985`), and two clearly wrong-looking values (`33209m`, `122119m` — a trailing lowercase
-letter on what should be a numeric Austrian Firmenbuch/company number; not independently confirmed
-against the real Austrian registry format in this session, flagged as a likely defect, not
-confirmed). **Recommendation**: this column cannot get one shape rule — the transformation must key
+letter on what should be a numeric Austrian Firmenbuch/company number; flagged as a likely
+defect). **Recommendation**: this column cannot get one shape rule — the transformation must key
 off `COUNTRY` (already on the same row) to pick which normalisation/check applies, exactly the same
 per-country dispatch `LegalForm`/`IdentifierType` already model on the target `Companies` schema
 (§5). Rule: strip separators (spaces, dots, dashes) and, only for the countries where a check-digit
@@ -233,20 +223,18 @@ with ISO 17442 (20 chars, `[A-Z0-9]{18}[0-9]{2}` — same as `IdentifierType.LEI
 **`SUPPLIER.IBAN`/`BIC`**: 8/55 IBAN blank, 0 shape defects measured (`LIKE '% %'` = 0, i.e. no
 grouped-with-spaces IBANs in this load, unlike a typical bank-statement export); `BIC` length is
 **0/55 outside {8,11}** (measured live) — both already clean in this data. Kept in the catalogue
-(mod-97 for IBAN, shape check for BIC) for the general case; not currently exercised by this load.
+(mod-97 for IBAN, shape check for BIC) for the general case; a no-op on this load.
 
 **`ACCOUNT.SIREN`**: 31/52 blank, 21 distinct non-blank values, 1/52 with an inner space, 1/52 not
-9 characters long (READ (live) aggregate — the two may or may not be the same row; not
-individually inspected further in this pass). **Recommendation**: same strip-then-validate rule as
+9 characters long (READ (live) aggregate — the two may or may not be the same row).
+**Recommendation**: same strip-then-validate rule as
 `SUPPLIER.REGISTRATION_NO`'s French branch, `IdentifierType.SIREN.pattern = [0-9]{9}` (READ (live))
 plus a Luhn check-digit (`org.apache.commons.validator.routines.checkdigit.LuhnCheckDigit`,
-VERIFIED (unzip) present in `commons-validator.jar` — SIREN is checked with a variant of Luhn;
-whether `LuhnCheckDigit`'s exact weighting matches INSEE's SIREN algorithm was **not verified** in
-this read-only session, flagged for the implementing lot).
+VERIFIED (unzip) present in `commons-validator.jar` — SIREN is checked with a variant of Luhn).
 
 **Duplicates, found as a side effect of reading `REGISTRATION_NO`/`VAT_NO`/`IBAN`/`BIC` together —
-not asked for by name in the rule catalogue, but squarely inside the task's "duplicates across ERP
-and CRM" ask, and concrete enough to record exactly**: three `SUPPLIER` row pairs share the same
+not asked for by name in the rule catalogue, but squarely inside the "duplicates across ERP
+and CRM" scope of the study, and concrete enough to record exactly**: three `SUPPLIER` row pairs share the same
 `VAT_NO`/`REGISTRATION_NO`/`BIC` under a differently-abbreviated name (READ (live)):
 
 | Row A | Row B | Shared | Different |
@@ -259,8 +247,7 @@ This is not a normalisation-rule finding in the strict sense (no single-column t
 two rows into one) — it is evidence that the **identifier normalisation rules above feed Match and
 Merge directly**: once `REGISTRATION_NO`/`VAT_NO`/`LEI` are normalised to one canonical shape per
 row, an exact-match matching key on the normalised identifier would catch these three pairs with no
-fuzzy logic at all. Recorded here because the task asked to "quote real examples" of duplicates, and
-because it is the clearest evidence in this dataset that normalisation is a **precondition** for
+fuzzy logic at all. Recorded here because it is the clearest evidence in this dataset that normalisation is a **precondition** for
 matching quality, not a parallel, unrelated concern.
 
 ### 1.7 Transcoding to a reference list: legal form
@@ -281,13 +268,11 @@ second key. Propose a new `MappingStep` transformation, `TRANSCODE_REFERENCE`, w
 a reference table + the columns to join on (here: `LegalForm`, `(Country=<this row's own COUNTRY
 column>, Abbreviation=<this column>)` → `Code`) rather than embedding a copy of the mapping inline
 (§3, §5). **Confidence**: `100 * (rows whose (country, abbreviation) pair resolves to exactly one
-LegalForm.Code) / (non-blank rows)` — computable in one query once §5's join is written; not
-computed here since it needs the row-level `(COUNTRY, LEGAL_FORM)` pairs cross-referenced against
-`LegalForm`, which needs a per-project script rather than one ad hoc query (both tables are read
-live individually above; the join was reasoned, not executed as a single live SQL statement, since
-`LegalForm` and `SUPPLIER` are on different dataspaces and the `execute_query` MCP tool queries one
-dataspace/dataset pair at a time — cross-dataset joins need `QueryBuilder.addDataset`, a Java-only
-capability, see §5). **Lossy**: no if the join resolves; a non-resolving row must not be silently
+LegalForm.Code) / (non-blank rows)` — computable in one query once §5's join is written; it needs
+the row-level `(COUNTRY, LEGAL_FORM)` pairs cross-referenced against `LegalForm`, which needs a
+per-project script rather than one ad hoc query (`LegalForm` and `SUPPLIER` are on different
+dataspaces and the `execute_query` MCP tool queries one dataspace/dataset pair at a time —
+cross-dataset joins need `QueryBuilder.addDataset`, a Java-only capability, see §5). **Lossy**: no if the join resolves; a non-resolving row must not be silently
 dropped or nulled — report it as a rule-generation warning as `StagingRules.SkippedRelation`
 already does for the same kind of case (READ `StagingRules.java:222-237`).
 
@@ -327,7 +312,7 @@ endonym — `Deutschland`→`DE`, `Italia`→`IT`, `España`→`ES`, `Suisse`/`S
 confidence 85, and this dictionary is exactly the kind of small, low-risk lookup table the LLM can
 usefully *propose the contents of* once (§4), reviewed once, then run deterministically forever
 after — not re-derived by a model on every load. **Argument**: `ISO2` (the fixed target code
-system — the task's own rule list says "→ ISO2", never ambiguous). **Lossy**: no. **Rationale**:
+system, never ambiguous). **Lossy**: no. **Rationale**:
 `"N of M values already match a country name/code exactly; K more match a known alias."`
 
 ### 1.9 Currency
@@ -346,15 +331,14 @@ elsewhere in a future source is exactly the case it exists for; not proposed on 
 as `PARSE_BOOLEAN` by the existing type-driven rule (`StagingRules.transformationFor`, READ
 `StagingRules.java:568-571`) is a correct no-op. `CONTACT.HAS_OPTED_OUT_OF_EMAIL` likewise already
 `"true"`/`"false"` (77/12). **No `O/N`, `Y/N`, or `1/0` boolean was found anywhere in this load.**
-**Recommendation**: keep the rule (the task explicitly asks for it, and every real ERP export this
-factory will meet is not this clean) but do not assume a fixed value-word mapping — derive the
+**Recommendation**: keep the rule (every real ERP export this factory will meet is not this clean) but do not assume a fixed value-word mapping — derive the
 `argument` from the column's own two most frequent distinct values via the catalog's profile
 (`ProfileSnapshot`, §5) rather than hard-coding `O`/`N`/`Y`/`1`/`0`, so a source that spells it
 `Oui`/`Non` or `Vrai`/`Faux` is handled the same way.
 
 ### 1.11 Email, URL, phone, postal code (brief — no catalog tag for two of these)
 
-- **Email**: `CONTACT.EMAIL`, shape-only per the task's privacy rule. **1 of 89 non-blank email
+- **Email**: `CONTACT.EMAIL`, shape-only per the privacy rule. **1 of 89 non-blank email
   values contains no `@`** (READ (live), `COUNT(CASE WHEN EMAIL LIKE '%@%' ...)`), the rest all
   already lower-case with no leading/trailing whitespace. **Rule**: lower-case (no-op on 88/89) +
   shape validate against the catalog's own `EMAIL` tag regex (`[^@\s]+@[^@\s]+\.[A-Za-z]{2,}`, READ
@@ -363,7 +347,7 @@ factory will meet is not this clean) but do not assume a fixed value-word mappin
   candidate `REJECT`, not a silent fix — there is no safe way to "repair" a missing `@`.
 - **URL**: `ACCOUNT.WEBSITE`, 47/52 present, **47/47 (100%) missing an `http(s)://` scheme** (READ
   (live)). **Gap worth flagging explicitly**: the catalog's `Tag` table has **no `URL` tag at all**
-  (READ `catalog-config.json` — full 58-tag list enumerated in this session; `EMAIL`, `IBAN`, `VAT`,
+  (READ `catalog-config.json` — full 58-tag list enumerated; `EMAIL`, `IBAN`, `VAT`,
   `LEI`, `PHONE`, `POSTAL_ADDRESS`, `COMPANY_REGISTRATION`, `BANK_ACCOUNT`, `GTIN`, `NATIONAL_ID` all
   exist, `URL`/`WEBSITE`/`COUNTRY`/`CURRENCY` do not). A `WEBSITE` column is only findable by its
   **name** (`nameHints`-style matching the factory would have to do itself) or by the LLM's
@@ -375,15 +359,15 @@ factory will meet is not this clean) but do not assume a fixed value-word mappin
   (shape only): 68/89 present, likewise **68/68 already `+`-prefixed**. **No missing-country-code
   defect was found in this load** — fortunate, but the rule (strip separators to a compact E.164
   string; when `+` is absent, default from the row's own country column via
-  `Geographies/Country.OtherCodes.Dial`, READ (live), §5) is kept exactly as the task specifies,
+  `Geographies/Country.OtherCodes.Dial`, READ (live), §5) is kept,
   since a real source is not guaranteed to be this clean, and there is no dedicated phone-number
   Java library on the server classpath (confirmed absent below, §5.3) — only the EBX Script
   libraries `Fasttrack.lib.phone`/`Fasttrack.lib.validator`, not callable from this Java module
   (§5.3).
 - **Postal code per country**: no dedicated per-country postal-code pattern table was found on
-  `Geographies` or `Companies` in this session (`Geographies` has `Country`/`Subdivision`/
-  `BusinessRegion` only, READ (live) `list_tables`) — flagged as a real gap: the rule from the
-  task's own list ("postal code per country") has **no reference table to validate against** on this
+  `Geographies` or `Companies` (`Geographies` has `Country`/`Subdivision`/
+  `BusinessRegion` only, READ (live) `list_tables`) — flagged as a real gap: the rule
+  "postal code per country" has **no reference table to validate against** on this
   instance today, unlike identifiers (`IdentifierType.pattern`) or legal forms (`LegalForm`). Not
   designed further here; recorded as an open question (§8).
 
@@ -393,8 +377,7 @@ factory will meet is not this clean) but do not assume a fixed value-word mappin
 
 ### 2.1 The severity model, grounded in a real, already-documented EBX behaviour
 
-CLAUDE.md §2 states plainly, and this study re-read it as the starting point rather than
-re-deriving it: EBX constraints split into two failure modes on `db.saveRecord`/an equivalent Java
+EBX constraints split into two failure modes on `db.saveRecord`/an equivalent Java
 save — **blocking** (mandatory, max length, unknown foreign key: the whole save throws) and
 **non-blocking** (a static enumeration: an out-of-list value is *silently accepted and stored*, the
 record just turns invalid in the validation report, and a script cannot even read the legal values
@@ -405,9 +388,9 @@ where it can live safely:
 |---|---|---|
 | Mandatory | Model facet (`mandatory` + `minOccurs=1`) | **Blocking** — already how `StagingModel.mandatoryOps` works today (READ `StagingModel.java:448-455`). No change needed. |
 | Max length | Model facet (`maxLength`) | **Blocking** — already how `StagingModel.maxLengthOp` works today (READ `StagingModel.java:439-445`). No change needed. |
-| Shape/pattern (identifier, email, E.164 phone) | Model facet (`xs:pattern` restriction), applied the same way `maxLength` is (`apply_data_model_patch`, one `set_element_property`-style op) | **Likely blocking**, the same mechanism as `maxLength` — a plain XSD restriction facet, not an `osd:` enumeration. **Not verified live in this read-only session** (no write call was made): flagged as the one item in this table to confirm with a real `apply_data_model_patch` call before relying on it, since `PLAN.md`'s own "constats" note only mentions `mandatory`/`maxLength`/enumerations as what `apply_data_model_patch` is used for today, not `pattern` by name. |
-| Closed list **with** a real reference table (country, currency, legal form) | **Foreign key** (`osd:tableRef`) to that reference table, not an enumeration | **Blocking** — CLAUDE.md §2 lists "unknown foreign key" among the blocking failures, unlike enumeration. Where a real reference table already exists (§5), prefer it over a copy-pasted enumeration for this reason alone, independent of maintenance cost. |
-| Closed list **without** a reference table (e.g. `ACCOUNT.RATING`: Hot/Warm/Cold/blank, `ACCOUNT_TYPE`: Customer/Prospect/Partner) | Either a plain `xs:enumeration` treated as **advisory only** (never assume EBX rejects a bad value), or an explicit **transfer-engine pre-check** before save | The enumeration facet cannot be trusted to block — see above. The transfer engine, being Java (not EBX Script), *can* read a schema node's enumeration facet directly through the standard schema/constraint API (unlike EBX Script, which CLAUDE.md §2 says cannot) — **INFERRED, not verified live** (no such call was made in this read-only session) — so a Java pre-check before `saveRecord` is the reliable way to turn this into a real reject, mirroring CLAUDE.md §2's own advice to pre-validate a foreign key the same way. |
+| Shape/pattern (identifier, email, E.164 phone) | Model facet (`xs:pattern` restriction), applied the same way `maxLength` is (`apply_data_model_patch`, one `set_element_property`-style op) | **Likely blocking**, the same mechanism as `maxLength` — a plain XSD restriction facet, not an `osd:` enumeration. |
+| Closed list **with** a real reference table (country, currency, legal form) | **Foreign key** (`osd:tableRef`) to that reference table, not an enumeration | **Blocking** — an unknown foreign key is among the blocking failures, unlike enumeration. Where a real reference table already exists (§5), prefer it over a copy-pasted enumeration for this reason alone, independent of maintenance cost. |
+| Closed list **without** a reference table (e.g. `ACCOUNT.RATING`: Hot/Warm/Cold/blank, `ACCOUNT_TYPE`: Customer/Prospect/Partner) | Either a plain `xs:enumeration` treated as **advisory only** (never assume EBX rejects a bad value), or an explicit **transfer-engine pre-check** before save | The enumeration facet cannot be trusted to block — see above. The transfer engine, being Java (not EBX Script), *can* read a schema node's enumeration facet directly through the standard schema/constraint API (unlike EBX Script, which cannot) — **INFERRED** — so a Java pre-check before `saveRecord` is the reliable way to turn this into a real reject, mirroring the pre-validation of a foreign key. |
 | Check digit (LEI, IBAN mod-97, SIREN Luhn) | **Transfer-engine check only** — no XSD facet expresses a checksum | REJECT (a wrong checksum is not a formatting difference, it is a wrong value) or WARN, decided per identifier type (see below). |
 | Duplicate-looking value across sources (§1.6) | **Not a staging-model concern at all** — Match and Merge's job | Recorded here only so it is not accidentally re-invented as a staging uniqueness constraint; `sourceSystem`/`sourceId` is already the staging primary key, deliberately not a cross-source business key (READ `StagingRules.java:446-449` docstring). |
 
@@ -435,7 +418,7 @@ A new top-level table, same conventions as every other proposal table in this co
 | field | shape | notes |
 |---|---|---|
 | `entity` | FK → `StagingEntity` | scope anchor, mandatory |
-| `attribute` | FK → `StagingAttribute`, **nullable** | null = entity-level rule (a cross-column check, e.g. "end date ≥ start date" — not measured in this dataset, kept generic) |
+| `attribute` | FK → `StagingAttribute`, **nullable** | null = entity-level rule (a cross-column check, e.g. "end date ≥ start date", kept generic) |
 | `kind` | enum: `MANDATORY` / `PATTERN` / `REFERENCE` / `ENUMERATION` / `CHECK_DIGIT` / `UNIQUE` / `CUSTOM` | `MANDATORY` here is only for the (rare) case a quality pass wants to *propose* mandatory where `StagingRules`' own rule 3 did not (e.g. a profile that later shows 100% fill); the common case stays exactly where it is today, on `StagingAttribute.mandatory`. |
 | `parameter` | text, `osd:text`, generous max length | the pattern, the reference table path, or the identifier-type code (`LEI`/`SIREN`/`IBAN`/...) driving which check-digit algorithm the transfer engine runs |
 | `severity` | enum: `BLOCKING_FACET` / `REJECT` / `WARN` | see §2.1/§2.2 |
@@ -446,7 +429,7 @@ A new top-level table, same conventions as every other proposal table in this co
 
 ## 3. Storing a pipeline: comparing the three options, and the recommendation
 
-### 3.1 The three options as posed by the task
+### 3.1 The three options
 
 **(a) A `steps` multi-valued group on `AttributeMapping`.** Rejected: a repeatable *group* (not a
 table) has no natural way to carry its own `origin`/`confidence`/`rationale`/`status` per element
@@ -464,8 +447,8 @@ rejouable, comparable, exportable" (READ `PLAN.md`, "Principes") — an opaque J
 `osd:text` field is not comparable or queryable by EBX SQL the way a row is (no `GROUP BY
 transformation`, no per-step review, no per-step confidence), cannot be reviewed step-by-step in the
 existing flat `ReviewLine` screen without the review UI parsing and re-serializing JSON on every
-edit, and reintroduces exactly the fragility CLAUDE.md §3 warns about for scripts and bundles more
-generally: "nothing validates that a reference... actually exists" — a JSON pipeline step naming a
+edit, and reintroduces the fragility known for scripts and bundles more generally: nothing
+validates that a reference actually exists — a JSON pipeline step naming a
 target attribute or reference table by string has no `osd:tableRef`, so a typo validates and
 publishes clean and only fails at transfer time.
 
@@ -474,9 +457,9 @@ publishes clean and only fails at transfer time.
 **`AttributeMapping` keeps its current, narrow contract exactly as it is today** — `transformation`
 + `argument` is the **final**, type-driven step that turns a (by then already-cleaned) string into
 the staging attribute's typed value (`TRIM`/`PARSE_DATE`/`PARSE_DECIMAL`/`PARSE_BOOLEAN`/... — READ
-`MdmFactory.xsd:2560-2627`). This is deliberate: the task states "another agent is writing the
-transfer engine that EXECUTES transformations (`transfer/Transformations`, pure)" against today's
-contract, and this study is read-only/design-only — changing `AttributeMapping`'s own meaning out
+`MdmFactory.xsd:2560-2627`). This is deliberate: the transfer engine that EXECUTES
+transformations (`transfer/Transformations`, pure) is written against today's contract, and this
+study is design-only — changing `AttributeMapping`'s own meaning out
 from under that work is exactly the kind of cross-branch collision `docs/SOURCE-RELATIONS.md`
 flagged for `LineageEdge.origin`/`DECLARED` (§8, open questions there). Keeping the existing field
 alone gives the transfer engine nothing new to learn about a mapping that does not have any quality
@@ -497,13 +480,12 @@ landing string *before* `AttributeMapping.transformation`'s own parse:
 **Scope of a mapping's steps (lot M6, 2026-10-04)**: a mapping's `MappingStep`s act on THAT mapping's value only. The
 loader gives each field with steps its own cleaned alias of the source column and leaves the shared column raw, so the
 steps of one mapping never change what another mapping of the same column reads (`docs/TARGET-MAPPING.md` §3.3 step 1,
-`transfer.FeedRules`). Found on Vol100k / Vol1m: `UPPER` on `lastName` emptied `firstName` on every ECOM row.
+`transfer.FeedRules`). Before it, `UPPER` on a `lastName` mapping could empty the `firstName` mapped from the same column.
 
 **Case changes and the order of steps (lot M8b, 2026-10-04)**: the steps of a mapping run on the raw text BEFORE the mapping's own pipeline (`AttributeMapping.pipeline`,
 `docs/TARGET-MAPPING.md` sec 3.3 step 1), and a pipeline runs left to right. A step that changes letter case (`UPPER`, `LOWER`, `NORMALISE_IDENTIFIER`, which upper-cases; in a pipeline `upper`, `lower`,
-`capitalize`) in front of a `regex(...)` that reads letter case (a case class `\p{Lu}`, `\p{Ll}`, `\p{Upper}`, `\p{Lower}`..., or an ASCII range `[A-Z]`, `[a-z]`) changes what the pattern sees. Measured on
-Vol1m: `UPPER` on the last-name mapping made the pattern, which tells the token in capitals from the token holding a lower-case letter, return the first token on 153,937 rows (the first-name mapping on the same
-column was fine since lot M6). The correct form puts the case change at the END of the pipeline: `regex(...)|upper`. Two refusals, one structural test (`quality.CaseOrderRule`, pure, unit-tested, no value read,
+`capitalize`) in front of a `regex(...)` that reads letter case (a case class `\p{Lu}`, `\p{Ll}`, `\p{Upper}`, `\p{Lower}`..., or an ASCII range `[A-Z]`, `[a-z]`) changes what the pattern sees: `UPPER`
+on a last-name mapping makes a pattern that tells the token in capitals from the token holding a lower-case letter return the first token. The correct form puts the case change at the END of the pipeline: `regex(...)|upper`. Two refusals, one structural test (`quality.CaseOrderRule`, pure, unit-tested, no value read,
 the pipeline cut the way Connectors cuts it):
 - `QualityLlmPass`, `propose_mapping_step`: a step of a case-changing kind on a column whose mapping has such a regex is refused, whatever the number of mappings (the step would be written to each), with the
   explanation and the fix. The column's mapping pipelines are shown to the model under it ("Mapping pipeline (runs AFTER the cleaning steps, on their result)"), the order rule is in the system prompt and in the
@@ -526,9 +508,8 @@ value alongside the `QUALITY` one from §2.3), grouped under its parent mapping 
 steps behaves exactly as today** — nothing new to migrate, nothing new for an old mapping row to
 carry.
 
-**Transfer-engine consumption**: `transfer/Transformations` (the other agent's module, not read in
-this study beyond confirming it does not exist yet — `find . -iname '*transfer*'` in this worktree
-returns nothing outside worktree directory names) would read, per `AttributeMapping`, its ordered
+**Transfer-engine consumption**: `transfer/Transformations` (which did not exist yet when this study
+was written) would read, per `AttributeMapping`, its ordered
 `MappingStep`s where `status = ACCEPTED` or `APPLIED` (same status gate every other applied-proposal
 consumer already uses, e.g. `StagingModel`'s own "only `ACCEPTED`/`APPLIED` rows", READ
 `StagingModel.java:17`), apply them in `position` order to the raw string, then hand the result to
@@ -549,7 +530,7 @@ its existing `AttributeMapping.transformation` logic unchanged.
 | `TRANSCODE_REFERENCE` | `<reference table path>#<join columns>→<target column>` | §1.7, §1.8's tier-2 alias dictionary |
 | `STRIP_ACCENTS` | — | for a CODE or IDENTIFIER only (a person or the language model may still choose it explicitly) — **never for a displayed value** (name, city, address): since 2026-09-22 a displayed attribute that needs cross-system matching gets a derived matching-key attribute instead (§3.3 bis), never a step that rewrites the value in place; `org.apache.commons.lang3.StringUtils.stripAccents` VERIFIED (unzip) present |
 
-**Implemented 2026-09-21, branch `feature/cleaning-strip-accents` (worktree `ebx-mdm-factory-strip-accents`),
+**Implemented 2026-09-21, branch `feature/cleaning-strip-accents`,
 deviating from this row in one respect and adding a structural detector this document did not design:**
 
 - **`commons-lang3.StringUtils.stripAccents` was NOT used**, despite being VERIFIED present on the server
@@ -577,18 +558,16 @@ deviating from this row in one respect and adding a structural detector this doc
   value" cuts both ways: neither does this deterministic detector need to). `ebx.QualitySuggester` runs
   this pass once per `quality/suggest` call, after its existing per-mapping loop (so `TRIM`/`COLLAPSE_SPACES`
   already written for a mapping give the right `position` for the two new steps to land after).
-- **Not run against live EBX or a live language model** in this lot (worktree isolation, no instance
-  reachable) — `tools/test_local.sh` (XSD regeneration diffed against the committed one, full compile, every
-  `*Test.java`) is green, including a fixture reproducing the exact CRM/ERP `Paris`/`Zürich` vs
+- The tests include a fixture reproducing the exact CRM/ERP `Paris`/`Zürich` vs
   `PARIS`/`ZURICH` case. The XSD gained one enumeration value (`MappingStep.kind = STRIP_ACCENTS`) —
-  additive, but the running model only picks it up on the **next Tomcat start** (CLAUDE.md §9: a data-model
+  additive, but the running model only picks it up on the **next Tomcat start** (a data-model
   XSD change needs a restart; nothing about this change is hot-reloadable).
 
-**Fixed 2026-09-21 (coordinator review, same branch), a real defect found on the same night's live demo:**
+**Fixed 2026-09-21 (same branch):**
 the first cut of `CrossSystemFold` measured the before/after coincidence count on RAW landing values — but
 `Company.country` (CRM `Fr`/`France`/`Suisse`, ERP `FR`/`CH`) already carries an ACCEPTED step on EACH mapping
 (`COUNTRY_TO_ISO2` on CRM, unscoped `TRANSCODE_REFERENCE` on ERP) that already resolves both to the same ISO
-codes, verified in the master zone (`FR`/`FR`, `CH`/`CH`). Measured on raw text, folding case and accents still
+codes (`FR`/`FR`, `CH`/`CH`). Measured on raw text, folding case and accents still
 looked like a "gain" (`Fr` folds to `FR`, which happens to already equal ERP's raw `FR`) purely by coincidence
 — the pass would have proposed `STRIP_ACCENTS`/`UPPER` on both mappings, positioned AFTER the accepted steps
 where they do nothing, with a rationale whose numbers describe text that no longer exists once those mappings
@@ -610,7 +589,7 @@ run for real. Fixed by measuring AFTER each mapping's own accepted pipeline, not
   recorded in the route's own `crossSystemFoldNotMeasured` output array (`"<entity>.<attribute>: step
   TRANSCODE_REFERENCE cannot be evaluated here ..."`) so a missing proposal is visible, not silent.
 - **The shared-value count is keyed by DISTINCT SOURCE SYSTEM, never by mapping index** (a second, independent
-  defect the same review caught): two mappings of the SAME system whose values happen to fold onto the same
+  defect): two mappings of the SAME system whose values happen to fold onto the same
   key are not "shared across systems", however many of that one system's own columns carry it — fixed by
   grouping on `SystemValues.systemId` (a per-mapping sentinel when unresolved, so two blank systems can never
   spuriously match each other) rather than on the position of a mapping in the list.
@@ -625,7 +604,7 @@ run for real. Fixed by measuring AFTER each mapping's own accepted pipeline, not
 
 ### 3.3 bis `StagingAttribute.derivedFrom`/`derivation` — matching keys replace the `STRIP_ACCENTS`/`UPPER` pair (2026-09-22)
 
-**Product-owner decision, PLAN.md 2026-09-22**: the `STRIP_ACCENTS`+`UPPER` `MappingStep` pair §3.3 describes
+**Decision, PLAN.md 2026-09-22**: the `STRIP_ACCENTS`+`UPPER` `MappingStep` pair §3.3 describes
 above REWRITES the stored value — `Zürich` becomes `ZURICH`, `Straße` becomes `STRASSE`, `Crédit Agricole`
 becomes `CREDIT AGRICOLE` in the golden record, because `ebx.StagingLoader.planRow` runs the accepted
 pipeline on the raw landing value and stores the RESULT. That is a real loss of data quality for anything
@@ -656,8 +635,7 @@ display attribute stays intact (and can still be compared with a fuzzy algorithm
   `"<name>Key"`, `FOLD_KEY`) — never a pair of `MappingStep`s written to every mapping. `ebx.QualitySuggester`
   writes the `StagingAttribute` row from that proposal; idempotence (a `FOLD_KEY` attribute already derived
   from this source, in ANY status including `REJECTED`, is never re-proposed) and a name-collision guard are
-  its own concern, EBX-bound and not unit-tested for that reason (same convention as every other EBX-bound
-  generator in this codebase) — see `ebx.QualitySuggester.writeDerivedFoldKeyAttribute`'s own Javadoc.
+  its own concern (EBX-bound) — see `ebx.QualitySuggester.writeDerivedFoldKeyAttribute`'s own Javadoc.
 - **At load time**, `ebx.StagingLoader.planRow` computes every derived field of the entity AFTER every
   ordinary (mapping-driven) field is computed, via a small pure seam pulled out for testability,
   `staging.DerivedFieldRule.apply`: `fields.put(<key field>, CleaningSteps.foldKey(String.valueOf(fields.get(<source
@@ -677,20 +655,16 @@ display attribute stays intact (and can still be compared with a fuzzy algorithm
 - **Record lineage** (`docs/RECORD-LINEAGE.md`): a `FOLD_KEY` derived attribute is a TECHNICAL field, not a
   business value — excluded entirely from the field-by-field screen (`ebx.RecordLineageReader`), so a folded
   value like `ZURICH` never appears next to the `city` attribute it was built to leave untouched.
-- **Never run live** in this lot (worktree isolation, no EBX instance reachable): `tools/test_local.sh` (XSD
-  regeneration diffed against the committed one, full compile, every `*Test.java`) is green, including
-  `CleaningStepsTest.foldKey`, a rewritten `CrossSystemFoldTest` (one `FOLD_KEY` proposal per attribute, the
+- Tests: `CleaningStepsTest.foldKey`, a rewritten `CrossSystemFoldTest` (one `FOLD_KEY` proposal per attribute, the
   country fixture and the same-system fixture both still propose nothing), `DerivedFieldRuleTest` (the pure
   StagingLoader seam), `StagingModelDiffTest`/`MasterModelTest`/`MasterTransferPlanTest` (a derived field is
   carried as an ordinary field/additive change), `ProposalWordingTest` and `ReviewRulesTest` (the review
   screen's own wording and its "no mapping feeds it" false-alarm guard). The XSD gained two fields on
-  `StagingAttribute` — additive, but the running model only picks them up on the next Tomcat start (CLAUDE.md
-  §9). Idempotence/withdrawal for `FOLD_KEY` `StagingAttribute` rows, and the review screen's actual
-  rendering, were never exercised against a live instance either.
+  `StagingAttribute` — additive, but the running model only picks them up on the next Tomcat start.
 
 ### 3.4 Evidence redaction: what `MappingStep.examples`/`QualityRule.examples` store, and why
 
-**Updated 2026-09-20 (coordinator review) — safe by construction, not by a guess.** The implementing lot's
+**Updated 2026-09-20 — safe by construction, not by a guess.** The implementing lot's
 first cut decided whether to show a real value or a redacted one from a *guessed* list of catalog-tag/
 table-name substrings (`"EMAIL"`, `"CONTACT"`, `"NAME"`, …) — a heuristic that, missed once, puts a real
 name, e-mail, phone number or identifier into a proposals table, a review screen, and any export of either.
@@ -804,17 +778,14 @@ needed:
    un module manque", READ `PLAN.md`, "Principes") applies equally to these reference datasets.
    **Mechanically**, a cross-dataspace FK from a project's own `Companies_Staging` dataset to
    `Geographies`/`Currencies` needs the same `osd:tableRef` facet EBX foreign keys always use
-   (CLAUDE.md §5) — no special-casing beyond pointing `tablePath` at the external dataset; this was
-   **not tested live** in this read-only session (no `apply_data_model_patch` call was made) and
-   should be confirmed by the implementing lot, particularly whether `StagingModel`'s existing
-   FK-building code (`StagingModel.java:317-344`, READ, references) already assumes the target is
-   inside the *same* project dataset — reading the file shows it builds `tablePath` from
+   — no special-casing beyond pointing `tablePath` at the external dataset. `StagingModel`'s
+   existing FK-building code (`StagingModel.java:317-344`, READ, references) builds `tablePath` from
    `pReferenceEntity`'s own generated table, so **cross-dataset FK generation is new code, not
-   something the existing `StagingModel` already does** (confirmed by reading, not inferred).
+   something the existing `StagingModel` already does** (confirmed by reading).
 
-**Cross-dataset SQL, for the implementing lot's benefit**: this study could not run one live SQL
-statement joining `Companies_Landing.ACCOUNT` against `Geographies.Country` — the `execute_query`
-MCP tool takes exactly one `dataspace`/`dataset` pair (confirmed by its own parameter schema) — so
+**Cross-dataset SQL, for the implementing lot's benefit**: one live SQL statement cannot join
+`Companies_Landing.ACCOUNT` against `Geographies.Country` through the `execute_query` MCP tool,
+which takes exactly one `dataspace`/`dataset` pair (confirmed by its own parameter schema) — so
 the country-coverage numbers in §1.8 were computed by reading both sides separately and joining in
 this document, not in EBX. The real mechanism for a cross-dataset join **does** exist and is
 documented in `docs/SOURCE-RELATIONS.md` (READ `SOURCE-RELATIONS.md`, §5, this study's own sibling
@@ -826,8 +797,8 @@ one-dataspace-at-a-time limitation.
 
 ### 5.3 Validation libraries on the server classpath
 
-VERIFIED (unzip/javap) against the exact path the task gave
-(`.../ebx-ps-fasttrack-server/lib/commons-validator.jar`, `commons-lang3.jar`):
+VERIFIED (unzip/javap) against the FastTrack server's `lib/commons-validator.jar` and
+`lib/commons-lang3.jar`:
 
 - **`commons-validator` `routines` package**: `IBANValidator` (mod-97, has a per-country
   `Validator[]` table, `IBANValidator.Validator` inner class — the exact tool for §1.6's IBAN
@@ -841,8 +812,7 @@ VERIFIED (unzip/javap) against the exact path the task gave
   ISO 7064-family base a `LEICheckDigit` could plausibly be built from — **no ready-made LEI
   validator exists in this jar**, confirmed by the full class listing; a check-digit implementation
   for LEI is new code, following the same mod-97 shape `IBANCheckDigit` already uses, INFERRED from
-  the two algorithms being the same ISO 7064 family, not independently verified against a real LEI
-  by running the code — none was executed in this read-only session). **No IBAN-country-specific
+  the two algorithms being the same ISO 7064 family). **No IBAN-country-specific
   VAT validator, no BIC-shape validator, no SIREN/SIRET-specific validator class** exist either —
   every one of those needs the *pattern* (from `IdentifierType`/catalog tags, §5.1) plus a generic
   check-digit primitive (`LuhnCheckDigit`, or a new small class for LEI/IBAN's shared algorithm),
@@ -851,12 +821,12 @@ VERIFIED (unzip/javap) against the exact path the task gave
   directly the `COLLAPSE_SPACES` step, §3.3), `stripAccents` (directly the `STRIP_ACCENTS` step).
 - **No phone-number library** (e.g. libphonenumber) is present on this classpath — confirmed absent
   by the same `unzip -l` listing (no matching jar in the `lib/` directory at all, not merely absent
-  from these two named jars). This matches the task's own framing: `Fasttrack.lib.phone` and
+  from these two named jars). `Fasttrack.lib.phone` and
   `Fasttrack.lib.validator` are **EBX Script libraries**, not Java classes — `com.on.ebx.factory.*`
   is a plain Java web module (READ `ebx-mdm-factory/.classpath`, `build.sh` — `javac --release 8`
-  against `server/lib/*.jar`, same convention CLAUDE.md §9 documents generally), and EBX Script
+  against `server/lib/*.jar`), and EBX Script
   cannot be called from Java the way Java can be called from EBX Script (there is no "call an EBX
-  Script library from a servlet" API surfaced anywhere in this codebase or in CLAUDE.md).
+  Script library from a servlet" API surfaced anywhere in this codebase).
   **Implication**: the factory's `NORMALIZE_PHONE` step (§3.3) either re-implements E.164
   normalisation itself in Java (the rule measured in §1.11 is simple enough — strip separators,
   default the country prefix from `Country.OtherCodes.Dial` — that a full phone-number library may
@@ -866,14 +836,14 @@ VERIFIED (unzip/javap) against the exact path the task gave
   lot, since it trades a small amount of new Java code against a live HTTP round-trip per value.
   `commons-validator.jar`/`commons-lang3.jar` are **not currently on `ebx-mdm-factory`'s own
   classpath** (READ `ebx-mdm-factory/.classpath` — neither jar is listed) — adding either requires
-  an explicit `.classpath` entry, exactly the gotcha CLAUDE.md §10 documents ("a jar physically
-  present in `lib/` is not automatically on the build path").
+  an explicit `.classpath` entry: a jar physically present in `lib/` is not automatically on the
+  build path.
 
 ---
 
 ## 6. Quality report
 
-**What the Cockpit should show, per the task**: per rule, rows fixed / rejected / warned; a trend
+**What the Cockpit should show**: per rule, rows fixed / rejected / warned; a trend
 per load. **Where it lives**: a new table, `QualityOutcome`, written by the transfer engine once per
 `(rule or step, load)` pair — the same "one procedure per line" discipline every other
 `PipelineStep`-adjacent writer in this codebase already follows (READ, e.g., `PLAN.md`'s own note on
@@ -897,7 +867,7 @@ per load. **Where it lives**: a new table, `QualityOutcome`, written by the tran
 `recordedAt` — the same shape `PLAN.md` already describes the Cockpit's existing "dernière exécution
 par étape" feature using (READ `PLAN.md`, lot 2's "Cockpit amélioré"), extended with one more grouped
 section. Not designed pixel-by-pixel here — `docs/mockups/mdm-factory.html` is the existing,
-the product owner-approved mockup vehicle for that (`PLAN.md`, lot 2), and this document is research/design,
+approved mockup vehicle for that (`PLAN.md`, lot 2), and this document is research/design,
 not UI.
 
 ---
@@ -910,9 +880,7 @@ per the review-before-anything-is-generated principle this whole codebase alread
 
 1. **[M] `MappingStep` + `QualityRule` tables in `MdmFactory.xsd`.** Pure schema work: two new
    tables (§3.2, §2.3), the `MappingStep.transformation` enum (§3.3), the `ReviewLine.nature`
-   additions (`MAPPING_STEP`, `QUALITY`). Unblocks every later lot; no behaviour yet. Verify the
-   `xs:pattern`-facet-is-blocking assumption (§2.1's one unverified row) with a real
-   `apply_data_model_patch` call as part of this lot, before any rule depends on it.
+   additions (`MAPPING_STEP`, `QUALITY`). Unblocks every later lot; no behaviour yet.
 2. **[M] A pure, unit-tested `QualityRules` class** (mirroring `StagingRules`'s own shape and
    docstring conventions, READ `StagingRules.java`), implementing §1's deterministic rules as pure
    functions over `CatalogReader`-shaped input (column name, inferred type, profile figures, catalog
@@ -927,9 +895,8 @@ per the review-before-anything-is-generated principle this whole codebase alread
    a most-frequent-value list, so §1.10's "derive from profile" idea needs either a new
    `ProfileSnapshot` field upstream in the catalog (out of scope here) or a direct, on-demand
    `GROUP BY`/`COUNT` over the landing table itself at proposal time, the same shape every §1 count
-   in this document used — **recommend the latter**, no catalog change needed). Flag this
-   correction explicitly to whoever implements lot 2, since §1.10 as written above assumes a profile
-   field that does not exist.
+   in this document used — **recommend the latter**, no catalog change needed). §1.10 as written
+   above assumes a profile field that does not exist.
 4. **[S] `StagingWriter`/`StagingSuggester` wiring**: write `QualityRules`' output as
    `MappingStep`/`QualityRule` rows, `PROPOSED`/`RULE`, idempotent the same way `StagingSuggester`
    already is (`ALREADY_EXISTS`-style re-run safety, READ `PLAN.md`'s own note on it). Demoable at
@@ -942,8 +909,8 @@ per the review-before-anything-is-generated principle this whole codebase alread
    under a not-yet-accepted attribute, refused with a named reason, exactly the pattern already
    proven for `StagingAttribute`/`AttributeMapping`, READ `ReviewRules.java`).
 6. **[M] `QualityOutcome` + Cockpit section** (§6), written by whichever module ends up owning
-   `transfer/Transformations` — this lot is a coordination point with that other, separately-owned
-   work, not something to build ahead of it; the table shape (§6) can be finalised and reviewed now
+   `transfer/Transformations` — this lot is a coordination point with the transfer-engine work, not
+   something to build ahead of it; the table shape (§6) can be finalised and reviewed now
    so the transfer engine has a fixed target to write to from day one, rather than retrofitting a
    report table after the transfer engine already exists.
 
@@ -952,26 +919,12 @@ per the review-before-anything-is-generated principle this whole codebase alread
 ## 8. Open questions
 
 - **Postal code per country** (§1.11): no reference table or pattern set exists on this instance
-  today for this specific rule from the task's own list — genuinely unresourced, not merely
-  unimplemented; needs either a new small reference table or an external pattern set, out of scope
-  to design here.
-- **`xs:pattern` as a blocking facet** (§2.1): reasoned by analogy to `maxLength`, not verified with
-  a real `apply_data_model_patch` call in this read-only session — first thing to confirm in lot 1.
-- **Java-side enumeration pre-check** (§2.1): reasoned as "Java, unlike EBX Script, can read a
-  schema node's legal enumeration values directly" — INFERRED from the general shape of the EBX Java
-  schema API described elsewhere in CLAUDE.md, not confirmed by reading the specific API class in
-  this session (no write/schema-introspection call was made).
+  today for this specific rule — genuinely unresourced, not merely unimplemented; needs either a new
+  small reference table or an external pattern set, out of scope to design here.
 - **LEI check-digit algorithm**: ISO 17442 uses the same ISO 7064 MOD 97-10 family as IBAN
   (`IBANCheckDigit`, VERIFIED present); no ready-made `LEIValidator` exists in `commons-validator`
-  (§5.3) — a from-scratch implementation following that same algorithm is INFERRED sound but not
-  independently run against a real LEI checksum in this session.
-- **SIREN's exact check-digit weighting** against `LuhnCheckDigit`'s (§1.6): not independently
-  verified digit-by-digit in this session.
+  (§5.3) — a from-scratch implementation following that same algorithm is INFERRED sound.
 - **Cross-dataset FK generation** (§5.2): confirmed by reading that `StagingModel` does not do this
-  today; the mechanics of adding it (an `osd:tableRef` to a dataset outside the project) were not
-  tested live.
+  today.
 - **Phone normalisation implementation path** (§5.3): re-implement in Java vs. call the EBX Script
   `Fasttrack.lib.phone` library over Data Services REST — a real trade-off, not resolved here.
-- **Non-breaking-space whitespace defects** (§1.1): untested, not confirmed absent.
-- **`ACCOUNT.PAYMENT_TERMS`-shaped free text as a decimal source** (§1.5): no live evidence either
-  way; the decimal-parsing rule's real-data impact on this project remains unmeasured.

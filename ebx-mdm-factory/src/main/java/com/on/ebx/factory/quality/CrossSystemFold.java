@@ -16,7 +16,7 @@ import java.util.Set;
  * alone cannot close the gap ({@code "ZÜRICH"} still is not {@code "ZURICH"}), and nothing proposed a step
  * for {@code city} at all because {@link Detectors} only ever sees ONE landing column at a time.
  * <p>
- * <b>Product-owner decision, 2026-09-22 (PLAN.md): the fold no longer rewrites the DISPLAY attribute.</b>
+ * <b>Decision, 2026-09-22 (PLAN.md): the fold no longer rewrites the DISPLAY attribute.</b>
  * This class used to propose {@link CleaningSteps#STRIP_ACCENTS}/{@link CleaningSteps#UPPER} as a
  * {@code MappingStep} PAIR on every mapping of the attribute - {@code ebx.StagingLoader.planRow} runs an
  * accepted pipeline on the raw landing value and stores the RESULT in staging, so an accepted fold turned
@@ -42,7 +42,7 @@ import java.util.Set;
  * attribute have accepted mappings naming two or more distinct {@code ProjectSource.sourceSystem} values" (a
  * measured fact about the PROJECT's own wiring, not a guess about what the attribute means), and the proposal
  * itself is decided purely from the MEASURED before/after coincidence counts, exactly the discipline
- * docs/NORMALISATION.md sec 4 and the 2026-09-21 product-owner review already require of every other detector
+ * docs/NORMALISATION.md sec 4 and the 2026-09-21 review already require of every other detector
  * in this package. This is also why {@code StagingEntity.memberEntities} (a text-justification backfill field,
  * possibly stale or empty for an entity created before it existed - see {@code MemberEntitiesBackfill}) is
  * deliberately NOT read here: an attribute's own accepted mappings are the more direct, always-current source
@@ -66,12 +66,12 @@ import java.util.Set;
  * write path any more.
  * <p>
  * <b>Measured after each mapping's own ACCEPTED-or-APPLIED {@code MappingStep} pipeline, never on raw landing
- * text</b> (coordinator review, 2026-09-21, a real defect on live data - see {@link #applyAcceptedPipeline}'s
+ * text</b> (review, 2026-09-21, a real defect on live data - see {@link #applyAcceptedPipeline}'s
  * own Javadoc for the exact worked example): {@code ebx.QualitySuggester} runs {@link #applyAcceptedPipeline}
  * on each mapping's sampled values BEFORE building the {@link SystemValues} this class compares, using the
  * SAME {@link CleaningSteps#applyPipeline} call {@code ebx.StagingLoader} itself makes for a real row. A
  * mapping whose accepted pipeline already resolves its values to the other system's shape (e.g. an accepted
- * {@code COUNTRY_TO_ISO2}) must show ZERO gain from folding case and accents, not a false one measured on text
+ * {@code COUNTRY_TO_ISO2}) must show ZERO gain from folding case and accents, not a false one computed on text
  * that no longer exists once that mapping runs for real.
  */
 public final class CrossSystemFold
@@ -98,7 +98,7 @@ public final class CrossSystemFold
 	/**
 	 * One mapping's own contribution: which source system it comes from, its (capped, most-frequent-first)
 	 * distinct values - AS THE MAPPING'S OWN ACCEPTED-or-APPLIED {@code MappingStep} pipeline already leaves
-	 * them, never raw landing text (coordinator review, 2026-09-21 - see {@link #applyAcceptedPipeline}'s own
+	 * them, never raw landing text (review, 2026-09-21 - see {@link #applyAcceptedPipeline}'s own
 	 * Javadoc for why measuring on raw values is a real defect, not a simplification) - and whether that sample
 	 * is known to be partial.
 	 */
@@ -195,7 +195,7 @@ public final class CrossSystemFold
 			return out; // structural gate: not fed by two (or more) distinct source systems - nothing to reconcile
 		}
 
-		// keyed by the DISTINCT SOURCE SYSTEM a value was seen under, never by mapping index (coordinator review,
+		// keyed by the DISTINCT SOURCE SYSTEM a value was seen under, never by mapping index (review,
 		// 2026-09-21: two mappings of the SAME system sharing a value must never count as "shared across
 		// systems" - a blank/unresolved systemId gets a per-mapping sentinel so it can never spuriously match
 		// another equally-blank one)
@@ -342,7 +342,7 @@ public final class CrossSystemFold
 	 * makes for a real row (its own "task D" hook) - so the before/after measurement in {@link #propose}
 	 * reflects the data as it is ACTUALLY loaded, never raw text a reviewer already normalised away.
 	 * <p>
-	 * <b>Why this matters (coordinator review, 2026-09-21, a real defect on live data)</b>: {@code
+	 * <b>Why this matters (review, 2026-09-21, a real defect on live data)</b>: {@code
 	 * Company.country} is fed by CRM ({@code "Fr"}/{@code "France"}/{@code "Suisse"}) and ERP ({@code
 	 * "FR"}/{@code "CH"}), and BOTH mappings already carry an ACCEPTED step that resolves them to the same ISO
 	 * codes ({@code COUNTRY_TO_ISO2} on one, {@code TRANSCODE_REFERENCE} on the other) - `FR`/`FR`, `CH`/`CH`.

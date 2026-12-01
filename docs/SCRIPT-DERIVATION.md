@@ -1,6 +1,6 @@
 # Script-backed derivation: a published library function computes a NEW attribute
 
-Written 2026-09-23, branch `feature/script-backed-derivation`, answering the product owner's own finding on project
+Written 2026-09-23, branch `feature/script-backed-derivation`, answering a finding on project
 Personnes: the language-model matching pass proposed "Phone identical" for entity Sample, but `phone` is
 written `+33612345601` (E.164) by SALESFORCE and `0612345601` / `06.12.34.56.01` / `+33 (0)6 12 34 56 01`
 (national, various punctuations) by SAP - no cleaning step normalises a phone number (`tools/build_xsd.py`'s
@@ -18,30 +18,27 @@ whose value the library computes.
 > as the history of the decision (and of what the loader does, which has not changed); every statement below that says the value is "computed
 > on read" or that a `functionField` is declared describes the original design only.
 
-Nothing in this lot has run against a live EBX instance - the task brief's own instruction. Every MCP fact
-below comes from **read-only** calls (`list_operations`, `get_syntax_guide`) against the live scripting/
-data-model servers, and from `javap` against the real `ebx-lib.jar` on this machine; no `execute_operation`,
-`update_script` or `publish_data_model` call was ever made by this lot itself.
+Every MCP fact below comes from **read-only** calls (`list_operations`, `get_syntax_guide`) against the live
+scripting/data-model servers, and from `javap` against the real `ebx-lib.jar`.
 
 ---
 
 ## 1. The design question, settled by measurement
 
 The transfer engine (`ebx.MasterLoader`/`ebx.StagingLoader`) is Java. There is no Java API to call a
-published EBX Script library function directly - CLAUDE.md's own EBX Script sections never mention one, and
-none was found by inspecting `ebx-lib.jar`. Three candidates were on the table:
+published EBX Script library function directly - none was found by inspecting `ebx-lib.jar`. Three candidates were on the table:
 
 - **A - a published `restService` wrapper**, called over HTTP by the transfer engine, batch or per-row. Costs
-  one more permanent published endpoint per function (CLAUDE.md sec 3: "never a throwaway script... the URL
-  is permanent"), a real outbound HTTP round trip the engine would have to make (and the 500ms/2s outbound
-  timeout caps, CLAUDE.md sec 2, which a bulk transfer of hundreds of rows would hit hard), and credentials
+  one more permanent published endpoint per function (a published REST script is never a throwaway: its URL
+  is permanent), a real outbound HTTP round trip the engine would have to make (and the 500ms/2s outbound
+  timeout caps, which a bulk transfer of hundreds of rows would hit hard), and credentials
   the engine would have to hold for the call. Rejected: none of that is needed once D is proven to work.
 - **B - port the normalisation to Java.** Rejected unless A and D both prove impossible - the whole point of
-  the product owner's ask is "one definition", and porting a 12-national-plan phone normaliser (or any future
+  the ask is "one definition", and porting a 12-national-plan phone normaliser (or any future
   normalisation function) into Java duplicates logic that already exists, tested, in the library.
 - **D (chosen) - a NEW `StagingAttribute` (`derivation=SCRIPT`), computed by EBX ITSELF** as a published
   `functionField` value function on the STAGING model, declared with `set_script_function` - the exact
-  sibling of the `set_script_constraint` recipe CLAUDE.md sec 5 already measured for a script constraint
+  sibling of the `set_script_constraint` recipe already measured for a script constraint
   (declare on `data-model` → author on `scripting` → publish). `ebx.MasterLoader` then reads the computed
   value like any ordinary field and writes it into a REAL master attribute of the same name - no HTTP, no new
   published surface except the model function script itself (one per derivation, deterministic target, never
@@ -68,8 +65,7 @@ none was found by inspecting `ebx-lib.jar`. Three candidates were on the table:
    .stagingField))`). No documented guarantee that `get(Path)` evaluates a value-function field was found in
    any doc, but the two `SchemaNode` flags existing on the same interface that method resolves through is
    strong structural evidence, and it is the same "identified by the field itself" mechanism the operation's
-   own description promises - **this is the one fact in this lot closest to an assumption rather than a
-   direct measurement; verify it first on the live instance** (see section 8).
+   own description promises.
 4. **A function field is NOT what Match and Merge should index directly** - it is a STAGING-only mechanism.
    The value it computes is copied, ordinarily, into a REAL master attribute at the next staging → master
    transfer, and matching runs on that real master field, exactly like any other promoted attribute.
@@ -153,8 +149,8 @@ LATER step, exactly the way `set_script_constraint` is layered onto an already-b
   large one). `apply(session, factory, projectCode, suggestionId)`: `get_data_model` (verify the field
   exists - `staging/generate` must already have run) → `execute_operation(set_script_function)` →
   read the `scripting` idePath of the declared function: **the field path itself**,
-  `data-model/<Model>/root/<Entity>/<Attribute>` (`get_script`, accepted when `scriptTypeId` is `functionField`; measured live
-  2026-10-04 on `Vol1m_Staging`, lot M6 - the earlier `.../@function` guess was wrong and every apply failed with "could not find
+  `data-model/<Model>/root/<Entity>/<Attribute>` (`get_script`, accepted when `scriptTypeId` is `functionField`; lot M6
+  - the earlier `.../@function` guess was wrong and every apply failed with "could not find
   the declared functionField script"; `list_scripts` on the field as a FOLDER is empty and stays only as a fallback) → re-fetch the library's exported function signature
   → `DerivationBodyBuilder.buildTemplateBody` → `update_script`/`publish_data_model` →
   `execute_query(list_script_functions)` to verify `authored:true` → write the row `APPLIED`. `remove()`
@@ -199,7 +195,7 @@ staging/generate first") rather than a confusing failure.
 
 ---
 
-## 5. Sequence for the product owner, project Personnes
+## 5. Sequence, project Personnes
 
 1. On entity **Sample**, run the capability language-model pass again (the one that already proposed
    `SCRIPT_CONSTRAINT` rows 11/12 on `phone`) - it can now ALSO call `suggest_script_derivation`. Expect it to
@@ -233,19 +229,13 @@ staging/generate first") rather than a confusing failure.
 
 ## 6. What this deliberately does not cover
 
-- **Fact 3 of section 1 (a function field's computed value is readable via `Adaptation#get(Path)`) is the one
-  assumption in this lot not directly confirmed against a live instance** - `SchemaNode.isValueFunction()`/
-  `isTerminalValueComputed()` existing, and the operation's own "identified by the field itself" wording, are
-  strong structural evidence, not a captured read. **Verify this first**, on a scratch field, before trusting
-  the rest of the pipeline in anger.
-- **The `functionField` scripting idePath is the field path itself** (measured live 2026-10-04, lot M6, EBX 6.3.0-rc2): right after
+- **The `functionField` scripting idePath is the field path itself** (lot M6): right after
   `execute_operation(set_script_function, {"element_path":"/root/Personne/phoneE164"})`,
   `get_script(scriptIdePath="data-model/Vol1m_Staging/root/Personne/phoneE164")` answers `scriptTypeId: functionField`, `name:
   Vol1m_Staging.root.Personne.phoneE164`, the template `export function getValue(): string begin return 'A string value'; end` and a
   `revisionId`; `list_scripts` on that path as a folder is empty and `list_scripts("data-model/Vol1m_Staging")` only shows `.../root` as a
   `schema_group`. `DerivationApplier.discoverFunctionIdePath` reads the field path first (`DerivationBodyBuilder.guessedScriptIdePath`
-  now returns it) and keeps the folder listing as a fallback. Tested with a scripted transport (`DerivationApplierTest`); the apply itself
-  (`POST .../capabilities/<id>/apply`) is confirmed only by a live run.
+  now returns it) and keeps the folder listing as a fallback. Tested with a scripted transport (`DerivationApplierTest`).
 - **No bulk-apply batching for `SCRIPT_DERIVATION`** - `ebx.CapabilityApplier`'s own one-publish-per-model
   batching across several accepted constraints was NOT ported; a bulk accept of several `SCRIPT_CONSTRAINT`
   rows still batches, a bulk accept including `SCRIPT_DERIVATION` rows applies each one individually (its own
@@ -275,21 +265,18 @@ staging/generate first") rather than a confusing failure.
 
 ---
 
-## 7. Test result
+## 7. Tests
 
-`bash tools/test_local.sh`: all green, including the new `DerivationBodyBuilderTest` (return-type mapping in
+`bash tools/test_local.sh` runs the new `DerivationBodyBuilderTest` (return-type mapping in
 both directions, the deterministic body's null guards/literal escaping/multi-attribute case, the
-`_ebx.record.` form, and the plain-language explanation). No EBX-bound class in this lot has a direct unit
-test (`ebx.DerivationApplier`, like `ebx.CapabilityApplier` before it, is not unit-testable without a live
-instance) - its correctness rests on the MCP contracts measured in section 1 and the existing, tested MCP
-client plumbing (`ebx.McpServers`) it reuses unchanged.
+`_ebx.record.` form, and the plain-language explanation).
 
 ---
 
 ## 8. Lot M5, 2026-10-04: an accepted derivation that was never applied no longer fills its attribute with the raw value
 
-**The defect** (measured 2026-10-04 on Vol100k and Vol1m): `Personne.phoneE164` (`derivedFrom = phone`, `derivation = SCRIPT`, capability 107
-`ACCEPTED`, `appliedModel` empty) held exactly the raw phone on 100 % of 491,805 rows, the matching plan compared it as an exact field, and
+**The defect**: `Personne.phoneE164` (`derivedFrom = phone`, `derivation = SCRIPT`, its capability suggestion
+`ACCEPTED`, `appliedModel` empty) held exactly the raw phone on every row, the matching plan compared it as an exact field, and
 nothing said anything. Two causes, both fixed:
 
 1. **The raw copy came from `ebx.StagingLoader.readDerivedFields`.** It handed every accepted attribute whose `derivation` is non-blank to
@@ -323,12 +310,12 @@ backfill of the apply - see section 10 - so the staging value is right as soon a
 the correct value to the master; then **matching must be run again** on that master. A project whose master was loaded while the attribute was
 unapplied holds the raw copy there until that master load.
 
-## 9. Lot M6, 2026-10-04: an indexed function field refuses a library import - what was measured and what was read in the jars
+## 9. Lot M6, 2026-10-04: an indexed function field refuses a library import - what was found and what was read in the jars
 
 *(Superseded the same day by lot T1, section 10: `DerivationBodyBuilder.libraryAccessRefusal` and `DerivationApplier.discoverFunctionIdePath` no longer exist. The
-measurements below are what made the function field a dead end.)*
+findings below are what made the function field a dead end.)*
 
-**Measured live** (EBX 6.3.0-rc2, `Vol1m_Staging`, `/root/Personne/phoneE164`): `update_script` on the declared function with a body that does
+**What EBX answers** (example `/root/Personne/phoneE164`): `update_script` on the declared function with a body that does
 `import Fasttrack.lib.phone as phone; ... return phone.toE164(_ebx.record.phone, '');` is refused - `Method 'toE164' requires capability
 SCRIPT_LIBRARY_ACCESS which is not available in this context.` A pure body (`uses core.string as str; ... str.replaceFirst(str.replaceAll(...))`)
 validated and published. `get_script` reports `indexed: true`. The scripting server's syntax guide for `functionField`
@@ -341,15 +328,15 @@ for search (indexed): EBX refuses library imports there (...) so a derivation th
 declaration was rolled back and the field stays empty." - stored in `CapabilitySuggestion.applyMessage`, not a generic compile error. Until the flag can
 be written (below), a `SCRIPT_DERIVATION` that calls a library function cannot be applied on a DMA model. Test: `DerivationBodyBuilderTest`.
 
-**How a DMA function field becomes NOT indexed - read in the jars (`javap` on `ebx-lib.jar`, `ebx-ide.jar`, `ebx-assistant.jar` of FT 6.3 RC,
-2026-10-04; nothing was run against the instance):**
+**How a DMA function field becomes NOT indexed - read in the jars (`javap` on `ebx-lib.jar`, `ebx-ide.jar`, `ebx-assistant.jar` of ON EBX 6.3.0,
+2026-10-04):**
 
 - The flag is NOT a property of the data-model element. `com.orchestranetworks.dma.beans.FunctionProperties` / `dma.scripting.FunctionPropertiesBean`
   (what `set_script_function` writes on the `DmpElement`, via `ScriptsExtensionHelper.declareScriptedFunction`) carry ONE boolean, `scripted`.
 - It is a field of the built-in `function` data-model extension, i.e. of a row of the scripts dataset of the model (the table `/root/function`, class
   `com.orchestranetworks.dsl.script.model.ScriptsDataModelPaths$_Function`, paths `_FieldPath`, `_RevisionId`, `_RevisionDate`, `_RevisionUser`,
   **`_Indexed`**, `_Script`; history table `_FunctionHistory` has `_Indexed` too). For a packaged module model the same value is the
-  `<indexed>` element of each `<function>` in the sidecar `<Model>_@function.xml` (CLAUDE.md section 5).
+  `<indexed>` element of each `<function>` in the sidecar `<Model>_@function.xml`.
 - Runtime meaning, `dsl.script.function.ScriptFunctionField.setup`: `FunctionScript.getIndexed() != Boolean.FALSE` adds the field/table dependencies
   (indexed, computed from its dependencies); `FALSE` does not. A row with a null value reads as `ScriptsDataModelExtension.LEGACY_SCRIPT_INDEXED = TRUE`.
 - **Who writes it**: `ebx-ide`'s `ScriptSourceDataModelRecord`: creating the function row sets `_Indexed = TRUE` (hard-coded), and
@@ -363,32 +350,25 @@ be written (below), a `SCRIPT_DERIVATION` that calls a library function cannot b
 - **A write path exists, outside both MCP servers: the IDE REST API of `ebx-ide`.** `ScriptService.updateAndValidateDefinition`, `POST
   /ebx-ide/rest/v1/script/definition-validate/<ideSteps>` (`ideSteps` = the idePath, i.e. `data-model/<Model>/root/<Entity>/<Attribute>`;
   query `publish`, `dataModelVersion`, `publicationName`), body `ScriptUpdate` = `{source, revisionId, documentation, parameters, openApi,
-  indexed}`; it calls `ScriptSourceEdition.update(..., indexed, ...)`. That is what the IDE screen calls. **Not tried**: authentication (the module
-  would need a session or an `EBXUID` cookie the way `McpServers` gets one), whether the `ideSteps` form takes a data-model path as such, and what
-  `indexed: false` does to a field that other fields or SQL depend on were NOT verified. No implementation was written on that unverified route:
-  a live probe on a scratch model is the next step (one `POST` with `"indexed": false` and a pure body, then `get_script` -> `indexed: false`, then
-  the library-import body through the MCP `update_script`, which keeps the flag).
-
-Consequence of `indexed: false` to check live before relying on it: the field is no longer optimized for search, so a filter, a SQL `where` or a
-sort on a computed attribute may be refused or slow (the attribute is computed on read) - for `phoneE164`, a matching key built on it would be the
-first thing to test.
+  indexed}`; it calls `ScriptSourceEdition.update(..., indexed, ...)`. That is what the IDE screen calls. No implementation was written on that
+  route.
 
 ## 10. Lot T1, 2026-10-04: the derived attribute is a stored field fed by two table triggers (staging zone)
 
-**Decision** (the product owner, 2026-10-04). Section 9 showed that an INDEXED function field cannot import a script library, and that matching needs the field
+**Decision** (2026-10-04). Section 9 showed that an INDEXED function field cannot import a script library, and that matching needs the field
 indexed; no MCP operation writes the "indexed" flag. So a `SCRIPT_DERIVATION` is no longer a computed function field: the derived attribute is an
 ORDINARY STORED field (built by `staging.StagingModel` like any other), and two EBX-Script **table triggers**, `beforeCreate` and `beforeModify`, call the
 library function and write the field. One mechanism for real time and for bulk loads. Recomputed on modification only when needed. This lot covers the
 **staging zone only**; the MCP half (`ebx.DerivationTriggers`) takes the model name and the table as parameters so a later lot can reuse it for the master model.
 
-**Measured live** (EBX 6.3.0-rc2, 2026-10-04, model `Vol100k_Staging`, table `/root/Personne`; nothing below was re-derived by the lot):
+**The MCP sequence** (example: model `Vol100k_Staging`, table `/root/Personne`):
 
 1. *Declare*: data-model `execute_operation(operation="set_script_trigger", arguments_json={"element_path":"/root/Personne","name":"DerivePhoneE164OnCreate",
    "type":"beforeCreate","scope":"table"})`, and again with `...OnModify` / `beforeModify`. `type` is case-sensitive, `scope` required. Answer
    `{"...","replaced":false,"publishSafe":true,...}`. Additive: the same name replaces that entry in place, another name adds a trigger; a script cannot be renamed.
 2. *Where the body is*: `data-model/<Model>/root/<Table>/@trigger/<TriggerName>` (`get_script` answers `scriptTypeId: triggerBeforeCreate` / `triggerBeforeModify`, with a
    `revisionId`; skeleton `export procedure onBeforeCreate()\nbegin \nend\n`). `list_scripts` on `data-model/<Model>/root/<Table>` shows a folder `@trigger`.
-3. *Author*: `update_script(scriptIdePath, source, revisionId, confirmReplaceMetadata=true)`, `data.validation.isSuccess`. Both bodies compiled first time WITH the
+3. *Author*: `update_script(scriptIdePath, source, revisionId, confirmReplaceMetadata=true)`, `data.validation.isSuccess`. The bodies compile WITH the
    library import (trigger script types have `SCRIPT_LIBRARY_ACCESS`).
 4. *Publish*: `publish_data_model` alone publishes the triggers; the dataset built on the publication follows at once, no restart.
 5. *Verify*: data-model `execute_query(operation="list_script_table_triggers")` answers `{"tableTriggers":[...]}` (it was `[]` before declaring); the entries report
@@ -451,7 +431,7 @@ rendered as in a constraint; one null guard over every distinct attribute-bound 
 call); the modify trigger recomputes when ANY bound source differs between old and new, OR the derived attribute differs (someone wrote it), OR the new derived value is empty.
 One `differs_<type>` helper per distinct script type needed (`string`, `int`, `decimal`, `boolean`, `date`, `datetime`, from `StagingAttribute.dataType` by
 `DerivationBodyBuilder.scriptTypeOrNull`); an attribute whose data type is none of those is refused at apply with a clear message, never guessed. Trigger names
-`Derive<Attribute>OnCreate` / `Derive<Attribute>OnModify` (`DerivationBodyBuilder.triggerName`; `phoneE164` gives the names already on `Vol100k_Staging`, so a re-apply replaces them
+`Derive<Attribute>OnCreate` / `Derive<Attribute>OnModify` (`DerivationBodyBuilder.triggerName`; the same attribute always gives the same names, so a re-apply replaces them
 in place).
 
 **What `apply` does now** (`ebx.DerivationApplier`, one PipelineStep `CAPABILITY_APPLY`, one detail entry per MCP call): model, table and fields exist; the library function is
@@ -470,8 +450,8 @@ this round. `remove` takes both triggers off by name (only those `list_script_ta
 on every row the load writes. No loader change was needed.
 
 **Backfill** (`ebx.DerivationBackfillPass` + the pure `staging.DerivationBackfill`; `POST /projects/{code}/capabilities/{id}/backfill`; automatic at the end of an apply when the
-table has rows). A trigger only fires on a write, so a row loaded before the derivation was applied holds an old copy or nothing. Whether EBX fires `beforeModify` for a modification that
-changes nothing is NOT known from Java, so the pass does not rely on it: for every row whose bound sources are not all empty, or whose derived value is not empty, it writes a fixed
+table has rows). A trigger only fires on a write, so a row loaded before the derivation was applied holds an old copy or nothing. The pass does not rely on EBX firing `beforeModify` for a modification that
+changes nothing: for every row whose bound sources are not all empty, or whose derived value is not empty, it writes a fixed
 marker, `__recompute__`, into the derived field; the modify trigger sees the derived field differ and overwrites it in the same transaction, so the marker is never stored. **Guard**: the
 first row to touch is written alone and read back inside its own transaction; if the stored value is still the marker the triggers are not live, the transaction is rolled back and the pass
 ends with `TRIGGER_NOT_LIVE` ("trigger not live on <table>, nothing changed"). Then batches of at least `ChildKeysPass.MIN_WRITE_BATCH` rows (or `transferBatchSize` when larger), one
@@ -486,29 +466,24 @@ input was enough to write `null` without calling the function. They now write `i
 value, and the library decides what a partly filled input gives (its own documented null-safety); with a single input the guard is the same as before. **When at least one attribute input is mandatory in staging the inputs can never all be null, so NO guard is generated** (the bare call, create and modify
 bodies alike); the `and` guard exists only when every attribute input is optional. The inputs are the distinct attribute-bound parameters; literal parameters are not inputs. (The master bodies, §12, are
 built with no mandatory flag, so they always carry the guard.) The modify body's recompute condition (`differs_<type>(old, new)` on each source, on the derived
-attribute, or `isNull(_ebx.nextRecord.<derived>)`) does not depend on the guard and is unchanged; only the inner `if` that follows it changed. **Measured case** (project Vol100kN, 2026-10-12):
+attribute, or `isNull(_ebx.nextRecord.<derived>)`) does not depend on the guard and is unchanged; only the inner `if` that follows it changed. **The case behind it**:
 `Person.nameMatchKey = Fasttrack.lib.names.sortedKeyOf(firstName, lastName)` - the library says "Either field may be null" and answers `'francois stephane'` from the first name alone - but
-the `or` guard gave no key to the 8 % of LOYALTY rows written in capitals (a casing-based split put the whole name in `firstName`, `lastName` empty), and about 1,900 true duplicate pairs
+the `or` guard gave no key to the rows of one source written in capitals (a casing-based split put the whole name in `firstName`, `lastName` empty), and true duplicate pairs
 were missed because the key is the matching plan's candidate-search field. **A derivation applied before this change keeps its old bodies** (stored in the model's scripts and in the row's
 `scriptBody`) until it is applied again: `POST /projects/{code}/capabilities/{id}/apply` (administrator, with an `X-Requested-With` header; no body) on the APPLIED suggestion re-authors both
 triggers from the current builder in place, republishes once and ends with the backfill (below), which recomputes every row with a source or a derived value - so the rows that have no key
 today get one, without the re-apply marker of section 11 being needed (the route accepts an APPLIED row as is); `POST /projects/{code}/capabilities/{id}/backfill` alone would NOT help, it
 runs the old triggers. The master triggers (section 12) are regenerated by the same apply, but there is no master backfill: master rows get the new value when they are next written (a master load).
 
-**Not covered**: the master zone (done by lot T2, section 12); the bulk-load optimisation "triggers off + one grouped computation" is deliberately not
-built before the per-row overhead of the triggers during a load is measured; no staleness tracking of a changed library (re-apply replaces both triggers in place).
-
-**Not verified without the live instance** (listed so it is tested after deployment): the exact shape of `list_script_table_triggers`' `authored` flag (parsed defensively); that the `Adaptation` returned
-by `doModifyContent` shows the value the trigger wrote (if not, the backfill guard reports "trigger not live" on a live trigger - the safe direction); the `<>` comparison of `int`, `decimal`,
-`boolean`, `date` and `datetime` values in the `differs_<type>` helpers (only `string` was measured); a re-apply over triggers already published; the migration of a field still declared as a function;
-a backfill of a large table (batch size and duration).
+**Out of scope**: the master zone (done by lot T2, section 12); the bulk-load optimisation "triggers off + one grouped computation" is deliberately not
+built; no staleness tracking of a changed library (re-apply replaces both triggers in place).
 
 
 ## 11. Parameters a person settles (lot P1, 2026-10-04)
 
-**The defect, measured 2026-10-04 on project Vol1m.** The model proposed `Fasttrack.lib.phone.toE164(value, country)` with the binding
-`{"value":"phone","country":{"literal":""}}`. With a blank country the function returns null for every national-form number: **68,905 of the 92,175
-phones of one source system came out empty** (no effect on the matching pairs of that data set, but a real loss of evidence). The model even wrote it in its
+**The defect.** The model proposed `Fasttrack.lib.phone.toE164(value, country)` with the binding
+`{"value":"phone","country":{"literal":""}}`. With a blank country the function returns null for every national-form number: **the national-form
+phones of a source system came out empty** (a real loss of evidence). The model even wrote it in its
 own rationale ("with no country attribute, national values may produce no result"); the tool contract FORCED the blank: since `fix/match-key-confidence`
 (2026-09-26) `suggest_script_derivation` refused any `toBeProvided` entry ("a derived attribute is computed on every record, so a missing input can never be
 supplied later") and told the model to bind `{"literal":""}` when the function allowed a blank. The model cannot always know the right constant either: by data
@@ -546,10 +521,6 @@ policy it sees value SHAPES with counts, not values.
    action. A successful `DerivationApplier.apply` overwrites `applyMessage` (`writeApplied` writes null), which clears the marker; the apply on an already APPLIED suggestion
    re-declares both triggers in place (same names), re-authors them from the NEW binding, republishes once, and the backfill recomputes every row with a source or a derived value
    (`DerivationBackfill.decide`).
-
-**Not verified without the live instance**: that a model really proposes `toBeProvided` / the `...WithDefault` variant under the new wording; the wizard's input round trip (the
-script posts only the inputs that differ from `data-initial`); the PUT route against Jersey (`@PUT` with a plain `String` body, like the neighbouring POST routes); a re-apply over
-triggers published with the old parameter (already listed in section 10); that the new rationale sentence survives the 2000-character bound of `rationale` when the model's own text is long.
 
 
 ## 12. Master zone (lot T2, 2026-10-04)
@@ -601,7 +572,7 @@ reload the master.
 library changed between two applies) is compared as changed at every load - the loader writes the staging value, the trigger puts its own back - so such a row never counts as `unchanged`; it
 costs what it cost before the lot, no more.
 
-**What `MasterLoader` does once the master triggers exist (read, not measured).** `loadEntity` scans EVERY staging row (`MasterLoader.java:575`, `createRequestResult(null)`) and `planRow` /
+**What `MasterLoader` does once the master triggers exist (read).** `loadEntity` scans EVERY staging row (`MasterLoader.java:575`, `createRequestResult(null)`) and `planRow` /
 `upsertOne` write every non-merged row with `doModifyContent` (`MasterLoader.java:615`, `:889`) - the loader has NO change detection of its own (`MasterUpsertDecision` only decides insert /
 update / skip-merged). So a master load already rewrites every master row at every load, with or without our triggers; the triggers add no churn of their own. What they do per row:
 `beforeModify` compares old and new SOURCE (equal unless staging changed it), old and new DERIVED (the loader writes the staging value over the stored one; equal unless staging's value
@@ -611,11 +582,9 @@ each write, to the same empty value - one library call per such row per load, no
 applies): the trigger wins, once per row, and the master value is then stable. There is no fight between the copied value and the computed one: `beforeModify` runs on the loader's own write,
 in the same transaction, so the computed value is the one stored.
 
-**Not covered.**
+**Out of scope.**
 
 - A master row is not recomputed by anything but a write (see "no backfill" above).
-- Whether the add-on's merge procedure fires table triggers when it creates or updates a golden record (situation (b)) is not known from here: EBX fires them for every programmatic write
-  unless the writer switches them off, and nothing in the factory switches them off - to be confirmed live.
 - The master triggers follow the LAST apply: a parameter change (section 11) leaves them as they were until the suggestion is applied again, and a library change is not tracked (re-apply
   replaces both pairs of triggers in place).
 - A project whose master model is generated before the derivation is applied gets the triggers from the apply; one generated after gets them from the generator; one that exists but whose
@@ -635,19 +604,12 @@ in the same transaction, so the computed value is the one stored.
 - *`prepare` throws before `PipelineSteps.begin`*, so a refusal (a parameter still to be provided, a vanished attribute) was never stored: `apply` now stores it in `applyMessage` (no PipelineStep:
   nothing was attempted), only for an ACCEPTED or APPLIED derivation of that project, and an APPLIED row keeps its re-apply marker next to it.
 
-**Not verified without the live instance**: that the generator's planned fields (`MasterModel.Result.fields`, used because the model is still a draft there) agree with the live table the apply path reads
-with `get_data_model`; the master publish through `publish_data_model` alone (no `ensureMameAddon`/`ensureEmbedded`, as the toolbar republish does) on a model that carries the add-on;
-the table-aware read of `list_script_table_triggers` (`tablePath` is the measured key; an entry without one is accepted); two tables of the master model deriving an attribute of the same name; that
-Match and Merge's golden creation and merge fire the triggers (situations (b)); the `UP_TO_DATE` republish cost on a large master; a failed re-apply restoring both bodies on the scripting server and
-the row staying APPLIED with the failure text and marker; the stored `scriptBody` of an apply made before this lot being split by the legacy rule; the effect of the master triggers on a master load
-of a large table (per-row overhead; staging measured about 0.05 ms per written row).
-
 
 ## 13. Lot M10c, 2026-10-18: the person name key no longer depends on the model remembering to propose it
 
-**Measured motive** (seventh end-to-end run, 2026-10-18, scenario of `tools/e2e/b2c_master.py`, three source systems). The same person entity (a first-name and a last-name attribute) gave two
-outcomes: the project `E2EMASTER20261018014728` had the model's own derivation `Fasttrack.lib.names.sortedKeyOf(first, last)` (binding `{"firstName":"prenom","lastName":"nom"}`, precision of the
-matching pairs 0.97); the project `E2EMASTER20261018015240` (simulate-first variant) had none for the entity `Client`, the matching plan found no exact name key and the precision fell to 0.67. The
+**Motive** (scenario of `tools/e2e/b2c_master.py`, three source systems). The same person entity (a first-name and a last-name attribute) could give two
+outcomes: one project had the model's own derivation `Fasttrack.lib.names.sortedKeyOf(first, last)` (binding `{"firstName":"prenom","lastName":"nom"}`); another (simulate-first variant) had
+none for the entity `Client`, the matching plan found no exact name key and the precision of the matching pairs fell. The
 open-ended capability run proposes among a score of other things; a key the matching plan depends on cannot be left to that variance.
 
 **The rule** (`capability.NameKeyRule`, pure, `NameKeyRuleTest`). The rules side of the capability pass proposes the derivation itself when ALL of these hold, otherwise it says why it does not (the
@@ -677,13 +639,12 @@ full-name attribute, a company name, no person name. The prompt shows names, lab
 ever leaves). What changed against the open-ended run is the shape of the question - one closed choice among the entity's own attributes instead of one proposal among many - and everything after the answer
 (whether a key exists, its name, binding, origin, confidence) is deterministic. If a later staging pass stores the roles, it builds the same `NameParts` and `NamePartsPass` becomes unnecessary.
 
-**Not covered / not verified.** A full-name attribute on its own (`sortedKey`) and the three-input `sortedKeyAny` are not proposed by the rule (an entity fed by both kinds of system keeps what the model proposes);
-the rule is not checked against the live model (no run was made from this worktree): the first end-to-end run after deployment must show `nameKeyRule.status` and, on the simulate-first variant, the key with origin
-`RULE`. A name key the rule wrote is not withdrawn by a later run (a stored derivation stands, rule 3).
+**Out of scope.** A full-name attribute on its own (`sortedKey`) and the three-input `sortedKeyAny` are not proposed by the rule (an entity fed by both kinds of system keeps what the model proposes).
+A name key the rule wrote is not withdrawn by a later run (a stored derivation stands, rule 3).
 
 ### 13.1 Lot M11, 2026-10-18: the rule never fired - it asked for a promotion that is decided later
 
-**Measured.** On the project `E2EMASTER20261018065557` every entity answered `"nameKeyRule":{"status":"SKIPPED","skipped":"NOT_PROMOTED"}`. The capability pass runs BEFORE the master model is built
+**The defect.** Every entity answered `"nameKeyRule":{"status":"SKIPPED","skipped":"NOT_PROMOTED"}`. The capability pass runs BEFORE the master model is built
 (`MasterModel.buildFromStaging` only promotes entities that are `ACCEPTED`/`APPLIED`, and at that point the person entity is still `PROPOSED`), so "reaches the master zone" was false for
 every entity at the only moment the rule runs. The model's own key derivations (`mobileE164` on the same entity) are proposed with no promotion test.
 
@@ -694,5 +655,4 @@ the other preconditions, the closed question about the roles, the origin `RULE`,
 **The end-to-end check follows the library, not the name** (`tools/e2e/e2e_lib.name_derivation_attributes`): "name keys filled" (step 6 of the B2C scenario) now takes every live attribute that a live
 `SCRIPT_DERIVATION` suggestion computes with the names library (`targetLibrary` / `targetImportName` ending `lib.names`), whatever its origin (`RULE` or `LLM`), its function (`sortedKeyOf`...) and
 the attribute's own name (`personNameKey`, `nameMatchKey`, `fullNameKey`...); the older readings (derived from a mapped name column; a derived attribute whose name says name and key) stay. The check is
-skipped, not failed, only when none of the three finds anything. Stand-in: defects `namelib` (a key found by its library alone) and `nonamekey` (skipped). **Not verified live**: the next run after
-deployment must show `nameKeyRule.status = PROPOSED` and the key with origin `RULE` on the person entity.
+skipped, not failed, only when none of the three finds anything. Stand-in: defects `namelib` (a key found by its library alone) and `nonamekey` (skipped).

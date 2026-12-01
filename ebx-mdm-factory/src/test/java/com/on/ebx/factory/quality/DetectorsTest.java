@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * JUnit-free, like the tests of the sibling modules: run the main, a failure throws. Domain-heuristics
- * removal (2026-09-21, product owner review): every country/currency/legal-form/identifier-tag test that used
+ * removal (2026-09-21, review): every country/currency/legal-form/identifier-tag test that used
  * to live here moved to the language model - see {@code QualityLlmPassTest} for the equivalent coverage of
  * those families now that they are measured, not name-hinted. What remains here is exactly what {@code
  * Detectors} still decides on its own: {@code TRIM}/{@code COLLAPSE_SPACES}/{@code EMPTY_TO_NULL}, all
@@ -39,7 +39,7 @@ public final class DetectorsTest
 		DetectorsTest.check("no values: no proposals", Detectors.propose(Collections.<Detectors.ValueCount>emptyList(), stringColumn).isEmpty());
 	}
 
-	/** SUPPLIER.NAME1/CITY, ACCOUNT.ACCOUNT_NAME: 0/55, 0/55, 0/52 whitespace defects measured live (docs/NORMALISATION.md sec 1.1) - a real negative finding, reproduced here as a fixture. */
+	/** SUPPLIER.NAME1/CITY, ACCOUNT.ACCOUNT_NAME: no whitespace defect (docs/NORMALISATION.md sec 1.1) - a negative finding, reproduced here as a fixture. */
 	private static void trimAndCollapseProposeNothingOnAlreadyCleanData()
 	{
 		final List<Detectors.ValueCount> clean = Arrays.asList(new Detectors.ValueCount("ACME CORP", 20), new Detectors.ValueCount("BNP PARIBAS", 35));
@@ -122,7 +122,7 @@ public final class DetectorsTest
 	}
 
 	/**
-	 * Coordinator review, 2026-09-21: "a fixture where the capped list and the exact aggregates disagree
+	 * Review, 2026-09-21: "a fixture where the capped list and the exact aggregates disagree
 	 * (sampled column), proving the gate/evidence follows the aggregates". Only 3 distinct values are given
 	 * (as if a cap had truncated a much larger column), but {@code pExactDistinctCount} says the true total is
 	 * 500 - {@code sampled = 500 > 3 = true}. Every proposal must then say so in its own rationale and have its

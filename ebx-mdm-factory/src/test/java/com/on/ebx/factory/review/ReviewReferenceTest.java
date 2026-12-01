@@ -5,7 +5,7 @@ public final class ReviewReferenceTest
 {
 	public static void main(final String[] pArgs)
 	{
-		ReviewReferenceTest.formatBuildsTheCoordinatorsOwnExamples();
+		ReviewReferenceTest.formatBuildsTheReviewExamples();
 		ReviewReferenceTest.formatIsNullForAnUnknownNatureOrABlankRowId();
 		ReviewReferenceTest.tooltipNamesTheTableAndTheKey();
 		ReviewReferenceTest.tooltipIsNullForAnUnknownNature();
@@ -15,8 +15,8 @@ public final class ReviewReferenceTest
 		System.out.println("ReviewReferenceTest OK");
 	}
 
-	/** The exact reference examples the coordinator asked for (task brief, 2026-09-21). */
-	private static void formatBuildsTheCoordinatorsOwnExamples()
+	/** The exact reference examples (2026-09-21). */
+	private static void formatBuildsTheReviewExamples()
 	{
 		ReviewReferenceTest.check("AttributeMapping -> MAP-63", "MAP-63".equals(ReviewReference.format(ReviewLine.MAPPING, "63")));
 		ReviewReferenceTest.check("MappingStep -> STEP-8", "STEP-8".equals(ReviewReference.format(ReviewLine.MAPPING_STEP, "8")));

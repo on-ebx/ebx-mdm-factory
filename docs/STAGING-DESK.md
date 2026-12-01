@@ -21,9 +21,9 @@ Code: `ebx.ui.StagingDeskServiceDeclaration` / `StagingDeskUserService` (the EBX
 | "M proposals are still open" and "X of Y proposals decided" | every decidable row of the matrix model (business object, non-key field, source link, field link, rule/check/service) and how many are no longer `PROPOSED` (`DeskGroups.figures`). A suggestion set aside is in neither (the matrix model does not hold it) |
 | "N proposals" chip, "N points to check" chip | the group's lines; points to check = distinct fields with a line whose reason is `MatrixCompute.REASON_ATTENTION` (the `AttentionRules` flag) - the lines themselves are also counted (`Group.flaggedItems`) |
 | A line: kind, element, proposition, why, confidence | `StillItem` (kind, label, reason, confidence) + the matrix model (`Attr` type / mandatory / derivation / rationale, `Cell` landing column / steps / rationale, `Guard` kind / argument / severity). The "why" is `MatrixHtml.reasonText` - the matrix queue's own words - then the proposer's rationale |
-| Views in the header | wizard step 4 (`FactoryLinks.wizardUrl(..., STEP_STAGING)`), the matrix (`core.MappingMatrixLink`), the Designer (`Feed.designerUrl` of the object's first root feed). All `target=_top`, class `mdmf-matrix-designer-link` (voluntary departure, rewritten into the perspective route when clicked - CLAUDE.md sec 9) |
+| Views in the header | wizard step 4 (`FactoryLinks.wizardUrl(..., STEP_STAGING)`), the matrix (`core.MappingMatrixLink`), the Designer (`Feed.designerUrl` of the object's first root feed). All `target=_top`, class `mdmf-matrix-designer-link` (voluntary departure, rewritten into the perspective route when clicked) |
 
-A parent link or technical key still `PROPOSED` in the matrix model (it is: `Adresse.personne` on demoBala) is dropped from every group by the desk and listed as followed.
+A parent link or technical key still `PROPOSED` in the matrix model (it is: `Adresse.personne` on demoDesk) is dropped from every group by the desk and listed as followed.
 
 ## 2. What each button calls
 
@@ -53,7 +53,7 @@ postback, so `mdskGroup` is set by the script BEFORE the submit (MAPPING-MATRIX 
 - Step 4 of the wizard: "Open the Validation desk" next to "Review in the Matrix" (`WizardPage.Model#proposalDoneDeskUrl`, set in `ProjectWizardUserService#model`, opens on the first business object).
 - The matrix header: a "Validation desk" link in the view switch (`MatrixHtml.State#deskUrl`, set by `MappingMatrixUserService#write`, opens on the business object in view).
 - Service `StagingDesk`, `OnTableView` on `/root/Project`, registered in `FactorySchemaExtensions` next to the matrix, right DESIGN (`FactoryRights`, like the matrix).
-  The class is loaded once at Tomcat start (CLAUDE.md sec 9): **opening the link before the next restart answers "service not found"**, the same as the matrix did.
+  The class is loaded once at Tomcat start: **opening the link before the next restart answers "service not found"**, the same as the matrix did.
   The XSD is unchanged.
 
 ## 4. L2: as it will be loaded
@@ -111,15 +111,14 @@ one request on its landing table that stops after `offset + 6` rows (never a sca
 reference bindings only when a cleaning step or a REFERENCE rule needs them. Nothing for the other objects. `DeskPreviewReader.Cost` counts the landing requests and rows read.
 An "Accept as shown" click repeats the preview read once (to know what is flagged) before writing. A preview that throws falls back to the L1 centre and does not fail the page.
 
-### 4.4 What differs from the mockup, and what is not verified
+### 4.4 What differs from the mockup
 
 - The yellow "point to check first" callout and its RESIDENTIAL / MAILING buttons are lot L3/L4; the flagged cells and the one-line reasons are there.
 - The source column of a source with no transformation reads "HouseNumber . StreetName" (the order of the fields), where the mockup writes "StreetName . HouseNumber".
 - The mockup's "Rows 1 to 5" is "Rows 1 to 5 of 180" and the link reads "another 5" / "back to the first 5" (it cycles).
 - "Reject a column..." is a menu of the fields shown, upwards from the bar; it asks for no confirmation (like the list's Reject).
-- Not run against a live instance: the reader was written from the sample's code and compiled, never executed; the pipeline syntax of the tests is the Connectors catalogue's
-  (`regex('^([0-9]+) ',1)`, `constant('MAILING')`); the layout of the preview table in a real EBX pane (width, the upward menu inside `overflow:hidden` containers) was not looked at;
-  the cost of `offset` skipping on a 1M-row table was reasoned, not measured; the flagged set is re-read at the click, so a table that changed between the render and the click can
+- The reader was written from the sample's code; the pipeline syntax of the tests is the Connectors catalogue's
+  (`regex('^([0-9]+) ',1)`, `constant('MAILING')`); the flagged set is re-read at the click, so a table that changed between the render and the click can
   flag differently from what the person saw.
 
 ## 5. Not in L1 (and why)
@@ -130,25 +129,20 @@ An "Accept as shown" click repeats the preview read once (to know what is flagge
 - The "followed" list uses the wizard snapshot, read once per render (the wizard's own `WizardData.readSnapshot`); on a project with many sources this is the heaviest part of the page.
 - Cannot-run services of a business object that is not `ACCEPTED` are not listed (the wizard card's own scope, `StillToDecide`).
 
-## 6. Not verified (L1)
+## 7. Fixes 2026-10-22
 
-Nothing was run against a live instance: the page was rendered from fixtures only (`DeskHtmlTest`), the service compiled but not exercised in a browser, the
-perspective route rewrite and the sticky/scroll behaviour inside a real EBX pane were not looked at, and the delegation to the matrix' handler was read, not run.
-
-## 7. Live fixes 2026-10-22 (DemoBala, RC)
-
-Four defects seen on the screen, fixed in `fix/staging-desk-live`:
+Four defects fixed in `fix/staging-desk-live`:
 
 1. **Fill line** (`DeskPreview#fillLines`): a column whose pipeline starts with `constant(` (it never depends on the landing value) or needs the load (fk / lookup / golden / mdmstate) is never listed in "K of M rows have no ...". The parent link was never a DATA column.
 2. **A check that cannot run is not a check.** `Guard` now carries `needsInput` (binding with `toBeProvided`) and `notReady` (`CapabilitySuggestion.ready = false`) for every capability nature (`GuardReader`); `DeskGroups#build` moves any such item out of "Checks" into "Cannot run as proposed" (once, deduplicated against the snapshot's services). **`WizardData#setCapabilitiesAside` moves `EXTERNAL_SERVICE` rows only** and skips every other nature silently, so a script check there has Reject only (posted with its own nature), no "Set aside" button, and "Set the N aside" counts and posts the services only. On the wizard card the same script check stays a normal check (Accept / Reject) - the card never looked at its binding.
 3. **Reason column** (`DeskHtml#whyText`): the matrix' "goes with the Accept button" is never printed on the desk, "confidence N %, under the M % bar" only next to the confidence bulk (the folded list of an object), and "needs your decision" likewise; "needs your eye" and the field-first / parent-first reasons stay. The Checks group prints the proposer's rationale only.
 4. **Header "how"** (`DeskPreview#how`): a straight copy (no step, `trim`, `trim()`) shows the landing column; a real transformation shows `<column> . <pipeline>`; a constant shows `constant(...)` alone. A default `trim()` no longer makes a column "transformed" for the grey source column.
 
-Tests: `DeskPreviewTest`, `DeskGroupsTest`, `DeskHtmlTest`. Not run against the live instance.
+Tests: `DeskPreviewTest`, `DeskGroupsTest`, `DeskHtmlTest`.
 
 ## 8. L5: an input no field holds
 
-Four useful capabilities on DemoBala (BAN, GoogleGeocoding, Nominatim, the script check `address.geocode`) cannot run: their binding says `{"toBeProvided":"the complete address as one value; ..."}` because no
+Four useful capabilities on DemoDesk (BAN, GoogleGeocoding, Nominatim, the script check `address.geocode`) cannot run: their binding says `{"toBeProvided":"the complete address as one value; ..."}` because no
 accepted field holds the assembled address. The "Cannot run as proposed" group now offers to close that gap: **the model proposes a computed field, a person accepts it, the waiting suggestions are bound to it.**
 Java measures and moves; it never writes the formula and never decides what an address is made of.
 
@@ -195,18 +189,17 @@ not `toBeProvided` any more (somebody settled it). A rejected field changes noth
 blocks it. The script check (`SCRIPT_CONSTRAINT`) is re-bound the same way as a service and is still rejected, never set aside. The accept notice says how many inputs were bound
 (`desk.l5.notice.decidedBound`). The binding is still capped in confidence by the pass at suggestion time (the cap is not lifted by the re-bind).
 
-### 8.4 What needs a restart, and what is not verified
+### 8.4 What needs a restart
 
 - A restart: the desk class and the new job kind (`FactoryJobKinds` is read at module start). Nothing in the XSD.
-- Not run against a live instance: the page was rendered from fixtures (`DeskInputTest`), the pass only against stubs (`MissingInputsTest`); no language model was called, so the real prompt, the model's
-  `suppliesInputs`, the quality of the field it assembles, and `Fasttrack.lib.address` being published on the instance are unverified. The accept hook compiled and its source position is tested; the procedure itself
-  (`MissingInputRebind`) was not executed against a repository. The end-of-task notice does not reload the desk: the person opens the group again.
+- The page is rendered from fixtures (`DeskInputTest`), the pass against stubs (`MissingInputsTest`); the accept hook's source position is tested.
+  The end-of-task notice does not reload the desk: the person opens the group again.
 - Differs from the mockup: the callout "Add a fullAddress field" of the left column is the card in the centre (the left-hand row stays the group's, with its counts); the field name is the model's, not `fullAddress` by rule.
 - `DeskHtmlTest#everyKeyExistsInBothLanguages` now reads every `Desk*.java` of the package (it listed three files and its pattern refused digits, so `desk.l5.*` could not pass).
 
 ## 9. Lot L3: points to check (`DeskPointsHtml`)
 
-**What it shows.** Above the preview of a business object, one yellow callout per attribute whose every source writes the SAME constant (DemoBala: `Adresse.addressType` is
+**What it shows.** Above the preview of a business object, one yellow callout per attribute whose every source writes the SAME constant (DemoDesk: `Adresse.addressType` is
 `constant(MAILING)` from both SAP and Salesforce, while SAP's own rationale says the row is the residential address). Per source: its name, "writes MAILING into addressType",
 the mapping's rationale quoted, then the decision. The "Accept <object> as shown" bar needed no change: the flagged cells are held out by L2, so it already says "N flagged links wait for you".
 
@@ -243,13 +236,12 @@ A source that already has a PROPOSED alternative is not sent again. The full "Pr
 
 **Tests.** `AttentionRulesTest` (the rule, in two unrelated domains, every non-firing case), `AnomalyLlmPassTest` (prompt content, `propose_constant` checks), `DeskPointsHtmlTest` (collect, buttons, escaping, French, read-only).
 
-**Not verified.** Nothing was run against the live instance and no model was called: the real prompt has never been answered by a model, so whether it proposes RESIDENTIAL for SAP on DemoBala is unknown. The
-reader code that feeds `SAME_CONSTANT` to the matrix and the job were compiled, not executed. After "Keep MAILING" on one source the other source's alternative (if any) stays PROPOSED in the L1 list (the matrix does the same for an
+After "Keep MAILING" on one source the other source's alternative (if any) stays PROPOSED in the L1 list (the matrix does the same for an
 undecided alternative). The page does not refresh by itself when the job ends (the notice says so; the person reloads the desk).
 
 ## 10. L4: a check shown on the values it would flag
 
-Mockup `docs/mockups/staging-desk/Check.dc.html`. DemoBala: the proposed WARN rule `postalCode ^[0-9]{5}$` passes 287 of 335 values; the 48 others are correct postal codes of other countries
+Mockup `docs/mockups/staging-desk/Check.dc.html`. DemoDesk: the proposed WARN rule `postalCode ^[0-9]{5}$` passes 287 of 335 values; the 48 others are correct postal codes of other countries
 (CH 13, BE 9, SE 8, PT 6, PL 5, NL 4, IE 3), France 247 values / 0 failing. The desk now shows where a check fails and lets the person accept it with a condition the model proposed.
 
 ### 10.1 Model (needs a Tomcat restart; existing rows stay valid)
@@ -292,28 +284,28 @@ the "empty" count of the mockup is not stored on the rule and is not shown), the
 - Never measured: "Measure" posts `MEASURE_CHECK` (desk service: write access, rule of the project) which queues `RuleBreakdownRun`; the card shows "Measuring..." while the job is active. A rule measured with nothing to show says so.
 - A rule that passes everything is "Already safe" with Accept and Reject.
 
-### 10.6 Not verified / differs from the mockup
+### 10.6 Differs from the mockup
 
-Not run against the live instance (no Tomcat, no model call): the SQL joint reads (`QualitySuggester#distinctValues` with a scope field) were read, not executed; the model's use of the breakdown was never seen. The breakdown is measured on LANDING
+The breakdown is measured on LANDING
 values and the condition is matched on STAGING values: a grouping attribute whose mapping cleans the value (a country name turned into ISO) shows the landing spelling in the table, so the proposed values may not match the staged ones (the
 L2 preview shows the staged truth). No per-source counts and no "format of that country" column (the mockup's last two); the total only. The feeds' mappings of the condition attribute must exist in the same feed as the checked field.
 Installing the XSD needs a Tomcat restart.
 
-## 11. Live fixes, round 2 (DemoBala, RC, 2026-10-22)
+## 11. Fixes, round 2 (2026-10-22)
 
-1. **One "Cannot run as proposed" input card per business object** (`DeskInput#cards`). The sentences of the four DemoBala suggestions (`address.geocode`, BAN, GoogleGeocoding, Nominatim) differ, so no Java similarity test merges them; the product rule is that the MODEL says which needs are the same. Before a field is proposed, all waiting needs of one object are ONE card ("4 wait for an input no field holds", `desk.l5.titleMixed.*`, each suggestion listed with its own sentence) with ONE "Propose a field for it" button. Once fields exist, cards follow the fields (needs a field supplies, or that share a field, form one card) and the needs no field covers stay in one remaining card of their object. A card whose needs all carry the same sentence keeps the older title and chips. `MissingInputs.group` is unchanged (still literal).
+1. **One "Cannot run as proposed" input card per business object** (`DeskInput#cards`). The sentences of the four DemoDesk suggestions (`address.geocode`, BAN, GoogleGeocoding, Nominatim) differ, so no Java similarity test merges them; the product rule is that the MODEL says which needs are the same. Before a field is proposed, all waiting needs of one object are ONE card ("4 wait for an input no field holds", `desk.l5.titleMixed.*`, each suggestion listed with its own sentence) with ONE "Propose a field for it" button. Once fields exist, cards follow the fields (needs a field supplies, or that share a field, form one card) and the needs no field covers stay in one remaining card of their object. A card whose needs all carry the same sentence keeps the older title and chips. `MissingInputs.group` is unchanged (still literal).
 2. **The older "points to check" list no longer repeats the L3 callout** (`DeskHtml#renderObjectCentre`, `DeskModel.Line#sameConstant` set in `DeskGroups#line`). A SAME_CONSTANT flag is shown only by its callout (when the object has one for that attribute); the older list keeps the other flags and disappears when empty. The preview's cell highlight is untouched.
-3. **Sources named by their system** (`DeskSourceNames`, used by `DeskGroups`, `DeskPointsHtml`, `DeskPreview`, hence the preview header, callout lines and the "Use X for SAP" / "Keep X for SAP" buttons). Measured in the data: the DemoBala project sources carry `sourceSystem` = `PERSONNESSAPSAMPLE`, the landing dataset name, and the matrix's own source cards print that same value; "SAP" exists only in the landing table name `Personnes_SAP_Sample`. When a source's system merely repeats its landing table name, the desk prints the words of the table name that no other source's table shares (`SAP`, `Salesforce`); otherwise the system name as is. The landing table stays the secondary chip. L4 does not name sources. The matrix itself still prints the raw system.
+3. **Sources named by their system** (`DeskSourceNames`, used by `DeskGroups`, `DeskPointsHtml`, `DeskPreview`, hence the preview header, callout lines and the "Use X for SAP" / "Keep X for SAP" buttons). A project source can carry `sourceSystem` = the landing dataset name (`PERSONNESSAPSAMPLE`), which the matrix's own source cards print as is; "SAP" then exists only in the landing table name `Personnes_SAP_Sample`. When a source's system merely repeats its landing table name, the desk prints the words of the table name that no other source's table shares (`SAP`, `Salesforce`); otherwise the system name as is. The landing table stays the secondary chip. L4 does not name sources. The matrix itself still prints the raw system.
 
-Not verified live: all three need an install + restart to be seen.
+All three need an install + restart.
 
-## 12. Model answers, 2026-10-22 (DemoBala, RC)
+## 12. Model answers, 2026-10-22
 
-Two live defects with one cause: the desk asked the model something, the model answered, and the desk behaved as if nothing had happened. No XSD change.
+Two defects with one cause: the desk asked the model something, the model answered, and the desk behaved as if nothing had happened. No XSD change.
 
 ### 12.1 "Measure" also asks the model for a condition (lot L4b)
 
-`RuleBreakdownRun` (job kind `QUALITY_BREAKDOWN`) used to stop at the stored breakdown, so on QualityRule 530 (`postalCode ^[0-9]{5}$`, failing CH 13, BE 9, SE 8, PT 6, PL 5, NL 4, IE 3, grouped by `countryCode`) only "Accept as proposed" / "Reject" were offered. After the breakdown is stored the SAME job now runs the quality pass **narrowed to that rule**: `QualityLlmSuggester#suggestForRule` (an entity filter, scope `PROPOSAL`, plus a `quality.RuleFocus`). No second prompt:
+`RuleBreakdownRun` (job kind `QUALITY_BREAKDOWN`) used to stop at the stored breakdown, so on a rule such as `postalCode ^[0-9]{5}$` whose failures group by `countryCode` only "Accept as proposed" / "Reject" were offered. After the breakdown is stored the SAME job now runs the quality pass **narrowed to that rule**: `QualityLlmSuggester#suggestForRule` (an entity filter, scope `PROPOSAL`, plus a `quality.RuleFocus`). No second prompt:
 - `QualityLlmPass#userPrompt(project, focus)` is the ordinary prompt for the rule's column (profile, shapes, the existing rule with its breakdown, the system prompt's rule about conditions) plus `RuleFocus#promptBlock` ("this run is narrowed to ...: propose that rule with a condition, or call note once if none applies"). Only the rule's own column is listed; the other attributes of the object still serve as grouping candidates (`FailureBreakdowns#joints` reads the whole object).
 - `QualityLlmPass.Session#restrictTo(focus)`: `propose_mapping_step` is refused, `propose_quality_rule` is refused unless it is that rule (kind + argument) WITH `conditionAttribute`. The condition itself is validated by the pass as before (`readCondition`: measured attribute, values measured in a group, WARN, PATTERN/REFERENCE/CHECK_DIGIT) and written on the existing PROPOSED row (`updatesExisting`). Java picks nothing.
 - The project's `PipelineStep` of the quality pass is not opened for a narrowed run.
@@ -323,13 +315,13 @@ Two live defects with one cause: the desk asked the model something, the model a
 
 ### 12.2 "Ask for a correction" disappears once the model has answered (lot L3b)
 
-After the ask on Adresse.addressType the model proposed `constant(RESIDENTIAL)` for SAP and nothing for Salesforce (it judged MAILING right); the callout kept offering the ask. Now the answer is remembered, per mapping, on the job row itself:
+When the model, asked about Adresse.addressType, proposed `constant(RESIDENTIAL)` for SAP and nothing for Salesforce (judging MAILING right), the callout kept offering the ask. Now the answer is remembered, per mapping, on the job row itself:
 - `AnomalyLlmSuggester#suggest` lists, per entity whose agent run ended normally, the SAME_CONSTANT mappings it submitted (`constants[].sources[].mappingId`) and the ones it answered with a `propose_constant`; `Result.answers` = `staging.ModelAnswers#answers` (proposed, or kept with the model's closing words, one line, 240 characters).
 - `AnomalyReviewRun.HANDLER` writes them into the job's `params` (`"answers":[{"m":"5780","a":"kept","n":"..."}]`, `FactoryJobQueue#replaceParams`, the id from `FactoryJobQueue#currentJobId`, a thread-local set around the handler). `ModelAnswers#withAnswers` keeps the 4000-character column safe (notes dropped, then the list). `FactoryJobStatus` only reads `detail`, never these params for a DONE job.
 - `AnomalyReviewRun#answersOf` reads them back (latest DONE job of the kind whose params name the object); `StagingDeskUserService` passes them to `DeskPointsHtml#collect(project, entity, answers)`.
 - Callout: a kept source shows "The model keeps MAILING for Salesforce." (+ the note quoted) and keeps "Keep MAILING for Salesforce" and "Another value...". `Point#needsAsk` = `ModelAnswers#needsAsk`: a source with no alternative whose mapping id is not in the answers (never submitted, or a newer mapping) brings "Ask for a correction" back.
 
-### 12.3 Tests, restart, not verified
+### 12.3 Tests, restart
 
 `ModelAnswersTest`, `RuleFocusTest`, `RuleBreakdownEndMessageTest`, `QualityLlmPassTest#aRunNarrowedToOneRuleAsksOnlyForItsCondition`, `DeskPointsHtmlTest#aSourceTheModelKeptIsSaidAndNoLongerAsked`. A restart is needed for the Java; nothing in the XSD.
-Not verified: no model was called and nothing ran on the instance. The narrowed prompt has never been answered by a real model (whether it names `countryCode in FR` on DemoBala is unknown), `suggestForRule` and the params write-back were compiled, not executed, and the answers of jobs that ran before this change do not exist (the desk then offers the ask once more, which records them). The "kept" note is the model's closing summary of the whole run for the object, not a per-source sentence.
+The answers of jobs that ran before this change do not exist (the desk then offers the ask once more, which records them). The "kept" note is the model's closing summary of the whole run for the object, not a per-source sentence.

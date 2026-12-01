@@ -101,7 +101,7 @@ public final class WizardSummaryDataTest
 	}
 
 	/**
-	 * Coordinator review (2026-09-24, distribution-wizard lot): a "&lt;target&gt; not armed" open point (board
+	 * Review (2026-09-24, distribution-wizard lot): a "&lt;target&gt; not armed" open point (board
 	 * {@code SummaryDistribution.dc.html}) carries its target's id ({@link WizardSummaryData.OpenPointInput#targetId})
 	 * through {@link WizardSummaryData#compute} unchanged, and orders as WARN like any other WARN point (the
 	 * caller, {@code ProjectWizardUserService#buildSummary}, always uses WARN for it - this class does not
@@ -209,7 +209,7 @@ public final class WizardSummaryDataTest
 		WizardSummaryDataTest.check("0 total -> 0%, never a division error", out.completeness.get(2).pct == 0);
 	}
 
-	// ------------------------------------------------------------------------------------------ UX lot U3 (2026-10-13), project UxCrmSf
+	// ------------------------------------------------------------------------------------------ UX lot U3 (2026-10-13)
 
 	private static WizardSummaryData.ZoneCard zone(final WizardSummaryData.Output pOut, final String pKey)
 	{

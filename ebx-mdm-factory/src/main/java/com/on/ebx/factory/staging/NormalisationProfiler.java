@@ -21,7 +21,7 @@ import com.on.ebx.factory.quality.Detectors;
  * comma or dot, thousand separators), phone-like shape (leading {@code +}, {@code 00}, national {@code 0},
  * separators), boolean words and a short list of repeated codes.
  * <p>
- * <b>Domain-free by construction</b> (the project's standing rule, CLAUDE.md sec 15: suggestions are language-model
+ * <b>Domain-free by construction</b> (the project's standing rule: suggestions are language-model
  * first and the module never hard-codes a business domain): every decision here is a regular expression over the
  * VALUE - never a column name, a tag or a word list of a business vocabulary. The only word lists are the universal
  * ones: the empty-ish tokens {@code Detectors} already owns, and the boolean words {@code PipelineCompat} already
@@ -641,8 +641,8 @@ public final class NormalisationProfiler
 	}
 
 	/**
-	 * Staging feed-conversion lot E (2026-10-17, coordinator addition (b)): how the phone numbers of ONE attribute are written across ALL
-	 * the sources that feed it. Measured live: a derivation {@code toE164WithDefault} was bound with a blank default country on the grounds
+	 * Staging feed-conversion lot E (2026-10-17, addition (b)): how the phone numbers of ONE attribute are written across ALL
+	 * the sources that feed it. For example, a derivation {@code toE164WithDefault} was bound with a blank default country on the grounds
 	 * that "all profiled numbers include a leading plus" - true of the one web-shop column the pass had looked at, false of the store
 	 * tickets ({@code 06.01.31.09.18}, national). Counts and percentages only, no value.
 	 */

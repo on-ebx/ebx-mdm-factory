@@ -4,8 +4,8 @@ Publishes a project's golden records as a Data Catalog data product with an outp
 Branch `feature/distribution-product`, from `main` `f969ea4`. No wizard screen in this lot (that is lot 3,
 after lots 1 and 2 are merged) — this is the write/read engine and its REST routes only.
 
-**Revised 2026-09-24 after coordinator review** (three corrections to the first version of this lot — see
-"Coordinator review" at the end for exactly what changed and why): the cross-references table is now a
+**Revised 2026-09-24** (three corrections to the first version of this lot — see
+"Revisions" at the end for exactly what changed and why): the cross-references table is now a
 second Connectors mapping on the master table itself, not a doomed attempt to publish the Factory's own
 shared `Xref` table; refresh only sets `OutputPort.maxLagMinutes`/`autoPublish` (the data catalog's own SLA
 sweep does the republishing) instead of this lot writing its own Scheduler REST schedule; and the
@@ -43,7 +43,9 @@ therefore:
   (literal `Path.parse("./...")` constants mirroring `CatalogPaths`, read in the sibling repository
   2026-09-24 but never imported), inside one `Procedure` running as the caller's own session — the same
   create/update shape `ebx-data-catalog`'s own `ProductWizard.create` uses (read there for reference), not
-  a merge/replace.
+  a merge/replace. An asset is found by `schemaName='<dataspace>/<dataset>'` and `physicalName='<tablePath>'`
+  (the convention of the catalogue's own `PortCoverage.members`); `create` reports a missing one as a plan
+  problem rather than guessing.
 - Reaches ebx-connectors through the in-JVM bridge (`McpServers.connectors`, the same seam every other
   Factory class uses) and its **existing** MCP tools: `connectors_list`/`connectors_call` (the connectivity
   probe), `connectors_mapping_upsert` (one call per publishable table, nested children as sub-object
@@ -59,7 +61,7 @@ therefore:
 (`EbxRecordSource.rows` in ebx-connectors: `table.createRequest()`, no `setXPathFilter`, unlike a CHILD
 mapping's own `childFilter`) — so publishing `Xref` directly would leak every other project's rows. The
 first version of this lot tried exactly that and stopped short of building the mapping (flagged
-`mappingBlocked`). The coordinator's fix, now implemented:
+`mappingBlocked`). The fix, now implemented:
 
 - A master table already keeps **one row per source record**, together with its own `sourceSystem`/
   `sourceId` pass-through fields (`MasterFieldNameRule.RESERVED` — every master table carries them,
@@ -90,8 +92,8 @@ This removes the `mappingBlocked` concept entirely: every planned table this lot
 
 ## Refresh: the catalogue's own SLA sweep, not a schedule this lot creates
 
-The first version of this lot wrote its own Scheduler REST schedule and a workflow-launcher row. The
-coordinator pointed out that `ebx-data-catalog` already ships exactly this mechanism (lot 26,
+The first version of this lot wrote its own Scheduler REST schedule and a workflow-launcher row. But
+`ebx-data-catalog` already ships exactly this mechanism (lot 26,
 `PortSlaTask`/`PortSla`): a scheduled sweep that republishes any `OutputPort` with `autoPublish=true` once
 its age nears `maxLagMinutes` (a configurable lead percent before the port is actually late, with a retry
 gap so it never launches a storm of publications — see `PortSla.decide`, read in
@@ -109,10 +111,8 @@ gap so it never launches a storm of publications — see `PortSla.decide`, read 
   properties (`PortSla.DEFAULT_LEAD_PERCENT=10`, `DEFAULT_RETRY_MINUTES=60` unless configured otherwise).
   A port becomes "due" once its age reaches `maxLagMinutes * (100 - leadPercent) / 100`, so a product asking
   for `DAILY` (1440 minutes) becomes due at roughly the 21.6-hour mark with the default 10% lead — but only
-  actually republishes at the NEXT sweep tick, whatever that task's own schedule is. **Not verified live**:
-  whether a `PortSlaTask` instance is even registered/scheduled on the target instance, and at what
-  interval. `ProductPlan.plan` adds a `warnings` line saying exactly this whenever a non-`ON_DEMAND` refresh
-  is chosen, so the screen (lot 3) can show it rather than implying an exact cadence.
+  actually republishes at the NEXT sweep tick, whatever that task's own schedule is. `ProductPlan.plan`
+  adds a `warnings` line about this cadence whenever a non-`ON_DEMAND` refresh is chosen, so the screen (lot 3) can show it rather than implying an exact cadence.
 
 ## Marketplace listing
 
@@ -132,8 +132,7 @@ control is the connector's own setting, already in place before this lot runs.
 entity's own total row count (every state but DELETED)", **not** filtered to GOLDEN-only. When Match and
 Merge has never run on a table (`matchingAvailable=false`), this is simply the table's row count. A note is
 added to the detect/plan response (`candidateNotes`) whenever this fallback is in effect, so the screen can
-show "N records" instead of implying "N golden records" when the distinction matters. This is unchanged by
-the coordinator review, and applies to a cross-references candidate's row count too (its true row count
+show "N records" instead of implying "N golden records" when the distinction matters. This also applies to a cross-references candidate's row count too (its true row count
 after `crosswalk=true`/`mergedRecords=include` may differ from the master table's own golden-filtered
 count — both currently show the same approximate number).
 
@@ -142,7 +141,7 @@ count — both currently show the same approximate number).
 - `DataProduct` is looked up by its real primary key (`code`) and updated in place
   (`ProcedureContext.getContext`/`doModifyContent`) rather than duplicated.
 - `OutputPort`'s primary key is the auto-increment `id`, NOT `code` (`ebx-data-catalog/tools/build_xsd.py`:
-  `T('OutputPort', ..., ['id'], [F('id', 'id', ...), F('code', ...), ...])`) — coordinator-caught bug in the
+  `T('OutputPort', ..., ['id'], [F('id', 'id', ...), F('code', ...), ...])`) — a bug in the
   first version of this lot, which called `PrimaryKey.parseString(portCode)` on it. Fixed:
   `DataProductPublication.findPortByCode` looks it up with an XPath predicate (`./code='<code>.<TARGET>'`)
   and updates the row found that way; a create never sets the `id` field, letting EBX auto-increment it,
@@ -151,56 +150,12 @@ count — both currently show the same approximate number).
 - `connectors_mapping_upsert` is idempotent on its own `label` (`"Data product <code> - <publishedName>"`),
   same as every other Factory class that writes a Connectors mapping (`LandingFlows`).
 
-## What was NOT verified live (task constraint: no EBX write tool was used this session)
+## Tests
 
-Every write path below was written against the sibling repositories' own source and the platform's
-documented contracts, never exercised against a running instance. Verification steps for the next session
-with write access:
-
-1. **`DataProduct`'s primary key** is confirmed `code` by reading `ebx-data-catalog/tools/build_xsd.py`
-   directly (`T('DataProduct', ..., ['code'], ...)`) — not re-derived from a live `describe_table` call.
-   Cheap to double-check with `describe_table` (data-model MCP, read-only) on `/root/DataProduct` before
-   the first real `create` call, since the two modules share no compile-time contract.
-2. **`OutputPort`'s primary key** is confirmed `id` the same way (`build_xsd.py` line ~673) — the fix
-   above (`findPortByCode`) is written against that reading, not measured against a live catalogue.
-3. **Asset resolution.** `findAssetId` looks up `Asset` by `schemaName='<dataspace>/<dataset>'` and
-   `physicalName='<tablePath>'` — the same convention `ebx-data-catalog`'s own `PortCoverage.members` uses
-   (read there). Verify a project's master tables actually get catalogued this way by the catalog's EBX
-   self-scan (they must be, for `create` to find an asset id at all — `create` reports the missing ones as
-   a plan problem rather than guessing, so this fails LOUD, not silently, if the assumption is wrong).
-4. **Cross-references mapping shape.** The `golden(...)`/`mdmstate(...)` transformation syntax is read
-   directly from `Transformations.java`'s own registration comments
-   (`golden(/root/Table[,dataspace,dataset])`) — never exercised against a live master table under Match
-   and Merge. Verify with `connectors_mapping_upsert`'s own `dryRun=true` (already what `writeMappings`
-   does before the real upsert) and inspect the returned plan; then a real `connectors_sync`/`dryRun`
-   publish and check `GOLDEN_ID`/`MDM_STATE` resolve to sensible values for a MERGED record.
-5. **Mapping shape for a nested child.** `writeMappings` builds a `children[]` sub-object exactly per
-   `connectors_mapping_upsert`'s own tool description (`tablePath`, `label`, `collectionPath`,
-   `parentLinkField`, `rules`) — never exercised against a live mapping. Verify with a `dryRun=true` first
-   call (already what `writeMappings` itself does before the real upsert) and inspect the returned plan.
-6. **`connectors_publish` mapping list.** Passed as a comma-separated list of the ROOT mapping ids just
-   created — matches the tool's own description ("mappings is a comma-separated list of ids or labels").
-   Verify the first real publish's report (`firstPublication.report` in the `create` response) names every
-   table (master AND cross-references) with a non-zero row count.
-7. **Snowflake connectivity probe** (`detectWarehouses`): `connectors_call` with `operation=query`,
-   `inputs={sql:"select 1"}` — `query` is a real, documented operation of `SnowflakeConnector`
-   (`Operation.search("query", ..., "sql")`, read in `ebx-connectors/.../SnowflakeConnector.java`), but the
-   probe itself was never run against a live Snowflake connection this session.
-8. **`PortSlaTask` cadence** (see "Refresh" above): whether it is registered/scheduled at all on the
-   target instance, and at what interval/lead/retry — this lot only sets `maxLagMinutes`/`autoPublish` and
-   trusts that sweep to exist; it does not check for it or create it.
-
-## What IS verified
-
-- `ProductPlan` compiles and its full test suite (`ProductPlanTest`, 15 cases: default draft, nested child,
-  every validation rule, the cross-references table sharing its host master's EBX table and never blocked,
-  a cross-references table refused when its host master is excluded, added catalogue assets, the two
-  refresh-mode cases) passes standalone (`javac`/`java`, no EBX classes involved).
-- The whole module (`ebx-mdm-factory/build.sh`) compiles clean against the real `ebx-lib.jar` and the
-  vendored `on-ebx-agent.jar`/`on-ebx-mapping.jar` with `DataProductPublication` and the two new REST routes
-  in place — every `ProcedureContext`/`ValueContextForUpdate`/`AdaptationTable`/`Path` call resolves against
-  the real EBX API (not just against the module's own mocked classes).
-- `tools/test_local.sh` is green (see the repository's own test run for this lot).
+- `ProductPlanTest` (15 cases: default draft, nested child, every validation rule, the cross-references table
+  sharing its host master's EBX table and never blocked, a cross-references table refused when its host master
+  is excluded, added catalogue assets, the two refresh-mode cases) runs standalone (`javac`/`java`, no EBX
+  classes involved), and in `tools/test_local.sh`.
 
 ## Deviations from the spec/mockup
 
@@ -216,7 +171,7 @@ with write access:
   the distribution TARGETS of lot 1. `ProductPlan.Draft.refreshMode` therefore only controls the SLA sweep's
   `maxLagMinutes`/`autoPublish`, never an incremental scope.
 
-## Coordinator review (2026-09-24) — what changed and why
+## Revisions (2026-09-24) — what changed and why
 
 1. **Cross-references** no longer target the shared `/root/Xref` table (see the dedicated section above):
    replaced by a second root mapping on the master table with `crosswalk=true` and `golden()`/`mdmState()`

@@ -16,7 +16,7 @@ import com.on.ebx.factory.landing.LandingRunProgress;
 /**
  * UX lot D (2026-10-14): partial failures as a real outcome. A job that did some of its work and failed on the rest ends {@link #STATUS}
  * ({@code FactoryJob.status}), with the items that failed in {@code FactoryJob.detail} as JSON - until this lot the stored status was DONE and the only
- * trace was the English sentence of the job, parsed by the screens (measured 2026-10-13 on UxCrmSf2: the Cockpit, the jobs route and the next steps all
+ * trace was the English sentence of the job, parsed by the screens (the Cockpit, the jobs route and the next steps all
  * saw a success). The intake chain has had its own status for the same idea since the automatic-intake lot ({@code DONE_WITH_REJECTS}).
  * <p>
  * This class is the one place that knows the shape of that detail and how the screens word it: the items of a landing run (the tables with a failed

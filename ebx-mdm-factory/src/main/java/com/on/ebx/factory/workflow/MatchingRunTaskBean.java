@@ -19,8 +19,7 @@ import com.orchestranetworks.workflow.ScriptTaskBeanContext;
  * Workflow REST API ({@code POST /ebx-dataservices/rest/workflow/v1/publications/{name}/workflows}, even
  * for a one-step workflow), the Task Scheduler's built-in {@code SchedulerWorkflowLaunchTask}
  * ({@code workflowLauncherName} parameter), and an EBX Script trigger (which cannot itself launch a
- * workflow, but CAN launch a workflow publication that runs this bean as its single step -
- * {@code CLAUDE.md} &sect;2, "taskScheduler" bullet).
+ * workflow, but CAN launch a workflow publication that runs this bean as its single step).
  * <p>
  * <b>No HTTP, no loopback.</b> Like {@link MatchingConfigurator} itself and, in the same discipline,
  * {@code com.on.ebx.factory.ebx.MameMatchingApi}'s own class Javadoc ("Replaces the earlier REST-loopback

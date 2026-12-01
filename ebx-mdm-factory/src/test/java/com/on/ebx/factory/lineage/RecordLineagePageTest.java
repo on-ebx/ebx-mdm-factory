@@ -224,8 +224,8 @@ public final class RecordLineagePageTest
 	}
 
 	/**
-	 * The landing and staging journey nodes each carry their OWN EBX id (task brief, 2026-09-22: "for a
-	 * source-zone node whose key is a different table's key, show that table's key the same way") - as
+	 * The landing and staging journey nodes each carry their OWN EBX id (2026-09-22: a source-zone node
+	 * whose key is a different table's key shows that table's key the same way) - as
 	 * ".mdmf-id" chips, never fused into the bold title the way the pre-fix staging node used to bake its
 	 * own key into ("{table} · {key}" in one run). {@link #chain} passes the same value for sourceId and
 	 * landingKey (a fixture simplification, not a claim they are ever equal in production - see
@@ -295,7 +295,7 @@ public final class RecordLineagePageTest
 		RecordLineagePageTest.check("both steps rendered in human words", trimWords >= 0 && isoWords >= 0);
 		RecordLineagePageTest.check("TRIM's words appear before COUNTRY_TO_ISO2's, same order as the pipeline", trimWords < isoWords);
 
-		// STRIP_ACCENTS (added 2026-09-20 per CLAUDE.md) also has its own words, not a fallback raw-kind rendering
+		// STRIP_ACCENTS (added 2026-09-20) also has its own words, not a fallback raw-kind rendering
 		final List<FieldContribution> accentContribution = RecordLineage
 			.listOf(RecordLineagePageTest.contribution("1", "CRM", "CITY", "Cote d'Azur", "Cote d'Azur", Collections.singletonList("STRIP_ACCENTS")));
 		final ObjectNode accentJson = RecordLineage.assemble(new Input("Companies", "Company", "/root/Company", "1", new LinkedHashMap<String, FieldValue>(),
@@ -374,13 +374,13 @@ public final class RecordLineagePageTest
 		RecordLineagePageTest.check("the state is shown in plain words", html.contains("Golden record"));
 		RecordLineagePageTest.check("the group id is shown", html.contains("Group 42"));
 		// fix, 2026-09-22: the golden's own key is now a ".mdmf-id" chip after the table name, not baked into
-		// the same bold run (task brief: "never as the main title") - RecordLineagePage#idChip's exact markup.
+		// the same bold run (never as the main title) - RecordLineagePage#idChip's exact markup.
 		RecordLineagePageTest.check("the golden node carries the anchor's own master key, as an id chip",
 			html.contains("<b>/root/Company</b><span class=\"mdmf-id\" title=\"EBX record id\">· 12</span>"));
 	}
 
 	/**
-	 * Coordinator's live measurement, 2026-09-22 (record 290, merged into a NEW golden 322 - {@code
+	 * Live measurement, 2026-09-22 (record 290, merged into a NEW golden 322 - {@code
 	 * ebx.MameSuspectDecision}'s own Javadoc has the full story): viewing a MERGED record directly must say so
 	 * in plain words and point at the golden's own key - never render as if this record were itself an isolated
 	 * golden, and never crash for a golden key that differs from the record actually being viewed. {@code
@@ -446,7 +446,7 @@ public final class RecordLineagePageTest
 			html.contains("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"));
 	}
 
-	/** The master record's own NAME (coordinator review, 2026-09-22: shown as the compact header's title) is escaped exactly like every other dynamic string - a `"><script>` label can never break out of the page. */
+	/** The master record's own NAME (2026-09-22: shown as the compact header's title) is escaped exactly like every other dynamic string - a `"><script>` label can never break out of the page. */
 	private static void scriptInMasterLabelIsEscapedNeverExecutable()
 	{
 		final String payload = "\"><script>alert(1)</script>";
@@ -465,8 +465,8 @@ public final class RecordLineagePageTest
 			Collections.<SourceChain>emptyList(), Collections.<FieldInput>emptyList(), MergeInfo.absent(MergeInfo.NO_MATCHING_YET), null, null, "BPCE SA"));
 		final String htmlWithLabel = RecordLineagePage.render(RecordLineagePageTest.input(Locale.ENGLISH, withLabel, null));
 		RecordLineagePageTest.check("the compact header shows the name", htmlWithLabel.contains("<h2>BPCE SA"));
-		// fix, 2026-09-22 (task brief: "show the EBX id everywhere a record is named ... never as the main
-		// title") - the id chip sits INSIDE the <h2>, right after the name, never fused into the title text.
+		// fix, 2026-09-22 (the EBX id is shown everywhere a record is named, never as the main title) - the
+		// id chip sits INSIDE the <h2>, right after the name, never fused into the title text.
 		RecordLineagePageTest.check("the EBX id chip is shown next to the name, not fused into the title",
 			htmlWithLabel.contains("<h2>BPCE SA<span class=\"mdmf-id\" title=\"EBX record id\">· 1</span></h2>"));
 
@@ -646,8 +646,7 @@ public final class RecordLineagePageTest
 	}
 
 	/**
-	 * The graphic's own id-chip wiring (task brief, 2026-09-22: "on each source/suspect lane of the
-	 * graphic") - checked the same way {@link #graphicScriptEmbedsTheNewTooltipLabels} checks the tooltip
+	 * The graphic's own id-chip wiring (2026-09-22: on each source/suspect lane of the graphic) - checked the same way {@link #graphicScriptEmbedsTheNewTooltipLabels} checks the tooltip
 	 * templates above: {@link RecordLineagePage#graphicScript} embeds {@code lineage-graphic.js} VERBATIM
 	 * (its own {@code graphicJs()}, a plain classpath resource read), so asserting on the returned script's
 	 * text is asserting on the actual shipped JS source, not a description of it. This is the only kind of
@@ -702,7 +701,7 @@ public final class RecordLineagePageTest
 		RecordLineagePageTest.check("the suspect key is carried on the decision buttons", html.contains("data-mdmf-suspect-key=\"140\""));
 		RecordLineagePageTest.check("the chip legend is shown", html.contains("Chip legend"));
 
-		// task brief, 2026-09-22: the EBX id chip in the compare panel's own column headers - the anchor's
+		// 2026-09-22: the EBX id chip in the compare panel's own column headers - the anchor's
 		// own key (masterKey "1") next to "This record", the suspect's own key ("140") next to its system.
 		RecordLineagePageTest.check("the anchor column header carries the anchor's own id chip",
 			html.contains("This record<span class=\"mdmf-id\" title=\"EBX record id\">· 1</span>"));
@@ -710,12 +709,11 @@ public final class RecordLineagePageTest
 			html.contains("<b>CRM</b><span class=\"mdmf-id\" title=\"EBX record id\">· 140</span>"));
 
 		// the decision label ("Suspect 0" - lineageWithSuspects's own GroupMember label) now carries the
-		// same id chip too (coordinator's live example: "HSBC BANK · 274 - Confirm this suspect is a
-		// duplicate?").
+		// same id chip too (live example: "HSBC BANK · 274 - Confirm this suspect is a duplicate?").
 		RecordLineagePageTest.check("the decision block's own label carries the suspect's id chip",
 			html.contains("<b>Suspect 0</b><span class=\"mdmf-id\" title=\"EBX record id\">· 140</span>"));
 
-		// fix, 2026-09-22 (the product owner's report: the confirm prompt rendered below "Other fields (N)", out of
+		// fix, 2026-09-22 (reported: the confirm prompt rendered below "Other fields (N)", out of
 		// the viewport) - the decision block (Accept/Reject here) must now render BEFORE the main comparison
 		// table, right under the panel's own header, not after it.
 		final int panelStart = html.indexOf("id=\"mdmfCompare\"");
@@ -725,7 +723,7 @@ public final class RecordLineagePageTest
 			panelStart >= 0 && decisionAt >= 0 && tableAt >= 0 && decisionAt < tableAt);
 	}
 
-	/** Anchor + 3 suspects (task brief's own fixture requirement): all three columns present, one of each chip kind on the "name" field. */
+	/** Anchor + 3 suspects: all three columns present, one of each chip kind on the "name" field. */
 	private static void comparePanelShown_threeSuspects_allColumnsAndChips()
 	{
 		final ObjectNode json = RecordLineagePageTest.lineageWithSuspects(3, true, false,
@@ -740,7 +738,7 @@ public final class RecordLineagePageTest
 		RecordLineagePageTest.check("three sets of decision buttons", RecordLineagePageTest.count(html, "data-mdmf-action=\"ACCEPT_SUSPECT\"") == 3);
 	}
 
-	/** A field hidden on one suspect's own record: a lock marker, never a value, never a confident chip - the "hidden field -> lock" rule the task brief asked for. */
+	/** A field hidden on one suspect's own record: a lock marker, never a value, never a confident chip - the "hidden field -> lock" rule. */
 	private static void comparePanelRestrictedField_showsLockNoValue()
 	{
 		final ObjectNode json = RecordLineagePageTest.lineageWithSuspects(1, true, true, Collections.<PlanFieldRef>emptyList());
@@ -769,14 +767,13 @@ public final class RecordLineagePageTest
 	}
 
 	/**
-	 * Bug fixed 2026-09-22 (the product owner's screenshot: the "Other fields" table's value/suspect columns start
+	 * Bug fixed 2026-09-22 (screenshot: the "Other fields" table's value/suspect columns start
 	 * well to the left of the main table's own, at x&asymp;363 vs x&asymp;398 and x&asymp;754 vs x&asymp;828).
 	 * {@code RecordLineagePage#renderCompareTableOpen}/{@code #renderCompareColgroup} now write the EXACT
 	 * SAME {@code <colgroup>} markup - byte for byte, not just "visually close" - into both the main
 	 * comparison table and the "Other fields" table, computed once from the shared suspect count, so a
-	 * browser genuinely cannot size the two tables' columns apart from each other (task brief's own wording
-	 * for fix approach (b): "give both table-layout: fixed, identical colgroup widths ... so the browser
-	 * cannot size them independently"). Reuses the "no plan" fixture ({@link
+	 * browser genuinely cannot size the two tables' columns apart from each other (fix approach (b): both
+	 * table-layout: fixed, identical colgroup widths). Reuses the "no plan" fixture ({@link
 	 * #comparePanelNoPlan_fieldsStillShownUnderOtherFields}'s own) deliberately: it puts every field under
 	 * "Other fields", leaving the main table's own {@code <tbody>} with zero data rows - the sharpest check
 	 * that column width comes from the suspect count alone, never from a row of body content the main table
@@ -811,7 +808,7 @@ public final class RecordLineagePageTest
 		RecordLineagePageTest.check("no reject button when read-only", !html.contains("data-mdmf-action=\"REJECT_SUSPECT\""));
 	}
 
-	/** A pending ACCEPT decision on suspect "140": the "Confirm?" prompt with its own Confirm/Cancel pair - never the initial two buttons for THAT suspect (task brief: "a second click on Confirm?/Really?"). */
+	/** A pending ACCEPT decision on suspect "140": the "Confirm?" prompt with its own Confirm/Cancel pair - never the initial two buttons for THAT suspect (a second click on Confirm?/Really?). */
 	private static void comparePanelPending_showsConfirmCancelInsteadOfInitialButtons()
 	{
 		final ObjectNode json = RecordLineagePageTest.lineageWithSuspects(1, true, false, Collections.<PlanFieldRef>emptyList());
@@ -822,9 +819,9 @@ public final class RecordLineagePageTest
 		RecordLineagePageTest.check("the initial ACCEPT_SUSPECT button is no longer shown for this suspect",
 			!html.contains("data-mdmf-action=\"ACCEPT_SUSPECT\" data-mdmf-suspect-key=\"140\""));
 
-		// fix, 2026-09-22 (the product owner's report - see class Javadoc): the confirm prompt itself, not just the
-		// initial buttons, must render BEFORE the main comparison table - it is what he clicked a suspect
-		// lane to see and never saw, because it used to sit below "Other fields (N)".
+		// fix, 2026-09-22 (reported - see class Javadoc): the confirm prompt itself, not just the
+		// initial buttons, must render BEFORE the main comparison table - it is what a click on a suspect
+		// lane is for, and it used to sit below "Other fields (N)".
 		final int panelStart = html.indexOf("id=\"mdmfCompare\"");
 		final int confirmAt = html.indexOf("Confirm this suspect is a duplicate", panelStart);
 		final int tableAt = html.indexOf("<thead>", panelStart);
@@ -885,7 +882,7 @@ public final class RecordLineagePageTest
 	}
 
 	/**
-	 * The task brief's own scenario: a golden and two merged members, one of them restricted. Checks the
+	 * Scenario: a golden and two merged members, one of them restricted. Checks the
 	 * table's title, every visible column, the golden mark on the golden row only, the "open in EBX" links
 	 * under the staging/landing cells, and that the restricted row shows its system name and nothing else.
 	 */
@@ -969,7 +966,7 @@ public final class RecordLineagePageTest
 	}
 
 	/**
-	 * {@code recordBound = true} ({@code ebx.ui.RecordLineageOnRecordUserService}, coordinator review, 2026-09-23):
+	 * {@code recordBound = true} ({@code ebx.ui.RecordLineageOnRecordUserService}, review, 2026-09-23):
 	 * the whole lookup card is gone (no title/lead, no project selector or "Change project" button, no entity
 	 * select, no key input, no "Look up" button) but the hidden {@code mdmfProjectCode}/{@code mdmfEntity}/
 	 * {@code mdmfKey} inputs still carry the record's own resolved values (what a suspect decide/accept/reject

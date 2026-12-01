@@ -44,7 +44,7 @@ public final class ProposalWordingTest
 
 	// --------------------------------------------------------------------------------------------- MatchPlan (review)
 
-	/** Every algorithm code named in the review-match-plan task brief - exact wording, matched case-insensitively on the part after the module prefix. */
+	/** Every algorithm code of the review-match-plan lot - exact wording, matched case-insensitively on the part after the module prefix. */
 	private static void matchAlgorithmWordsCoverEveryKnownCode()
 	{
 		check("exact", "identical".equals(ProposalWording.matchAlgorithmWords("ebx-addon-mame@exact")));
@@ -76,7 +76,7 @@ public final class ProposalWordingTest
 
 	// ------------------------------------------------------------------------------- StagingAttribute (derived)
 
-	/** The task's own worked example (2026-09-22, PLAN.md): a matching key must show its SOURCE and its PURPOSE, with the exact before/after counts. */
+	/** Worked example (2026-09-22, PLAN.md): a matching key must show its SOURCE and its PURPOSE, with the exact before/after counts. */
 	private static void foldKeyAttributePropositionNamesSourceAndPurpose()
 	{
 		final String words = ProposalWording.foldKeyAttributeProposition("cityKey", "city", 0, 12);
@@ -130,7 +130,7 @@ public final class ProposalWordingTest
 		ProposalWordingTest.check("pricing matched case-insensitively: " + freemium, freemium.contains("freemium"));
 	}
 
-	/** UNKNOWN is "neither preferred nor penalised" (task brief) - showing it in every row would read as a judgment that was never made, so it is silent. */
+	/** UNKNOWN is "neither preferred nor penalised" - showing it in every row would read as a judgment that was never made, so it is silent. */
 	private static void externalServicePropositionHidesUnknownPricing()
 	{
 		final String unknown = ProposalWording.externalServiceProposition("REGISTRY", "lookup", true, "UNKNOWN");
@@ -147,7 +147,7 @@ public final class ProposalWordingTest
 		ProposalWordingTest.check("two entries, both rendered: " + two, "Binding: a=x, b=y".equals(two));
 	}
 
-	/** Coordinator, 2026-09-21: a script parameter may be bound to a documented literal constant ({"literal":"value"}) - the review screen must render it readably, not as raw nested JSON. */
+	/** 2026-09-21: a script parameter may be bound to a documented literal constant ({"literal":"value"}) - the review screen must render it readably, not as raw nested JSON. */
 	private static void capabilityBindingRendersLiteralValue()
 	{
 		final String words = ProposalWording.capabilityBinding("{\"rawIban\":\"phone\",\"addressCountryCode\":{\"literal\":\"\"}}");
@@ -157,7 +157,7 @@ public final class ProposalWordingTest
 		ProposalWordingTest.check("non-empty literal value shown: " + nonEmptyLiteral, "Binding: scope=(literal) FR".equals(nonEmptyLiteral));
 	}
 
-	/** Coverage lot (coordinator, 2026-09-21, item 1): "the review wording shows it (registrationAuthority: to be provided - ...)" - deliberately NOT the key=value shape the other two use, so it stands out as unfinished. */
+	/** Coverage lot (2026-09-21, item 1): "the review wording shows it (registrationAuthority: to be provided - ...)" - deliberately NOT the key=value shape the other two use, so it stands out as unfinished. */
 	private static void capabilityBindingRendersToBeProvidedValue()
 	{
 		final String words = ProposalWording
@@ -180,7 +180,7 @@ public final class ProposalWordingTest
 	private static void transcodeReferenceWithScopeMatchesTheTaskExample()
 	{
 		final String words = ProposalWording.mappingStepProposition("TRANSCODE_REFERENCE", "{\"reference\":\"LEGAL_FORM\",\"scopeField\":\"country\"}", null);
-		ProposalWordingTest.check("matches the task's own example: " + words, "Transcode to reference LEGAL_FORM, scoped by COUNTRY".equals(words));
+		ProposalWordingTest.check("matches the example: " + words, "Transcode to reference LEGAL_FORM, scoped by COUNTRY".equals(words));
 	}
 
 	private static void transcodeReferenceWithoutScope()
@@ -227,7 +227,7 @@ public final class ProposalWordingTest
 		}
 	}
 
-	/** STRIP_ACCENTS (2026-09-21): plain words, with the worked example from the task brief itself. */
+	/** STRIP_ACCENTS (2026-09-21): plain words, with a worked example. */
 	private static void stripAccentsReadsAsPlainWords()
 	{
 		final String words = ProposalWording.mappingStepProposition("STRIP_ACCENTS", null, null);

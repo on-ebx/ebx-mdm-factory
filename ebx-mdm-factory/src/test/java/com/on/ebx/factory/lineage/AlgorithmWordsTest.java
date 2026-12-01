@@ -12,7 +12,7 @@ public final class AlgorithmWordsTest
 		System.out.println("AlgorithmWordsTest OK");
 	}
 
-	/** The 11 `ebx-addon-mame@...` codes `docs/MATCHING.md` measured live from `matching_config_schema` (2026-09-21) - every one must resolve to real words, never fall back to the "unrecognised" shape. */
+	/** The 11 `ebx-addon-mame@...` codes `docs/MATCHING.md` lists from `matching_config_schema` - every one must resolve to real words, never fall back to the "unrecognised" shape. */
 	private static void allElevenMeasuredCodesResolveToNonEmptyWords()
 	{
 		final String[] codes = { "exact", "jarowinkler", "levenshtein", "beider-morse", "soundex", "range", "operator", "hybridFuzzy", "fuzzyFullText", "exactFullText",

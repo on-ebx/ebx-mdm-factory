@@ -19,7 +19,7 @@ public final class TechnicalKeyRuleTest
 		TechnicalKeyRuleTest.check("null is not", !TechnicalKeyRule.isAcceptedLike(null));
 	}
 
-	/** The exact cascade rule the coordinator asked for: ACCEPTED/APPLIED -> ACCEPTED (never speculatively APPLIED), REJECTED -> REJECTED, PROPOSED -> nothing yet. */
+	/** The exact cascade rule: ACCEPTED/APPLIED -> ACCEPTED (never speculatively APPLIED), REJECTED -> REJECTED, PROPOSED -> nothing yet. */
 	private static void cascadedStatusFromEntityStatus()
 	{
 		TechnicalKeyRuleTest.check("entity ACCEPTED -> attribute ACCEPTED", "ACCEPTED".equals(TechnicalKeyRule.cascadedStatus("ACCEPTED")));

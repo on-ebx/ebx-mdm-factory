@@ -342,7 +342,7 @@ public final class MatchPlanLlmPassFeedbackTest
 		+ "phoneE164 + personNameKey combination. Those SAFE combinations support MATCH, so the stored phoneE164->personNameKey path should terminate in MATCH. Adjust weights so each key-start path clears 30%. "
 		+ "I am replacing it.";
 
-	/** Live run 8: the model wanted to revise and called keep_match_plan. The prompt now says which call changes a plan and that a rationale edits nothing. */
+	/** A run: the model wanted to revise and called keep_match_plan. The prompt now says which call changes a plan and that a rationale edits nothing. */
 	private static void theContractOfTheTurnIsUnambiguous()
 	{
 		final MatchPlanLlmPass.ProjectInfo project = new MatchPlanLlmPass.ProjectInfo("P", "Project P", Collections.singletonList(MatchPlanLlmPassFeedbackTest.client()), Collections.<String>emptyList(), null, false);

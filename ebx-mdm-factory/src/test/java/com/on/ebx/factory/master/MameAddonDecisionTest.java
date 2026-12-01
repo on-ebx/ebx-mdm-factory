@@ -8,7 +8,7 @@ public final class MameAddonDecisionTest
 {
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	/** Verbatim, captured live by the coordinator on Companies_Master, 2026-09-21 - docs/MATCHING.md sec 5.1. */
+	/** Verbatim, captured live on Companies_Master, 2026-09-21 - docs/MATCHING.md sec 5.1. */
 	private static final String REAL_UNDECLARED_RESPONSE = "{\"dataModelName\":\"Companies_Master\",\"operation\":\"list_addons\",\"found\":true,\"addons\":[],"
 		+ "\"availableAddons\":[{\"label\":\"Digital Asset Manager\",\"name\":\"ebx-addon-dama\"},"
 		+ "{\"label\":\"Match and Merge\",\"name\":\"ebx-addon-mame\"}],\"code\":null,\"message\":null,\"nextStep\":null}";

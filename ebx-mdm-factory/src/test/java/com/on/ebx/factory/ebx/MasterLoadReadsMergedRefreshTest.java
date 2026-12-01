@@ -5,8 +5,8 @@ import java.util.Set;
 
 /**
  * JUnit-free: run the main, a failure throws. The pure part of the merged-keys refresh of {@link MasterLoadReads} (lot V3-M2 fix, 2026-10-04): when
- * {@link MasterLoadReads#knownNotMerged} answers from the pre-built keys, and how a re-read restarts the counter it tests. The re-read itself (one
- * metadataset request) needs a running instance and is not covered here.
+ * {@link MasterLoadReads#knownNotMerged} answers from the pre-built keys, and how a re-read restarts the counter it tests. The re-read itself is one
+ * metadataset request.
  */
 public final class MasterLoadReadsMergedRefreshTest
 {

@@ -10,7 +10,7 @@ import com.on.ebx.factory.review.ReviewLine;
 /**
  * JUnit-free: run the main, a failure throws. UX lot U1 (2026-10-13, RAPPORT 2.11): step 6 as rendered - one proposal button, a card for every accepted object
  * without a plan, no development note, excuse lines only while true, volume warnings folded on a small table, the results row in one sentence. The scenario is
- * the measured one: project UxCrmSf, Organisation / Personne / Adresse accepted, 81 rows.
+ * Organisation / Personne / Adresse accepted, 81 rows.
  */
 public final class WizardPageMatchingStepTest
 {
@@ -124,7 +124,7 @@ public final class WizardPageMatchingStepTest
 		return WizardPage.esc(WizardMessages.get(Locale.ENGLISH, pKey, pArgs));
 	}
 
-	// the measured case: "0 plans written, 3 skipped" and a page that kept "No matching plan proposed yet"
+	// the case: "0 plans written, 3 skipped" and a page that kept "No matching plan proposed yet"
 	private static void afterTheRulesEveryAcceptedObjectHasACard()
 	{
 		final WizardPage.Model model = WizardPageMatchingStepTest.model(false);
@@ -149,7 +149,7 @@ public final class WizardPageMatchingStepTest
 		WizardPageMatchingStepTest.check("no connector: the gap cards offer no model", !html.contains(WizardPageMatchingStepTest.en("wizard.matching.gap.askModel")));
 	}
 
-	// the measured case, second half: the model wrote Personne and Adresse and said nothing visible about Organisation
+	// the case, second half: the model wrote Personne and Adresse and said nothing visible about Organisation
 	private static void afterTheModelTheSkippedObjectSaysWhy()
 	{
 		final WizardPage.Model model = WizardPageMatchingStepTest.model(true);
@@ -368,7 +368,7 @@ public final class WizardPageMatchingStepTest
 		return entity;
 	}
 
-	/** Measured 2026-10-13 (UxCrmSf2): Run clicked 6 s after Configure, while it was still running, answered "1 entity run, 2 not applied". */
+	/** Run clicked 6 s after Configure, while it was still running, answered "1 entity run, 2 not applied". */
 	private static void runWaitsForTheConfiguration()
 	{
 		final WizardPage.Model model = WizardPageMatchingStepTest.model(false);
@@ -428,7 +428,7 @@ public final class WizardPageMatchingStepTest
 		WizardPageMatchingStepTest.check("after a Configure, no 'not configured' row", !configured.contains(sentence));
 	}
 
-	/** Measured 2026-10-13: the block under the results table printed "Last run: DONE, Matching run on Person finished (DONE); Xref.goldenKey refreshed ... WARNING: ...". */
+	/** The block under the results table printed "Last run: DONE, Matching run on Person finished (DONE); Xref.goldenKey refreshed ... WARNING: ...". */
 	private static void theGoldenRecordsBlockFoldsTheRawRunText()
 	{
 		final String raw = "Matching run on Person finished (DONE); Xref.goldenKey refreshed (30 set, 0 cleared, 5 unchanged). Scope: incremental - 30 of 81 records were pivots "

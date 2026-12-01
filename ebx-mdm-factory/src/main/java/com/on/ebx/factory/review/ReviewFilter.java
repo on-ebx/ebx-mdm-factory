@@ -16,8 +16,8 @@ public final class ReviewFilter
 	public final String status;
 	public final int minConfidence;
 	/**
-	 * The Reference search box's own posted value (coordinator report, 2026-09-21: "Je ne vois pas
-	 * les Ids des choses a revoir dans l'ecran") - null/blank means no reference lookup is active,
+	 * The Reference search box's own posted value (2026-09-21: the ids of the lines to review were
+	 * not visible on screen) - null/blank means no reference lookup is active,
 	 * and every other field behaves exactly as before this was added. Non-blank, it names ONE line
 	 * ({@link ReviewReference#format}) and {@link #matches} shows it whatever nature/origin/status/
 	 * minConfidence say - a reference lookup must not be hidden by {@code Status: Pending}.
@@ -70,8 +70,8 @@ public final class ReviewFilter
 	 * A fully-qualified reference ({@code STEP-8}, tolerant of case/spacing - {@link
 	 * ReviewReference#normalize}) names exactly one line and shows it whatever nature/origin/status/
 	 * minConfidence say. A BARE number ({@code 8}) has no prefix of its own to resolve a nature from -
-	 * it is only meaningful once the Nature filter narrows to one (task brief: "a bare 8 combined
-	 * with the Nature filter"); with Nature=ALL, a bare number matches nothing (ambiguous across
+	 * it is only meaningful once the Nature filter narrows to one (a bare 8 combined
+	 * with the Nature filter); with Nature=ALL, a bare number matches nothing (ambiguous across
 	 * every table's own auto-increment keys).
 	 */
 	private static boolean matchesReference(final ReviewLine pLine, final String pReference, final String pFilterNature)
@@ -98,7 +98,7 @@ public final class ReviewFilter
 	 * line is not yet on the model - its apply either failed (leaving an {@code applyMessage}, surfaced in
 	 * {@link ReviewLine#rationale} by {@code ProposalReviews}) or was simply never run - so it reads as
 	 * still-pending work for the reviewer, exactly the queue the default/Pending filter exists to show. Real
-	 * captured miss: a product owner could not find such a line because the screen opens on Status = Pending
+	 * captured miss: a reviewer could not find such a line because the screen opens on Status = Pending
 	 * ({@link ReviewLine#PROPOSED} only) and an ACCEPTED row never matched that filter under the ordinary
 	 * rule. Deliberately narrow to the {@link ReviewLine#PROPOSED} filter only - filtering explicitly on
 	 * {@link ReviewLine#ACCEPTED} still shows exactly the true ACCEPTED lines, unclouded by this rule.

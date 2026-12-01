@@ -4,10 +4,10 @@ package com.on.ebx.factory.capability;
  * The state behind the {@code submit_constraint_message} local tool {@code ebx.CapabilityApplier} exposes for
  * the ONE-shot follow-up language-model call that writes a record-facing message for a TEMPLATE (a
  * boolean-returning target function) constraint whose row has no stored {@code userMessage} yet - "Re-apply"
- * lot (2026-09-21), extending the "the meaning must come from the LLM, not from Java" rule the non-boolean
+ * lot (2026-09-21), extending the rule that the meaning must come from the language model, not from Java, that the non-boolean
  * LLM-authored path already follows ({@code ConstraintBodySubmission}'s own required {@code message}
  * argument, apply-ux fix) to the deterministic template path too: a template body is just as record-facing to
- * a business reviewer as an LLM-authored one, and the two phone constraints applied before this lot still
+ * a business reviewer as an LLM-authored one, and constraints applied through the template before this lot
  * carry the OLD Java-built technical wording precisely because the template path never tried a language
  * model at all. Pure, same reasoning as {@link ConstraintExplanationSubmission}: sanitised the SAME way
  * {@code suggest_script_constraint}'s own {@code message} argument is

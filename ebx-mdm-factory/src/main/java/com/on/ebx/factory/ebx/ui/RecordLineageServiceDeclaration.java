@@ -21,14 +21,14 @@ import com.orchestranetworks.userservice.declaration.WebComponentDeclarationCont
  * <b>{@code project}/{@code entity}/{@code key} are declared as INPUT parameters</b> so the documented deep
  * link (see {@code docs/RECORD-LINEAGE.md}, "Screen": {@code .../ebx/?branch=MdmFactory&instance=MdmFactory
  * &xpath=/root/Project&service=RecordLineage&project=...&entity=...&key=...}) actually reaches {@link
- * RecordLineageUserService#setupObjectContext} - CLAUDE.md's own note that ebx-ui drops a PLAIN query
+ * RecordLineageUserService#setupObjectContext} - the note that ebx-ui drops a PLAIN query
  * parameter of a user service is about the {@code ebx-ui} routes specifically; the {@code /ebx/} web
  * component route this link uses passes them through as the service's own launch parameters instead
  * (verified live for other services on this instance's perspective, `docs/*-PERSPECTIVE-*` notes), which
  * {@link com.orchestranetworks.userservice.UserServiceRequest#getParameter(String)} then reads. The master
  * model is DMA-generated (not owned by this module), so it cannot carry a toolbar/record service of its own
  * pointing here directly - the deep link is the only way in from a master record, until the factory can
- * declare one through the data-model tooling (see this lot's own report for what that would take).
+ * declare one through the data-model tooling.
  */
 public final class RecordLineageServiceDeclaration implements UserServiceDeclaration.OnTableView
 {

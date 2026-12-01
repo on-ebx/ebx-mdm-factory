@@ -24,19 +24,18 @@ import com.orchestranetworks.service.Session;
  * {@code com.on.ebx.factory.ebx.ui.CockpitData} does not carry - fill rate per business attribute of each
  * matched master entity's golden records, and the golden/pending-suspect counts the journey diagram and the
  * Matching zone card need. Deliberately separate from whatever the parallel step 6 ("Matching results") lot
- * builds for its own screen (see the task brief: "the other agent may build a richer one, the coordinator
- * will merge them later") - this one reads only what step 7 needs, as cheaply as possible (one table scan
+ * builds for its own screen - this one reads only what step 7 needs, as cheaply as possible (one table scan
  * per promoted master entity, no MCP call).
  * <p>
- * Reads the business table directly ({@code CLAUDE.md} &sect;8, "A record's Match and Merge state ... is
- * readable from Java" / "The business table itself exposes {@code Linked_Field_State}/{@code GroupId}/
- * {@code GoldenId}/{@code AutoCreated}/{@code FunctionalId}/{@code HasSuspects} on every row"), never the
+ * Reads the business table directly (a record's Match and Merge state is readable from Java: the
+ * business table itself exposes {@code Linked_Field_State}/{@code GroupId}/
+ * {@code GoldenId}/{@code AutoCreated}/{@code FunctionalId}/{@code HasSuspects} on every row), never the
  * add-on's metadataset table directly - no dependency on the add-on's own schema beyond these six fields,
  * and no separate metadataset lookup. {@link #Result#matchingAvailable} is false (and every count falls back
  * to a plain, unfiltered read of the master table, {@link Result#masterFallback}) when a table does not
  * carry {@code Linked_Field_State} at all - the add-on was never configured for it, or the model was
  * generated before matching ran a first time. {@code Linked_Field_State} state key 4 (DELETED, an unmerged
- * auto-created golden's own physical row - CLAUDE.md &sect;8) is always excluded from every count; state 1
+ * auto-created golden's own physical row) is always excluded from every count; state 1
  * (GOLDEN) is what "golden record" means throughout.
  */
 public final class GoldenRecordsReader
@@ -131,7 +130,7 @@ public final class GoldenRecordsReader
 	}
 
 	/**
-	 * Lot volume-4 (2026-09-28, task brief item 7): {@code pSession} is new - needed to run the SQL {@code
+	 * Lot volume-4 (2026-09-28, item 7): {@code pSession} is new - needed to run the SQL {@code
 	 * COUNT}/{@code CASE WHEN} aggregate {@link #queryEntityCounts} now uses in place of the old per-record
 	 * {@code RequestResult} scan (one query per entity instead of one row read per master record - a 5-million-
 	 * row master table used to mean 5 million {@code Adaptation} reads just to compute a handful of fill rates).
@@ -275,11 +274,11 @@ public final class GoldenRecordsReader
 	}
 
 	/**
-	 * ONE {@code SELECT COUNT(*), COUNT(CASE WHEN ... THEN 1 END), ...} round trip per entity (task brief item 7)
+	 * ONE {@code SELECT COUNT(*), COUNT(CASE WHEN ... THEN 1 END), ...} round trip per entity (item 7)
 	 * - the direct SQL replacement for {@link #scanEntity}'s per-record loop. {@code COUNT(field)} (not {@code
 	 * COUNT(CASE WHEN ... THEN 1 END)}) is used for a business attribute's own fill count: it ignores {@code
 	 * NULL} by definition, type-agnostic for any column type, and EBX itself stores a blank string as {@code
-	 * NULL} (CLAUDE.md sec 9, "EBX stores an empty string as null") - so it answers the exact same "has a real
+	 * NULL} - so it answers the exact same "has a real
 	 * value" question {@link #scanEntity}'s own {@code value != null && !"".equals(trim)} check did, without
 	 * needing a type-specific {@code TRIM} that could fail on a non-string column. Every business attribute name
 	 * is checked against the table's own schema first (never referenced in SQL if absent - a field the caller
@@ -432,7 +431,7 @@ public final class GoldenRecordsReader
 				final boolean deleted = state != null && state.intValue() == GoldenRecordsReader.STATE_DELETED;
 				if (deleted)
 				{
-					continue; // never count a DELETED row - CLAUDE.md ss8, the physical row of an unmerged auto-created golden
+					continue; // never count a DELETED row - the physical row of an unmerged auto-created golden
 				}
 				rowCount++;
 				if (state != null && state.intValue() == GoldenRecordsReader.STATE_MERGED)

@@ -6,7 +6,7 @@ import com.orchestranetworks.service.OperationException;
 
 /**
  * Recovers a run that ended {@code DONE} but recorded literally nothing through its own tools - the model
- * answered in prose instead (coordinator, 2026-09-21, third review: a real deployed run over entity
+ * answered in prose instead (2026-09-21, third review: a real deployed run over entity
  * {@code Contact} ended {@code DONE} in 2 turns, its own final text correctly describing 3 items - a
  * SCRIPT_CONSTRAINT for email, one for phone, an EXTERNAL_SERVICE for a not-configured connector - and yet 0
  * rows were ever written, because every one of those three was WRITTEN AS PROSE rather than through
@@ -19,7 +19,7 @@ import com.orchestranetworks.service.OperationException;
  * <p>
  * <b>Why a follow-up is a brand new {@code AgentRuntime.run} call, not a continued conversation</b>: {@code
  * AgentLoop.run(String, String)} always starts a FRESH conversation (a new {@code List<Message>}, the very
- * first thing the method body does - {@code ~/Dev/ebx-connectors/.../agent/AgentLoop.java:126-131}); there is
+ * first thing the method body does - {@code agent/AgentLoop.java:126-131} in ebx-connectors); there is
  * no overload or variant that accepts or returns the conversation itself, so nothing in the shared {@code
  * on-ebx-agent} library lets a caller append to a previous run's message history. A fresh run with the
  * model's own previous text QUOTED into the new task is therefore not a workaround, it is the only option the
@@ -108,7 +108,7 @@ public final class ProseAnswerRecovery
 			return this.followUpOutcome == null ? this.firstOutcome : this.followUpOutcome;
 		}
 
-		/** LLM round trips of the first run PLUS the follow-up's, if any - what a caller should report instead of either run's own {@code steps} alone ("its turns/tokens are added to the entity block", coordinator). */
+		/** LLM round trips of the first run PLUS the follow-up's, if any - what a caller should report instead of either run's own {@code steps} alone (its turns/tokens are added to the entity block). */
 		public int combinedSteps()
 		{
 			return this.firstOutcome.steps + (this.followUpOutcome == null ? 0 : this.followUpOutcome.steps);
@@ -159,8 +159,8 @@ public final class ProseAnswerRecovery
 
 	/**
 	 * Pure: the one and only follow-up task text this class ever sends, quoting {@code pPreviousText} (bounded)
-	 * for reference and stating plainly that nothing was recorded and why - see the coordinator's own required
-	 * wording (task brief, 2026-09-21, item 1): "nothing is recorded unless the tools are called; record each
+	 * for reference and stating plainly that nothing was recorded and why - see the required
+	 * wording (2026-09-21, item 1): "nothing is recorded unless the tools are called; record each
 	 * item now with the suggest/propose tools, or call note once for what you drop; do not answer in prose."
 	 */
 	static String followUpTask(final String pPreviousText)

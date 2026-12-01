@@ -27,7 +27,7 @@ public final class DistributionArmingGate
 		public final boolean masterBuilt;
 		public final boolean firstMatchingRunFinished;
 		/**
-		 * Distribution round 4 (2026-09-26, task brief item 3, DistribTest live incident): true when the
+		 * Distribution round 4 (2026-09-26, DistribTest live incident): true when the
 		 * project has NO matching plan at all (every entity skipped for lack of a validated identifier, both
 		 * the rule and the language-model pass) - see {@link #matchingSatisfied}. Defaults to {@code false} on
 		 * the 3-arg constructor, so every caller that never learned about this fact keeps the old, stricter

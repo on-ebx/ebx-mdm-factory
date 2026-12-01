@@ -276,11 +276,11 @@ public final class KeyLlmPass
 	}
 
 	/**
-	 * Bug fixed live 2026-09-27 (project DeducedTest3): with {@code pSharing == SHAPES} (the default, no project
+	 * Bug fixed 2026-09-27: with {@code pSharing == SHAPES} (the default, no project
 	 * opt-in to real values), every sample value is replaced by its shape ({@code quality.Shapes}), and nothing
 	 * in the prompt said so - so two DIFFERENT real values that happen to share a shape (e.g. two short
-	 * alphanumeric ids) render as the SAME masked string in every row of the sample. A
-	 * live run answered a table's key with confidence 55%/5%, its own rationale citing "every displayed sample
+	 * alphanumeric ids) render as the SAME masked string in every row of the sample. The
+	 * model answered a table's key with confidence 55%/5%, its own rationale citing "every displayed sample
 	 * row has the same value ... so its uniqueness is contradicted" - reasoning from the masked display, while
 	 * the JSON's own {@code distinct}/{@code uniqueInSample} fields (computed on the REAL values, never masked -
 	 * see {@link KeyEvidence}) already said otherwise. Rather than sending no sample rows at all (the other

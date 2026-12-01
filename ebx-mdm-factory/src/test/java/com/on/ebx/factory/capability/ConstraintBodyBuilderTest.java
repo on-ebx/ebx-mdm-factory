@@ -213,7 +213,7 @@ public final class ConstraintBodyBuilderTest
 
 	// ---------------------------------------------------------------------------------------- fix/setup-alias
 
-	/** Case 1 (coordinator spec): an existing {@code uses core.validation as <alias>;} line is reused verbatim - never replaced, never a second one inserted. */
+	/** Case 1 (spec): an existing {@code uses core.validation as <alias>;} line is reused verbatim - never replaced, never a second one inserted. */
 	private static void resolveValidationAliasReusesAnExistingAliasedLine()
 	{
 		final String source = "uses core.message as msg;\nuses core.validation as validationContext;\nimport Fasttrack.lib.iban as iban;\n\n"
@@ -224,7 +224,7 @@ public final class ConstraintBodyBuilderTest
 	}
 
 	/**
-	 * The real captured header set (coordinator's own example): {@code uses core.message as msg;}, {@code
+	 * The real captured header set: {@code uses core.message as msg;}, {@code
 	 * uses core.json as json;}, {@code import Fasttrack.lib.iban as iban;} - NO {@code core.validation} line
 	 * at all, because the model's own (soon-discarded) {@code setup()} was empty. A line must be INSERTED
 	 * right after the last existing {@code uses ...;} line, before the {@code import}, picking {@code v}
@@ -254,7 +254,7 @@ public final class ConstraintBodyBuilderTest
 			withSetup.contains("const report := iban.validate(record.iban, record.country);"));
 	}
 
-	/** Case 2 (coordinator spec): a BARE {@code uses core.validation;} (no alias) is replaced IN PLACE with an aliased version - never left alongside a second, inserted line. */
+	/** Case 2 (spec): a BARE {@code uses core.validation;} (no alias) is replaced IN PLACE with an aliased version - never left alongside a second, inserted line. */
 	private static void resolveValidationAliasReplacesABareUsesLineWithNoAliasInPlaceNeverDuplicating()
 	{
 		final String source = "uses core.message as msg;\nuses core.validation;\nimport Fasttrack.lib.iban as iban;\n\n"
@@ -267,7 +267,7 @@ public final class ConstraintBodyBuilderTest
 			resolution.source.indexOf("core.validation") == resolution.source.lastIndexOf("core.validation"));
 	}
 
-	/** Case 3 (coordinator spec): alias {@code v} already taken - by an IMPORT this time - so {@code validation} is chosen instead. */
+	/** Case 3 (spec): alias {@code v} already taken - by an IMPORT this time - so {@code validation} is chosen instead. */
 	private static void resolveValidationAliasPicksAnotherAliasWhenVIsAlreadyAnImportAlias()
 	{
 		final String source = "uses core.message as msg;\nimport Fasttrack.lib.iban as v;\n\n"
@@ -743,7 +743,7 @@ public final class ConstraintBodyBuilderTest
 		ConstraintBodyBuilderTest.check("backslash", "a\\\\b".equals(ConstraintBodyBuilder.escapeEbxString("a\\b")));
 	}
 
-	// ------------------------------------------------------------------------------------ message attribution (coordinator review)
+	// ------------------------------------------------------------------------------------ message attribution (review)
 
 	/**
 	 * apply-ux fix (2026-09-21): the message reported is now the CALLER's own text (the stored {@code

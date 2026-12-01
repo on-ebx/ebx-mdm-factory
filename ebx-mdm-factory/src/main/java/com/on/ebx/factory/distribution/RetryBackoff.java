@@ -8,14 +8,14 @@ package com.on.ebx.factory.distribution;
  * target does not grow the outbox forever - {@code MAX_ATTEMPTS} reached marks the event {@code FAILED} for
  * good (visible on the Cockpit, replayable by a person - SPEC-distribution.md "replay from the Cockpit").
  * <p>
- * <b>Round 5 (2026-09-26, task brief item 3, DistribTest live incident):</b> with the original 1-hour cap
- * ({@code MAX_DELAY_SECONDS = 3600}), a row already at attempt 7 was measured live with a {@code
+ * <b>Round 5:</b> with the original 1-hour cap
+ * ({@code MAX_DELAY_SECONDS = 3600}), a row already at attempt 7 got a {@code
  * nextAttemptAt} roughly 33 minutes after the previous one - too long a wait for a Kafka-class target that is
- * very often back within a couple of minutes, and the dispatcher's own 10-second poll period (CLAUDE.md's
+ * very often back within a couple of minutes, and the dispatcher's own 10-second poll period (where
  * "a row due mid-interval waits for the next pass") only adds to it. {@code MAX_DELAY_SECONDS} is now capped
  * at 5 minutes; {@code BASE_SECONDS} and {@code MAX_ATTEMPTS} are unchanged (kept as their own named
  * constants below) - the retry BUDGET (how many tries before {@link #exhausted}/manual replay) is a separate
- * concern from how long any one wait is, and nothing in this incident suggested 8 attempts was itself wrong,
+ * concern from how long any one wait is, and nothing suggested 8 attempts was itself wrong,
  * only that the tail of the exponential curve grew too slow.
  */
 public final class RetryBackoff

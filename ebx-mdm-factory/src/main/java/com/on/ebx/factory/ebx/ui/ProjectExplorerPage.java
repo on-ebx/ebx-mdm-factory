@@ -21,7 +21,7 @@ import com.on.ebx.factory.ebx.Favorites;
  * Every link (Wizard, Cockpit, New project, the advanced-view link) is built here through the small, equally
  * pure {@link FactoryLinks} - {@code Model} only ever carries the plain {@link Model#dataspaceKey}/
  * {@link Model#datasetName} strings the caller reads off the dataset's REAL home key/name (an EBX object,
- * CLAUDE.md's own warning against {@code AdaptationName.toString()}), never a pre-built URL: keeping the page
+ * never {@code AdaptationName.toString()}), never a pre-built URL: keeping the page
  * itself the one place that decides the URL shape means a future link-form change never has to touch the
  * caller too.
  */
@@ -31,7 +31,7 @@ final class ProjectExplorerPage
 	{
 	}
 
-	/** Group order (task brief: "in pipeline order DRAFT to LIVE to ARCHIVED", nothing pinned) - also the only legal values of {@code Project.status} (an EBX enumeration), so every card belongs to exactly one of these groups. */
+	/** Group order (in pipeline order DRAFT to LIVE to ARCHIVED, nothing pinned) - also the only legal values of {@code Project.status} (an EBX enumeration), so every card belongs to exactly one of these groups. */
 	static final String[] STATUS_ORDER = { "DRAFT", "LANDING", "STAGING", "LIVE", "ARCHIVED" };
 	/** {@code Project.style}'s declared enumeration order (tools/build_xsd.py). */
 	private static final String[] STYLE_ORDER = { "CONSOLIDATION", "CENTRALISATION", "COEXISTENCE", "REGISTRY" };
@@ -42,7 +42,7 @@ final class ProjectExplorerPage
 	static final class Card
 	{
 		String code = "";
-		/** {@code Project}'s occurrence primary key, formatted ({@code getOccurrencePrimaryKey().format()}) - the favorite's own target key, kept distinct from {@link #code} the same way ebx-connectors' own {@code Card.key} is (moot here since {@code Project}'s key is the single field {@code code}, but the same call shape as every other primary-key read in this module - CLAUDE.md's own warning against building a key from a raw field). */
+		/** {@code Project}'s occurrence primary key, formatted ({@code getOccurrencePrimaryKey().format()}) - the favorite's own target key, kept distinct from {@link #code} the same way ebx-connectors' own {@code Card.key} is (moot here since {@code Project}'s key is the single field {@code code}, but the same call shape as every other primary-key read in this module - never building a key from a raw field). */
 		String key = "";
 		/** Whether the current session's login has this project pinned ({@code ebx.Favorites.keys}, read by {@code ProjectExplorerUserService}) - 2026-09-23, ported from ebx-connectors' own connector explorer favorites. */
 		boolean favorite;
@@ -117,7 +117,7 @@ final class ProjectExplorerPage
 		String createDisabledReason = "";
 		/** The dataset's real home key ({@code dataset.getHome().getKey().format()}, e.g. {@code "BMdmFactory"}) - read by the caller, since only an EBX object can resolve it; every link is then built here, through {@link FactoryLinks}. */
 		String dataspaceKey = "";
-		/** The dataset's real name ({@code dataset.getAdaptationName().getStringName()} - never {@code toString()}, CLAUDE.md's own warning). */
+		/** The dataset's real name ({@code dataset.getAdaptationName().getStringName()} - never {@code toString()}). */
 		String datasetName = "";
 		/** {@code UserServicePaneWriter.getURLForAjaxRequest(...)} of the favorite-toggle endpoint, resolved by the caller (only a live {@code UserServicePaneWriter} can build it) - the pure page only renders it into the hidden {@code #mdmxFavEndpoint} span {@link FavoriteStars#JS} reads. 2026-09-23, ported from ebx-connectors' own connector explorer favorites. */
 		String favoriteEndpointUrl = "";
@@ -174,7 +174,7 @@ final class ProjectExplorerPage
 
 	/**
 	 * The client-side script - kept separate from {@link #render}, never embedded as a hand-written
-	 * {@code <script>} tag (CLAUDE.md &sect;9): the caller adds it with {@code UserServicePaneWriter.addJS_cr}
+	 * {@code <script>} tag: the caller adds it with {@code UserServicePaneWriter.addJS_cr}
 	 * the same way every other screen of this module does. Still pure (a plain string, no EBX type), so a
 	 * fixture-driven test can check it names the right root/ids/multi-valued attributes.
 	 */
@@ -228,7 +228,7 @@ final class ProjectExplorerPage
 		pPage.pillRow(pOut, "zone", ProjectExplorerPage.m(pModel, "explorer.filter.zones"), ProjectExplorerPage.zoneValues(pModel));
 	}
 
-	/** A prominent link at the top right of the search row - disabled (a plain button, the refusal as its title) on a TARGET instance (task brief; same gate {@code ProjectWizardUserService} itself re-checks server-side). */
+	/** A prominent link at the top right of the search row - disabled (a plain button, the refusal as its title) on a TARGET instance (same gate {@code ProjectWizardUserService} itself re-checks server-side). */
 	private static void newProjectButton(final StringBuilder pOut, final Model pModel)
 	{
 		if (!pModel.canDesign)
@@ -249,7 +249,7 @@ final class ProjectExplorerPage
 		}
 	}
 
-	/** The active-filter bar's links area: a discreet link to the native table view (task brief); the perspective rewrite runs client-side, see {@code ProjectExplorerUserService}'s own script. */
+	/** The active-filter bar's links area: a discreet link to the native table view; the perspective rewrite runs client-side, see {@code ProjectExplorerUserService}'s own script. */
 	private static String linksHtml(final Model pModel)
 	{
 		return "<a class=\"mdmc-advanced mdmf-leave-link\" href=\"" + ProjectExplorerPage.esc(FactoryLinks.advancedViewUrl(pModel.dataspaceKey, pModel.datasetName)) + "\" target=\"_top\">"
@@ -258,7 +258,7 @@ final class ProjectExplorerPage
 
 	private static void facets(final StringBuilder pOut, final FacetedPage pPage, final Model pModel)
 	{
-		// first in the rail (task brief) - a single checkbox value, exactly like ebx-connectors' own connector
+		// first in the rail - a single checkbox value, exactly like ebx-connectors' own connector
 		// explorer "My favorites" facet (ConnectorCatalogUserService#writeCatalog): always offered, never
 		// filtered by "does any card already have one" the way the other facets below are, since the option
 		// itself is always actionable even with zero favorites pinned yet.
@@ -681,7 +681,7 @@ final class ProjectExplorerPage
 		return ProjectExplorerPage.m(pModel, "wizard.status." + pStatus);
 	}
 
-	/** DRAFT/ARCHIVED: muted grey (nothing building, or done). LANDING: info blue (just started). STAGING: warn amber (further along). LIVE: good green - the only four chip colours the task brief allows, one status shares muted with another rather than inventing a fifth. */
+	/** DRAFT/ARCHIVED: muted grey (nothing building, or done). LANDING: info blue (just started). STAGING: warn amber (further along). LIVE: good green - the only four chip colours allowed, one status shares muted with another rather than inventing a fifth. */
 	private static String statusKind(final String pStatus)
 	{
 		if ("LIVE".equals(pStatus))

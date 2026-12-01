@@ -15,8 +15,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.on.ebx.factory.matching.KeyFacts;
 
 /**
- * JUnit-free: run the main, a failure throws. Lot M10a ({@code docs/MATCHING.md} &sect;64): a path to SUSPECTED/MATCH must require a condition that identifies a record. The two live
- * plans of the 7th e2e run of the B2C master scenario are replayed from what the Factory stored: the key facts and the decision tree of MatchPlan 74 (535 records, recall 1.00, 16 false
+ * JUnit-free: run the main, a failure throws. Lot M10a ({@code docs/MATCHING.md} &sect;64): a path to SUSPECTED/MATCH must require a condition that identifies a record. Two
+ * plans of the B2C master scenario are replayed from what the Factory stored: the key facts and the decision tree of MatchPlan 74 (535 records, recall 1.00, 16 false
  * pairs) and of MatchPlan 75 (274 false pairs of 839). Only the path that produced the false pairs is refused; every other path of both plans stays.
  */
 public final class PathEvidenceRuleTest
@@ -139,7 +139,7 @@ public final class PathEvidenceRuleTest
 	/**
 	 * MatchPlan 74: 35 leaves, 27 of them positive. Its path C0 > N7 > N9 - the same name key, similar first and last names, the same postal code - is the one the 15 suspect edges
 	 * of the 16 false pairs went through (all measured: different e-mail, phone, birth date and street). N30 is its copy under the branch "no key shared" (the shared node N4 was copied
-	 * three times by the Factory): the same defect, not reached live only because the candidate search proposes pairs through a shared key. Every other positive path crosses a node
+	 * three times by the Factory): the same defect, not reached only because the candidate search proposes pairs through a shared key. Every other positive path crosses a node
 	 * on an identifying key (the e-mail key, the phone key, the address keys) or on the street of the related address.
 	 */
 	static void thePathOfThe16FalsePairsOfRun7IsTheOnlyOneRefused()

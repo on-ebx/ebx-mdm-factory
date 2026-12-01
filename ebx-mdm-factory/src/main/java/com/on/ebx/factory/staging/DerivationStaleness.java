@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  * Fix/derivation-apply-backfill (2026-10-17, lot G1, item 2): which rows of a staging table hold a STALE value in an applied script derivation, i.e. were written
  * before the derivation was applied (or while its backfill could not run) and will never be recomputed by a trigger on their own.
  * <p>
- * <b>Measured live</b> (TiersB2CRetestFinal, capability 226, {@code Client.mobileE164}, 534 rows): the derivation was applied at 18:42:50 with its backfill SKIPPED (the
+ * <b>The case</b> ({@code Client.mobileE164}): the derivation was applied with its backfill SKIPPED (the
  * apply job's own STAGING claim, {@code DerivationBackfillPass}); the next "Build and load" read every landing row as unchanged ({@code _sourceHash} equal, compare-before-write)
  * and wrote nothing, so no {@code beforeModify} trigger ran and the column stayed empty on all rows - with no way out in the UI. The loader never writes an applied derivation, so
  * a row's staleness cannot be seen by comparing planned and stored values; it has to be asked of the row itself.

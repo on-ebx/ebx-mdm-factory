@@ -1,10 +1,10 @@
 (function () {
 	"use strict";
-	// wave 11 (audit F-42): this file is served as a static, cached file (www/common/jscripts/factory/wizard.js, address stamped with the build). The page's
+	// Wave 11: this file is served as a static, cached file (www/common/jscripts/factory/wizard.js, address stamped with the build). The page's
 	// own loader checks this flag once the file has run and asks again, then says so, when it is missing.
 	window.mdmfWizardReady = true;
 	var root = document.querySelector(".mdmf-wizard");
-	// F2-106: the group queue is paged on the server - a pager button is a plain action (MATCH_PAGE) whose data-mdmf-match-tab-value ("PENDING@n") is posted in mdmfMatchTab (see below)
+	// the group queue is paged on the server - a pager button is a plain action (MATCH_PAGE) whose data-mdmf-match-tab-value ("PENDING@n") is posted in mdmfMatchTab (see below)
 	if (!root) return;
 
 	// wave 13 (security): the tab's sessionStorage belongs to the tab, not to the EBX user (it survives a logout), so every key is mdmf:<login>:<name> and the keys of
@@ -24,11 +24,11 @@
 	// long-passes-visible lot (2026-09-23): the whole request is SYNCHRONOUS (the browser blocks on the real
 	// postback until the server answers), so this timeout is only ever a SAFETY NET for a request that never
 	// comes back at all (a network error, a rejected postback) - it must never fire while a genuine, long
-	// language-model pass (CAPABILITY_SUGGEST_LLM measured 4+ minutes live) is still in flight, or the buttons
+	// language-model pass (CAPABILITY_SUGGEST_LLM can take 4+ minutes) is still in flight, or the buttons
 	// re-enable and the toast disappears long before the page actually reloads with the real result, which is
-	// exactly what read as "it proposed nothing" to the product owner. 15 minutes, not 45 seconds.
+	// exactly what read as "it proposed nothing". 15 minutes, not 45 seconds.
 	var PROGRESS_TIMEOUT_MS = 900000;
-	// audit F-49 (wave 10): an action that shows no toast (every one that only queues a background job, or writes a little) used to leave the buttons live
+	// wave 10: an action that shows no toast (every one that only queues a background job, or writes a little) used to leave the buttons live
 	// until the page came back, so a second click posted the same action twice. Every action that goes to the server now disables the buttons the moment it is
 	// clicked. The page replaces this whole script when the answer arrives, which is what re-enables them; the timer below is only for a postback that never
 	// comes back (EBX refused it on a field constraint, the network dropped), and is short for these quick actions - the toast ones keep their own long one.
@@ -59,8 +59,8 @@
 		}, PROGRESS_TIMEOUT_MS);
 	}
 
-	// ---- scroll-anchor lot (2026-09-23): the product owner, live on the deployed wizard - "Quand j'accepte un
-	// element, l'ecran revient en haut. Je croyais que cela avait deja ete fixe." Cause: the wizard is a
+	// ---- scroll-anchor lot (2026-09-23): on the deployed wizard, accepting an
+	// element sent the screen back to the top. Cause: the wizard is a
 	// UserServicePane written into an EBX workspace pane - the element that actually scrolls is an EBX
 	// container div AROUND .mdmf-wizard, never window itself, so window.scrollY/scrollTo (the earlier
 	// scroll-restore lot) were always a no-op. Finds the nearest ancestor of .mdmf-wizard that actually
@@ -76,7 +76,7 @@
 		return document.scrollingElement || document.documentElement;
 	}
 
-	// ---- step switching: client side among the panels of the page. Wave 11 (audit F-42): the server writes only the step shown in full and a
+	// ---- step switching: client side among the panels of the page. Wave 11: the server writes only the step shown in full and a
 	// placeholder (data-mdmf-deferred-step) for each other step - opening one goes through loadDeferredStep below, a STEP_VIEW round trip. A page
 	// written with every step (-Debx.factory.wizard.allSteps=true) still switches without any round trip ----
 	// lot C1-B: the steps of the project's style, in order, are the rail's own entries (data-step is a step id, not a position: the
@@ -135,7 +135,7 @@
 		// function above, and shadowing it here (even harmlessly, function-scoped) reads as a bug
 		var navProgress = root.querySelector(".mdmf-wiz-progress");
 		if (navProgress) navProgress.textContent = navProgress.textContent.replace(/\d+/, String(posOf(step)));
-		// fix/wizard-live-wave1 (2026-09-24, live bug item 3): the topbar's own "Step n of 7 - <name>" line
+		// wizard wave 1 (2026-09-24, bug item 3): the topbar's own "Step n of 7 - <name>" line
 		// (WizardPage.renderTopbar, .mdmf-wiz-stepline) is server-rendered once and never touched by this
 		// purely-client-side step switch - only the rail's own current/done classes moved. WizardPage now marks
 		// the number and the step name as their own spans inside the (still fully localized, whole-sentence)
@@ -143,7 +143,7 @@
 		// localized sentence itself, which would break for a locale whose word order differs from English.
 		var steplineN = root.querySelector(".mdmf-wiz-stepline-n");
 		if (steplineN) steplineN.textContent = String(posOf(step));
-		// audit F-40: the Help link opens the user guide at the section of the step shown
+		// the Help link opens the user guide at the section of the step shown
 		var help = root.querySelector(".mdmf-wiz-help[data-mdmf-help-base]");
 		if (help) help.setAttribute("href", help.getAttribute("data-mdmf-help-base") + "#step-" + step);
 		var steplineName = root.querySelector(".mdmf-wiz-stepline-name");
@@ -470,13 +470,13 @@
 	initCombo("mdmfAddAppCombo", "mdmfAddAppSearch", "mdmfAddAppList", "mdmfOnboardConnector", "mdmfAddAppPick");
 	initCombo("mdmfCatalogSourceCombo", "mdmfCatalogSourceSearch", "mdmfCatalogSourceList", "mdmfCatalogSourceId", "mdmfCatalogSourcePick");
 	// source-onboarding lot (2026-09-23): the "Create a catalog source" panel's own connection picker - same
-	// widget, a distinct set of element ids (WizardPage.renderOnboardConnectionCombo). Coordinator review the
+	// widget, a distinct set of element ids (WizardPage.renderOnboardConnectionCombo). Changed the
 	// same day: the panel body (and this combo) is now rendered ONLY when the panel is open
 	// (WizardPage.Model#onboardOpen) - genuinely absent from the DOM otherwise, not merely hidden, so
 	// initCombo's own "not found" guard (the `if (!combo) return;` at its top) is what makes this call safe on
 	// every page load, open or closed.
 	initCombo("mdmfOnboardConnectorCombo", "mdmfOnboardConnectorSearch", "mdmfOnboardConnectorList", "mdmfOnboardConnector", "mdmfOnboardConnectorPick");
-	// distribution-wizard lot, coordinator review (2026-09-24): the data product panel's "+ Add assets from the
+	// distribution-wizard lot (2026-09-24): the data product panel's "+ Add assets from the
 	// catalogue" combo (WizardPage#renderDistributionProductAssetCombo) - same "absent from the DOM until the
 	// panel is open" safety as the onboarding combo above.
 	initCombo("mdmfProductAssetCombo", "mdmfProductAssetSearch", "mdmfProductAssetList", "mdmfProductAddAssetId", "mdmfProductAddAssetPick");
@@ -486,11 +486,11 @@
 	// hidden mdmfSampleFiles textarea (window.mdmfSyncSampleFiles, called from the [data-mdmf-action] handler
 	// below on SOURCE_FILES_IMPORT, same "sync right before submit" idea as syncAlways()/mdmfIncludeBelowThreshold).
 	// Deliberately simplified, PORTED copies of com.on.ebx.factory.wizard.SampleFileRules constants/rules (the
-	// server re-validates everything - task brief): mimeByExt is the identical extension map, RAW_BYTES_CAP
+	// server re-validates everything): mimeByExt is the identical extension map, RAW_BYTES_CAP
 	// must be kept equal to SampleFileRules.RAW_BYTES_CAP by hand (no shared source between Java and this file),
 	// and the application-code proposal is intentionally NOT the same algorithm as
-	// SampleFileRules#sourceSystemCode (task brief's own words: "keep it simple: upper-case, non-alphanumerics
-	// -> '_', extension stripped, max 20 chars") - connectionId/host are never computed or shown client-side at
+	// SampleFileRules#sourceSystemCode (kept simple: upper-case, non-alphanumerics
+	// -> '_', extension stripped, max 20 chars) - connectionId/host are never computed or shown client-side at
 	// all, only the server ever derives them (SampleSourceImporter), so there is nothing to port for those two.
 	(function () {
 		var dropzone = byId("mdmfSampleDropzone");
@@ -706,13 +706,13 @@
 	root.querySelectorAll("[data-mdmf-action]").forEach(function (b) {
 		b.addEventListener("click", function (e) {
 			e.preventDefault();
-			// audit F-02: an action the user's MDM Factory right does not cover is rendered disabled; never submit it (the server refuses it anyway)
+			// an action the user's MDM Factory right does not cover is rendered disabled; never submit it (the server refuses it anyway)
 			if (b.getAttribute("data-mdmf-denied") === "true") return;
 			var action = b.getAttribute("data-mdmf-action");
 			if (action === "GOTO_STEP") return; // handled above, no round trip
-			// sources-landing live fix (2026-09-24): a generic confirmation, read the same way on ANY
-			// [data-mdmf-action] button (first user: the Review screen's own Remove, task brief item 5 -
-			// "with a confirmation") - the message is the button's own attribute (already localized server
+			// sources-landing fix (2026-09-24): a generic confirmation, read the same way on ANY
+			// [data-mdmf-action] button (first user: the Review screen's own Remove,
+			// with a confirmation) - the message is the button's own attribute (already localized server
 			// side by WizardMessages), so no new hidden field or action-specific JS is needed.
 			var confirmText = b.getAttribute("data-mdmf-confirm");
 			if (confirmText !== null && !window.confirm(confirmText)) return;
@@ -737,7 +737,7 @@
 			if (action === "SOURCE_FILES_IMPORT" && window.mdmfSyncSampleFiles) window.mdmfSyncSampleFiles();
 			set("mdmfAction", action);
 			set("mdmfStep", String(current));
-			// wave 11 (audit F-42): step 4's filter box - the button names the input whose text the server filters on; "Clear" names none
+			// Wave 11: step 4's filter box - the button names the input whose text the server filters on; "Clear" names none
 			var filterInput = b.getAttribute("data-mdmf-filter-input");
 			if (filterInput !== null) { var fi = byId(filterInput); set("mdmfStagingFilter", fi ? fi.value : ""); }
 			else if (b.getAttribute("data-mdmf-filter-clear") !== null) set("mdmfStagingFilter", "");
@@ -865,7 +865,7 @@
 			// their scope this way, same convention as data-mdmf-scope/mdmfMatchScope above.
 			var distSendScope = b.getAttribute("data-mdmf-dist-send-scope");
 			if (distSendScope !== null) set("mdmfDistSendScope", distSendScope);
-			// live bug fix (2026-09-25, DistribTest, task brief item 4): an unconfigured connection's own "Set
+			// bug fix (2026-09-25): an unconfigured connection's own "Set
 			// up" button (7a) names the connector this way, so the freshly-opened NEW target's setup panel can
 			// preselect it - same convention as data-mdmf-dist-send-scope above.
 			var distNewConnector = b.getAttribute("data-mdmf-connector");
@@ -910,7 +910,7 @@
 			if (action === "SOURCE_ONBOARD_OPEN") progress(progressLabels.onboardOpen);
 			else if (action === "SOURCE_ONBOARD_PICK") progress(progressLabels.onboardPick);
 			else if (action === "SOURCE_ONBOARD_REFRESH") progress(progressLabels.onboardPick);
-			// audit F-34 (wave 10): STAGING_SUGGEST (the rule pass and its chained language-model pass), QUALITY_SUGGEST, MATCHING_SUGGEST, the distribution Configure /
+			// wave 10: STAGING_SUGGEST (the rule pass and its chained language-model pass), QUALITY_SUGGEST, MATCHING_SUGGEST, the distribution Configure /
 			// Install triggers / Create the data product and the key study with the language model now queue a job and return at once: the banner follows them,
 			// and every action locks the buttons until the page comes back (lockButtons) - none keeps a toast of its own.
 			// job-engine lot C3 (2026-09-24): STAGING_SUGGEST_LLM/QUALITY_SUGGEST_LLM/CAPABILITY_SUGGEST_LLM/
@@ -974,7 +974,7 @@
 			if (action !== "STEP_VIEW") try {
 				// source-onboarding lot (2026-09-23): SOURCE_ONBOARD_USE is clicked from inside the onboarding
 				// panel, but the place the person actually needs to land is the "add an application" form right
-				// above it (task brief: "closes the onboarding panel and scrolls to the add form") - the generic
+				// above it (the action closes the onboarding panel and scrolls to the add form) - the generic
 				// closest-ancestor anchor below would instead restore the onboarding panel itself, so this one
 				// action overrides it with the add form's own stable id (WizardPage.renderAddSourceForm).
 				var anchorEl = action === "SOURCE_ONBOARD_USE" ? byId("mdmf-add-source-form") : b.closest("[id^='mdmf-']");
@@ -987,7 +987,7 @@
 				ST.set("scrollTop", String(scrollableAncestor().scrollTop));
 			} catch (ignored) { /* private mode or disabled storage: just skip the restore */ }
 			var submit = byId("mdmfWizSubmit");
-			// audit F-49: no toast armed above = a quick action or one that only queues a job; lock the buttons all the same until the page comes back
+			// no toast armed above = a quick action or one that only queues a job; lock the buttons all the same until the page comes back
 			if (!locked) lockButtons(LOCK_TIMEOUT_MS);
 			if (submit) submit.click();
 		});
@@ -1000,7 +1000,7 @@
 		box.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); apply.click(); } });
 	})();
 
-	// wave 11 (audit F-48): an application card whose facts are being read in the background (data-mdmf-sources-checking, WizardPage root) - the display never
+	// Wave 11: an application card whose facts are being read in the background (data-mdmf-sources-checking, WizardPage root) - the display never
 	// calls Connectors itself. Ask again every 3 s, at most 20 times per tab and only while nothing is being typed; the card's own "Check again" button stays.
 	(function () {
 		var KEY = "checking", n = 0;
@@ -1044,7 +1044,7 @@
 	// writes the panel once; the jobs poll below hands this block the running landing job every 3 s (its
 	// progressJson is the LandingRunProgress grid, written by the run at every change), and a one-second tick
 	// keeps the clocks moving in between. estimate() and cellHtml() mirror LandingRunProgress.estimate and
-	// WizardPage.renderLandingCellBody: change them together. Server times are epoch ms; the offset measured at
+	// WizardPage.renderLandingCellBody: change them together. Server times are epoch ms; the offset read at
 	// render keeps the timers right when the browser's clock is not the server's.
 	var landingLive = (function () {
 		var box = byId("mdmfLandingLive");
@@ -1549,7 +1549,7 @@
 		var renderedActive = box.getAttribute("data-mdmf-jobs-active") === "true" && box.getAttribute("data-mdmf-jobs-paused") !== "true";
 		var seen = null; // job ids active at the previous poll
 		var reloading = false;
-		// audit F-43: the end of a job is no longer remembered in this tab's sessionStorage - the page re-renders once when a job it saw
+		// the end of a job is no longer remembered in this tab's sessionStorage - the page re-renders once when a job it saw
 		// active ends, and the server-rendered "Recent tasks" list (RecentTasks, read from FactoryJob) shows how every task of the project
 		// ended, from any tab, after a restart, the next day.
 		function fmt(pattern, arg) { return String(pattern || "").replace("{0}", String(arg)); }
@@ -1846,7 +1846,7 @@
 
 	// scroll-anchor lot (2026-09-23): consume-once, so a normal fresh visit (bookmark, link, manual reload)
 	// never gets pulled away from the top - only a reload WE just triggered above left these keys behind.
-	// Applied twice, per the task brief: once right here (right after showStep made the right panel visible)
+	// Applied twice: once right here (right after showStep made the right panel visible)
 	// and again on a requestAnimationFrame tick (falling back to a zero-delay timeout), so the SECOND
 	// application uses final, settled layout (images/fonts/the browser's own reflow) rather than whatever
 	// showStep alone left mid-frame - a scrollIntoView computed too early can land short on a tall page.
@@ -1856,7 +1856,7 @@
 		var savedScrollTop = ST.take("scrollTop");
 		var savedScrollBlock = ST.take("scrollBlock");
 		if (savedAnchorId || savedScrollTop !== null) {
-			// fix of 2026-10-16 (Remove on project Zefz): a refused action answers with a warning banner at the TOP of the page, and the
+			// fix of 2026-10-16 (Remove): a refused action answers with a warning banner at the TOP of the page, and the
 			// anchor below brought the person straight back to the card they clicked - the refusal was never seen ("nothing happens").
 			// A warning of this render wins over the anchor.
 			var warnNotice = byId("mdmfNotice");
@@ -1881,7 +1881,7 @@
 		}
 	} catch (ignored) { /* private mode or disabled storage: page just stays at the top, same as before this lot */ }
 
-	// sources+landing redesign, lot LANDING, coordinator follow-up (2026-09-24,
+	// sources+landing redesign, lot LANDING, follow-up (2026-09-24,
 	// docs/mockups/sources-landing/LandingReview.dc.html): the key chooser's live, client-side composite-key
 	// check - WizardPage.renderLandingKeyChooser embeds the sample as JSON (LandingKeyChooserJson.sample,
 	// which is exactly landing.KeyEvidence.sampleJson - one object per row, keyed by column name) and this
@@ -1918,7 +1918,7 @@
 		// the sample does not carry a value for on a given row is treated as empty for that row, same as the
 		// Java side's own out-of-range/blank handling.
 		//
-		// coordinator follow-up round 3 (2026-09-24): rowsUniqueComplete is the EXACT replacement for the
+		// follow-up round 3 (2026-09-24): rowsUniqueComplete is the EXACT replacement for the
 		// round-2 approximation ("distinctTogether minus a guessed bucket count") - a second pass, over
 		// COMPLETE (no-empty-part) rows only, counts how many times each one's combined value occurs among
 		// them; rowsUniqueComplete is the count of complete rows whose combined value occurs exactly once.
@@ -1975,7 +1975,7 @@
 			if (!stats) return;
 			if (!columns.length) { stats.innerHTML = ""; return; }
 			var combo = combination(columns);
-			// coordinator follow-up round 3 (2026-09-24): "make the builder and the cards count the same way"
+			// follow-up round 3 (2026-09-24): the builder and the cards count the same way,
 			// with an EXACT count, not an approximation - combo.rowsUniqueComplete IS "unique in N of M"'s N,
 			// computed the same two-pass way KeyEvidence#combination (Java) computes it server-side.
 			var emptyRows = combo.rowsAllEmpty + combo.rowsPartlyEmpty;
@@ -2001,8 +2001,8 @@
 		recompute();
 	})();
 
-	// leave-guard lot (2026-09-23): Chrome's "Quitter le site Web ?" prompt on a Designer link click, seen live
-	// by the product owner. Cause, read in EBX's own ebx_loader.js/_ebx_global.js (read-only, ebx-manager
+	// leave-guard lot (2026-09-23): Chrome's "Quitter le site Web ?" prompt on a Designer link click.
+	// Cause, read in EBX's own ebx_loader.js/_ebx_global.js (read-only, ebx-manager
 	// webapp): EBX_Form.hasBeenModified compares form.ebx_initialSerialize.value (EBX's own baseline snapshot)
 	// against the form's CURRENT serialization on every navigation attempt. The only hidden-field write this
 	// whole file makes at LOAD time (not inside a click handler) is showStep(current) just above, via

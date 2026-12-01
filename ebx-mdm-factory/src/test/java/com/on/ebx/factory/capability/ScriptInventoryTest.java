@@ -30,7 +30,7 @@ public final class ScriptInventoryTest
 
 	// ------------------------------------------------------------------------------------------------ list_scripts
 
-	/** The real shape measured live, 2026-09-21 (task brief): {@code {"success":true,"data":{"items":[...],"nextCursor","hasMore","limit"},"echoedInputs":{...}}}. */
+	/** The shape of the answer: {@code {"success":true,"data":{"items":[...],"nextCursor","hasMore","limit"},"echoedInputs":{...}}}. */
 	private static void parseListScriptsRealShape() throws Exception
 	{
 		final String json = "{\"success\":true,\"data\":{\"items\":["
@@ -60,7 +60,7 @@ public final class ScriptInventoryTest
 	// --------------------------------------------------------------------------------------------------- get_script
 
 	/**
-	 * The real shape captured live by the coordinator, 2026-09-21, for {@code library/Fasttrack/lib/iban}:
+	 * The real shape captured live, 2026-09-21, for {@code library/Fasttrack/lib/iban}:
 	 * {@code {"success":true,"data":{"idePath","name":"Fasttrack.lib.iban","scriptTypeId":"library",
 	 * "revisionId","isReadOnly","parameters":[],"documentation":[{"locale":"en-US","label":
 	 * "<user_input>...</user_input>","description":"<user_input>...</user_input>"},{"locale":"fr-FR",...}],
@@ -102,7 +102,7 @@ public final class ScriptInventoryTest
 	{
 		final ScriptInventory.ScriptDetails details = ScriptInventory.parseScript(ScriptInventoryTest.MAPPER.readTree("{\"success\":true,\"data\":{\"idePath\":\"x\"}}"));
 		ScriptInventoryTest.check("source is null when data.source is missing", details.source == null);
-		ScriptInventoryTest.check("note names 'data.source' specifically (only field tried - coordinator capture)", details.sourceNote != null && details.sourceNote.contains("data.source"));
+		ScriptInventoryTest.check("note names 'data.source' specifically (only field tried)", details.sourceNote != null && details.sourceNote.contains("data.source"));
 	}
 
 	// -------------------------------------------------------------------------------------------- exported functions
@@ -127,7 +127,7 @@ public final class ScriptInventoryTest
 				&& function.documentation.contains("Returns true when the value matches the configured national plan."));
 	}
 
-	/** Real doc-comment shape (coordinator capture): {@code @param}/{@code @return} lines are kept as plain text, not specially parsed. */
+	/** Real doc-comment shape (capture): {@code @param}/{@code @return} lines are kept as plain text, not specially parsed. */
 	private static void parseExportedFunctionsBlockCommentHeader()
 	{
 		final String source = "/**\n"
@@ -187,7 +187,7 @@ public final class ScriptInventoryTest
 		ScriptInventoryTest.check("a source with no export function gives an empty list", ScriptInventory.parseExportedFunctions("const x := 1;\n").isEmpty());
 	}
 
-	/** Coordinator capture: "Non-exported `function …` lines exist too (ignore them)". */
+	/** Capture: "Non-exported `function …` lines exist too (ignore them)". */
 	private static void parseExportedFunctionsIgnoresNonExportedFunctions()
 	{
 		final String source = "function internalHelper(x: string): string\n"
@@ -203,7 +203,7 @@ public final class ScriptInventoryTest
 		ScriptInventoryTest.check("only the exported one is found", functions.size() == 1 && "expectedLengthOf".equals(functions.get(0).name));
 	}
 
-	/** Coordinator, 2026-09-21: "Accept any return type" - real library functions return int, json_object, boolean, string alike; this class must never filter by return type. */
+	/** 2026-09-21: "Accept any return type" - real library functions return int, json_object, boolean, string alike; this class must never filter by return type. */
 	private static void parseExportedFunctionsAcceptsAnyReturnType()
 	{
 		final String source = "export function expectedLengthOf(countryCode: string): int\n{ return 0; }\n"

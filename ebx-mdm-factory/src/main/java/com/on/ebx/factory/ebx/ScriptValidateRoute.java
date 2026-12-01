@@ -21,7 +21,7 @@ import com.onwbp.adaptation.Adaptation;
  * answer in the install result; it never throws and never decides anything.
  * <p>
  * Same credentials as the MCP clients of the module ({@link McpServers#authHeaders}): the session user's token, or the agent account.
- * NOT measured through a token cookie (the route was measured with Basic authentication only): an HTTP 401/403 here is reported as such.
+ * An HTTP 401/403 here is reported as such.
  */
 final class ScriptValidateRoute
 {

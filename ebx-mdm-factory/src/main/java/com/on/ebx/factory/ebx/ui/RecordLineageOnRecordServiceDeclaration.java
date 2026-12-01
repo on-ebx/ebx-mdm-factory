@@ -11,26 +11,25 @@ import com.orchestranetworks.userservice.declaration.WebComponentDeclarationCont
 /**
  * A "Record lineage" record-level action directly on a MASTER record - the fifth way into the same screen
  * {@code RecordLineageServiceDeclaration} already offers (deep link, toolbar action on a {@code Project}
- * row, perspective entry - all four kept exactly as they are, this lot's own task brief). A steward looking
+ * row, perspective entry - all four kept exactly as they are). A steward looking
  * at a golden record in a project's master zone (e.g. dataspace {@code Companies_Master}, dataset
  * {@code Master}, table {@code /root/Company}) opens the SAME lineage screen from the record's own Actions
  * menu, no factory navigation needed.
  * <p>
- * <b>Registered at MODULE level, not as a schema extension</b> (coordinator review, 2026-09-22):
+ * <b>Registered at MODULE level, not as a schema extension</b> (review, 2026-09-22):
  * `docs/RECORD-LINEAGE.md`'s earlier note that this was impossible was only true for schema-extension
  * registration - the master model is DMA-generated, and only a {@code data-model}-owned XSD can declare
  * {@code <osd:extensions>}. {@link ServiceKey#forModuleServiceName(String, String)} is the module-level
- * counterpart of {@link ServiceKey#forName(String)} (CLAUDE.md &sect;9's own "ServiceKey format" note): a
+ * counterpart of {@link ServiceKey#forName(String)}: a
  * module-level {@code UserServiceDeclaration} is offered on ANY table of ANY model, DMA-published ones
  * included - the same mechanism the FastTrack presales web project's own generic {@code
  * DataProfilingServiceDeclaration} (registered from {@code ModuleRegistration}, table view of every table
  * of every dataset) already uses, and {@code registerUserService} is called from {@code
  * FactoryModuleRegistration.handleServiceRegistration}, the module-level registration hook. <b>Registering
- * (or changing) a module-level service needs a full Tomcat restart to take effect</b> (CLAUDE.md &sect;9:
- * "a class already loaded by Tomcat ... never reloads without a full Tomcat restart") - this lot was never
- * deployed or seen running.
+ * (or changing) a module-level service needs a full Tomcat restart to take effect</b>
+ * ("a class already loaded by Tomcat ... never reloads without a full Tomcat restart").
  * <p>
- * <b>Precise activation is the hard requirement</b> (the product owner, 2026-09-22): the action must be visible on a
+ * <b>Precise activation is the hard requirement</b> (2026-09-22): the action must be visible on a
  * project's own promoted master tables and nowhere else in the repository - landing tables, staging tables,
  * every factory table, and every other model's table must never show it. {@link #defineActivation} leaves
  * the declarative ACTIVATION scope at its documented maximum ({@code ActivationContextOnRecord}'s own

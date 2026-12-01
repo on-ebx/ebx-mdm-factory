@@ -41,7 +41,7 @@ public final class ParentKeyCacheTest
 		ParentKeyCacheTest.check("an entirely different key is still a genuine miss (null)", cache.get("Personne", "SAP|OTHER") == null);
 	}
 
-	/** A staging ref can itself embed the PrimaryKey "|" separator (CLAUDE.md sec 9) - string concatenation of (entityName, ref) could collide across different pairs; the dedicated Key class must not. */
+	/** A staging ref can itself embed the PrimaryKey "|" separator - string concatenation of (entityName, ref) could collide across different pairs; the dedicated Key class must not. */
 	private static void sameStagingRefDifferentEntityNamesDoNotCollide()
 	{
 		final ParentKeyCache cache = new ParentKeyCache();

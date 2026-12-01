@@ -1,7 +1,7 @@
 package com.on.ebx.factory.landing;
 
 /**
- * Volume-guards lot (2026-09-28, task item 1, "truncated landing loads must fail, not pass"): pure decision on
+ * Volume-guards lot (2026-09-28, "truncated landing loads must fail, not pass"): pure decision on
  * whether a {@code connectors_sync} feed answer represents a COMPLETE read of the source, given what the
  * source is now reporting ({@code truncated}/{@code available} - top-level fields a separate Connectors-side
  * lot is adding to the answer, not present on every build yet, see {@link #decide}'s own parameters) and what
@@ -28,8 +28,8 @@ public final class LoadOutcomeRule
 	/**
 	 * Below this fraction of {@code sourceRowCount}, a shortfall is no longer explained by ordinary churn
 	 * (rows legitimately deleted at the source between the catalog's scan and this load) and is treated as a
-	 * FAILED, not merely a WARN, load. Task brief's own suggestion, applied as written: "FAILED when count
-	 * &lt; 0.95 * sourceRowCount, WARN otherwise" - i.e. a shortfall of more than 5%. Package-visible for the
+	 * FAILED, not merely a WARN, load. The rule: FAILED when count
+	 * &lt; 0.95 * sourceRowCount, WARN otherwise - i.e. a shortfall of more than 5%. Package-visible for the
 	 * test.
 	 */
 	static final double FAIL_BELOW_RATIO = 0.95;

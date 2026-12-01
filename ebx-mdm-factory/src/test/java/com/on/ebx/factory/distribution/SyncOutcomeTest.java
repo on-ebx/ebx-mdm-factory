@@ -8,8 +8,7 @@ import com.on.ebx.factory.distribution.SyncOutcome.Result;
  * JUnit-free, like the other pure-package tests: run the main, a failure throws. Every JSON literal here is
  * the exact shape {@code ebx-connectors}' {@code ConnectorsTools#results}/{@code #enrich} +
  * {@code #putOutcome} build (read directly off that module's source, 2026-09-26 - see {@code SyncOutcome}'s
- * own Javadoc), not a guess - this is the regression test for the "false success" bug measured live on
- * DistribTest (task brief item 1): a downed Kafka broker made {@code connectors_sync} answer without a
+ * own Javadoc), not a guess - this is the regression test for the "false success" bug: a downed Kafka broker made {@code connectors_sync} answer without a
  * transport-level error while its own {@code errors} counter said otherwise.
  */
 public final class SyncOutcomeTest
@@ -58,7 +57,7 @@ public final class SyncOutcomeTest
 	}
 
 	/**
-	 * The exact live-measured failure (task brief item 1): {@code isError} would be false (no transport
+	 * The failure: {@code isError} would be false (no transport
 	 * error), but {@code errors} is non-zero and one item is {@code ERROR} with a real message - this is the
 	 * shape that used to be recorded as {@code DistributionEvent status SENT, message null}.
 	 */

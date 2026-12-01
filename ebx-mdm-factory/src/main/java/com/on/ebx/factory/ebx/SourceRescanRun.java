@@ -14,7 +14,7 @@ import com.orchestranetworks.service.Session;
 
 /**
  * UX lot U2 (2026-10-13): "Scan again" on an application card of step 2, for ANY application - one whose catalog scan is the
- * regular one included (until now only a deduced-scan application had a "Rescan"; measured live the same day, a Salesforce
+ * regular one included (until now only a deduced-scan application had a "Rescan"; a Salesforce
  * application whose only catalog object had no scanned column had no way out inside the wizard). One background job, resource
  * {@link FactoryJobs#SOURCES} (the resource the onboarding scan uses, so it never runs beside one):
  * <ol>

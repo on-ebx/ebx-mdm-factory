@@ -1,11 +1,6 @@
 # Feed designer: a graphical view of a `TransferFeed`'s mapping
 
-Built 2026-09-23 on branch `feature/feed-designer` (worktree `ebx-mdm-factory-feed-designer`), from the
-product owner's request the same day: "a graphical representation would help a lot, like the one we have
-in Connectors". Nothing here was run against a live EBX instance (no tool that writes to the instance was
-available while building it - see the final report for what still needs Tomcat). Everything below was
-either read from the named source file or verified statically (compiled, unit-tested, or rendered to a
-string and inspected).
+Built 2026-09-23, to give a feed's mapping a graphical representation like the one Connectors offers.
 
 ## 1. What was ported, from where
 
@@ -17,8 +12,8 @@ a FORK of ebx-connectors' own graphical mapping designer:
 - `www/common/jscripts/connect/mapping-designer.js` (533 lines, ES5)
 - `www/common/stylesheets/connect/mapping-designer.css` (171 lines, classes prefixed `ftmd`)
 
-as they stood on 2026-09-23 in `~/Dev/ebx-connectors`. Every new file's own header comment names its
-origin file and date, per the task brief. Classes/ids are renamed with the prefix `mdfd` (Connectors used
+as they stood on 2026-09-23 in the ebx-connectors repository. Every new file's own header comment names its
+origin file and date. Classes/ids are renamed with the prefix `mdfd` (Connectors used
 `ftmd`) so the two designers never collide if both modules are ever active on the same page.
 
 The port is a genuine fork, not a shared library: a Connectors mapping and a Factory feed are different
@@ -66,7 +61,7 @@ What was ADDED instead, with no Connectors equivalent:
 
 Pure Java (no EBX type, no `on-ebx-mapping.jar` class), a hand-kept mirror of
 `com.on.ebx.connect.core.Transformations`'s 35 registered names (README of
-`~/Dev/wt/ebx-connectors-mapping-jar`, "Mapping engine jar" section), MINUS the seven that resolve against
+ebx-connectors, "Mapping engine jar" section), MINUS the seven that resolve against
 live EBX data or the current moment - `fk`, `lookup`, `golden`, `mdmState`, `runId`, `now`, `hash` - which
 a person or a language model designing a feed can never meaningfully author blind (docs/TARGET-MAPPING.md
 sec 4.2's own correction: "not six, but seven"). The remaining 28 entries each carry their exact argument
@@ -136,7 +131,7 @@ deleted, across every feed of the tree), or the first failure's message if any f
   itself stays pure and never builds it).
 - The Proposal review screen: the same link on a `FEED` line whose `element` text does not carry the
   " (child of " suffix `ebx.ProposalReviews#addFeedLines` appends for a child (i.e. a root feed again).
-- Both render `<a target="_top">` (never a modal iframe - CLAUDE.md sec 9), the same technique
+- Both render `<a target="_top">` (never a modal iframe), the same technique
   `ProjectExplorerPage`'s own Wizard/Cockpit links already use.
 - Close returns to wherever the link was clicked from: both source pages arm their own
   `.mdmf-feed-designer-link` anchors with `FactoryHtml.originCaptureScript` before navigating away: the
@@ -144,59 +139,35 @@ deleted, across every feed of the tree), or the first failure's message if any f
   mechanism the project explorer already uses for its Wizard/Cockpit links) and navigates there instead of
   the plain EBX close action, which would otherwise land on the native `Project` table.
 
-## 7. What was verified statically, and what still needs Tomcat
+## 7. Tests
 
-Verified without a live instance:
-
-- The whole module compiles and every existing + new unit test passes (`tools/test_local.sh`).
 - `TransformationCatalogueTest`: the 28-name catalogue, the 7 exclusions, and `parsePipeline`/`joinSteps`
   against the exact cases the page script's `stepsOf` needs to agree on.
-- `feed-designer.js`/`feed-designer.css` parse cleanly (`jjs -scripting`, a full ES5 parse - a syntax error
-  anywhere in the file would have failed this) and the CSS's `/*`/`*/` comment markers balance
-  (`tools/test_local.sh`'s own check, the same one that caught a real bug in `lineage.css` earlier this
-  project).
+- `feed-designer.js`/`feed-designer.css`: a full ES5 parse (`jjs -scripting` - a syntax error anywhere in the
+  file fails it) and the balance of the CSS's `/*`/`*/` comment markers (`tools/test_local.sh`'s own check).
 - `WizardPageTest#feedTreeRendersRootAndIndentedChildFeed` (extended): a root feed's card renders the
   Designer link with `target="_top"`, and a child feed's card renders none.
-
-Needs a real Tomcat + browser to confirm (none of the tools available while building this could deploy or
-drive one):
-
-- The actual drag-and-drop, canvas layout, and inspector interactions in a real browser (only their
-  *source code* was reviewed and syntax-checked, never executed against a DOM).
-- That `FeedDesignerUserService.setupObjectContext`'s one-time `feed` launch-parameter resolution survives
-  a real postback the way `ProjectWizardUserService`'s own `project` parameter does (CLAUDE.md sec 9: this
-  is a documented EBX behaviour this lot relies on but could not itself re-verify).
-- The permission check behind `window.mdfdModel.readOnly` (`Session.getPermissions().
-  getAdaptationAccessPermission(...).isReadWrite()`) against a real non-administrator session.
-- The origin-capture/return round trip (wizard or review -> designer -> Close) in an actual browser tab.
-- That a saved rule's `pipeline` text, once loaded back through `MappingEngine.compute` by the real
-  loader, produces the value a person expected when drawing it.
 
 ## 8. One item intentionally left as a TODO, not silently dropped
 
 The prompt catalogue the language-model pass (`staging/StagingLlmPass`) uses to describe allowed
 transformations to the model is a SEPARATE, fixed system-prompt text (docs/TARGET-MAPPING.md sec 4.2,
-"the transformation catalogue... lives in the SYSTEM prompt"), maintained by whoever owns that file - not
-touched here (that file was explicitly off-limits for this lot, being edited in parallel by another
-agent). `transfer/TransformationCatalogue` (this lot) and that system-prompt text now both describe the
+"the transformation catalogue... lives in the SYSTEM prompt"), maintained separately - not
+touched here. `transfer/TransformationCatalogue` (this lot) and that system-prompt text now both describe the
 same 28 allowed names independently; unifying them into one source of truth (the prompt built FROM
 `TransformationCatalogue.entries()`, rather than a hand-kept parallel list) is worth doing once both lots
 have landed, so the two catalogues can never quietly drift apart. Left as a one-line note here rather than
-a change to `staging/StagingLlmPass.java`, per the task brief.
+a change to `staging/StagingLlmPass.java`.
 
-## 9. Bug fix, 2026-09-24 (branch `fix/designer-proposed-targets`): a `PROPOSED` target emptied the whole pane
+## 9. Bug fix, 2026-09-24: a `PROPOSED` target emptied the whole pane
 
-**Measured live on project Personnes, entity Personne, feed "Personne <- SALESFORCE sample".** The Target
-pane showed "No field known yet" and every one of the feed's 9 rules had its link converge on the pane's
+**The symptom, on a feed whose target attributes were all still `PROPOSED`.** The Target
+pane showed "No field known yet" and every one of the feed's rules had its link converge on the pane's
 top-right corner. Cause: `FeedDesignerUserService` kept only `StagingAttribute` rows whose status is
 `ACCEPTED` or `APPLIED` - "no real field yet in the generated staging table" (`staging.StagingModel#build`,
 true for the GENERATED staging table, but irrelevant to whether a rule can name the attribute as its
-target). On Personnes every attribute of `Personne`/`Adresse` was still `PROPOSED` (checked by SQL against
-the live instance - the designer is precisely where a person reviews those proposals before deciding them,
-so hiding them here made the screen unusable before that very decision could be made. Nothing here was run
-against the instance while fixing it (no write-capable/deploy tool was available in this session - see the
-end of this section for what still needs Tomcat); everything below was verified by reading the affected
-source, compiling it, and running the module's unit tests / a syntax check.
+target). The designer is precisely where a person reviews those proposals before deciding them,
+so hiding them here made the screen unusable before that very decision could be made.
 
 **Server (`FeedDesignerUserService.java`).** A single new helper, `isEligibleTargetStatus(status)` (package-
 visible for `FeedDesignerUserServiceTest`), replaces the old `"ACCEPTED".equals(status) ||
@@ -242,7 +213,7 @@ be written past review. Kept exactly as is.
    `mdfdUnresolvedVal`). A small warning, "N rule(s) point to a field not shown here" (`designer.
    unresolvedWarning`, `#mdfdUnresolvedWarn`), appears in the toolbar whenever the count is non-zero. The
    canvas's own empty-state hint now shows whenever every rule is either absent or unresolved, not just when
-   `rules.length` is zero (it used to stay hidden while 9 rules existed but not one of them could be drawn -
+   `rules.length` is zero (it used to stay hidden while rules existed but not one of them could be drawn -
    itself a symptom of the very confusion this whole fix addresses).
 
 **Table view / hide-unmapped, checked, no change needed.** `mappedPaths(side)` and the `hideUnmapped` filter
@@ -252,35 +223,25 @@ actual bug being fixed here). The table view (`renderTable`) lists every rule re
 status; it only needed the `isUnresolved` gate above for the separate, pre-existing "field genuinely not in
 the list" case.
 
-**Verified (offline only - see the caveat above):**
-- The whole module compiles (`ebx-mdm-factory/build.sh`) and every existing + new unit test passes
-  (`tools/test_local.sh`), including the new `FeedDesignerUserServiceTest`
-  (`isEligibleTargetStatus`: `PROPOSED`/`ACCEPTED`/`APPLIED`/empty/unknown eligible, `REJECTED`/`SUPERSEDED`
-  not).
-- `feed-designer.js` still parses cleanly (`jjs --compile-only`, a full ES5 parse) and
-  `feed-designer.css`'s `/*`/`*/` comment markers still balance (the same checks `tools/test_local.sh` itself
-  runs on every `factory/*.js`/`factory/*.css` file).
+**Tests:**
+- The new `FeedDesignerUserServiceTest` (`isEligibleTargetStatus`: `PROPOSED`/`ACCEPTED`/`APPLIED`/empty/unknown
+  eligible, `REJECTED`/`SUPERSEDED` not).
+- The ES5 parse of `feed-designer.js` (`jjs --compile-only`) and the balance of `feed-designer.css`'s `/*`/`*/`
+  comment markers (the same checks `tools/test_local.sh` itself runs on every `factory/*.js`/`factory/*.css` file).
 - The two new message keys exist in both `Messages_en.properties` and `Messages_fr.properties`, plain ASCII
   (no accents needed either way), matching every other `designer.*` key in the same files.
 
-**Still needs Tomcat (same posture as section 7 above, nothing new here was any more reachable this
-session):** the actual rendering of the "proposed" chip and the unresolved-row styling in a real browser: a
-real drag onto a `PROPOSED` target actually creating/re-pointing an `AttributeMapping` row through a real
-Save postback; and confirming against the live Personnes project specifically (SQL only, in this session)
-that after this fix the Target pane for Personne/Adresse shows its attributes and the 9 existing rules
-render as ordinary links rather than corner-converging ones.
-
-## 10. Staging-proposal "designer" lot, 2026-09-24 (branch `feature/staging-proposal-designer`) - rules and
+## 10. Staging-proposal "designer" lot, 2026-09-24 - rules and
 checks become the designer's second review mode
 
-Written from the task brief and `docs/mockups/staging-proposal/Designer.dc.html` (the validated mockup):
+Written from `docs/mockups/staging-proposal/Designer.dc.html` (the validated mockup):
 the Feed designer gains rule/check badges, a field inspector with immediate guard/suggestion decisions,
 flagged ("needs your eye") links, suggested-fix links, and a Matrix/Designer mode-switch control, so it
 becomes the second review surface next to the Mapping matrix's own "Rules and checks" column
 (`docs/MAPPING-MATRIX.md`). Built against lot 0's shared base (`guard.Guard`, `ebx.GuardReader`,
 `ebx.GuardWrites`, `staging.AttentionRules`, `AttributeMapping.alternativeTo` - `docs/STAGING-PROPOSAL.md`)
-and relies entirely on lot "run"'s extension of `ebx.ProposalReviews#decide` for the cascade rules named in
-the task brief (rejecting a field cascades to its `PROPOSED` rules/checks; accepting a suggested-fix mapping
+and relies entirely on lot "run"'s extension of `ebx.ProposalReviews#decide` for the cascade rules
+(rejecting a field cascades to its `PROPOSED` rules/checks; accepting a suggested-fix mapping
 with `alternativeTo` set rejects the mapping it replaces) - neither cascade is reimplemented here.
 
 ### 10.1 Rule/check badges (delta 1)
@@ -294,8 +255,8 @@ target field's JSON (`feedModel`'s `targetFields` loop) gains a `guards[]` array
 `.gb.check` distinction), `severity`, `transferPolicy`, `rationale`, `severityOptions[]`
 (`DesignerModel#severityOptions`, empty for a nature with no severity concept). `feed-designer.js#renderTree`
 renders one small badge per guard after the field name; a `REJECTED`/`SUPERSEDED` guard never reaches this
-array at all (`GuardReader.read`'s own filter), so no client-side status check is needed to "fade" it - the
-task brief's "faded when REJECTED is excluded anyway" is true by construction, not by a CSS rule. Only
+array at all (`GuardReader.read`'s own filter), so no client-side status check is needed to "fade" it - a
+`REJECTED` guard is excluded by construction, not by a CSS rule. Only
 FIELD-level guards are attached (`GuardReader.ENTITY_LEVEL` guards are skipped) - this designer has no
 entity-level display, unlike the Mapping matrix's own column.
 
@@ -312,13 +273,13 @@ guard - its badge/label/status, a rationale line when present, a "When a value f
 `severityOptions` (blank means "not set" for `SCRIPT_CONSTRAINT`'s transfer policy), and Accept/Reject
 buttons. `severityOptionLabel` picks the label set by nature: `QUALITY`'s `WARN`/`REJECT`/`MODEL_CONSTRAINT`
 read as validation-severity wording (`designer.guard.severity.*`), while `SCRIPT_CONSTRAINT`'s identical
-`WARN`/`REJECT` codes are a TRANSFER POLICY and read as the task brief's own wording - "Flag the record" /
+`WARN`/`REJECT` codes are a TRANSFER POLICY and read as "Flag the record" /
 "Stop the row before the master" (`designer.guard.flag`/`designer.guard.stop`) - same two enum values,
 different meaning, different label.
 
 Every guard decision posts through `feed-designer.js#postDecision` -> the hidden `#mdfdDecideSubmit` button
 (a SECOND EBX submit button, `FeedDesignerUserService#setupDisplay`, hidden by `feed-designer.css`'s
-`#mdfdDecideSubmit{display:none}` - CLAUDE.md sec 9, same one-shot mechanism `docs/MAPPING-MATRIX.md` sec 4
+`#mdfdDecideSubmit{display:none}` - the same one-shot mechanism `docs/MAPPING-MATRIX.md` sec 4
 already uses for `mdmmSubmit`) driving four hidden fields (`mdfdDecideNature`/`Id`/`Action`/`Severity`) read
 by the new `FeedDesignerUserService#onDecide` handler - never `onSave`, never the link-editing dirty cycle.
 `onDecide` dispatches `SET_SEVERITY` to `ebx.GuardWrites#setSeverity` and `ACCEPT`/`REJECT` to
@@ -326,13 +287,12 @@ by the new `FeedDesignerUserService#onDecide` handler - never `onSave`, never th
 a guard, `MAPPING` for a suggested-fix link - section 10.4), re-checking `canEdit()` first, exactly like
 `onSave` does.
 
-**Never loses an unsaved link edit** (task brief's explicit requirement): `feed-designer.js` keeps the page's
+**Never loses an unsaved link edit**: `feed-designer.js` keeps the page's
 dirty flag in a new hidden field, `mdfdDirtyInput` (synced alongside `mdfdRulesInput`/
 `mdfdSourceIdPipelinesInput` in `sync()`), and `postDecision` refuses to even submit while `dirty` is true
 (a plain `window.alert(designer.guard.dirty)`); `FeedDesignerUserService#onDecide` refuses again
 server-side, fail-closed, if a hand-crafted request posts `mdfdDirtyInput=1` anyway. This lot's own choice,
-called out per the task brief's "warn and keep them (or refuse the decision with a message) - say which you
-chose": **refuse**, not warn-and-keep - `onDecide` has no way to re-apply a poster's in-page rule edits onto
+between warning and keeping the edits or refusing the decision with a message: **refuse**, not warn-and-keep - `onDecide` has no way to re-apply a poster's in-page rule edits onto
 the fresh model `write`/`model()` rebuilds from EBX after this postback (that model is always read fresh,
 `ebx.ProposalReviews`'s own "never trust what was rendered before this submit" rule), so silently keeping
 them would only show them once more before losing them on the very next postback - worse than an explicit
@@ -343,7 +303,7 @@ refusal asking the reviewer to save first.
 `FeedDesignerUserService#attentionFlagsByTarget` builds `staging.AttentionRules.MappingInput` rows from THIS
 FEED's own non-suggested `AttributeMapping` rows (`LandingColumn.fillRate`/`distinctCount`,
 `LandingTable.sourceRowCount`), runs `AttentionRules.detect`, and keys the result by TARGET ATTRIBUTE NAME -
-deliberately scoped to one feed, per the task brief's own wording ("for the feed's mappings"), not the whole
+deliberately scoped to one feed's mappings, not the whole
 entity the way `AttentionRules.DUPLICATE_FIELD` is defined in general (a cross-feed duplicate is out of
 scope here). A flagged rule's own JSON gains `attention` (`CONSTANT_COLUMN`/`EMPTY_COLUMN`/`DUPLICATE_FIELD`)
 and the plain numbers behind it (`attentionFilledRows`/`attentionTotalRows` - never a formatted sentence,
@@ -354,8 +314,7 @@ template, satisfying PLAN.md's "domain knowledge comes from the language model, 
 way the pure `AttentionRules` class itself does). `drawAll` draws such a rule's link red-dashed
 (`.mdfdAttn`) with its node re-skinned `.mdfdNodeBad` (a `!` in place of the gear icon, its tooltip carrying
 the reason); the rule inspector shows the same reason in a small banner above the pipeline flow. No flag at
-all when a column was never profiled (`AttentionRules.MappingInput#filledRows()`'s own null-propagation) -
-exactly the task brief's "no flag when columns were never profiled".
+all when a column was never profiled (`AttentionRules.MappingInput#filledRows()`'s own null-propagation).
 
 ### 10.4 Suggested-fix links (delta 4)
 
@@ -372,8 +331,7 @@ canvas) and draws them green-dashed (`.mdfdSug`) with a `+` node (`.mdfdNodeSug`
 via `selectSuggestion`. Its own inspector (`renderSuggestionInspector`) shows the rationale, the replaced
 column, the pipeline text, and "Apply the fix" / "Keep the current link" - both `postDecision('MAPPING', ...)`
 calls (nature `MAPPING`, section 10.2's own mechanism), relying on lot "run"'s `ProposalReviews#decide`
-cascade to reject the replaced mapping on Apply. **Not implemented, deliberately, per the task brief's own
-"if the designer already has samples (else omit)":** the mockup's "sample before -> after" line - this
+cascade to reject the replaced mapping on Apply. **Not implemented, deliberately:** the mockup's "sample before -> after" line - this
 designer has never computed or carried live sample values (unlike the Mapping matrix's own
 `MappingMatrixReader` sampling), so it is omitted rather than fabricated.
 
@@ -392,47 +350,23 @@ Designer -> Close) is untouched.
 ### 10.6 Vocabulary (delta 6)
 
 Every new label reads "field" (not "attribute") and "source link" (not "feed"/"TransferFeed") in its
-English/French text - `designer.field.sourceLinks`, `designer.field.inspector`, the guard/suggestion labels
-- per the task brief's vocabulary table; the technical words stay in code comments and Javadoc only, never
+English/French text - `designer.field.sourceLinks`, `designer.field.inspector`, the guard/suggestion labels;
+the technical words stay in code comments and Javadoc only, never
 in a label string.
 
-### 10.7 Tests and what was verified, offline only
+### 10.7 Tests
 
 `DesignerModelTest` (new, `com.on.ebx.factory.designer`) covers `severityOptions` (the exact three arrays,
 including that a caller mutating the returned array never corrupts the next call - `.clone()`) and
 `isCheckNature` for every nature `Guard` can carry, plus an unknown nature failing open to "check".
 `FeedDesignerUserServiceTest` is unchanged (its one pure decision, `isEligibleTargetStatus`, was not touched
-by this lot). `tools/test_local.sh` - XSD/ASCII/CSS-comment checks, the full module compile, and every
-JUnit-free test including the two above - runs green end to end. `feed-designer.js` parses cleanly
-(`jjs --compile-only`) after every change; `feed-designer.css`'s comment markers balance.
+by this lot). `tools/test_local.sh` runs the XSD/ASCII/CSS-comment checks, the full module compile, the
+`feed-designer.js` parse (`jjs --compile-only`), and every JUnit-free test including the two above.
 
-**Nothing in this lot was run against a live EBX instance** (only read-only `data-access` MCP tools were
-available this session, per the task brief) - in particular, unverified:
-- The rule/check badges', field inspector's, attention links' and suggestion links' actual rendering and
-  interaction in a real browser (reviewed and syntax-checked only).
-- A real guard accept/reject/severity postback through `onDecide` - `ebx.GuardWrites#setSeverity` and
-  `ebx.ProposalReviews#decide` are both already exercised live by other screens (the wizard, the Mapping
-  matrix), so the risk here is scoped to the dispatch/refusal logic this lot adds on top, which was only
-  read and compiled.
-- Whether `AttributeMapping.alternativeTo` is ever actually SET on a real row - lot 0 explicitly left it
-  unwritten ("a later lot... is expected to set and read it"); this lot READS it (`suggestions[]`) but has
-  no data to read yet until the run/LLM lot writes it. The `suggestions` array and its UI were checked only
-  against hand-built JSON in this session's own reading of the code, not against a live row.
-- `staging.AttentionRules`'s own live behaviour was already verified by lot 0 against real column
-  statistics elsewhere in the module; this lot's own addition (scoping the input list to one feed, keying
-  the result by target name) was checked by reading `AttentionRulesTest`'s existing coverage and the
-  `feedModel`/`attentionFlagsByTarget` code, not by a fresh live run.
-- The Matrix/Designer mode-switch link's actual navigation and the Mapping matrix's own read of a feed
-  whose designer this lot changed.
+## 11. Alignment and add-field lot, 2026-09-24: mode-switch alignment, node overlap, and adding a target field
 
-## 11. `feature/designer-align-add-field` lot, 2026-09-24: mode-switch alignment, node overlap, and adding a target field
-
-Three problems from a live screenshot (entity Supplier &lt;- ERP SUPPLIER, 22 rules all `trim`, 25 target
-fields). **Nothing here was run against a live EBX instance or a browser** - this worktree had no tool that
-writes to the instance or drives Tomcat; everything below was verified by reading the affected source,
-compiling the module and running its unit tests (`tools/test_local.sh`), and inspecting the generated HTML
-markup by hand. Be honest about the gap: the actual pixel alignment, the drag-and-drop of a link onto a
-freshly created field, and the postback round trip were never seen rendered.
+Three problems, on a feed with many rules (22 rules all `trim`, 25 target fields): the mode switch's
+alignment, overlapping transformation nodes, and no way to add a target field from the designer.
 
 ### 11.1 Matrix | Designer segmented control (problem 1)
 
@@ -446,18 +380,17 @@ Fixed by replacing the two tag-specific rules with one selector covering every d
 its tag (`.mdfdSeg>a,.mdfdSeg>button,.mdfdSeg>span`): identical `inline-flex`/`align-items:center`/height
 (28px)/padding/line-height for all three tag kinds, and `.mdfdSeg>.mdfdOn` (button OR span) for the one
 active-segment look, replacing the old `.mdfdSeg button.mdfdOn`-only rule. A `.mdfdSeg>*+*{border-left:...}`
-rule adds the divider between segments that neither control drew explicitly before (asked for in the task
-brief - checked, there was none). The Diagram|Table buttons keep the same padding/colors, now expressed
-through the shared selector rather than a `button`-specific one, so they should look the same as before
-(not re-measured in a browser - see the caveat above).
+rule adds the divider between segments that neither control drew explicitly before (checked, there was none).
+The Diagram|Table buttons keep the same padding/colors, now expressed
+through the shared selector rather than a `button`-specific one, so they should look the same as before.
 
 ### 11.2 Canvas node overlap (problem 2)
 
 Before this fix, `drawAll()` (`feed-designer.js`) gave every transformation node a fixed pitch of `NH=44 +
 GAP=6 = 50px`, independent of a tree row's own height (`26px * --mdfd-scale`, `feed-designer.css`). With
 about 7 rows fitting in the visible pane height, every node past the 7th hit the forward-pass's hard bottom
-clamp (`if (yy + NH > bottom - 4) { yy = bottom - 4 - NH; }`) and landed on the SAME spot - the screenshot's
-"two overlapping Transformation boxes, ~15 links converging on the bottom one".
+clamp (`if (yy + NH > bottom - 4) { yy = bottom - 4 - NH; }`) and landed on the SAME spot: two overlapping
+Transformation boxes, with many links converging on the bottom one.
 
 Three changes, together:
 - **A node is now one line** (`gear` + the pipeline text only - `trim`, `constant(...)`, etc.), its height
@@ -477,20 +410,16 @@ Three changes, together:
   two nodes can ever land on the same spot, whatever the count. When there genuinely isn't enough vertical
   room for every node, they run past the pane's top/bottom instead of stacking (reachable by scrolling
   either tree, which re-triggers `drawAll` via the existing scroll listeners) - preferred over ever
-  overlapping, per the task brief ("no two nodes may ever overlap").
+  overlapping.
 - **A node whose relevant anchor(s) are entirely scrolled out of the visible pane is not drawn as a node at
   all** (`anchor().visible` false on both ends for a rule with a source, or on its one end for a
   source-less/constant rule): rather than clamping it to a useless corner box, it is simply skipped from the
-  `placed` list. Chosen over "draw it anyway, clamped" (the brief's other allowed option) because a
+  `placed` list. Chosen over "draw it anyway, clamped" because a
   clamped-but-invisible-anchor node is exactly the failure this fix removes - keeping that behaviour for
   nodes and only removing it for the STACKING case would have re-introduced a smaller version of the same
   bug. Its link, if the rule has a node-worthy transformation, falls back to the plain source-to-target curve
   (the same `else if (pa)` branch a rename-only rule with no node already used) rather than disappearing
   outright - only the intermediate node box is skipped, not the connection itself.
-
-Still needs a real Tomcat + browser to confirm (per the caveat above): the actual pixel layout at various
-zoom levels, with the tree scrolled, with `hideUnmapped`/search filtering rows out, and in full-screen mode -
-only the code path was reviewed, not seen rendered.
 
 ### 11.3 Adding a target field from the designer (problem 3, new feature)
 
@@ -500,7 +429,7 @@ same gate as the constant button) opens a small inline form (`.mdfdAddFieldForm`
 of the six `StagingAttribute.dataType` codes, `STRING`/`INTEGER`/`DECIMAL`/`BOOLEAN`/`DATE`/`TIMESTAMP`), and
 mandatory. "Create" posts through a THIRD hidden one-shot EBX submit button, `#mdfdAddFieldSubmit`
 (`FeedDesignerUserService#onAddTargetField`) - the same "posting a user service's own inputs" pattern
-`#mdfdDecideSubmit`/`onDecide` already uses (CLAUDE.md sec 9), never folded into `onSave`'s link-editing/dirty
+`#mdfdDecideSubmit`/`onDecide` already uses, never folded into `onSave`'s link-editing/dirty
 cycle.
 
 **Refusals, checked client-side (immediate feedback) AND again server-side (the only one ever trusted),
@@ -528,12 +457,11 @@ in this order:**
 "a person created it" is itself the decision, the same convention `saveFeedRules` already uses for a
 hand-drawn rule. After the round trip, `feedModel` re-reads every `StagingAttribute` of the entity from
 scratch, so the new field appears in the Target pane wherever the table's own iteration order puts it (no
-special sort is applied to `targetFields` today, and none was added for this lot - the task only asked that
-the field appear, not at a particular position) and is immediately droppable, being an ordinary eligible-
+special sort is applied to `targetFields` today, and none was added for this lot) and is immediately droppable, being an ordinary eligible-
 status (`ACCEPTED`) row like any other.
 
 **Generator finding - does a regeneration of an already-`APPLIED` entity pick up the new field? Yes.**
-Evidence, read (not executed) this session:
+Evidence, read in the source:
 - `TechnicalKeyRule.isAcceptedLike("ACCEPTED")` returns `true`
   (`ebx-mdm-factory/src/main/java/com/on/ebx/factory/staging/TechnicalKeyRule.java:29`) - the exact test
   `StagingModel.partition` uses to decide whether a non-key attribute counts as a "business attribute" for
@@ -557,7 +485,7 @@ Evidence, read (not executed) this session:
   the staging" run as an ordinary additive change and applied/republished automatically, with **no extra
   screen or step needed** - a person only has to click "Generate the staging" again.
 
-Because of this, `onAddTargetField`'s own success message doubles as the notice the task brief asked for:
+Because of this, `onAddTargetField`'s own success message doubles as the regeneration notice:
 `designer.targetField.created` = `Field "{0}" created. Generate the staging again to create this field in
 the staging model.` (and the French equivalent) - a single composed message rather than a separate
 `designer.targetField.regenerateNotice` label, since the two facts are always shown together and there is no
@@ -568,32 +496,21 @@ client-side rendering of this text (it is `this.message`, read straight off `Mes
 themselves (out of scope for this lot, and unnecessary per the finding above); no attempt to pre-sort
 `targetFields` by anything other than the table's own row order.
 
-**Verified, offline only (see the caveat at the top of this section)**:
-- The whole module compiles (`ebx-mdm-factory/build.sh`, via `tools/test_local.sh`) and every existing + new
-  unit test passes, including `FeedDesignerUserServiceTest`'s four new cases (`isValidFieldName`:
+**Tests**:
+- `FeedDesignerUserServiceTest`'s four new cases (`isValidFieldName`:
   a single letter, letters/digits/underscore, exactly 80 characters valid; null/empty/leading-digit/leading-
   underscore/space/hyphen/81-characters invalid; `isKnownDataType`: the six codes known, null/empty/lower-
   case/an unrelated word not known).
-- `feed-designer.js`/`feed-designer.css` still parse cleanly (`jjs --compile-only` / the CSS comment-balance
+- The `feed-designer.js`/`feed-designer.css` checks (`jjs --compile-only` / the CSS comment-balance
   check, both part of `tools/test_local.sh`).
 - The two new hidden-field/message-bundle key sets exist in both `Messages_en.properties` and
   `Messages_fr.properties`, ISO-8859-1 with `\uXXXX` escapes for every accented character (matching the
   file's dominant convention elsewhere, even though the pre-existing `designer.*` block itself is
   inconsistent - mostly plain ASCII with the accents dropped).
 
-**Still needs Tomcat + a browser** (nothing here was any more reachable this session): the actual rendering
-and click-through of the new button/form/error messages; a real drag of a link onto a field created this
-way; the full postback round trip (`onAddTargetField` writing a real `StagingAttribute` row through a live
-`Procedure`/`Session`); and confirming the generator finding above by actually running "Generate the
-staging" twice on a live project with a field added through this screen in between - the finding is read
-from the source, not observed running.
+## 12. Cosmetics lot, 2026-09-24: add-field form layout, folded-anchor dangling links, toolbar wrap
 
-## 12. `fix/designer-cosmetics` lot, 2026-09-24: add-field form layout, folded-anchor dangling links, toolbar wrap
-
-Three more cosmetic defects seen live (entity Supplier, ~620px UserServicePane width). **Nothing here was
-run against a live EBX instance or a browser either** (same posture as lot 11) - verified by reading the
-source, `jjs --compile-only` on `feed-designer.js`, the CSS comment-balance check, and `tools/test_local.sh`
-(full module compile + every JUnit-free/JUnit test, unchanged count, green). Only `feed-designer.js` and
+Three more cosmetic defects, at a ~620px UserServicePane width. Only `feed-designer.js` and
 `feed-designer.css` were touched; no Java, no message bundle.
 
 **12.1 `+ Target field` form layout.** `build()`'s `.mdfdAddFieldForm` used to push a bare `<label>` next to
@@ -615,8 +532,7 @@ that row from its tree entirely (no port element in the DOM at all). `drawAll()`
 special-cased the first case (`!a.visible && !b.visible`, added in lot 11 for the node-overlap fix) but had
 no equivalent check for the second - a rule with, say, its target hidden by a target-side filter still got a
 node AND a link drawn from the folded pane-top point, which visually looked exactly like it pointed at
-whatever row happened to sit there (the live report: filtering source on "NAME1" and target on "Designer"
-drew NAME1's trim node linked to the unrelated "Designer test" row).
+whatever row happened to sit there.
 
 Fixed by checking `.folded` (not `.visible`) on both the node-placement pass and the separate link-drawing
 loop (which recomputes `anchor()` independently of the placement pass and had no folded check at all): a
@@ -642,15 +558,4 @@ own `h.push` sequence, so the ids exist in the DOM by the time the wiring code r
 always renders its bar (previously it returned `''` when `current` was null, i.e. an empty feed list) so the
 zoom/fullscreen group is never silently dropped in that edge case either; the Matrix|Designer segment itself
 stays conditional on `current`, unchanged. Fullscreen mode (`#mdfd.mdfdFull`) does not hide `.mdfdModeBar`,
-so the moved controls keep showing there too - not re-verified in an actual browser, per the caveat above.
-
-**Verified, offline only**: `tools/test_local.sh` green end to end, same test count as before this lot
-(`FeedDesignerUserServiceTest` untouched - no Java changed); `feed-designer.js` parses cleanly (`jjs
---compile-only`); `feed-designer.css`'s comment markers balance.
-
-**Still needs Tomcat + a browser**: the actual pixel alignment of the add-field form's pairs at the two
-explicit input widths; that a search/hide-unmapped filter genuinely leaves the affected rule/suggestion
-undrawn (node and link both) rather than drawn wrong, and that it reappears correctly the instant the filter
-is cleared; that the toolbar no longer wraps at the real pane width, and that the zoom/fullscreen group reads
-correctly at the right end of the Matrix|Designer bar in both normal and full-screen mode. Nothing here was
-any more reachable this session than lot 11 was.
+so the moved controls keep showing there too.

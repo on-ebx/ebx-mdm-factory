@@ -77,8 +77,7 @@
 		}
 
 		// focus AND click: a click on the already-focused input (the picked label showing) must also select the
-		// label and reopen the whole list, or the next keystroke lands inside the label ("sap-odata://…skafap…",
-		// measured on the static preview, 2026-09-23)
+		// label and reopen the whole list, or the next keystroke lands inside the label ("sap-odata://…skafap…")
 		function showAll() { input.select(); open(true); }
 		input.addEventListener("focus", showAll);
 		input.addEventListener("click", function () { if (list.hidden) showAll(); });

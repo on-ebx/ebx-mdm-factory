@@ -13,8 +13,8 @@ import com.on.ebx.factory.review.MatchPlanView;
 /**
  * JUnit-free, like the rest of this module's tests: run the main, a failure throws. Covers the pure helpers
  * the diagnostic-visibility lot (2026-09-22) added to {@link MatchPlanSimulationRunner} - field-name
- * normalisation/matching (task brief item 2), the score-diagnostic aggregation (item 1), and the near-miss
- * applicability test (item 3) - no live {@code Session}/{@code Adaptation} needed, same discipline as {@link
+ * normalisation/matching, the score-diagnostic aggregation, and the near-miss
+ * applicability test - no live {@code Session}/{@code Adaptation} needed, same discipline as {@link
  * MatchPlanSimulationRunnerSqlTest}.
  */
 public final class MatchPlanSimulationRunnerScoreMatchTest
@@ -52,7 +52,7 @@ public final class MatchPlanSimulationRunnerScoreMatchTest
 		MatchPlanSimulationRunnerScoreMatchTest.check("null in, null out", MatchPlanSimulationRunner.lastPathStep(null) == null);
 	}
 
-	/** Task brief item 2: "strip a leading / or ./, compare the last path step too". */
+	/** Strip a leading / or ./, compare the last path step too. */
 	private static void matchScoreFieldToPlanField_exactAndLastStepAndNoMatch()
 	{
 		final List<String> planFields = Arrays.asList("name", "country");
@@ -150,7 +150,7 @@ public final class MatchPlanSimulationRunnerScoreMatchTest
 
 	// ------------------------------------------------------------------------------------------ near-miss applicable
 
-	/** Task brief item 3: not applicable with no exact field at all, or when the only exact field IS the key itself (nothing left to probe a "same exact fields, different key" pair with). */
+	/** Not applicable with no exact field at all, or when the only exact field IS the key itself (nothing left to probe a "same exact fields, different key" pair with). */
 	private static void nearMissApplicable_falseWithNoExactFieldOrKeyEqualsOnlyExactField()
 	{
 		MatchPlanSimulationRunnerScoreMatchTest.check("no exact field at all -> not applicable",
@@ -165,7 +165,7 @@ public final class MatchPlanSimulationRunnerScoreMatchTest
 
 	// ---------------------------------------------------------------------------------------------- diagnostics
 
-	/** Task brief item 1: "count + first distinct messages, capped at 3". */
+	/** Count + first distinct messages, capped at 3. */
 	private static void buildScoreDiagnostics_countsEveryOccurrenceCapsDistinctMessagesAtThree()
 	{
 		final List<String> raw = Arrays.asList("A", "A", "B", "C", "D", "D", "D");

@@ -13,7 +13,7 @@ import com.on.ebx.factory.core.WriterGuard.Writer;
 import com.orchestranetworks.schema.SchemaNode;
 
 /**
- * Audit F-06: the decision of the writer guard ({@link WriterGuard}) and its EBX half ({@link WriterShapes}) - kinds read off a schema node, a refusal that
+ * the decision of the writer guard ({@link WriterGuard}) and its EBX half ({@link WriterShapes}) - kinds read off a schema node, a refusal that
  * names writer / path / version / switch, one switch per writer, the global switch, and a guard that itself fails never blocking a writer. JUnit-free: run the main.
  */
 public final class WriterGuardTest

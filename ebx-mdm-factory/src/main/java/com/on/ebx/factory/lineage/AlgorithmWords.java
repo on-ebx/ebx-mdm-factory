@@ -6,12 +6,12 @@ import java.util.Map;
 
 /**
  * Short, human words for a {@code ebx-addon-mame@...} matching algorithm code - the comparison panel's own
- * "field, in words, {@code name} (fuzzy match)" line (task brief, 2026-09-22, "decide on a suspect" lot).
+ * "field, in words, {@code name} (fuzzy match)" line (2026-09-22, "decide on a suspect" lot).
  * <p>
- * <b>A small, LOCAL map - not {@code review.ProposalWording}'s.</b> The task brief said to reuse that class'
- * own algorithm-word map "if it exists on {@code main} by the time you merge" - it does not (checked
+ * <b>A small, LOCAL map - not {@code review.ProposalWording}'s.</b> That class has no algorithm-word map to
+ * reuse (checked
  * 2026-09-22: {@code review.ProposalWording} has no algorithm vocabulary of its own, only {@code
- * mappingStepProposition} for cleaning steps), so this is the fallback "small local map" the brief allowed.
+ * mappingStepProposition} for cleaning steps), so this is a small local map.
  * <p>
  * <b>The 11 codes covered</b> come from `docs/MATCHING.md`'s own measured read of {@code
  * matching_config_schema}'s algorithm enum (2026-09-21, {@code master.MatchPlanLlmPass}'s own investigation):
@@ -44,8 +44,8 @@ final class AlgorithmWords
 	}
 
 	/**
-	 * @param pAlgorithm the raw code, with or without the {@code ebx-addon-mame@} prefix (CLAUDE.md &sect;8's
-	 *            own "algorithm codes are prefixed and must be passed as-is" - this method strips the prefix
+	 * @param pAlgorithm the raw code, with or without the {@code ebx-addon-mame@} prefix (rule:
+	 *            "algorithm codes are prefixed and must be passed as-is" - this method strips the prefix
 	 *            only for LOOKUP, never for anything sent back to the add-on) - null/blank answers an empty
 	 *            string, never {@code "null"} or a stray label.
 	 */

@@ -11,8 +11,8 @@ import java.util.Set;
  * {@code MatchPlanTreeLayoutTest}, which pins these exact coordinates node by node). No SVG, no HTML, no
  * i18n - {@link MatchPlanTreeDiagram} is the only caller.
  * <p>
- * <b>The algorithm</b> (task brief: "one column per leaf, one row per level, a leaf sits right under its
- * parent"):
+ * <b>The algorithm</b> (one column per leaf, one row per level, a leaf sits right under its
+ * parent):
  * <ol>
  * <li>Walk the tree in pre-order, TRUE branch before FALSE (matching the "left = passes" convention of the
  * mockup), assigning every LEAF OCCURRENCE (not every leaf outcome - the same outcome, e.g. {@code
@@ -28,7 +28,7 @@ import java.util.Set;
  * leaf reached one level down from the root sits in the SAME row as a sibling internal node reached at the
  * same depth (the mockup's own leaves are NOT all pushed down to the tree's maximum depth).</li>
  * </ol>
- * <b>Folding</b> (task brief: "beyond 12 leaves, subtrees below depth 2 fold"): when the tree has more than
+ * <b>Folding</b> (beyond 12 leaves, subtrees below depth 2 fold): when the tree has more than
  * {@link #FOLD_LEAF_THRESHOLD} leaf occurrences, every INTERNAL node at depth exactly 2 becomes a
  * {@link Box#foldRoot} - every box in its subtree (including itself) carries {@link Box#hiddenGroupId} set
  * to that node's own id, which {@link MatchPlanTreeDiagram} uses to wrap the real content in an initially
@@ -40,12 +40,12 @@ import java.util.Set;
  * the FULL, unfolded tree even while parts of it are collapsed). This keeps one single layout pass valid
  * whether or not anything ends up folded (expanding a fold never needs a re-layout, since the coordinates
  * were already correct) at the cost of a folded tree sometimes leaving blank horizontal space next to a
- * collapsed placeholder - acceptable given the task brief's own "wider than the page scrolls horizontally"
+ * collapsed placeholder - acceptable given the "wider than the page scrolls horizontally"
  * rule and the effort this lot had budgeted for a fully compacting alternative (a nested, re-centred local
  * layout per collapsed subtree).
  * <p>
  * <b>Leaf width follows its own text, column spacing follows the widest leaf</b> (tree-diagram-labels fix lot,
- * 2026-09-22, {@code docs/MATCHING.md} &sect;16.10 - the product owner's live screenshot showed the SUSPECT leaf's own
+ * 2026-09-22, {@code docs/MATCHING.md} &sect;16.10 - a live screenshot showed the SUSPECT leaf's own
  * wording clipped at the pre-lot fixed 120px): {@link #leafWidthFor} sizes a leaf from the LONGER of its two
  * text lines (~6.2px/char at 10.5px bold, +24px padding, clamped to {@link #MIN_LEAF_WIDTH}/{@link
  * #MAX_LEAF_WIDTH}) - the caller ({@link MatchPlanTreeDiagram#computeLeafWidths}) resolves the actual localized
@@ -65,14 +65,14 @@ final class MatchPlanTreeLayout
 	static final int NODE_HEIGHT = 60;
 	/** The pre-lot fixed leaf width - now also the floor of {@link #leafWidthFor}'s clamp. */
 	static final int MIN_LEAF_WIDTH = 120;
-	/** Ceiling of {@link #leafWidthFor}'s clamp - task brief: "maximum 200". */
+	/** Ceiling of {@link #leafWidthFor}'s clamp - maximum 200. */
 	static final int MAX_LEAF_WIDTH = 200;
 	static final int LEAF_HEIGHT = 40;
-	/** Task brief: "beyond 12 leaves". */
+	/** Folding starts beyond 12 leaves. */
 	static final int FOLD_LEAF_THRESHOLD = 12;
-	/** Depth at which a subtree folds - task brief: "subtrees below depth 2 fold" (see class Javadoc for why depth 2 alone catches every deeper node too). */
+	/** Depth at which a subtree folds - subtrees below depth 2 fold (see class Javadoc for why depth 2 alone catches every deeper node too). */
 	static final int FOLD_DEPTH = 2;
-	/** ~px per character at the leaf's 10.5px bold text, for {@link #leafWidthFor} - task brief's own approximation. */
+	/** ~px per character at the leaf's 10.5px bold text, for {@link #leafWidthFor} - an approximation. */
 	private static final double LEAF_CHAR_WIDTH_PX = 6.2;
 	/** Left+right padding budget added on top of the raw character width, for {@link #leafWidthFor}. */
 	private static final int LEAF_TEXT_PADDING_PX = 24;
@@ -82,7 +82,7 @@ final class MatchPlanTreeLayout
 	}
 
 	/**
-	 * Width (px) for a leaf box sized to the LONGER of its two text lines - task brief formula: ~{@link
+	 * Width (px) for a leaf box sized to the LONGER of its two text lines: ~{@link
 	 * #LEAF_CHAR_WIDTH_PX} per character at 10.5px bold, plus {@link #LEAF_TEXT_PADDING_PX} of padding, clamped
 	 * to [{@link #MIN_LEAF_WIDTH}, {@link #MAX_LEAF_WIDTH}]. Pure text-length math, no i18n: the caller resolves
 	 * the actual localized title/body strings first. Either argument may be {@code null} (treated as empty).
@@ -199,8 +199,7 @@ final class MatchPlanTreeLayout
 	/**
 	 * tree-plain-words lot (2026-09-23): the node-card size for one plan - {@code MatchPlanTreeDiagram} widens
 	 * the cards to {@link #WIDE_NODE_WIDTH} and grows them by one text line per extra body line (the field
-	 * list now wraps instead of being cut at 40 characters - the product owner: "l'affichage est rogne, il faut utiliser
-	 * plus de place"), uniform across the plan so rows stay aligned. {@link #DEFAULT} is the pre-lot geometry,
+	 * list now wraps instead of being cut at 40 characters, so the display is not clipped), uniform across the plan so rows stay aligned. {@link #DEFAULT} is the pre-lot geometry,
 	 * what the two-argument {@link #layout(ReviewDecisionTree.Plan, Map)} still uses (its pinned test
 	 * coordinates are unchanged).
 	 */

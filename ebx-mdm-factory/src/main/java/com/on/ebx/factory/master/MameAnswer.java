@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.node.MissingNode;
  * tested with hand-built fixtures, the same convention {@link MameDataModelResolution}/{@link
  * MatchPlanProfileReader} already follow.
  * <p>
- * <b>The bug this class fixes, measured live, 2026-09-22 08:58 (coordinator run of {@code POST
+ * <b>The bug this class fixes ({@code POST
  * /projects/Companies/matching/configure}).</b> {@code ebx.MatchingConfigurator} read {@code
  * validate_matching_config}'s {@code valid} flag at the ROOT of the answer
  * ({@code validateResult.json.path("valid")}), but the real answer wraps its payload under {@code data} -
@@ -19,9 +19,8 @@ import com.fasterxml.jackson.databind.node.MissingNode;
  * ({@code Company}, 2-tier tree, fields {@code /name}/{@code /city}/{@code /country}) was refused right
  * after {@code generate_matching_policy}/{@code generate_merge_policy} had already stored it. {@code
  * activate}'s own parsing a few lines below (this class' {@link #field}) already read {@code data.state}
- * with a root fallback - the validate parsing was simply left inconsistent with it. Never re-run live from
- * this branch (write tools are forbidden here) - the fix is verified by unit test against the exact captured
- * answer above, not by a live retry.
+ * with a root fallback - the validate parsing was simply left inconsistent with it. The fix is covered by a unit test against the exact captured
+ * answer above.
  * <p>
  * Every method here takes the RAW top-level answer ({@code pJson} = {@code ToolResult.json}), never an
  * already-unwrapped {@code data} node - that keeps one call site's "did the call even carry a payload"

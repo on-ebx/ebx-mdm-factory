@@ -8,8 +8,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  * the default path, see {@link ModelRehearsal}). The tool's contract: <i>"Create a NEW model from a Tier-1
  * JSON tree, then run a single terminal validate + compile. Atomic: any op failure rolls the partial model
  * back (delete-on-fail)"</i>; the answer carries {@code built}, {@code valid}, {@code compiled},
- * {@code validationFindings}, {@code compileFindings} and {@code deletedOnFailure} (read live with
- * {@code dry_run: true}, 2026-09-30: an op that fails - unknown field type - answers {@code built:false,
+ * {@code validationFindings}, {@code compileFindings} and {@code deletedOnFailure} (with
+ * {@code dry_run: true}: an op that fails - unknown field type - answers {@code built:false,
  * compiled:false, valid:false} with a {@code BUILD_OP_FAILED} finding; a model that builds answers {@code
  * valid:true, compiled:true} with the compile findings, warnings included).
  * <p>

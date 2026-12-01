@@ -310,7 +310,7 @@ public final class BusinessObjectRewritePlanTest
 
 	private static void treeFieldDoNothing_readsNotMatch() throws Exception
 	{
-		// the add-on build 6.3.0.5-RC3 stores NOT_MATCH where a plan may still say DO_NOTHING: no difference for the comparator, no op for the planner
+		// the add-on stores NOT_MATCH where a plan may still say DO_NOTHING: no difference for the comparator, no op for the planner
 		final String desired = DESIRED_ADRESSE.replace("'/street','algorithm':'ebx-addon-mame@fuzzyFullText','bothNullValueHandling':'NOT_MATCH'", "'/street','algorithm':'ebx-addon-mame@fuzzyFullText','bothNullValueHandling':'DO_NOTHING'");
 		check(!desired.equals(DESIRED_ADRESSE), "fixture changed");
 		check(MatchingPolicyComparator.sameDecisionTree(BusinessObjectRewritePlanTest.json(STORED_ADRESSE).path("decisionTree"), BusinessObjectRewritePlanTest.json(desired).path("decisionTree")),

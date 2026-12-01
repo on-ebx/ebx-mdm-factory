@@ -14,7 +14,7 @@ import com.on.ebx.factory.quality.CleaningSteps;
  * Lot M6 (2026-10-04): what {@code ebx.StagingLoader} hands to {@code MappingEngine.compute} for ONE feed, and the
  * per-field scope of the cleaning steps.
  * <p>
- * <b>The bug this settles</b> (measured on Vol100k / Vol1m, ECOM feed of Personne): two mappings read the SAME landing
+ * <b>The bug this settles</b> (the ECOM feed of Personne): two mappings read the SAME landing
  * column {@code FULL_NAME} ({@code firstName} and {@code lastName}, each with its own regex pipeline, both correct on the
  * raw value) and the {@code lastName} mapping carried one {@code UPPER} cleaning step. The loader applied the steps of a
  * mapping into the row document under the SHARED column name, so {@code firstName}'s regex ran on {@code AURELIE-SOPHIE

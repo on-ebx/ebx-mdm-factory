@@ -4,7 +4,7 @@ package com.on.ebx.factory.core;
  * Whether a generated model is first rehearsed - {@code build_data_model(dry_run: true)}, a full throwaway
  * copy that is validated, compiled and deleted, then the real build (wave 2, lot V2-C). Off by default: the
  * real build is atomic and already validates and compiles ({@link ModelBuildAnswer}), so the rehearsal only
- * doubled the build time (~1 s per field on 6.3.0-rc2; about 10 ms per operation, one transaction, on 6.3.0-gp: docs/VOLUME.md, "Model build time, re-measured"). Kept for diagnosis behind the system property
+ * doubled the build time (about 10 ms per operation, one transaction: docs/VOLUME.md). Kept for diagnosis behind the system property
  * {@value #PROPERTY}{@code =true} (JVM option, read at each build, no restart needed to flip it with a
  * debugger but a restart to set it).
  */

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end scenario of the MDM Factory on the B2C test (lot H2): landing + staging, driven through REST and Data Services only.
 
-Replaces the manual screenshot retests of 2026-10-17 (test-landing-b2c, test-staging-b2c). See docs/E2E-B2C.md.
+See docs/E2E-B2C.md.
 
     EBX_URL=http://localhost:8080 EBX_USER=<administrator> EBX_PASSWORD=<password> tools/e2e/b2c_scenario.sh [--cleanup] [--through N] [--report FILE]
     tools/e2e/b2c_scenario.sh --selftest      # the assertion logic on canned data, no instance needed
@@ -507,7 +507,7 @@ class Scenario:
         self.person_feeds = [f for f in feeds if L.live(f)]
         fed = L.feed_tables(self.person_feeds)
         want = set(L.text(t["id"]) for t in self.tables.values())
-        # integration 2026-10-17 (live hard run E2EHARD20261017203246): the model may legitimately keep a source of another kind (store tickets =
+        # the model may legitimately keep a source of another kind (store tickets =
         # purchases) out of the person entity - only the sources this scenario NEEDS in it (REQUIRED_PERSON_APPS) are strict; the others are noted
         self.person_apps = set(app for app, t in self.tables.items() if L.text(t["id"]) in fed)
         required = set(a for a in self.REQUIRED_PERSON_APPS if a in self.tables)
@@ -625,7 +625,7 @@ class Scenario:
                     if res.get("ok"):
                         tally[d["status"]] += 1
                     elif d["nature"] == "MAPPING_STEP" and L.is_incomplete_code_table_refusal(res.get("reason")):
-                        # staging last points (2026-10-17): the factory does not accept a code table while an observed code with rows has no target. Documented policy of
+                        # the factory does not accept a code table while an observed code with rows has no target. Documented policy of
                         # this scenario (it cannot fill a table the way a person does, with Edit): such a table is REJECTED, and said so
                         rr = self.post("/projects/%s/staging/decisions" % self.code, {"decisions": [{"nature": d["nature"], "id": d["id"], "status": "REJECTED"}]})
                         out = rr.json()
@@ -669,9 +669,9 @@ class Scenario:
         return self.admin.request("PUT", self.rest + tail, body)
 
     def check_constraints_applied(self):
-        # integration 2026-10-17: the staging load applies the accepted STAGING-zone constraints itself (ebx.ConstraintAutoApply);
+        # the staging load applies the accepted STAGING-zone constraints itself (ebx.ConstraintAutoApply);
         # accepted before the model existed, they used to stay ACCEPTED forever.
-        # lot M4 (2026-10-18, point C): one the load CANNOT apply (the model left a parameter "to be provided": CapabilitySuggestion 333 and 351 of the automated test) stays ACCEPTED
+        # lot M4, point C: one the load CANNOT apply (the model left a parameter "to be provided": CapabilitySuggestion 333 and 351 of the automated test) stays ACCEPTED
         # on purpose, but the row must say why (applyMessage); a row left ACCEPTED with an empty applyMessage is the defect - nothing tells the person what to do.
         resp, rows = self.ds.select("CapabilitySuggestion", "./project='%s' and ./nature='SCRIPT_CONSTRAINT'" % self.code)
         left = [r for r in rows if L.text(r.get("status")) == "ACCEPTED" and L.text(r.get("zone")) in ("", "STAGING")]
@@ -699,7 +699,7 @@ class Scenario:
         self.verify()
 
     def preflight(self):
-        # integration 2026-10-17: lot H1's POST runs a fresh check and answers the report (blocking, blockingRows, blockingLinks…)
+        # lot H1's POST runs a fresh check and answers the report (blocking, blockingRows, blockingLinks…)
         r = self.post("/projects/%s/staging/preflight" % self.code)
         data = r.json()
         bad = r.status != 200 or (isinstance(data, dict) and (data.get("blocking") is True or data.get("ready") is False or data.get("ok") is False))
@@ -737,8 +737,8 @@ class Scenario:
             rows_of[L.text(e["id"])] = rows
             written = L.to_int(e.get("lastLoadWritten")) + L.to_int(e.get("lastLoadUnchanged"))
             if L.no_feed(e):
-                # lot M7 (2026-10-18): an accepted entity no accepted mapping feeds - the load says so on the row; the model's variance (ContactEmail on
-                # E2EMASTER20261017235630), not the engine, is what left it empty: information, not a failure
+                # lot M7: an accepted entity no accepted mapping feeds - the load says so on the row; the model's variance (ContactEmail on
+                # a given run), not the engine, is what left it empty: information, not a failure
                 self.rep.info("6", "%s: no feed (nothing loaded, said on the row)" % name, "%d row(s) in the table, last load: %s" % (len(rows), clip(L.text(e.get("lastLoadMessage")), 160)))
                 continue
             self.rep.check("6", "%s: rows written" % name, len(rows) > 0 and written > 0, "%d row(s) in the table, %d written/unchanged by the last load" % (len(rows), written),
@@ -793,7 +793,7 @@ class Scenario:
         self.check_phone_per_source(rows, pf)
         by_attr = set(L.text(m.get("attribute")) for m in self.mappings_reading(L.NAME_COLUMNS))
         sources = [L.text(a.get("name")) for a in self.attributes if L.text(a["id"]) in by_attr]
-        # lot M11 (2026-10-18): a name key is found by what computes it - a SCRIPT derivation of the names library (Fasttrack.lib.names), whoever proposed it (the Factory's rule or the
+        # lot M11: a name key is found by what computes it - a SCRIPT derivation of the names library (Fasttrack.lib.names), whoever proposed it (the Factory's rule or the
         # model) and whatever its function and its attribute are called - and, as before, by being derived from a mapped name column or by a name-and-key attribute name
         resp, suggestions = self.ds.select("CapabilitySuggestion", "./project='%s' and ./nature='SCRIPT_DERIVATION'" % self.code)
         by_library = L.name_derivation_attributes(self.attributes, suggestions if resp.status == 200 else [])
@@ -801,7 +801,7 @@ class Scenario:
         name_attrs = [a for a in self.attributes if L.live(a) and (L.text(a["id"]) in by_library_ids or L.text(a.get("derivedFrom")) in by_attr or (
             L.text(a.get("derivation")) and re.search(r"name.*key|key.*name", L.text(a.get("name")), re.IGNORECASE)))]
         if not name_attrs:
-            # integration 2026-10-17: whether the model proposes a name key varies from run to run - its absence is noted, not a failure (since lot M11 the Factory's own rule proposes one
+            # whether the model proposes a name key varies from run to run - its absence is noted, not a failure (since lot M11 the Factory's own rule proposes one
             # whenever the names library is published and the entity has a first and a last name, so its absence now points at that rule: the step detail says why)
             self.rep.skipped(self.VERIFY_STEP, "name keys filled", "no attribute is computed by the names library nor derived from a first or last name in this run")
         else:
@@ -812,7 +812,7 @@ class Scenario:
                                "%d of %d (%.1f %%)" % (filled, named, rt * 100), "%d of %d filled (%.1f %%)" % (filled, named, rt * 100))
 
     def check_phone_per_source(self, rows, phone_field):
-        """Lot M15 (2026-10-18, E2EMASTER20261018090711): the phone of EVERY source whose landing holds a filled phone column reaches the person entity. The E.164 check above
+        """Lot M15: the phone of EVERY source whose landing holds a filled phone column reaches the person entity. The E.164 check above
         counts only rows that have a phone, so the 234 STORES rows - whose TELEPHONE was mapped only to the superseded per-source entity, never to Client.mobile - were not
         in its count and it passed. FAIL: a source with rows in the entity and not one filled phone."""
         source_system_of = dict((app, L.text(s.get("sourceSystem")) or app) for app, s in self.sources.items())
@@ -926,7 +926,7 @@ class Scenario:
             self.matching_rows_left(models + [self.code + "_Master"])
 
     def matching_rows_left(self, models):
-        """Lot M18 (2026-10-18): after the deletion, the Match and Merge add-on's own configuration dataset (Bebx-addon-mame) must hold NO row of this project's master
+        """Lot M18: after the deletion, the Match and Merge add-on's own configuration dataset (Bebx-addon-mame) must hold NO row of this project's master
         publication: a business-object configuration left without its model breaks the add-on at the next start. Read from GET /matching/orphans?publication=<model>
         (the add-on's rows of that publication, whatever the state of its model); a build without the route is reported as not checked, never as clean."""
         seen = []

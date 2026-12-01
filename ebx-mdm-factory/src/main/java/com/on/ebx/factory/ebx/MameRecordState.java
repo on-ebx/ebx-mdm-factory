@@ -6,10 +6,9 @@ import com.orchestranetworks.addon.mame.model.State;
 
 /**
  * Point lookup of one record's own Match and Merge state, through the add-on's public Java API
- * ({@code com.orchestranetworks.addon.mame.common.util.metadata.MetadataHelper} - CLAUDE.md &sect;8 fact
- * "A record's Match and Merge state and golden record are readable from Java through a public API"). Every
- * signature used here was verified by {@code javap} against {@code ebx-addons.jar} on this instance's server
- * project, 2026-09-21:
+ * ({@code com.orchestranetworks.addon.mame.common.util.metadata.MetadataHelper}: a record's
+ * Match and Merge state and golden record are readable from Java through a public API). Every
+ * signature used here was verified by {@code javap} against {@code ebx-addons.jar}, 2026-09-21:
  * <pre>
  * public class com.orchestranetworks.addon.mame.common.util.metadata.MetadataHelper {
  *   public static java.math.BigDecimal getGroupId(Adaptation) throws InvalidParameterException, PathAccessException;
@@ -23,8 +22,7 @@ import com.orchestranetworks.addon.mame.model.State;
  * </pre>
  * <p>
  * <b>Same {@code LinkageError} seam as the sibling {@code ebx-connectors} module's own {@code
- * GoldenRecords}/{@code MameGoldenRecords}</b> (`~/Dev/ebx-connectors`, read in full before writing this
- * class, per the task brief): only {@link AddonMameRecordState} references {@code
+ * GoldenRecords}/{@code MameGoldenRecords}</b>: only {@link AddonMameRecordState} references {@code
  * com.orchestranetworks.addon.mame.*} types; {@link Holder#resolve} constructs it eagerly (forcing
  * classloading right there, not on the first record) and falls back to a no-op implementation - every record
  * {@link Result#UNAVAILABLE} - on {@link LinkageError}, so a server without {@code ebx-addons.jar} on its

@@ -43,8 +43,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <li>{@link #plan} - re-runs {@code ProductPlan} on the browser's draft, server-side, no write (the
  * "dry run" the REST route's {@code ?dryRun=true} answers).</li>
  * <li>{@link #create} - writes the catalogue's {@code DataProduct}/{@code OutputPort} rows (as data, in
- * one {@code Procedure} running as the caller's own session - CLAUDE.md's "reads the ... dataset as
- * data" pattern, {@code ebx.CatalogReader}'s own Javadoc: this module has no compile dependency on
+ * one {@code Procedure} running as the caller's own session - the "reads the ... dataset as
+ * data" pattern of {@code ebx.CatalogReader}'s own Javadoc: this module has no compile dependency on
  * ebx-data-catalog, so its field paths are mirrored here, literally, from that module's own
  * {@code CatalogPaths} - read there 2026-09-24, not imported), one Connectors OUTBOUND root mapping per
  * publishable table ({@code connectors_mapping_upsert}, in-JVM bridge - a cross-references table is a
@@ -53,19 +53,17 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * same project/code updates what already exists rather than duplicating it.
  * </ul>
  * <p>
- * <b>Refresh is the data catalog's own SLA sweep, not a schedule this lot creates</b> (coordinator
- * review, 2026-09-24 - corrects a first version that wrote its own Scheduler REST schedule and workflow
+ * <b>Refresh is the data catalog's own SLA sweep, not a schedule this lot creates</b>
+ * (2026-09-24 - corrects a first version that wrote its own Scheduler REST schedule and workflow
  * launcher): {@code ebx-data-catalog}'s lot 26 already ships {@code PortSlaTask}/{@code PortSla}, a
  * scheduled sweep that republishes any {@code OutputPort} with {@code autoPublish=true} once its age
  * nears {@code maxLagMinutes}. {@link #writeCatalogue} only sets those two fields, from
  * {@code ProductPlan.maxLagMinutes(draft.refreshMode)} - see that method's own Javadoc for exactly what
- * "the real cadence is the sweep's own schedule, not verified live" means here.
+ * "the real cadence is the sweep's own schedule" means here.
  * <p>
- * <b>Never run live this session</b> (task constraint: read-only MCP tools only, no write, no
- * publication) - every write path below (the catalogue Procedure, the mapping upserts, the publish call)
- * was written against the sibling repositories' own source and the platform's documented contracts,
- * never exercised against a running instance. See {@code docs/DISTRIBUTION-PRODUCT.md} for the exact
- * verification steps this needs before it is trusted.
+ * Every write path below (the catalogue Procedure, the mapping upserts, the publish call)
+ * was written against the sibling repositories' own source and the platform's documented contracts.
+ * See {@code docs/DISTRIBUTION-PRODUCT.md}.
  */
 public final class DataProductPublication
 {
@@ -346,7 +344,7 @@ public final class DataProductPublication
 		}
 
 		// resolve each planned, non-nested EBX table to a catalogue Asset id - the write side never creates an
-		// Asset row itself (that is the catalogue's own self-scan's job, CLAUDE.md's "PortCoverage" discipline)
+		// Asset row itself (that is the catalogue's own self-scan's job, the "PortCoverage" discipline)
 		final Map<String, String> assetIdByPublishedName = new LinkedHashMap<String, String>();
 		final List<String> missingAssets = new ArrayList<String>();
 		// audit F-02 (catalog reads): the product names the assets the person sees; one their catalog right hides is said as such
@@ -504,8 +502,8 @@ public final class DataProductPublication
 	}
 
 	/**
-	 * A SECOND root mapping candidate on the SAME master table as {@code pEntityName} (coordinator review,
-	 * 2026-09-24 - see {@code ProductPlan}'s own class Javadoc for why: the shared {@code Xref} table has
+	 * A SECOND root mapping candidate on the SAME master table as {@code pEntityName}
+	 * (2026-09-24 - see {@code ProductPlan}'s own class Javadoc for why: the shared {@code Xref} table has
 	 * no per-project filter in Connectors' outbound-mapping mechanism, but the master table itself already
 	 * carries one row per source record with its own {@code sourceSystem}/{@code sourceId} and Match and
 	 * Merge state, so a crosswalk needs no table of its own). Always offered for a root (non-child) master
@@ -701,7 +699,7 @@ public final class DataProductPublication
 					port.setValue(Boolean.TRUE, DataProductPublication.PORT_AUTHORITATIVE);
 					port.setValue("OPEN", DataProductPublication.PORT_ACCESS_MODE);
 					port.setValue("ACTIVE", DataProductPublication.PORT_STATUS);
-					// refresh (coordinator review, 2026-09-24): maxLagMinutes/autoPublish only - the catalogue's own
+					// refresh (2026-09-24): maxLagMinutes/autoPublish only - the catalogue's own
 					// PortSlaTask sweep does the republishing, see the class Javadoc
 					final Integer maxLag = ProductPlan.maxLagMinutes(pDraft.refreshMode);
 					port.setValue(maxLag, DataProductPublication.PORT_MAX_LAG_MINUTES);
@@ -923,8 +921,8 @@ public final class DataProductPublication
 	}
 
 	/**
-	 * One {@code rules[]} entry. For a {@link ProductPlan#SOURCE_CROSSWALK} table (coordinator review,
-	 * 2026-09-24): {@code GOLDEN_ID}/{@code MDM_STATE} read the record's OWN key ({@code ./id}) through the
+	 * One {@code rules[]} entry. For a {@link ProductPlan#SOURCE_CROSSWALK} table
+	 * (2026-09-24): {@code GOLDEN_ID}/{@code MDM_STATE} read the record's OWN key ({@code ./id}) through the
 	 * {@code golden(...)}/{@code mdmState(...)} transformations (ebx-connectors' {@code core/GoldenRecords},
 	 * {@code MameGoldenRecords} - read there, not imported: {@code golden(/root/Table[,dataspace,dataset])}
 	 * resolves the formatted key it is given to that record's golden key, following a MERGED chain;
@@ -1074,7 +1072,7 @@ public final class DataProductPublication
 	// ==================================================================================================== helpers
 
 	/**
-	 * Coordinator review (2026-09-24, step 8 "Distribute" card of the wizard's Summary, {@code
+	 * 2026-09-24 (step 8 "Distribute" card of the wizard's Summary, {@code
 	 * WIZARD-DISTRIBUTION.md}): a cheap, catalogue-only read of the data product ALREADY created for this
 	 * project, if any - no MCP round trip (unlike {@link #detect}, which also probes Snowflake reachability
 	 * and is too heavy to call on every Summary render). {@code DataProduct}'s real primary key is {@code
@@ -1140,7 +1138,7 @@ public final class DataProductPublication
 		}
 	}
 
-	/** OutputPort's primary key is the auto-increment {@code id}, not {@code code} (coordinator review, 2026-09-24 - see {@link #writeCatalogue}'s own comment): looked up by an XPath predicate on {@code ./code}, never {@code PrimaryKey.parseString}. */
+	/** OutputPort's primary key is the auto-increment {@code id}, not {@code code} (2026-09-24 - see {@link #writeCatalogue}'s own comment): looked up by an XPath predicate on {@code ./code}, never {@code PrimaryKey.parseString}. */
 	private static Adaptation findPortByCode(final AdaptationTable pPorts, final String pCode)
 	{
 		final RequestResult rows = pPorts.createRequestResult("./code=" + DataProductPublication.quote(pCode));

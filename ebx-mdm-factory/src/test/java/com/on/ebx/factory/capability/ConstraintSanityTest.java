@@ -13,8 +13,8 @@ import com.on.ebx.agent.LocalTool;
 
 /**
  * Lot G2 (2026-10-17): the deterministic guards on a script-constraint suggestion - a function that returns a plain value is no check, an attribute fed only by
- * constants holds a closed set of fixed texts, and a literal pattern that none of the measured values can satisfy would flag every record. The three live
- * cases (project TiersB2CRetestFinal, suggestions 227, 228, 233) are rebuilt with made-up values. JUnit-free like the rest of the module.
+ * constants holds a closed set of fixed texts, and a literal pattern that none of the observed values can satisfy would flag every record. The three
+ * cases (suggestions 227, 228, 233) are rebuilt with made-up values. JUnit-free like the rest of the module.
  */
 public final class ConstraintSanityTest
 {
@@ -201,7 +201,7 @@ public final class ConstraintSanityTest
 		ConstraintSanityTest.check("refused through the binding too: " + entityLevel.text, entityLevel.isError && entityLevel.text.contains("fed only by constants"));
 	}
 
-	/** Suggestion 227: a timestamp pattern on a country - here measured on the values of a real country column, none of which a timestamp satisfies. */
+	/** Suggestion 227: a timestamp pattern on a country - here on the values of a country column, none of which a timestamp satisfies. */
 	private static void aPatternNoValueCanSatisfyIsRefused()
 	{
 		final CapabilityLlmPass.Session session = ConstraintSanityTest.session(

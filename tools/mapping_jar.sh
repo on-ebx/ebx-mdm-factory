@@ -2,7 +2,7 @@
 # Puts on-ebx-mapping.jar (the Connectors mapping engine, MappingEngine and its closure, built by
 # build-mapping.sh of the ebx-connectors repository) into the module's WEB-INF/lib. The jar is never
 # committed (see .gitignore: src/main/webapp/WEB-INF/lib/*.jar).
-# ON_EBX_CONNECTORS_JARS_DIR names an unpacked Connectors package folder (both jars; see docs/OPERATIONS.md, "Rebuilding the package on another machine"). ON_EBX_MAPPING_JAR names another jar than the one of ~/Dev/ebx-connectors. The jar must match tools/embedded-jars.sha256
+# ON_EBX_CONNECTORS_JARS_DIR names an unpacked Connectors package folder (both jars; see docs/OPERATIONS.md, "Rebuilding the package on another machine"). ON_EBX_MAPPING_JAR names another jar than the one of the ebx-connectors checkout's dist. The jar must match tools/embedded-jars.sha256
 # (audit F-03): ACCEPT_NEW_JARS=1 records a new hash instead of refusing. When the source is not the pinned build, the pinned
 # one is taken from the jar store (see jar_pin.sh).
 set -euo pipefail

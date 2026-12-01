@@ -9,7 +9,7 @@ import java.util.Map;
  * the row and its columns are seen through {@link Stored} and {@link Field}, so the decision is unit-tested without an instance.
  * <p>
  * <b>The comparison form, and why it is exact.</b> {@code ebx.StagingLoader.upsertOne} writes a planned value with {@code
- * ValueContextForUpdate.setValueFromXsString(xs, path)}, which (javap -c on {@code CfContentHolder}, EBX 6.3.0-rc2) is exactly {@code
+ * ValueContextForUpdate.setValueFromXsString(xs, path)}, which (javap -c on {@code CfContentHolder}) is exactly {@code
  * getNode(path).parseXsString(xs)} followed by {@code setValue(parsed, path)}. So the value a write would store is {@code
  * SchemaNode.parseXsString(planned)}; this class parses the planned xs-string the same way and compares the TYPED value with the one
  * the row holds ({@code Adaptation.get}) through {@link StoredValueEquality#sameValue} (a decimal by value, a date by instant, an empty

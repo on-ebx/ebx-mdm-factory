@@ -130,7 +130,7 @@ public final class QualityRuleCheckTest
 			QualityRuleCheck.passes(mandatory, "ANYTHING", null));
 	}
 
-	/** The task's own explicit instruction: UNIQUE is WARN-only, never REJECT, whatever is stored. */
+	/** Explicit rule: UNIQUE is WARN-only, never REJECT, whatever is stored. */
 	private static void uniqueSeverityIsNeverRejectEvenIfStoredThatWay()
 	{
 		final QualityRuleCheck.Rule uniqueRejectStored = new QualityRuleCheck.Rule("1", QualityDetectors.UNIQUE, null, QualityDetectors.REJECT);

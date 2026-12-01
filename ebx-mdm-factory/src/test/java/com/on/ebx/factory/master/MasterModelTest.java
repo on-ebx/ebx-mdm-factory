@@ -109,7 +109,7 @@ public final class MasterModelTest
 
 	/**
 	 * The shared resolution {@code ebx.MatchPlanSuggester}/{@code ebx.MatchPlanLlmSuggester} now both call
-	 * instead of keeping their own copy (coordinator review, 2026-09-21, after a real run showed the LLM
+	 * instead of keeping their own copy (2026-09-21, after a real run showed the LLM
 	 * pass' own copy missing exactly this case - see {@code ebx.MatchPlanLlmSuggester}'s own Javadoc).
 	 * Neutrally-named fixture, same shape as the real {@code Contact.accountId -> Account -> Company} case
 	 * covered by {@link #realDemo_companyAndContactPromoted_supplierAndAccountKeptInStaging()}: {@code Order}
@@ -219,7 +219,7 @@ public final class MasterModelTest
 	}
 
 	/**
-	 * The exact reference demo the coordinator's brief asks for: {@code Company} (canonical, members {@code
+	 * The exact reference demo: {@code Company} (canonical, members {@code
 	 * Supplier} + {@code Account}) and {@code Contact} are promoted; {@code Supplier}/{@code Account} are kept
 	 * in staging only; {@code Contact.accountIdRef} is redirected from {@code Account} to {@code Company}.
 	 */

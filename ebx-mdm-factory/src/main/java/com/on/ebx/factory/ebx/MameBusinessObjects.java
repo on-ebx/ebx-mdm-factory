@@ -21,11 +21,11 @@ import com.orchestranetworks.service.OperationException;
 import com.onwbp.adaptation.Adaptation;
 
 /**
- * The {@code match-merge} side of the business objects of a master model (`docs/MATCHING.md` sect;33, native relation fields since add-on 6.3.0.5-RC3):
+ * The {@code match-merge} side of the business objects of a master model (`docs/MATCHING.md` sect;33, native relation fields):
  * which business object a table belongs to, and how a table that belongs to one is activated. The declaration of the objects in the master model is
  * {@link MasterBusinessObjects} (the {@code data-model} server); the pure decisions are {@link BusinessObjectPlan}.
  * <p>
- * Measured live 2026-10-12 on the scratch model W13BO: {@code activate_matching} on a table that is part of a business object is REFUSED ("part of a
+ * {@code activate_matching} on a table that is part of a business object is REFUSED ("part of a
  * business object; use activate_business_object_matching"), {@code activate_business_object_matching(businessObject, dataModel)} activates every member
  * (the main table AND the child: a metadataset for both), and {@code get_business_object_activation_status} reads the members. The business-object tools
  * need {@code dataModel} like the table tools; {@code MameCalls.call} sends it on every call.
@@ -192,14 +192,14 @@ final class MameBusinessObjects
 	}
 
 	/**
-	 * Lot M4 (2026-10-18, {@code docs/MATCHING.md} section 59): gives every member table of the business object whose main table is {@code pMainTable} what the add-on needs for a run
+	 * Lot M4 ({@code docs/MATCHING.md} section 59): gives every member table of the business object whose main table is {@code pMainTable} what the add-on needs for a run
 	 * of the object - a default matching policy and a merge policy ({@link BusinessObjectMembers}) - by writing the INERT policies on the members that hold none, and the default on
 	 * a member that has policies but no default. A member that already holds a policy of its own is not rewritten. Verified by a re-read; refuses when a member still lacks something.
 	 * Idempotent: nothing is written when every member is complete.
 	 * <p>
-	 * Lot M8 (2026-10-18, {@code docs/MATCHING.md} section 62): the inert merge policy takes the MODE of the main table's merge policy, read in the same {@code get_business_object_config}
+	 * Lot M8 ({@code docs/MATCHING.md} section 62): the inert merge policy takes the MODE of the main table's merge policy, read in the same {@code get_business_object_config}
 	 * answer ({@link BusinessObjectMembers#mainMergeMode}; {@code pDesiredMainMode}, the mode of the policy the configure is writing on the main table, then the Factory's default, when the
-	 * answer gives none); a member whose merge policy stands in another mode (the {@code DISABLED} inert policy of lot M4, project {@code E2EMASTER20261018005227}) is aligned with the patch
+	 * answer gives none); a member whose merge policy stands in another mode (the {@code DISABLED} inert policy of lot M4) is aligned with the patch
 	 * op {@code set_merge_mode} - the add-on refuses the run of the object otherwise ("Ensure the merge policies use the same 'Mode'"). The detail records {@code memberMergeMode}, each
 	 * alignment under the member's entry ({@code alignMergeMode}) and the list {@code memberMergeModeAligned}.
 	 *

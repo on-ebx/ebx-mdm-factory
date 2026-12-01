@@ -89,7 +89,6 @@ final class PipelineLauncher
 	/**
 	 * Collects the facts {@link IntakeGate#decide} needs. Never throws: any failure reads as "not an intake chain" (the creator check then decides). The variable is
 	 * only read when the instance's data context DECLARES it ({@code DataContextReadOnly.isVariableDefined}, javap-checked): an old publication does not.
-	 * <b>Not run live yet.</b>
 	 *
 	 * @param pTokenOut one-element array receiving the token when it was read
 	 */

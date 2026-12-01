@@ -10,7 +10,7 @@ import java.util.List;
  * to the FOUR-stage horizontal pipeline the mockups ({@code docs/mockups/sources-landing/SourcesAdding.dc.html})
  * show on one application's own progress card: <b>Connection -&gt; Catalog -&gt; Scan -&gt; Ready</b>.
  * <p>
- * The grouping (brief, task SOURCES ss2): Connection = {@code connection}; Catalog = {@code catalogOperation}
+ * The grouping: Connection = {@code connection}; Catalog = {@code catalogOperation}
  * + {@code catalogSource} + {@code scanFlows}; Scan = {@code scan}; Ready = {@code ready}. A grouped stage
  * combines several {@link SourceOnboarding.Step}s into one {@link Stage}, so its state and one-line text
  * follow a priority order, evaluated left to right over the group's own sub-steps:
@@ -23,7 +23,7 @@ import java.util.List;
  * the group's own {@code wizard.onboard.step.waiting} key, so every group renders it identically);</li>
  * <li>else any sub-step {@link SourceOnboarding.State#TODO} -&gt; {@link StageState#RUNNING} - everything left
  * to do here is automatic (a {@code CATALOG_APPLY}/{@code SCAN_RUN} action {@code ebx.SourcesRun} runs by
- * itself in the background, task brief ss2), text from the first TODO sub-step;</li>
+ * itself in the background), text from the first TODO sub-step;</li>
  * <li>else every sub-step {@link SourceOnboarding.State#DONE} -&gt; {@link StageState#DONE}, text from the
  * LAST sub-step (the most specific: e.g. {@code scanFlows.done}'s mapping id rather than {@code
  * catalogOperation.done}'s bare connector type).</li>
@@ -31,8 +31,8 @@ import java.util.List;
  * A single-step stage (Connection, Scan, Ready) uses the very same rule with a group of one, so there is only
  * one state/text algorithm in this class, not two.
  * <p>
- * {@link StageState#NEEDS_PERSON} is the ONLY state the card renders orange (brief ss2: "orange only when a
- * person must act"); {@link StageState#RUNNING} is real automatic work in flight or about to be picked up by
+ * {@link StageState#NEEDS_PERSON} is the ONLY state the card renders orange (orange only when a
+ * person must act); {@link StageState#RUNNING} is real automatic work in flight or about to be picked up by
  * the next {@code ebx.SourcesRun} pass, never shown as an error.
  */
 public final class ApplicationStages

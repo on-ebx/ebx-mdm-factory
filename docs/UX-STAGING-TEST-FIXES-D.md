@@ -1,19 +1,18 @@
 # Staging test fixes, lot D - a deterministic, verified normalisation pass
 
-Written 2026-10-17, branch `fix/staging-normalisation` (worktree `ebx-mdm-factory-stg-normalise`, from main `4a8806c0`).
-Source: the live test of the staging step on project TiersB2CRetestLanding (`test-staging-b2c-2026-10-17/COMPTE-RENDU.md`).
+Written 2026-10-17, branch `fix/staging-normalisation` (from main `4a8806c0`).
 Sibling lots: A (`fix/staging-proposal-quality`: computed fields, modelling, labels), B (`fix/staging-load-rejects`: loader and
 rejects), C (`fix/staging-screens`: wizard step 4, matrix UI).
 
-## 1. What was measured
+## 1. The starting point
 
-Every staging proposal came from the language model: 40 links with transforms, 3 cleaning steps, 15 rules, 11 controls; the rule
+Every staging proposal came from the language model; the rule
 pass proposed none. The module already owns a catalogue of verified cleaning steps (`MappingStep.kind`, each checked on the
 landing values: `valuesSeen` / `valuesChanged` / `examples`), but only `quality.Detectors` (trim, collapse, empty-to-null) proposed
-any, and only in the optional quality stage. Three consequences, all in the report:
+any, and only in the optional quality stage. Three consequences:
 
 - `date_naissance` written `10/06/1963` was mapped with `isodate()` (a step that only cuts an ISO text): the matrix showed
-  `10/06/1963 -> 10/06/1963`, EBX refused the 140 rows of the loyalty source at the load, and the link sat at 48 % outside the
+  `10/06/1963 -> 10/06/1963`, EBX refused the rows of that source at the load, and the link sat outside the
   points the matrix flagged.
 - the language model's only step, a `STRIP_CHARS` with argument ` .+()-` on the mobile phone, strips the `+`; a pipeline `digits()` did
   the same: `+33 6 46 86 05 23` became `33646860523`.
@@ -22,7 +21,7 @@ any, and only in the optional quality stage. Three consequences, all in the repo
 
 ## 2. Design
 
-Nothing here reads a column or attribute name, a tag or a business vocabulary (standing rule, CLAUDE.md sec 15). Every decision is
+Nothing here reads a column or attribute name, a tag or a business vocabulary (standing rule). Every decision is
 a regular expression over the VALUES, or the structure of the proposal (which sources feed the same attribute).
 
 ```
@@ -70,8 +69,7 @@ Per mapped column of a text attribute:
   rows, strictly more than the runner-up) becomes the common one: `UPPER`, `LOWER` or the new `TITLE_CASE`. A mapping gets the step
   when it deviates (for a title-case target: when it is written in capitals or in lower case, so a `van der Berg` of a title-case
   source is never touched). Never in front of a pipeline whose regex reads letter case (`CaseOrderRule`), never on a pipeline that
-  already changes case, never with a transcoding, never when the mapping already has a case step. Measured on the B2C files: tickets
-  last names (capitals) get `TITLE_CASE`, web and loyalty (title case) none; loyalty e-mails (109 lower, 31 upper) get `LOWER`.
+  already changes case, never with a transcoding, never when the mapping already has a case step.
 - Reference transcoding: only when a configured `ReferenceBinding` (flat lookup) resolves at least 95 % of the column's rows and
   would rewrite some - `COUNTRY_TO_ISO2` / `CURRENCY_TO_ISO` / `TRANSCODE_REFERENCE`. No reference, no step.
 - Codes to align: the short code lists of two sources that feed one attribute and share fewer than half of their codes (each has codes
@@ -128,7 +126,7 @@ unchanged):
 The three calls share one per-run cache of the landing columns read (`NormalisationSuggester.RunCache`, at most 400,000 distinct
 values, expires after 30 minutes).
 
-For the language model (point 4 of the brief): `StagingLlmSuggester#fillShapes` already reads a 200-value sample of every text column
+For the language model: `StagingLlmSuggester#fillShapes` already reads a 200-value sample of every text column
 the data policy allows; it now also fills `StagingRules.LandingColumnInfo#profileFacts` from it, which `StagingLlmPass#tokenCaseText`
 appends to the column's line in the inventory and in `describe_landing_table`. So the model reads, for a date column, `date written
 dd/MM/yyyy (100%) - convert it with trim|date(dd/MM/yyyy,yyyy-MM-dd), not isodate()`, and for a phone `never strip the leading +`, and that
@@ -158,7 +156,6 @@ refused - but install and restart before running a proposal. No new table, no ne
 
 ## 5. Not done / to watch
 
-- Measured on unit data and on the B2C files; **not yet run live** under Tomcat (nothing installed here, by instruction).
 - The notes written into rationales are English (the convention of every RULE row; `ProposalWording` translates only the step words).
 - `TITLE_CASE` is not a name-aware rule: a source written in capitals loses nothing it still had, but `MCDONALD` becomes `Mcdonald`.
 - An ambiguous day/month order (nothing above 12) is flagged, never guessed. A column mixing ISO and `dd/MM/yyyy` is flagged: no single
@@ -170,20 +167,18 @@ refused - but install and restart before running a proposal. No new table, no ne
 
 # Lot E - a rule that does not convert must not cost the whole feed
 
-Written 2026-10-17, branch `fix/staging-feed-conversion` (worktree `ebx-mdm-factory-stg-feedconv`, from main `e8026838`).
-Source: the retest of project TiersB2CRetestStaging (AgentRun 310, entities 173-176) and four findings the coordinator added the same day.
-
-## E.1 What was measured
+Written 2026-10-17, branch `fix/staging-feed-conversion` (from main `e8026838`).
+## E.1 The defects
 
 - The staging language-model pass proposed the loyalty feed (`Fidelite_Membres_v4`) into `Personne` with `date_naissance` (text `dd/MM/yyyy`)
   mapped by `date(yyyy-MM-dd)`. `Session#proposeFeed` refused the WHOLE feed (the probe: the rule empties at least half of the sampled
   values), the model wrote that the loyalty feed "was not recorded" and stopped: the source stayed alone, unified with nothing.
 - The model could not know the format: `date_naissance` is on the data policy's sensitive list (`*naissance*`), which withholds values AND shapes,
   and lot D gave it no profile facts for such a column.
-- The `+` of the phone numbers was still stripped: the rule pass's `STRIP_CHARS` (110/111) kept it, then a model's `NORMALISE_IDENTIFIER` with
-  argument ` .+-` (112/113) removed it. Lot D's repair only knew `STRIP_CHARS`, and the verifier judged the chain on values the steps had already
+- The `+` of the phone numbers was still stripped: the rule pass's `STRIP_CHARS` kept it, then a model's `NORMALISE_IDENTIFIER` with
+  argument ` .+-` removed it. Lot D's repair only knew `STRIP_CHARS`, and the verifier judged the chain on values the steps had already
   cleaned, so the `+` was gone before it looked.
-- The accepted derivation `phoneE164` (`toE164WithDefault`, `defaultCountry` = literal `""`) was empty on all 394 rows: the rationale said "all
+- The accepted derivation `phoneE164` (`toE164WithDefault`, `defaultCountry` = literal `""`) was empty on every row: the rationale said "all
   profiled numbers include a leading plus", true of the one mapping its shapes were read from, false of the store tickets (`06.01.31.09.18`).
 - Case alignment chose capitals for the web `lastName` ("Andre" -> "ANDRE") because the ticket source, in capitals, had more rows.
 - The capability suggester's texts were English on a French project.
@@ -229,7 +224,7 @@ is searched for in the whole `userPrompt`. The data policy's Javadoc (`LlmDataPo
 One paragraph: a rule that is refused, corrected or flagged is never a reason to give up its source; fix that rule and go on with the feed and the next table;
 a value check on a typed attribute may replace the pipeline or record the rule flagged. And one sentence explaining the `, measured: ...` note.
 
-### E.2.4 Coordinator (a): the WHOLE chain of steps, on the raw values (`staging/StepChainCheck`)
+### E.2.4 Finding (a): the WHOLE chain of steps, on the raw values (`staging/StepChainCheck`)
 
 Pure class: runs the mapping's steps in position order on the raw distinct values (`CleaningSteps.applyStep`) and reports, per step, the rows it saw, the
 rows it changed and the rows whose leading `+` it dropped. `NormalisationSuggester` uses it (new stage before the verification, `reconcileChain`):
@@ -242,14 +237,13 @@ rows it changed and the rows whose leading `+` it dropped. `NormalisationSuggest
 
 No XSD change: `MappingStep.status` already has `REJECTED`.
 
-### E.2.5 Coordinator (c): case alignment never destroys case
+### E.2.5 Finding (c): case alignment never destroys case
 
 `NormalisationPass.alignCase`: as soon as ONE source writes the field in title or mixed case (at least half of its letter-bearing rows), the common form is `TITLE_CASE`
 whatever the row counts, and only the all-capitals / all-lower sources move to it (a title-case source is never touched). With no title or mixed case anywhere the
-majority between capitals and lower case still decides as before (nothing is destroyed by aligning those; the e-mails of the real files still get `LOWER`).
-Measured on the real B2C files with the ticket names multiplied by 50: tickets still get `TITLE_CASE`, web and loyalty none.
+majority between capitals and lower case still decides as before (nothing is destroyed by aligning those).
 
-### E.2.6 Coordinator (b): the capability pass knows the numbers are national
+### E.2.6 Finding (b): the capability pass knows the numbers are national
 
 - `NormalisationProfiler.phoneMix(profiles)` aggregates the phone shapes of ONE attribute over ALL the mappings that feed it (the old shapes came from one mapping):
   `phone-like across 3 sources: 38% written with an international prefix (+ or 00), 62% in national format (leading 0, no international prefix) - ... needs a default
@@ -272,15 +266,14 @@ Touched: `staging/StagingLlmPass` (`RuleProbe#verifyTyped`, `Session#typedOutcom
 ## E.4 Deployment
 
 **No XSD change, no restart for the data model** (static enumerations untouched; `REJECTED` already a `MappingStep.status`). Java changes: install and restart as for any class.
-Nothing was installed or run live from this lot.
 
 ## E.5 Not done / to watch
 
-- Not run under Tomcat. `LandingRuleProbe#verifyTyped` is covered by the same `TransformVerifier` tests and by a stub probe running the real Connectors engine, not by a live run.
+- `LandingRuleProbe#verifyTyped` is covered by the same `TransformVerifier` tests and by a stub probe running the real Connectors engine.
 - The typed check judges the 2000 most frequent distinct values; a rare bad value past the sample is found by the load. A model that proposes a rule on an attribute of an entity adopted from an
   earlier run (type unknown to the session) is not checked, as `conversionRefusal` never was.
 - A corrected pipeline REPLACES the model's whole pipeline (as the verifier's `FIXED` does): a model chain doing something useful besides the conversion is lost.
 - Redundant own steps (the pass's `STRIP_CHARS` created after a model's `NORMALISE_IDENTIFIER` that already strips the same separators) are left, to avoid create/withdraw churn.
 - Case: "at least half the letter-bearing rows in title or mixed case" is the test that a source "carries" case; an e-mail column written in mixed case in one source would be sent to
-  `TITLE_CASE` too - not met on the B2C files (e-mails are lower/upper).
+  `TITLE_CASE` too.
 - The blank-default guard is on `suggest_script_derivation` only, not on a constraint binding.

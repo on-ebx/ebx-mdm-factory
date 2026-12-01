@@ -1,6 +1,6 @@
 package com.on.ebx.factory.transfer;
 
-/** JUnit-free, like every other test in this module: run the main, a failure throws. {@link BatchCircuitBreaker} (volume-guards lot, 2026-09-28, task item 6). */
+/** JUnit-free, like every other test in this module: run the main, a failure throws. {@link BatchCircuitBreaker} (volume-guards lot, 2026-09-28). */
 public final class BatchCircuitBreakerTest
 {
 	public static void main(final String[] pArgs)
@@ -14,7 +14,7 @@ public final class BatchCircuitBreakerTest
 		System.out.println("BatchCircuitBreakerTest OK");
 	}
 
-	/** The task brief's own default: K = 3 consecutive fully-failed batches trips it, exactly on the third. */
+	/** The default: K = 3 consecutive fully-failed batches trips it, exactly on the third. */
 	private static void tripsAfterThreeConsecutiveFullFailures()
 	{
 		final BatchCircuitBreaker breaker = new BatchCircuitBreaker();

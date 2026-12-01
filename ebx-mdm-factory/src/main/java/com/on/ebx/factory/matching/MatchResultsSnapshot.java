@@ -15,8 +15,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * Wave 2 (2026-09-30, lot V2-A): the stored form of wizard step 6's "Matching results" block for ONE master entity.
  * <p>
  * <b>Why it exists.</b> {@code ebx.MatchingResultsBuilder} computes that block with several aggregates over the master
- * table and one add-on call per pair shown; measured on the 100 000-row volume test, running it while the wizard renders
- * made every first render (whatever the step) take 32 to 46 seconds. The block changes only when matching runs or a
+ * table and one add-on call per pair shown, and running it while the wizard renders
+ * makes every first render (whatever the step) slow on a large table. The block changes only when matching runs or a
  * person decides a pair, so it is computed at those moments, stored, and only READ (and parsed - a few milliseconds) when
  * the page is written.
  * <p>

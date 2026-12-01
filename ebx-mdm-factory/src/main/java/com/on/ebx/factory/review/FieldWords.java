@@ -2,8 +2,7 @@ package com.on.ebx.factory.review;
 
 /**
  * Turns a technical field name into words a business reviewer reads without translating in their head -
- * tree-plain-words lot (2026-09-23, the product owner on the wizard's Matching step: "Les messages affichés sont
- * aussi trop techniques"): {@code firstName} → "First name", {@code vat_no} → "Vat no", {@code VATNumber} →
+ * tree-plain-words lot (2026-09-23, the wizard's Matching step: its messages were too technical): {@code firstName} → "First name", {@code vat_no} → "Vat no", {@code VATNumber} →
  * "VAT number", {@code accountId} → "Account id". Pure string work, no locale, no lookup: the factory has no
  * business label for a master field at this point (the LLM's plan names the master field itself), so the
  * identifier's own word boundaries are the best available signal. A blank name answers "?" - never blank.

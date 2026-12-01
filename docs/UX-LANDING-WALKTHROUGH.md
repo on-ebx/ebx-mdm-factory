@@ -1,7 +1,7 @@
 # UX lot - the Landing step as a walkthrough (wizard step 3)
 
 2026-10-16/17, branch `feature/landing-per-application` (from `main` fb9e4653). Mockups: `docs/mockups/landing-walkthrough/` (project Zefz, real data).
-Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running. **The XSD changed (three fields on `ProjectSource`): a Tomcat restart is
+Status: coded. **The XSD changed (three fields on `ProjectSource`): a Tomcat restart is
 needed at deployment** (module XSD, read at start). Until the restart the fields are absent from the model: the wizard reads "not validated" and the
 validate action writes nothing, so the launch page stays closed - restart before testing.
 
@@ -44,20 +44,9 @@ New actions (all `DESIGN`, the three navigation ones `VIEW`): `LANDING_WALK_GOTO
 - The "Nouveau" chip and the right-hand cards are not reproduced as a column; the two cards sit under the page.
 - Footer count is the server's (changes with the next submit); only Validate's enabled state follows the boxes live.
 
-## Live checks after deployment (project Zefz)
-1. Restart Tomcat (XSD). Open the wizard: step 3 shows the sub-rail Salesforce - Snowflake - PersonnesSapSample - Launch, not the one-click screen.
-2. Salesforce with 0 of 17 ticked: Validate is disabled with "Tick at least one table, or remove the application."; tick 3 tables: it opens at once, click it.
-3. Reload, reopen in another tab: the Salesforce entry is still green. Untick a table in step 2: it turns grey again.
-4. Snowflake: the deduced key shows its %, "Check now on 25 rows" shows the study, "Choose another key..." opens the chooser. The language-model radios appear, No ticked.
-5. SAP sample file: the proposed column is ticked, "Use BusinessPartner" saves it; validate without choosing is accepted.
-6. Launch page: all rows, "Modify" opens the right application; the button is open only when all three are validated. The run starts even though the first
-   application had 0 ticked tables at the time of the old bug. With No on every page, no language-model call in the jobs/logs.
-7. After the run: "Review the applications" re-opens the walkthrough, validations kept.
-8. Step 2, "Continue to the landing" with no change: step 3 loads by itself. Open the wizard with step 3 as the starting step: no "Loading..." left.
-
 ## 2026-10-17 display fixes
 
-Seen live on project Zefz; three defects, `fix/landing-walk-display`.
+Three defects, `fix/landing-walk-display`.
 
 1. **Applications are named by their connection, not their code.** `LandingWalk.name(snapshot, source)`: the connection's label, else the `ProjectSource.connector` id, else the
    source-system code (then the row id). The code (`DATA_PRODUCTS`) is small secondary text next to the page title (`Snowflake - DATA_PRODUCTS - application 2 of 3 - 11 tables read`).

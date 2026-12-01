@@ -34,7 +34,7 @@ public final class FactoryHtml
 	/**
 	 * Security review 2026-09-24, finding I2: escapes a JSON payload for safe embedding in a {@code var x =
 	 * <json>;} statement handed to {@code UserServicePaneWriter#addJS}/{@code addJS_cr} (never a hand-written
-	 * {@code <script>} tag - CLAUDE.md &sect;9). Jackson's {@code toString()} output does not escape {@code
+	 * {@code <script>} tag). Jackson's {@code toString()} output does not escape {@code
 	 * <}, {@code /} or the JSON line terminators U+2028/U+2029, so a value carrying a literal {@code
 	 * </script>} (an LLM rationale, a source column label, a user comment) can close the enclosing script
 	 * element early, and U+2028/U+2029 - valid JSON whitespace inside a string, but an illegal,
@@ -191,7 +191,7 @@ public final class FactoryHtml
 	/**
 	 * Wave 13 (security): the opening of every script of ours that touches browser storage - the store library, then {@code (function(){var ST=...}} with
 	 * {@code ST} = the SESSION storage of {@code pUser}, keys {@code mdmf:<user>:<name>}; the other users' keys of the module are removed on the way
-	 * (CLAUDE.md &sect;9 "Browser storage in a custom EBX screen must be keyed by the EBX user"). The caller closes with {@code })();}. Empty user: an inert store.
+	 * ("Browser storage in a custom EBX screen must be keyed by the EBX user"). The caller closes with {@code })();}. Empty user: an inert store.
 	 */
 	static String storeOpen(final String pUser)
 	{
@@ -213,7 +213,7 @@ public final class FactoryHtml
 	/**
 	 * Name of the per-user sessionStorage entry ({@code mdmf:<user>:origin}, see {@link #storeOpen}) carrying where a Wizard/Cockpit/New-project link was opened from (the project
 	 * explorer), so that screen's Close button can return there instead of landing on the native {@code
-	 * Project} table - the coordinator measured live, 2026-09-23, that the new {@code ebx-ui} link forms in
+	 * Project} table: the new {@code ebx-ui} link forms in
 	 * {@link FactoryLinks} open correctly inside the perspective but Close otherwise lands on the plain table.
 	 * Same technique as ebx-connectors' {@code ConnectorCatalogUserService}/{@code ConnectorForm}
 	 * ({@code ftccRecordOrigin}) and ebx-data-catalog's {@code FormHtml} ({@code ftdcOrigin}), simplified: no
@@ -269,7 +269,7 @@ public final class FactoryHtml
 	/**
 	 * fix/cockpit-return-to-wizard (2026-09-25): same as {@link #originCaptureScript(String)}, but the URL
 	 * recorded is chosen from {@code pUrlsByStep} (index 0 = step 1) by the wizard's own hidden {@code mdmfStep}
-	 * field at click time, instead of the top window's current address. Measured live the same day: EBX
+	 * field at click time, instead of the top window's current address. EBX
 	 * rewrites the wizard's address to {@code ?service=ProjectWizard&serviceMode=TABLE_VIEW} once loaded,
 	 * dropping {@code serviceParams}, so returning to {@code window.top.location.href} re-opened the wizard on
 	 * a NEW project. The URLs are built server-side by {@link FactoryLinks#wizardUrl(String, String, String,
@@ -301,7 +301,7 @@ public final class FactoryHtml
 	static final String WIZARD_ORIGIN_KEY = "wizardOrigin";
 
 	/**
-	 * fix/cockpit-return-to-wizard (2026-09-26), measured live: the wizard re-renders its whole page on every
+	 * fix/cockpit-return-to-wizard (2026-09-26): the wizard re-renders its whole page on every
 	 * postback (a rail click to steps 7-8 included), and {@link #originCaptureScript(String, java.util.List)}
 	 * consumes the {@link #ORIGIN_KEY} token at the first render, so after one postback its Close no longer went
 	 * back to the explorer. Written BEFORE {@link #originReturnScript()} on the wizard: a token present on
@@ -341,7 +341,7 @@ public final class FactoryHtml
 	 * the shell's Close button (the last {@code button[type=button]} of {@code .ebx_ActionsForward}: the wizard and
 	 * the cockpit both register Close with {@code setRightButtons}, and EBX renders the right-hand buttons in
 	 * {@code .ebx_ActionsForward} while {@code .ebx_ActionsBack} only holds the left-hand submit and the status
-	 * flag - measured live by the coordinator 2026-09-23, the first version bound the wrong bar and Close did nothing) to navigate back to the stored explorer URL and clear the token, instead of the plain EBX
+	 * flag) to navigate back to the stored explorer URL and clear the token, instead of the plain EBX
 	 * close action (which lands on the native table). Left entirely untouched when no token is present - a
 	 * Wizard or Cockpit opened from the perspective menu or a toolbar, never from the explorer, keeps its
 	 * ordinary Close. The bar is rendered asynchronously by the EBX shell, so a plain {@code MutationObserver}
@@ -398,10 +398,10 @@ public final class FactoryHtml
 	}
 
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live bug item 2): rewrites {@code ui/advanced/data/} to {@code
+	 * fix/wizard-live-wave1 (2026-09-24, bug item 2): rewrites {@code ui/advanced/data/} to {@code
 	 * ui/custom/&lt;perspectiveKey&gt;/data/} on EVERY {@code /ebx-ui/...} link of the page, the same
 	 * perspective-preserving rewrite {@code ProjectExplorerUserService}/{@code ProjectWizardUserService} already
-	 * apply to their own static links (CLAUDE.md &sect;9's own "the ebx-ui routes drop plain URL parameters" /
+	 * apply to their own static links (the "the ebx-ui routes drop plain URL parameters" /
 	 * "never open an /ebx-ui/... route inside the modal iframe" notes) - but as a document-level, CAPTURE-phase
 	 * click listener instead of a one-shot {@code querySelectorAll} at page-load time. The Mapping matrix and
 	 * the Feed designer both build at least one of their own navigation links (the Matrix|Designer switch,

@@ -57,8 +57,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * The publish step checks {@code publish_data_model}'s own {@code published} field ({@link
  * PublishDecision}), not merely the absence of a transport-level error - a gate block (the model does not
  * validate/compile) comes back as an ordinary, non-error response with {@code published:false}, never a
- * throw. Brought in line with {@code StagingGenerator} (which had this right first) in a coordinator
- * follow-up review, 2026-09-20, so both generators share the one check instead of each re-deriving it.
+ * throw. Brought in line with {@code StagingGenerator} (which had this right first) in a
+ * follow-up review, so both generators share the one check instead of each re-deriving it.
  */
 public final class LandingGenerator
 {
@@ -214,7 +214,7 @@ public final class LandingGenerator
 				// publish_data_model's own answer is the gate, not the absence of a transport error: a gate block
 				// (validate/compile refused) is a normal, non-error response with published:false - see
 				// PublishDecision's own Javadoc for the exact contract lines (shared with StagingGenerator, which
-				// had this right first - a coordinator follow-up review, 2026-09-20, brought this class in line)
+				// had this right first)
 				final ObjectNode publishArgs = LandingGenerator.MAPPER.createObjectNode();
 				publishArgs.put("data_model_name", pModelName);
 				pNote.note(RunTexts.publishingModel(pModelName).stored());

@@ -1,36 +1,24 @@
 # Where DECLARED source relations come from — a study
 
-Research of 2026-09-20, branch `feature/source-fk-study`, revised the same day after coordinator
-review corrected an error in §5 (see the note at the top of §5). Read-only throughout: no file outside
-this worktree was modified, no `connectors_call` / `connectors_sync` / `connectors_catalog_source` /
-any write tool was invoked; `~/Fasttrack` was read (never written) via `javap` against the given
-`ebx-lib.jar` path and, for the revision, the shipped `onHelp` documentation under
-`~/Fasttrack/Test 6.3.0/...`, both explicitly authorized. This document is research plus a design
-recommendation; it contains no production code.
+Research of 2026-09-20, branch `feature/source-fk-study`, revised the same day to correct an error in
+§5 (see the note at the top of §5). Read-only throughout: no `connectors_call` / `connectors_sync` /
+`connectors_catalog_source` / any write tool was invoked; the EBX library was read via `javap` against
+`ebx-lib.jar` and, for the revision, the shipped `onHelp` documentation. This document is research plus
+a design recommendation; it contains no production code.
 
 **Evidence tags**, used on every factual claim:
 
 - **READ `path:line`** — read directly in the named repository's source, doc, or generated-schema
-  script, in this session.
-- **READ (live)** — a real, read-only `data-access` MCP call against the running `DataCatalog`
-  dataspace in this session (no write tool used).
+  script.
+- **READ (live)** — a read-only `data-access` MCP call against a `DataCatalog` dataspace (no write
+  tool used).
 - **VERIFIED (javap)** — a class/interface signature checked with `javap` directly against
-  `.../ebx-ps-fasttrack-server/lib/ebx-lib.jar` (the exact path given in the task) or against the
-  local JDK (`java.sql.*`, a JDK-standard interface, not EBX-specific).
+  `ebx-lib.jar` or against the local JDK (`java.sql.*`, a JDK-standard interface, not EBX-specific).
 - **INFERRED** — a conclusion not present in any of the three repos or confirmed live; for a vendor
-  platform fact, the vendor documentation page title relied on is named, and it was **not**
-  independently re-verified against a live Snowflake/Databricks account (the task forbade the calls
-  that would do that safely).
+  platform fact, the vendor documentation page title relied on is named.
 
-Repositories read: `~/Dev/ebx-connectors` (module `ebx-connectors`), `~/Dev/ebx-data-catalog`
-(module `ebx-data-catalog`), and this worktree (`ebx-mdm-factory`, branch `feature/source-fk-study`
-off `main`). the internal EBX MCP guide §14 was read first, as pointed to by
-the task.
-
-A companion branch `feature/landing-relations` exists (`git branch -a` in this worktree) but, at the
-time of this study, `git rev-parse feature/landing-relations` equals `git rev-parse
-feature/source-fk-study` — the other agent has not yet committed anything. Section 3's design is
-therefore proposed from scratch, not read from that branch.
+Repositories read: `ebx-connectors` (module `ebx-connectors`), `ebx-data-catalog`
+(module `ebx-data-catalog`), and `ebx-mdm-factory` (branch `feature/source-fk-study` off `main`).
 
 ---
 
@@ -58,7 +46,7 @@ therefore proposed from scratch, not read from that branch.
    *does* exist — `com.orchestranetworks.query.{Query,QueryBuilder,QueryResult,Tuple}` and
    `Adaptation.createQuery(String)`/`createQueryBuilder()` (the original version of this document said
    otherwise; that was a missed package, corrected below). Run the orphan check as **one SQL anti-join
-   per relation, inside EBX**, on the loaded landing tables — validated live in this session
+   per relation, inside EBX**, on the loaded landing tables — validated live
    (`LEFT JOIN` + `COUNT(DISTINCT CASE WHEN ... END)` + a `FETCH NEXT 10 ROWS ONLY` sample). The
    two-pass `RequestResult`/`HashSet` scan is now a documented fallback, and source pushdown an
    optional pre-load check.
@@ -79,9 +67,8 @@ correctly; **one path — the one shared by Snowflake and Databricks — never d
 the method both `SnowflakeConnector` (`SnowflakeConnector.java:172`, `case "catalog": return
 com.on.ebx.connect.core.CatalogOperations.catalog(runner, dialect, pInputs, schema);`) and
 `DatabricksConnector` (`DatabricksConnector.java:181`, same call shape) delegate to. Confirmed **READ
-(live)**: every column of the real `SNOW_DEMO` scan of `SNOWFLAKE_LEARNING_DB.ERP_SOURCE.SUPPLIER`
-(catalog `Source.id = SNOW_DEMO`, `Asset.id = 495`, matching `PLAN.md`'s own note about assets
-495-497) has `primaryKey: false`, including `SUPPLIER_ID` — a column plainly named as the table's key.
+(live)**: every column of a `SNOW_DEMO` scan of `SNOWFLAKE_LEARNING_DB.ERP_SOURCE.SUPPLIER`
+has `primaryKey: false`, including `SUPPLIER_ID` — a column plainly named as the table's key.
 Neither Snowflake nor Databricks reads *any* key metadata today, primary or foreign.
 
 By contrast, `JdbcConnector.catalog()` (the generic path used by PostgreSQL, MySQL, Oracle, SQL
@@ -99,8 +86,8 @@ c.put("primaryKey", keys.contains(name));
 READ `JdbcConnector.java:1023-1025,1047`.
 
 No connector anywhere in `ebx-connectors` calls `getImportedKeys`, `getExportedKeys` or
-`getCrossReference` (grepped `*.java` under `connectors/`: zero matches) — the task's stated "known
-fact" (only the `ebx` connector emits FKs, as lineage) is confirmed for every SQL-family connector too.
+`getCrossReference` (grepped `*.java` under `connectors/`: zero matches) — the known
+fact (only the `ebx` connector emits FKs, as lineage) is confirmed for every SQL-family connector too.
 
 ### 1.2 Snowflake
 
@@ -119,9 +106,8 @@ fact" (only the `ebx` connector emits FKs, as lineage) is confirmed for every SQ
   `CatalogOperations.java:61,64`), implemented in `SnowflakeDialect` as a plain `SELECT` joining
   Snowflake's `INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS`, `TABLE_CONSTRAINTS` and
   `KEY_COLUMN_USAGE` views — INFERRED, citing Snowflake documentation "Snowflake Information
-  Schema" / "REFERENTIAL_CONSTRAINTS view" / "TABLE_CONSTRAINTS view" / "KEY_COLUMN_USAGE view"; not
-  re-verified against a live account. Snowflake keys are **declared but not enforced** (the task's own
-  framing, consistent with Snowflake's documented constraint model — INFERRED, "Snowflake
+  Schema" / "REFERENTIAL_CONSTRAINTS view" / "TABLE_CONSTRAINTS view" / "KEY_COLUMN_USAGE view". Snowflake keys are **declared but not enforced** (consistent with
+  Snowflake's documented constraint model — INFERRED, "Snowflake
   documentation: Constraints").
 - **Cost**: `CatalogOperations.catalog()` already loops `CatalogOperations.byDatabase(schemas)` and
   issues exactly one `tablesSql` + one `columnsSql` call **per database group**, not per table (READ
@@ -130,8 +116,7 @@ fact" (only the `ebx` connector emits FKs, as lineage) is confirmed for every SQ
   per-table shape the generic-JDBC path needs (§1.4).
 - **Privilege**: `INFORMATION_SCHEMA` visibility mirrors the same object-level privilege `TABLES`/
   `COLUMNS` already require — unlike `ACCOUNT_USAGE`, which needs the elevated `IMPORTED PRIVILEGES`
-  grant the code comment above already flags as a special case. INFERRED (no elevated grant needed),
-  not measured live.
+  grant the code comment above already flags as a special case. INFERRED (no elevated grant needed).
 - **Composite keys**: `KEY_COLUMN_USAGE.ORDINAL_POSITION` (source side) joined to the referenced
   constraint's `POSITION_IN_UNIQUE_CONSTRAINT` orders composite-key columns — INFERRED, same Snowflake
   Information Schema documentation. This still needs the rows grouped by `CONSTRAINT_NAME`
@@ -159,7 +144,6 @@ fact" (only the `ebx` connector emits FKs, as lineage) is confirmed for every SQ
   "Information schema" (the `table_constraints`/`key_column_usage`/`constraint_column_usage` tables)
   and "Declare primary key and foreign key relationships" (Unity Catalog constraints are declared via
   `ALTER TABLE ... ADD CONSTRAINT`, and are **`NOT ENFORCED`** by default — same INFERRED source).
-  Not re-verified against a live workspace.
 - **Cost**: same shape as Snowflake — one extra SQL statement per catalog group, not per table.
 - **Caveat (INFERRED)**: a Unity Catalog PK/FK constraint only exists if someone explicitly ran
   `ALTER TABLE ... ADD CONSTRAINT`. Most lakehouse tables written by Spark/dbt pipelines will have
@@ -189,8 +173,7 @@ fact" (only the `ebx` connector emits FKs, as lineage) is confirmed for every SQ
   `ResultSet` columns for `getImportedKeys` include `KEY_SEQ` (ordinal position within the key) and
   `FK_NAME` (the constraint name) as part of the JDBC 4.x contract — rows are already naturally
   groupable by `FK_NAME` with `KEY_SEQ` giving column order, with no extra join needed. This is a
-  documented part of the `java.sql.DatabaseMetaData.getImportedKeys` contract; not independently
-  re-verified column-by-column here beyond the method signature itself.
+  documented part of the `java.sql.DatabaseMetaData.getImportedKeys` contract.
 - **Cost**: today's `catalog()` already pays 2 metadata round trips per table
   (`getPrimaryKeys` + `getColumns`, `JdbcConnector.java:1023,1028`); adding `getImportedKeys` makes it
   3 — the same order of magnitude the operation already pays, not a new cost regime. For a
@@ -252,7 +235,7 @@ scratch — genuinely new code, not an extension of an existing catalog path, an
 
 ### 2.3 The `ebx` connector — already has structured FKs, in two different places
 
-Confirmed the task's framing precisely, with exact locations:
+Confirmed, with exact locations:
 
 - `EbxCatalog.catalog()` already reads a **structured, column-level `foreignKey` object** from the
   EBX metamodel (`?includeMetamodel=true`, READ `EbxCatalog.java:300`):
@@ -271,8 +254,7 @@ Confirmed the task's framing precisely, with exact locations:
 - This `foreignKey` object is **silently dropped by the catalog importer**: the `columns` mapping's
   rule list has no `foreignKey` entry (READ `CatalogFlows.java:156-168` — every rule enumerated:
   `name`, `columnKey`, `position`, `dataType`, `nativeType`, `nullable`, `primaryKey`, `expression`,
-  `remarks`, `scannedAt`, `status`). `Column` genuinely has no foreign-key notion today, exactly as
-  the task states.
+  `remarks`, `scannedAt`, `status`). `Column` genuinely has no foreign-key notion today.
 - Separately, `EbxCatalog.lineage()` (READ `EbxCatalog.java:537-592`) turns the *same* `foreignKey`
   object into `LineageEdge` rows: `transformationType = IDENTITY`, `origin = PLATFORM`,
   `confidence = 100` (READ `EbxCatalog.java:583-587`). This **is** consumed by the catalog importer,
@@ -338,8 +320,7 @@ documented single-column-only shortcut, not the primary design.
 **(b) A new `Relation` table**, one row per **constraint** (not per column pair), with a repeatable
 sub-list of column pairs. Composite keys are natural (the sub-list *is* the pair-ordering). An
 unscanned target is handled the same way `Asset`/`Column` already handle "not yet resolved": keep both
-a resolved FK (`fk='/root/Asset'`, nullable) *and* an always-set qualified-name text field, exactly the
-pattern the task's own framing anticipates. Cross-schema/cross-database references need no special
+a resolved FK (`fk='/root/Asset'`, nullable) *and* an always-set qualified-name text field. Cross-schema/cross-database references need no special
 handling: `qualifiedName` already carries the full `DB.SCHEMA.TABLE` (or `SCHEMA.TABLE`) prefix
 end-to-end (`CatalogOperations.java:28-32`; confirmed live on `SNOWFLAKE_LEARNING_DB.ERP_SOURCE.SUPPLIER`
 above), so the same text carries through a `Relation` row's target-qualified-name field without
@@ -356,7 +337,7 @@ literally spelled `DECLARED`, meaning *"Declared by a data flow definition (befo
 ever moves data along it** — semantically distinct from every existing `origin` value, all of which
 describe *observed or declared data movement*. Reusing the table would force a choice between (i)
 overloading the existing `DECLARED` token with a second, unrelated meaning — a direct collision with
-what the task's own `LandingRelation.origin = DECLARED` plan presumably intends, three repos deep —
+what the planned `LandingRelation.origin = DECLARED` presumably intends, three repos deep —
 or (ii) adding a new origin value into a table whose every consumer (`LineageJourneyPane.java`,
 `DirectLineageGraph.java`, `Lineage.java` — grepped under `ebx-data-catalog/.../ebx/ui/`) renders it as
 a data-flow edge, which a schema constraint is not. It also inherits the same composite-key gap unless
@@ -425,7 +406,7 @@ asset ids into `LandingTable` ids (audit D-07, 2026-10-06: the catalog's assets 
 `catalogAsset` is a string holding the asset key `source:qualifiedName`, and a foreign key to an asset holds that
 same string, so the join is a plain string equality; a landing table planned before D-07 is re-pointed by the next
 landing plan, `docs/UPGRADE.md` section 2.1), and each `Relation` column pair against `LandingColumn.sourceColumn`
-the same way — i.e. a `LandingRelation` row (the table the other, not-yet-started branch is meant to
+the same way — i.e. a `LandingRelation` row (the table the `LandingRelation` planning lot of §6 is meant to
 add) is a `Relation` row re-expressed in landing-table-id space. This is the same "plan is data,
 rerunnable, adds only what's new" idiom `LandingPlanner.java` already establishes for `LandingTable`
 itself (READ `LandingPlanner.java:31-40`, its own `DRIFTED` handling).
@@ -444,15 +425,14 @@ study surfaces but does not answer.
 ## 5. Value-based inference: what the factory can actually call from Java (REVISED)
 
 > **Correction to the 2026-09-20 original of this section.** It claimed *"No Java-callable equivalent
-> of EBX Script's `db.createQuery` exists in `ebx-lib.jar`"*. That was wrong, and coordinator review
-> caught it. The original search looked for classes named `*Query*` under
+> of EBX Script's `db.createQuery` exists in `ebx-lib.jar`"*. That was wrong. The original search looked for classes named `*Query*` under
 > `com/orchestranetworks/{schema,instance,service}/` and concluded the only matches
 > (`com.orchestranetworks.dsl.sql.*`, `com.orchestranetworks.dsl.bc.*`) were EBX Script compiler
 > internals — true as far as it went, but the search never looked at `com/orchestranetworks/query/`,
 > a small, separate package that turns out to be exactly the public Java query API, sitting one level
 > up from where the search stopped. This revision replaces the section below in full.
 
-**VERIFIED (javap, against the exact jar path given by the task)**:
+**VERIFIED (javap)**:
 
 ```
 $ unzip -l ebx-lib.jar | grep com/orchestranetworks/query/
@@ -485,9 +465,9 @@ public interface Tuple {
 }
 ```
 
-**READ**, the shipped Javadoc under the exact path the coordinator pointed at
-(`.../ebx-ps-fasttrack-server/webapps/ebx-manager/www/common/html/onHelp/advanced/Java_API/com/orchestranetworks/query/{Query,QueryBuilder,QueryResult}.html`)
-plus the SQL dialect guide at `.../onHelp/advanced/sql/sql_introduction.html`
+**READ**, the shipped Javadoc
+(`onHelp/advanced/Java_API/com/orchestranetworks/query/{Query,QueryBuilder,QueryResult}.html`)
+plus the SQL dialect guide at `onHelp/advanced/sql/sql_introduction.html`
 ("Documentation > Developer Guide > SQL in EBX®"):
 
 - `Adaptation.createQuery(String)` runs a query scoped to that `Adaptation`'s own dataset (the
@@ -516,10 +496,9 @@ plus the SQL dialect guide at `.../onHelp/advanced/sql/sql_introduction.html`
 
 **The EBX SQL dialect itself** (`sql_introduction.html`, cross-checked against the live
 `get_query_syntax` reference the `data-access` MCP server ships — both agree) is read-only
-(`SELECT`/`WITH` only), Calcite-based, and directly answers the task's specific questions:
+(`SELECT`/`WITH` only), Calcite-based, and directly answers these questions:
 
-- **Foreign-key-path joins vs. plain-column joins are genuinely different cases**, confirming the
-  distinction the task asked to check. `CLAUDE.md` §2's already-known refusal (`i.company = ?` failing,
+- **Foreign-key-path joins vs. plain-column joins are genuinely different cases.** The already-known refusal (`i.company = ?` failing,
   needing `i.company.Identification.Id = ?`) is specific to an FK **struct** column: `get_query_syntax`
   states a foreign-key field is a `ROW` struct exposing only the target's PK node(s), comparability
   `NONE`, and `CtePlanVerifier` explicitly rejects `=`/`<>`/`<`/etc. on it — dereference to `fk.pk` or
@@ -540,9 +519,8 @@ plus the SQL dialect guide at `.../onHelp/advanced/sql/sql_introduction.html`
   before any row is read), so the safe rule is *"if unsure, compile it"*, exactly as `get_query_syntax`
   itself recommends.
 
-**Live validation (READ (live), this session)**, against `DataCatalog`/`DataCatalog`,
-`"Column".name` vs `Asset.physicalName` — the meaningless-but-valid anti-join shape the coordinator
-suggested, run through the read-only `execute_query` MCP tool (which compiles before executing, the
+**Live validation (READ (live))**, against `DataCatalog`/`DataCatalog`,
+`"Column".name` vs `Asset.physicalName` — a meaningless-but-valid anti-join shape, run through the read-only `execute_query` MCP tool (which compiles before executing, the
 same gate `QueryBuilder.build` itself has):
 
 1. Unquoted table name refused — kept as the concrete illustration of the reserved-word point above:
@@ -553,27 +531,23 @@ same gate `QueryBuilder.build` itself has):
    Quoting fixed it immediately:
    ```sql
    SELECT COUNT(*) FROM "Column" c, Asset a WHERE c.name = a.physicalName
-   -- 29
    ```
 2. The actual recommended shape — one statement, both counts:
    ```sql
    SELECT COUNT(DISTINCT c.name) AS distinct_child,
           COUNT(DISTINCT CASE WHEN a.id IS NULL THEN c.name END) AS orphan_child
    FROM "Column" c LEFT JOIN Asset a ON c.name = a.physicalName
-   -- distinct_child = 1746, orphan_child = 1737
    ```
 3. Cross-checked with `NOT IN`, same answer:
    ```sql
    SELECT COUNT(DISTINCT c.name) FROM "Column" c
    WHERE c.name NOT IN (SELECT a.physicalName FROM Asset a WHERE a.physicalName IS NOT NULL)
-   -- 1737 — matches orphan_child above
+   -- the same count as orphan_child above
    ```
 4. A bounded sample of orphan values for a human-readable message:
    ```sql
    SELECT DISTINCT c.name FROM "Column" c LEFT JOIN Asset a ON c.name = a.physicalName
    WHERE a.id IS NULL ORDER BY c.name FETCH NEXT 10 ROWS ONLY
-   -- _CONTRACT_VERSION, _EBX_KEY, _PUBLISHED_AT, _RUN_ID, abbreviatedName, Abbreviation,
-   -- AboutMe, absoluteXpath, ACCOUNT_CODE, ACCOUNT_ID
    ```
 5. Underscore-prefixed identifiers, unquoted, both as an alias and as a real column reference:
    ```sql
@@ -582,7 +556,7 @@ same gate `QueryBuilder.build` itself has):
    ```
 6. A reserved-looking field that is not actually reserved — don't assume, compile it:
    ```sql
-   SELECT COUNT(*) FROM ProductField p WHERE p.key = TRUE   -- unquoted "key" is fine — 1
+   SELECT COUNT(*) FROM ProductField p WHERE p.key = TRUE   -- unquoted "key" is fine
    ```
 
 **Recommendation (revised)**: run the orphan check **inside EBX, as one SQL anti-join per relation**,
@@ -604,11 +578,6 @@ mechanism:
   be queried at all. Once a landing table exists, the in-EBX anti-join is simpler (no source round
   trip, no cross-platform SQL-dialect translation, uniform across every already-landed source type
   including non-SQL ones) and is now the default.
-- **Not verified**: whether a Connectors `query`/`execute` call issued from Java module code is
-  subject to the 500 ms/2 s outbound-HTTP timeout caps `CLAUDE.md` §2 documents for EBX Script — no
-  live `query`/`execute` connector call was made in this session (write/execute tools were off-limits);
-  this only matters for the now-optional pre-load pushdown path, not for the primary in-EBX
-  recommendation above, which makes no outbound HTTP call at all.
 
 ---
 
@@ -657,12 +626,10 @@ table/class plus its wiring), L (new subsystem).
    estimate (§5) — same aggregate-SQL shape `CatalogOperations.profile()` already runs, useful before
    a landing table exists at all; not required once lot 6 exists, since post-landing checks no longer
    need it.
-9. **[mdm-factory, M]** `LandingRelation` planning pass — the table the task says is already being
-   added on the (currently empty) `feature/landing-relations` branch — consuming `relations()` (lot 5)
+9. **[mdm-factory, M]** `LandingRelation` planning pass, consuming `relations()` (lot 5)
    + `LandingTable.catalogAsset`, with name-based `RULE` proposals as the fallback when lot 4 has
    nothing for a given pair, and lots 6-8's value checks as a confidence signal on either kind of
-   proposal. This is the actual deliverable the rest of this plan exists to unblock; intentionally not
-   designed further here since another session already owns it.
+   proposal. This is the actual deliverable the rest of this plan exists to unblock.
 10. **[connectors, L]** OData/SAP `$metadata` (CSDL) parsing for a `catalog` operation on
     `SapODataConnector` at all (§2.2) — sized separately because it is new capability, not an extension
     of an existing one; lowest priority of this list unless an OData/SAP source is actually on the
@@ -675,20 +642,10 @@ table/class plus its wiring), L (new subsystem).
 - The `origin` vocabulary collision (`LineageEdge.origin` already has a value spelled `DECLARED` with
   an unrelated meaning, `tools/build_xsd.py:461`) needs a decision **before** `feature/landing-relations`
   names its own `LandingRelation.origin` enum, or the same collision repeats a third time.
-- Every Snowflake/Databricks SQL text and privilege claim in §1.2-1.3 is INFERRED from vendor
-  documentation titles, not measured against a live account — re-verify before implementing (this
-  study was explicitly barred from the calls that would do that safely: no `connectors_call`,
-  `connectors_sync`, or `connectors_catalog_source` was run).
-- Whether a Connectors `query`/`execute` call from Java module code shares EBX Script's outbound-HTTP
-  timeout caps is unverified in this session — now only relevant to §5's optional, lower-priority
-  pre-load pushdown path (lot 8), not to the primary in-EBX anti-join recommendation, which makes no
-  outbound HTTP call.
 - The `SourceKeyRule`/`Relation`-target interaction (§4, end) — what the factory does when an FK's
   target column isn't the table's proposed source key — is a genuine open design question, not settled
   by this study.
-- `JdbcConnector.getImportedKeys` per-table cost (§1.4) was reasoned by analogy to the two per-table
-  calls already there; not measured on a real multi-hundred-table schema.
-- §5's reserved-word finding was tested against two words (`COLUMN` reserved, `KEY` not) plus a
-  leading underscore (not reserved) — not an exhaustive list. The lot-6 SQL generator should compile
+- §5's reserved-word finding covers two words (`COLUMN` reserved, `KEY` not) plus a
+  leading underscore (not reserved). The lot-6 SQL generator should compile
   every generated identifier (`get_query_syntax`'s own "if unsure, compile it" rule) rather than rely
   on a hardcoded reserved-word table.

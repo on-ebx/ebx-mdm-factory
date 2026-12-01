@@ -106,11 +106,11 @@
                                 <xs:annotation>
                                     <xs:documentation xml:lang="en-US">
                                         <osd:label>Record key</osd:label>
-                                        <osd:description>Formatted primary key of the master record; never split by hand (CLAUDE.md sec 9).</osd:description>
+                                        <osd:description>Formatted primary key of the master record; never split by hand.</osd:description>
                                     </xs:documentation>
                                     <xs:documentation xml:lang="fr-FR">
                                         <osd:label>Clé de l'enregistrement</osd:label>
-                                        <osd:description>Clé primaire formatée de l'enregistrement MDM ; ne jamais découper à la main (CLAUDE.md sec 9).</osd:description>
+                                        <osd:description>Clé primaire formatée de l'enregistrement MDM ; ne jamais découper à la main.</osd:description>
                                     </xs:documentation>
                                 </xs:annotation>
                                 <xs:simpleType>

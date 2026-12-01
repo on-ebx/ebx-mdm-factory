@@ -12,7 +12,7 @@ import com.orchestranetworks.service.OperationException;
 import com.orchestranetworks.service.Session;
 
 /**
- * Fix lot (2026-09-25), bug 1 of the fix brief: the "Connect a live system" card
+ * Fix lot (2026-09-25), bug 1: the "Connect a live system" card
  * ({@code ebx.ui.ProjectWizardUserService}/{@code wizard.WizardPage}'s onboarding panel) used to be a dead
  * end for a connection with no {@code catalog} operation - {@link SourceOnboarding#diagnose} answered a
  * {@link SourceOnboarding.State#BLOCKED} {@code catalogOperation} step with {@link SourceOnboarding.Action
@@ -40,7 +40,7 @@ import com.orchestranetworks.service.Session;
  * </ul>
  * Deliberately does NOT go through {@link SourceOnboarder}/{@link SourceOnboarding#diagnose} at all - that
  * whole six-step chain (catalog source / scan flows / scan / ready) is the OFFICIAL scan's own path
- * (read-recipe-contract.md sec "Why") and does not apply here: a deduced-scanned application's "ready" state
+ * and does not apply here: a deduced-scanned application's "ready" state
  * is board 2e's own confirm screen, not this diagnosis.
  */
 public final class DeducedScanEntry

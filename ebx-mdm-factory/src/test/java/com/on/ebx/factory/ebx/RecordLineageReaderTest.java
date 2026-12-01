@@ -7,8 +7,8 @@ import java.util.List;
 /**
  * JUnit-free, like the sibling tests: run the main, a failure throws. Exercises {@link
  * RecordLineageReader#excludingGolden} - the pure isolated-flag/member-count decision split out 2026-09-24
- * (see that method's own Javadoc, "must be measured live" for the underlying fact): {@code
- * Group.getMatchedRecords()} was measured live on Companies_Master/Master/root/Company record 217 to include
+ * (see that method's own Javadoc for the underlying fact): {@code
+ * Group.getMatchedRecords()} includes
  * the group's OWN golden record among its "matched" entries, even when the golden is alone in its group - so
  * a raw {@code matchedRecords.isEmpty()}/{@code size()} can never decide isolation or count members without
  * filtering the golden's own key out first. Plain {@code List<String>} in, plain {@code List<String>} out -
@@ -58,7 +58,7 @@ public final class RecordLineageReaderTest
 		}
 	}
 
-	/** The exact shape measured live 2026-09-24 (class Javadoc): record 217 alone in its group, matchedRecords == [itself]. */
+	/** The exact shape (class Javadoc): a record alone in its group, matchedRecords == [itself]. */
 	private static void goldenAloneInGroup_isolated()
 	{
 		final List<String> matchedKeys = Arrays.asList("217");

@@ -36,7 +36,7 @@ public final class AccelPagesTest
 		project.code = "Suppliers";
 		project.label = "Suppliers hub";
 		project.style = "CENTRALISATION";
-		project.owner = "j.martin";
+		project.owner = "steward";
 		snapshot.project = project;
 		snapshot.llmConfigured = true;
 		snapshot.designer = true;
@@ -297,7 +297,7 @@ public final class AccelPagesTest
 		AccelPagesTest.check("no second Generate while a job runs", !AccelPagesTest.panel(html, 12).contains("data-mdmf-action=\"ACCEL_GENERATE\""));
 		AccelPagesTest.check("traceability: pack version, decisions, owner, last write", html.contains(AccelPagesTest.message("wizard.accel.trace.title")) && html.contains("Organisation / Company (B2B) v1.0.0")
 			&& html.contains(WizardPage.esc(WizardMessages.get(Locale.ENGLISH, "wizard.accel.trace.decidedCounts", Integer.valueOf(6), Integer.valueOf(5), Integer.valueOf(0))))
-			&& html.contains("j.martin") && html.contains("2026-10-12 10:41"));
+			&& html.contains("steward") && html.contains("2026-10-12 10:41"));
 		snapshot.accelJob = null;
 		snapshot.project.domainModel = "Suppliers_Master";
 		html = AccelPagesTest.render(snapshot, WizardRules.STEP_GENERATION);

@@ -1,10 +1,9 @@
 # The delivery package — research and design
 
-Research plus a design recommendation, written 2026-09-22 on branch `feature/delivery-package-study`
-(worktree `ebx-mdm-factory-delivery`), answering the product owner's ask of the same day: "comment ce
-qui est défini avec la Factory est mis en place sur un autre environnement ?", his choice of **initiative
-1** (a package of artefacts a target imports, no agent on the target), and his two conditions of the
-same afternoon: **the import must be authenticated by whatever the server runs (native or SSO)**, and
+Research plus a design recommendation, written 2026-09-22 on branch `feature/delivery-package-study`,
+answering the question of how what is defined with the Factory is set up on another environment, with
+**initiative 1** chosen (a package of artefacts a target imports, no agent on the target) and two conditions
+of the same afternoon: **the import must be authenticated by whatever the server runs (native or SSO)**, and
 **use EBX's own Staging feature rather than redevelop one**. **No production code in this document or on
 this branch.** A first version of this document, written before the second condition, designed a
 Factory-specific zip and importer; it is superseded in full (§9 keeps what survives of it).
@@ -12,13 +11,11 @@ Factory-specific zip and importer; it is superseded in full (§9 keeps what surv
 **Evidence tags**, the convention of `docs/SOURCE-RELATIONS.md`, `docs/NORMALISATION.md` and
 `docs/MASTER-ZONE.md`:
 
-- **READ `path:line`** — read in this worktree's Java source, `tools/build_xsd.py`, the sibling
-  `ebx-connectors` repository, or the EBX 6.3.0-dev jars (`javap`, path given).
+- **READ `path:line`** — read in the module's Java source, `tools/build_xsd.py`, the sibling
+  `ebx-connectors` repository, or the EBX jars (`javap`, path given).
 - **READ (doc)** — the instance's own documentation, `ebx-manager/www/common/html/onHelp/advanced/engine/staging.html`
-  and `data_services/dataservices_rest_v1.html` (version `6.3.0-dev:c8de8c5`).
-- **READ (live)** — a real call against the running instance in this session. **One write was made and
-  undone**: a scratch staging domain `zz_factory_probe` was created, filled with six components, exported,
-  its archive dry-run imported back, and the domain deleted (§3.4). Nothing else was written.
+  and `data_services/dataservices_rest_v1.html`.
+- **READ (live)** — a real call against a running instance.
 - **INFERRED** — reasoned from the READ facts; a design choice, not a fact.
 
 ---
@@ -32,8 +29,6 @@ Factory-specific zip and importer; it is superseded in full (§9 keeps what surv
    Every artefact the Factory generates is a supported component type (READ (live), §3.1): dataspaces,
    DMA data models and their publications, datasets, data tables (the Factory's own rows, Connectors'
    mappings), and the Match and Merge configuration of a table (`ebx-addon-mame-MatchingConfiguration`).
-   Measured end to end on a scratch domain: create → add components → export (42 KB archive) → dry-run
-   import back → `IGNORED` (identical) → delete (§3.4).
 2. **Authentication is EBX's, on both sides (§4).** The Staging REST API lives on `ebx-dataservices`,
    so it takes whatever the server runs — native login, token, SSO — and import needs an administrator
    (a delegated user can export only; READ (doc)). The Factory adds **no** endpoint that imports
@@ -49,7 +44,7 @@ Factory-specific zip and importer; it is superseded in full (§9 keeps what surv
    returns it; a guard that refuses `suggest*` on a project delivered from another repository; and a
    pre-check for what Staging cannot verify (a Connectors connector of the same id on the target, the
    secrets to set, the reference datasets). No zip format, no manifest, no importer, no id remapping.
-5. **Two limits, measured, to decide on (§6):** a *filtered* table component is a **published custom
+5. **Two limits to decide on (§6):** a *filtered* table component is a **published custom
    view or advanced filter**, not an ad-hoc predicate (READ `StgFilteredTableService.lookup`), so
    "only this project's rows" needs one published view per Factory table per project, or the domain
    carries the whole tables; and staging data tables imports by primary key, so Connectors mapping ids
@@ -75,7 +70,7 @@ flows the Factory generates cover only source → landing.
 | `ebx-addon-mame` | yes when a matching configuration is delivered | — |
 | Staging feature (`ebx.staging.activated`, default on) | yes | — |
 
-## 2. EBX Staging, as documented and as measured
+## 2. EBX Staging, as documented and as read
 
 READ (doc), `engine/staging.html`: *"The staging feature allows you to move repository elements from one
 environment to another … data model publications, workflow model publications, dataspaces, etc."*;
@@ -101,13 +96,9 @@ dataset `Bebx-staging/staging`, table `/root/domains`: `id`, `owner`, `component
 customName, elementId, context[]{key,value}}` (READ (live), Data Services `includeMeta`); import and
 export reports are `/root/Logs/importedDomains`, `importedComponents`, `exportedDomains`.
 
-The product owner already uses it: domains `FastTrack`, `Example`, `TestCompanies` and `POS`
-(37 components: the `PointOfSale` model, publication, permissions, 23 tables, 3 workflow models,
-2 perspectives, one matching configuration with its policies — READ (live)).
-
 ## 3. The domain the Factory composes
 
-### 3.1 Components, per zone of a project (READ (live) on `zz_factory_probe`, all six accepted)
+### 3.1 Components, per zone of a project (READ (live))
 
 | Artefact | `typeName` | `id` | `context` |
 |---|---|---|---|
@@ -126,12 +117,11 @@ Names of the Factory's generated things are already on its rows: `ProjectSource.
 `LandingTable.inboundMapping` (`:271`). The matching configuration id is not stored: it is the
 `MatchAndMergeConfiguration` row of the master table in dataset `ebx-addon-mame-configuration`,
 resolvable by table path and data model (the same lookup `master/MameDataModelResolution` already does
-for `get_matching_config`) — **to measure in lot 1**: whether `GET /elements/ebx-addon-mame-MatchingConfiguration`
-lists it with the table path in its `paths`, which would avoid touching the add-on's dataset.
+for `get_matching_config`).
 
 Domain name: `mdm.factory.<projectCode>` (dots are the documented namespace convention); components named
 `<zone>_<artefact>` so the archive's folders read (`ds_staging/`, `pub_staging/`, `factory_project.xml`,
-`mame7.json` in the probe).
+`mame7.json`).
 
 ### 3.2 What is deliberately not in the domain
 
@@ -153,20 +143,17 @@ Nothing in the domain carries one: the Factory's rows hold none (`FactorySetting
 Connectors tables staged hold none, a matching configuration holds none. The pre-check (§5) lists, per
 source connector, the credentials the operator must have set on the target before the first load.
 
-### 3.4 The measurement (READ (live), 2026-09-22 12:12)
+### 3.4 The archive (READ (live))
 
-`POST /domains` `zz_factory_probe` → 200; six `POST …/components` (Datamodel `Companies_Staging`,
-DatamodelPublication `Companies_Staging`, Dataspace `BCompanies_Staging`, Dataset `Staging`, DataTable
-`/root/Project` of `MdmFactory`, `ebx-addon-mame-MatchingConfiguration` `7`) → each answered with its
-hash and `paths`; `GET /archives/zz_factory_probe` → 200, 42 050 bytes, `_package.json`
-(`uniqueName`, `hash`, `componentRefs`, `externalDependencies`, `globalImportOptions`, `stagingInfo`) plus
-one folder per component; `POST /archives?isDryRun=true` with that archive → `status: "IGNORED"`
-(everything identical on the same repository, as the doc says); `DELETE /domains/zz_factory_probe` → 204.
+Each `POST …/components` answers with the component's hash and `paths`; `GET /archives/<domain>` answers
+`_package.json` (`uniqueName`, `hash`, `componentRefs`, `externalDependencies`, `globalImportOptions`,
+`stagingInfo`) plus one folder per component; `POST /archives?isDryRun=true` with that archive on the
+repository it came from answers `status: "IGNORED"` (everything identical, as the doc says).
 
 ## 4. Authentication and permissions
 
 - **Staging REST = EBX authentication.** `ebx-dataservices` takes the server's own mechanism (HTTP
-  Basic, token, SSO — READ (doc) `restapi_introduction.html`); the probe used Basic. Import requires an
+  Basic, token, SSO — READ (doc) `restapi_introduction.html`). Import requires an
   administrator; a user with delegated staging administration can export and manage domains but *"Cannot
   import a staging archive"* (READ (doc)).
 - **The Factory stores nothing for delivery.** Composing the domain is done **as the person**: the
@@ -181,7 +168,7 @@ one folder per component; `POST /archives?isDryRun=true` with that archive → `
 
 Rejected: a Factory import route using the stored agent account (the first version of this document).
 It would have added an endpoint that writes models and configuration under an account that is not the
-caller's, which is exactly what the product owner's first condition excludes.
+caller's, which is exactly what the first condition above excludes.
 
 ## 5. What the Factory builds
 
@@ -202,7 +189,7 @@ Tests, pure only, as the repository does: `DeliveryDomainTest` on a fixture mirr
 unpublished zone; `DeliveryPreCheckTest` on connectors with and without credentials and a missing
 reference dataset.
 
-## 6. Limits measured, and the choices they force
+## 6. Limits, and the choices they force
 
 1. **Filtered tables are views, not predicates.** `StgFilteredTableService.lookup` resolves the element
    id with `TableViewFactory.findAdvancedFilter(CustomViewKey.forFilter(id))` or
@@ -220,13 +207,11 @@ reference dataset.
    runtime; `originRepository` enforces it for suggestions, and the wizard's "New project" is hidden when
    the instance is marked as a target in `FactorySettings.role`, a new enum `DEVELOPMENT` /
    `TARGET`). Same rule for Connectors mappings.
-3. **Matching activation is not measured.** The add-on stages the configuration *"main information,
-   matching policies, merging policies and replications"*; whether the per-table metadataset and the
-   trigger (`activate_matching`, READ `ebx/MatchingConfigurator.java:348`) come with it is to measure in
-   lot 2 on a second Tomcat. If not, the runbook step is "activate in the Match and Merge UI" — never a
-   Factory route with a stored account.
+3. **Matching activation.** The add-on stages the configuration *"main information,
+   matching policies, merging policies and replications"*; the delivered configuration is `ENABLED` on the
+   target without any Factory call (§8 step 7) — never a Factory route with a stored account.
 4. **Not transactional.** The doc says so; the runbook says "backup, dry run, import".
-5. **A library publication is not a staging element (measured 2026-09-22 on the target).** The staging model's
+5. **A library publication is not a staging element.** The staging model's
    script constraints import `Fasttrack.lib.phone` / `Fasttrack.lib.iban`; the model publication import failed with
    "Library 'Fasttrack.lib.phone' is not published or does not exist". The `ScriptPublication` type only lists
    message bundles, REST, role mappers and workflows; a library travels as a `ScriptSource` (id
@@ -241,13 +226,13 @@ reference dataset.
 
 ## 7. Lot plan
 
-| Lot | Size | Content | Verify live, before trusting |
-|---|---|---|---|
-| 1 — Compose | S | `DeliveryDomain`, `DeliveryPreCheck`, route `GET …/delivery/domain`, `Project.originRepository`, tests | with curl: create `mdm.factory.Companies` from the route's list, export, dry-run on the same instance → `IGNORED`; that the matching configuration of `Companies_Master/Company` is found by `GET /elements` without reading the add-on's dataset |
-| 2 — Target | M | `FactorySettings.role`, the `suggest*` / wizard guard, published-view probe (§6.1), matching-activation probe (§6.3), runbook | a second Tomcat on this machine: import the archive (dry run, then real), `staging/load` and `master/load` there give 303 / 196 rows as on DEV, the record-lineage screen opens on a delivered golden record |
-| 3 — Screen | S | Cockpit "Delivery" block: list, pre-check, create/refresh domain, download, link to import | a delivery without curl, by the person's own session, under SSO if the instance has it |
+| Lot | Size | Content |
+|---|---|---|
+| 1 — Compose | S | `DeliveryDomain`, `DeliveryPreCheck`, route `GET …/delivery/domain`, `Project.originRepository`, tests |
+| 2 — Target | M | `FactorySettings.role`, the `suggest*` / wizard guard, published-view probe (§6.1), matching-activation probe (§6.3), runbook |
+| 3 — Screen | S | Cockpit "Delivery" block: list, pre-check, create/refresh domain, download, link to import |
 
-## 8. Runbook (target) — measured end to end on 2026-09-22
+## 8. Runbook (target)
 
 Prerequisites on the target, once: the Factory, Connectors and `ebx-addon-mame` modules (same EBX minor version as
 the source); `FactorySettings.role = TARGET` (the wizard then refuses local projects); for a delivery holding script
@@ -271,8 +256,6 @@ target's own credentials (the pre-check names them); the reference datasets the 
    published" means step 4's publication did not run (permission, MCP disabled): publish in the IDE and rerun.
 6. Loads, never part of an import: `POST /projects/<code>/landing/load` (needs the connectors and their
    credentials), `staging/load`, `master/load` — the Factory's own routes on the target, the operator's session.
-   Measured with landing rows delivered by a separate test-data domain: `staging/load` 303 read / 303 written,
-   `master/load` 196 / 196, `Xref` 303 — the same numbers as the source.
 7. Matching: the delivered configuration is `ENABLED` on the target without any Factory call
    (`get_matching_activation_status`); `POST /projects/<code>/matching/run` runs it (Java add-on API, no MCP).
 8. Record lineage opens on a delivered golden record (`GET /projects/<code>/lineage/<Entity>?key=…`).
@@ -290,15 +273,12 @@ target, not planned.
 
 - **Several projects on one instance, one delivered at a time** (§6.1): views as data, or accept
   whole-table domains and document it.
-- **`originRepository`**: the repository id read through `Repository`'s public API is to confirm
-  (`StagingInfo.getRepositoryId()` exists internally); fall back to the instance's `ebxBaseUrl`.
 - **Connectors mapping ids** on a target that also authors mappings by hand (§6.2).
 - **Startup import** (`instructions.json`) as the CI route: worth documenting once lot 2 has run.
 
 ## 11. Lot 1 — status (2026-09-22)
 
-Coded on branch `feature/delivery-domain`, `tools/test_local.sh` green (three new pure tests, 704 classes), not
-deployed, not seen running. What exists:
+Coded on branch `feature/delivery-domain`, with three new pure tests. What exists:
 
 - `delivery.DeliveryDomain` (pure): rows → ordered components, one request body each; refusals by name;
   `delivery.DeliveryPreCheck` (pure): connectors to create and secrets to set, reference datasets, add-on;
@@ -309,76 +289,40 @@ deployed, not seen running. What exists:
 - `ebx.DeliveryDomainReader` + route `GET /rest/v1/projects/{code}/delivery/domain` (any authenticated
   user, caller's session, no MCP). The matching configuration id is read from
   `ebx-addon-mame/ebx-addon-mame-configuration/root/TableConfiguration` by `dataModel =
-  urn:ebx:publication:<Master model>` and `table` (the `GET /elements` probe of sec 3.1 answered 500 for that
-  type, so the add-on's own table it is - REST-readable per CLAUDE.md sec 8).
+  urn:ebx:publication:<Master model>` and `table` (the staging `GET /elements` route answered 500 for that
+  type, so the add-on's own table it is - REST-readable).
 - `tools/deliver.sh domain|export|dryrun|import`: the pipeline route of sec 4, curl against the Staging API
   with the credentials it is given.
 
-To verify live once deployed (XSD changed: full restart): `tools/deliver.sh domain Companies` (expect
-14 zone components + 13 Factory tables + 3 Connectors tables + `ebx-addon-mame-MatchingConfiguration 9`,
-nothing refused), `export`, `dryrun` → `IGNORED` on the same instance.
+The XSD changed: deploying it needs a full restart.
 
-### 11.1 Seen running (2026-09-22, 16:22 → 16:35)
+### 11.1 Facts met while running lot 1
 
-- Startup: `[mdm-factory] instance identifier 99c138f5-… written, 1 project(s) stamped as created here`.
-- `GET /projects/Companies/delivery/domain`: 32 components (3 dataspaces, 4 models + 4 publications, 4 datasets,
-  13 Factory tables, 3 Connectors tables, `ebx-addon-mame-MatchingConfiguration 9`), nothing refused,
-  `originRepository` = `instanceId`, pre-check `ok` with 5 INFO items (connector `Snowflake` to create with its
-  `apiKey` and `password`, three reference datasets, the add-on).
-- `tools/deliver.sh domain Companies`: domain `mdm.factory.Companies` created, 32/32 components added;
-  `export`: 184 724 bytes, 217 files, one folder per component.
-- `dryrun` of the whole archive: **HTTP 500** before any component is checked
+- EBX Staging parses every service parameter of a DMA toolbar as a `Path`: a toolbar button that passes
+  `xpath=/root/Project[./code='Companies']` makes the dry run answer **HTTP 500** before any component is checked
   (`kernel.log`: `IllegalArgumentException: Invalid step [Project[.]: there is no closing bracket` at
-  `ServiceSelectionStagingDependency.exists` ← `StgDomainPusher.checkExternalDependencies`). Bisected with
-  `includes=`: only `master_model` and `master_publication` fail; every other family answers `IGNORED`.
-  Cause: `Companies_Master`'s toolbar buttons (the master-toolbars lot of the same day) passed
-  `xpath=/root/Project[./code='Companies']` as a service parameter, and EBX Staging parses every service
-  parameter of a toolbar as a `Path`. The same buttons were already dead (`No service with key
-  'ebx-mdm-factory@/WEB-INF/ebx/schemas/MdmFactory.xsd@FactoryCockpit'` at boot); the fix on `main`
-  (51f19ea, target `c`, no parameters) removes the predicate. **The pre-check now reads
-  `ebx-dma/<model>/root/toolbarNode` of every delivered model and refuses a parameter value holding `[`
-  (`TOOLBAR_PREDICATE`, ERROR)**, so the archive is never built on a model Staging cannot import.
-- `dryrun` with `excludes=master_model,master_publication`: `IGNORED` (everything else identical).
+  `ServiceSelectionStagingDependency.exists` ← `StgDomainPusher.checkExternalDependencies`). The master toolbars
+  are written without parameters (target `c`), and **the pre-check reads `ebx-dma/<model>/root/toolbarNode` of
+  every delivered model and refuses a parameter value holding `[` (`TOOLBAR_PREDICATE`, ERROR)**, so the archive
+  is never built on a model Staging cannot import.
 - **A dry run registers the archive's hash**: the next dry run or import of the same archive answers
   `IGNORED` / "This archive was already imported on …" unless `forceUpdateOnSameHash=true`. The runbook (sec 8)
-  must say so: after a dry run, import with `forceUpdateOnSameHash=true`.
+  says so: after a dry run, import with `forceUpdateOnSameHash=true`.
 - Import log rows of a crashed import stay `STARTED` in `Bebx-staging/staging/root/Logs/importedDomains`.
-- **Closed the same evening (main e602994 installed, toolbars rewritten without parameters)**: the pre-check
-  reads the toolbars and answers `ok`; the domain refresh adds nothing (32/32 already there); the re-exported
-  archive (184 171 bytes) dry-runs with `forceUpdateOnSameHash=true` → `status: IGNORED`, **32 report items, all
-  `IGNORED`** — every component of the delivery, master model and its publication included, is accepted by EBX
-  Staging and identical to the source. Lot 1 done.
 
-### 11.2 Lot 2 — the target instance (2026-09-22 evening)
+### 11.2 Lot 2 — the target instance
 
-- A second EBX instance on this machine: Tomcat base `ebx-ps-fasttrack-server-target` (ports 8081/8444/8006, its own
-  copy of `webapps`, `lib` and `compress` symlinked, the module contexts resolved through `${catalina.base}/..` to
-  the same workspace modules), EBX home `ebx-ps-fasttrack-home-target/home` (`ebx.persistence.factory=h2.standalone`,
-  repository id `00D89900E1E1`, label `Target`), started by its `start.sh` through the space-free symlink `~/Dev/ft63`
-  (catalina.sh word-splits `CATALINA_OPTS`: a path with a space became the main class "6.3.0.FT"). Up in 36 s.
-- Dry run of the whole archive on the target: **FAILED before any component** — the matching configuration's
-  dependency on `urn:ebx:publication:Companies_Master` is checked against the *repository*, not against the archive,
-  so a dry run on an empty target always fails on it. Import in two calls: `excludes=matching_Company` then
-  `includes=matching_Company`.
-- Real import without matching: 29 SUCCESS, 2 FAILED (`staging_publication`, `staging_dataset` — the libraries, sec
-  6.5), 1 IGNORED; then matching alone: SUCCESS. On the target: the project's rows (75 attributes, 69 mappings…),
-  both landing datasets **empty** (a `Dataset` element carries the dataset, never its rows — data is not configuration; a `DataTable` element would), the master dataset, the matching configuration,
-  100 Connectors mappings (whole table — sec 6.1).
-- Libraries imported as `ScriptSource` (3 SUCCESS), the staging publication still refused: not published. Publishing
-  needs the scripting MCP server enabled on the target — a permission grant left to the administrator.
-- On the target, `POST /projects/Companies/staging/suggest` answers the refusal of `OriginRule` ("delivered from
-  instance 99c138f5-…"): the guard works with a project whose rows arrived by Staging. The target's own
-  `delivery/domain` route reads the project as undelivered zones (the `PipelineStep` ledger is deliberately not
-  delivered) — a target never re-delivers, so this is expected.
-- Landing rows for the loads test came through a separate scratch domain of `DataTable` elements
-  (`mdm.factory.Companies.testdata`), never part of a real delivery.
-- **Libraries published, staging zone delivered, loads and matching run on the target (22:05–22:20)**: after the
-  administrator granted *Scripting → Script library* in the sensitive permissions, `publish_script` answered
-  "Script was published" for the three libraries; the staging publication and dataset imported (`SUCCESS`, model
-  warnings only); `staging/load` 303/303 in 1.6 s, `master/load` 196/196 in 1.0 s, `Xref` 303 rows; the matching
-  configuration reads `ENABLED`; the record-lineage route answers for master key 1 (one CRM source, six fields).
-  **Lot 2 done** except the published-view probe (sec 6.1, still whole tables) and the Cockpit screen (lot 3).
-- `POST /projects/Companies/matching/run` on the target: `Company` DONE in 124 ms (completion 100 %), the per-table
-  metadataset created by the run (`metadatasetExists: true`), 52 `RecordMetadata` rows of which 2 with suspects —
-  the delivered configuration runs as on the source. (`getDetail()` NullPointerException after completion: the known
-  add-on behaviour, CLAUDE.md sec 8, reported as a note.)
+- A dry run of the whole archive on an empty target **fails before any component**: the matching configuration's
+  dependency on `urn:ebx:publication:<Master model>` is checked against the *repository*, not against the archive.
+  Import in two calls: `excludes=matching_<Entity>` then `includes=matching_<Entity>`.
+- A `Dataset` element carries the dataset, never its rows (data is not configuration; a `DataTable` element would):
+  the landing datasets arrive empty. The Connectors mappings arrive as whole tables (sec 6.1).
+- Libraries imported as `ScriptSource` stay unpublished until they are published on the target, which needs the
+  sensitive permission *Scripting → Script library* and the scripting MCP server enabled (sec 8).
+- On the target, `POST /projects/<code>/staging/suggest` answers the refusal of `OriginRule` ("delivered from
+  instance …") for a project whose rows arrived by Staging. The target's own `delivery/domain` route reads the
+  project as undelivered zones (the `PipelineStep` ledger is deliberately not delivered) — a target never
+  re-delivers, so this is expected.
+- Not part of lot 2: the published-view probe (sec 6.1, still whole tables) and the Cockpit screen (lot 3).
+- After a matching run (`POST /projects/<code>/matching/run`), `getDetail()` throws a NullPointerException: a known
+  add-on behaviour.

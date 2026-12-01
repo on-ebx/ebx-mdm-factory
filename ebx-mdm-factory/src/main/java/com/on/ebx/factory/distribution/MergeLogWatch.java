@@ -10,15 +10,14 @@ import java.util.Set;
 
 /**
  * SPEC-retire.md "Merge-log watch": the PURE decision at the heart of "retire notices from the merge log" -
- * no EBX class, unit-tested directly ({@code MergeLogWatchTest}). The measured problem this replaces
+ * no EBX class, unit-tested directly ({@code MergeLogWatchTest}). The problem this replaces
  * (SPEC-retire.md's own header): {@code DistributionTriggerBody}'s {@code afterModify} comparison of
  * {@code Linked_Field_State} never fires for a merged/unmerged record at all - a merge only touches the
- * add-on's metadataset, never the master row's own save, so no trigger of any kind runs for 347/527 in the
- * measured incident. This class instead watches the metadataset's OWN merge log directly (one
+ * add-on's metadataset, never the master row's own save, so no trigger of any kind runs for a merged record. This class instead watches the metadataset's OWN merge log directly (one
  * {@code MergingProcess} row per merge/unmerge, {@code RecordMetadata} rows carrying each record's state)
  * from the dispatcher side, where a background pass can read across records freely - see {@code
  * ebx.MergeLogWatcher} for the EBX-facing counterpart that feeds this class from the metadataset tables
- * (CLAUDE.md sec 8, {@code ebx.MameMetadatasetReads}' own direct-read pattern) and turns its {@link OutEvent}s
+ * ({@code ebx.MameMetadatasetReads}' own direct-read pattern) and turns its {@link OutEvent}s
  * into {@code DistributionOutbox.Event} rows.
  * <p>
  * <b>Two situations, mirroring {@link RetireRules}' own two MAME cases</b>:
@@ -85,7 +84,7 @@ public final class MergeLogWatch
 		}
 	}
 
-	/** One row of the add-on's {@code MergingProcess} table (CLAUDE.md sec 8: {@code id}, {@code isUnmerged}). */
+	/** One row of the add-on's {@code MergingProcess} table ({@code id}, {@code isUnmerged}). */
 	public static final class MergeRow
 	{
 		public final long mergeId;

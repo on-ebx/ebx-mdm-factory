@@ -19,7 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <p>
  * <b>tree-diagram-labels fix lot, 2026-09-22</b> ({@code docs/MATCHING.md} &sect;16.10): {@link
  * #branchLabels_sitBesideTheirSegmentWithAHalo} and {@link #nodeWithManyFields_bodyTextEllipsizedWithTooltip}
- * cover the two rendering defects the product owner's screenshot showed. Both leaf-wording assertions elsewhere in this
+ * cover the two rendering defects a screenshot showed. Both leaf-wording assertions elsewhere in this
  * file were updated for the shortened {@code Messages_en.properties} text ("Proposed to a data steward" -&gt;
  * "To a data steward", "Merged automatically" -&gt; "Automatic merge") - {@code MatchPlanViewTest} has the
  * same updates.
@@ -191,7 +191,7 @@ public final class MatchPlanTreeDiagramTest
 	 * Every branch label ({@code passes}/{@code does not pass}/{@code &gt;= 80}/{@code &lt; 80}) sits beside its
 	 * connector's own FIRST vertical segment - {@code labelX == anchorX + 8} - carrying the white-halo style,
 	 * never centred on the horizontal run (the pre-lot placement, which collided with a nearby vertical segment
-	 * whenever the run was short - the product owner's screenshot of the AVERAGE node's {@code >= 80}/{@code < 80}
+	 * whenever the run was short - a screenshot of the AVERAGE node's {@code >= 80}/{@code < 80}
 	 * labels). Deliberately asserts the RELATIONSHIP between the path's own {@code M<anchorX>,<fromY>} start and
 	 * the following label's {@code x}, not a hardcoded pixel value - leaf width (hence column spacing, hence
 	 * every node's own {@code cx}) is now derived from the localized leaf wording (see {@link
@@ -269,7 +269,7 @@ public final class MatchPlanTreeDiagramTest
 	}
 
 	/**
-	 * Item A (coordinator, the product owner live at 19:40, {@code docs/MATCHING.md} &sect;16.10): the detail table used
+	 * Item A ({@code docs/MATCHING.md} &sect;16.10): the detail table used
 	 * to spill past its 300px-wide panel (auto column widths, "Null handling" cut off, a long algorithm label
 	 * wrapping four lines) - now carries {@code mdmf-tree-detail-table} (the fixed-layout class review.css
 	 * targets) and the shortened headers, and never the old long ones. The six-node mockup exercises both

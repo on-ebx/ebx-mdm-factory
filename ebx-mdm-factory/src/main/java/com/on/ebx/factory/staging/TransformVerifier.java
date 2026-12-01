@@ -17,9 +17,8 @@ import com.on.ebx.factory.transfer.TransformationCatalogue;
 /**
  * Staging normalisation lot D (2026-10-17): runs a mapping's transform chain on the values of its landing column and
  * says whether the result will be accepted by the typed staging attribute - BEFORE the load finds out, a row at a time
- * (measured live, project TiersB2CRetestLanding, 2026-10-17: {@code isodate()} on a text date {@code 10/06/1963}
- * left it as it was, every row of the loyalty source was refused at the load, and the link that did it sat at 48 %
- * outside the points the matrix flagged). Pure: the chain itself is run by an {@link Evaluator} the caller supplies
+ * (for example {@code isodate()} on a text date {@code 10/06/1963}
+ * leaves it as it is and every row of the source is refused at the load). Pure: the chain itself is run by an {@link Evaluator} the caller supplies
  * (in production {@code Transformations.apply} of the Connectors mapping engine - the very code the loader runs, see
  * {@code ebx.NormalisationSuggester}), so this class compiles and is tested on its own.
  * <p>

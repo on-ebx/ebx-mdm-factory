@@ -136,7 +136,7 @@ public final class RunStateOutcomeTest
 		final ObjectNode execution = RunStateOutcomeTest.execution("INTERRUPTED", 200, 0, 0, 0);
 		execution.put("nextIndex", 200);
 		final LandingFlow.LoadOutcome outcome = RunStateOutcome.outcome(execution, 0);
-		RunStateOutcomeTest.check("INTERRUPTED is never ok (FAILED, per the task's own instruction)", !outcome.ok);
+		RunStateOutcomeTest.check("INTERRUPTED is never ok (FAILED)", !outcome.ok);
 		RunStateOutcomeTest.check("message says the server restarted", outcome.message.contains("restarted"));
 		RunStateOutcomeTest.check("message names the resume point: " + outcome.message, outcome.message.contains("200"));
 	}

@@ -5,11 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Reads the answer of the scripting IDE's validate-only route ({@code POST /ebx-ide/rest/v1/script/validate/<idePath>}, body
- * {@code {"source":...,"parameters":[],"openApi":""}}; saves nothing) into one readable sentence - lot S3 (2026-10-18).
+ * {@code {"source":...,"parameters":[],"openApi":""}}; saves nothing) into one readable sentence - lot S3.
  * <p>
  * Why it exists: {@code update_script} answers {@code INVALID_DATA_MODEL "Revision history ... could not be loaded"} for ANY runtime exception
- * of the compiler (the ScriptingMcp classifier's wording), which hid that every typed {@code sql} literal crashes the compiler of a data-model
- * trigger script on 6.3.0-rc3. The validate route answers {@code {"isSuccess":true,"messages":[]}} when the body compiles, a list of messages
+ * of the compiler (the ScriptingMcp classifier's wording), which hides that a typed {@code sql} literal can crash the compiler of a data-model
+ * trigger script. The validate route answers {@code {"isSuccess":true,"messages":[]}} when the body compiles, a list of messages
  * (with a line and a column) when it does not, and a bare HTTP 500 when the compiler itself crashes - which is itself the useful signal.
  * Pure (JSON text in, text out), so unit-tested without an EBX class.
  */

@@ -21,7 +21,7 @@ public final class WithdrawalRuleTest
 		WithdrawalRuleTest.check("covered APPLIED is kept", WithdrawalRule.decide("APPLIED", true) == WithdrawalRule.Action.KEEP);
 	}
 
-	/** The coordinator's exact case: a PROPOSED rule/step whose only supporting mapping got rejected - nobody decided on it, so it is withdrawn (deleted), not left to mislead a future review. */
+	/** The exact case: a PROPOSED rule/step whose only supporting mapping got rejected - nobody decided on it, so it is withdrawn (deleted), not left to mislead a future review. */
 	private static void uncoveredProposedIsWithdrawn()
 	{
 		WithdrawalRuleTest.check("uncovered PROPOSED is withdrawn", WithdrawalRule.decide("PROPOSED", false) == WithdrawalRule.Action.WITHDRAW);
@@ -36,7 +36,7 @@ public final class WithdrawalRuleTest
 	}
 
 	/**
-	 * The coordinator's fix, 2026-09-22, before merge - the exact bug: {@code
+	 * The fix, 2026-09-22, before merge - the exact bug: {@code
 	 * ebx.QualitySuggester.withdrawStaleFoldKeyAttributes} must never delete or flag a person's ({@code USER})
 	 * or the language model's ({@code LLM}) own derived {@code StagingAttribute}, whatever a deterministic
 	 * fold re-measurement says. {@code KEEP} regardless of status, regardless of coverage - the uncovered-

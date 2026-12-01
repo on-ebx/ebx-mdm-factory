@@ -38,7 +38,7 @@ import com.on.ebx.factory.review.ProposalWording;
  * RecordLineageGraphicTest} for a fixture that deliberately still carries a value on a restricted node, to
  * prove this class cannot leak it either.
  * <p>
- * <b>Composition bar (task brief, "who supplied what")</b>: {@code RecordLineage#assemble} already computes
+ * <b>Composition bar ("who supplied what")</b>: {@code RecordLineage#assemble} already computes
  * a per-contribution {@code retained}/{@code retainedReason} ({@code KNOWN} once {@code
  * ebx.FieldMergeLineageSource} is implemented for real, {@code DEDUCED} today - see that field's own
  * Javadoc for the one-line switch). {@link #composition} only uses {@code KNOWN} answers to build the "N
@@ -46,13 +46,13 @@ import com.on.ebx.factory.review.ProposalWording;
  * field-by-field inference, clearly labelled as such where it is shown (part 2), and is deliberately NOT
  * strong enough evidence to feed a record-wide "who supplied what" claim in part 1. While every answer is
  * {@code DEDUCED} or absent (today, always), {@link #composition} falls back to the neutral "N sources
- * &middot; M fields agree &middot; K differ" summary the task brief names for exactly this case.
+ * &middot; M fields agree &middot; K differ" summary meant for exactly this case.
  * <p>
  * <b>The frise never invents a date</b>: the read model has a real {@code receivedAt} per contributing
  * source (landing row) and nothing else with a timestamp - no per-record "loaded into the master zone"
  * moment, no match/merge date, no steward name ({@code RecordLineage.MergeInfo} carries state/group/golden
  * key only). {@link #timeline} renders every {@code RECEIVED} point with its real date, then a dateless
- * {@code CLEANED} milestone (cleaning steps did run - CLAUDE.md &sect;13's own "never show what the data
+ * {@code CLEANED} milestone (cleaning steps did run - "never show what the data
  * cannot supply" applied literally: WHETHER is known, WHEN is not) and dateless {@code MATCH}/{@code MERGE}
  * milestones only when {@code merge.present}, or a single dateless {@code PENDING} marker with the
  * documented reason otherwise - never a fabricated "22/09 - 09:20 by J. Martin" the mockup's own example
@@ -62,7 +62,7 @@ public final class RecordLineageGraphic
 {
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	/** Above this many contributing sources, the client script shows the first {@link #VISIBLE_SOURCES} (by reception date) and a "N more sources" control - task brief, "many sources: lanes stack vertically ... above 8 contributing sources show the first 8". */
+	/** Above this many contributing sources, the client script shows the first {@link #VISIBLE_SOURCES} (by reception date) and a "N more sources" control - many sources: lanes stack vertically; above 8 contributing sources, the first 8 are shown. */
 	static final int VISIBLE_SOURCES = 8;
 
 	private RecordLineageGraphic()
@@ -78,11 +78,11 @@ public final class RecordLineageGraphic
 
 	/**
 	 * Same as {@link #build(JsonNode, Locale)}, with an explicit {@link ZoneId} - the "server's zone" the
-	 * timeline/landing-card dates are rendered in (coordinator review, 2026-09-22). Split out as its own
+	 * timeline/landing-card dates are rendered in (review, 2026-09-22). Split out as its own
 	 * overload purely for TESTABILITY (`RecordLineageGraphicTest` fixes both the locale and the zone so a
 	 * date's formatted text never depends on where or when the test runs); production always goes through
 	 * the 2-argument overload, which uses {@code ZoneId.systemDefault()} - display only, never a value that
-	 * goes back into EBX (CLAUDE.md &sect;14's own hard-won trap about {@code LocalDateTime.toString()}/
+	 * goes back into EBX (the trap about {@code LocalDateTime.toString()}/
 	 * {@code ISO_LOCAL_DATE_TIME} is about a value written BACK into a system that parses it strictly; here
 	 * the formatted string only ever reaches a browser).
 	 */
@@ -95,7 +95,7 @@ public final class RecordLineageGraphic
 		out.put("entity", pLineage.path("entity").asText(""));
 		out.put("masterTable", pLineage.path("masterTable").asText(""));
 		out.put("masterKey", pLineage.path("masterKey").asText(""));
-		// the record's own NAME (coordinator review, 2026-09-22: "the golden card and the page header show
+		// the record's own NAME (review, 2026-09-22: "the golden card and the page header show
 		// the primary key where the mockup shows the record's NAME") - the client script falls back to
 		// masterKey itself whenever this is absent; RecordLineage/ebx.RecordLineageReader already guarantee
 		// it is never just the key repeated (see RecordLineage.Input#masterLabel's own Javadoc).
@@ -109,13 +109,13 @@ public final class RecordLineageGraphic
 		}
 		final List<JsonNode> sourcesSorted = RecordLineageGraphic.sourcesByReceivedAt(pLineage.path("sources"));
 		out.put("sourceCount", sourcesSorted.size());
-		// colour+style assignment (coordinator review, 2026-09-22): ONE map, computed once, from the
+		// colour+style assignment (review, 2026-09-22): ONE map, computed once, from the
 		// project's own declared source order - see RecordLineage.SourceChain#sourceOrder's own Javadoc -
 		// shared by every part of the screen (sources, field contributions, composition, timeline, and now
 		// suspect lanes) so a system is never painted two different colours on the same page. Past the
 		// palette's own size, the STYLE half of the pair ("dashed" vs "solid") is what keeps two
 		// same-coloured lanes from looking identical - see SourceColorPalette#isExtended's own Javadoc. Fed
-		// BOTH `sources` and `suspectSources` (task brief, 2026-09-22): a suspect's own source system should
+		// BOTH `sources` and `suspectSources` (2026-09-22): a suspect's own source system should
 		// keep a stable colour too, not fall back to the name-hash default just because it has not yet
 		// contributed a confirmed source.
 		final ArrayNode colorInputs = RecordLineageGraphic.MAPPER.createArrayNode();
@@ -135,7 +135,7 @@ public final class RecordLineageGraphic
 		}
 		out.put("visibleSourceCount", Math.min(RecordLineageGraphic.VISIBLE_SOURCES, sourcesSorted.size()));
 
-		// single-source rule (coordinator review, 2026-09-22): with exactly one contributing source, every
+		// single-source rule (review, 2026-09-22): with exactly one contributing source, every
 		// field trivially "deduces" it as retained - RecordLineage#assemble already suppresses that per-field
 		// badge/connector for this case (see its own comment); this flag only drives the one-line note the
 		// client script shows instead, plus the golden column's own left colour bar falling back to this
@@ -150,7 +150,7 @@ public final class RecordLineageGraphic
 				only.path("stagingTable").asText(""), only.path("stagingKey").asText("")));
 		}
 
-		// suspect lanes for the journey (task brief, 2026-09-22) - built through the SAME buildSource as a
+		// suspect lanes for the journey (2026-09-22) - built through the SAME buildSource as a
 		// plain contributing lane (same shape, same redaction), then marked "kind":"suspect" so the client
 		// script draws a dashed ribbon with a "suspect" label instead of treating it as a confirmed source.
 		// Never fed into visibleSourceCount/the "N more sources" control (that budget is for CONFIRMED
@@ -184,7 +184,7 @@ public final class RecordLineageGraphic
 	/**
 	 * One (colour, style) pair per distinct source system, assigned by the project's own declared order
 	 * ({@code sourceOrder}, ascending, {@code null} sorted last) and, when that ties or is absent for two
-	 * systems, alphabetically by system name (both exactly as instructed, coordinator review 2026-09-22) -
+	 * systems, alphabetically by system name (review 2026-09-22) -
 	 * computed ONCE from every entry in {@code pSources} (including restricted ones: a hidden source's own
 	 * system NAME is not sensitive - {@code RecordLineage}'s own redaction already lets it through - and
 	 * leaving a restricted source out of the ordering would shift every OTHER system's colour depending on
@@ -192,7 +192,7 @@ public final class RecordLineageGraphic
 	 * 2-element array {@code [color, style]}, {@code style} being {@code "solid"} within the palette's own
 	 * 12 entries or {@code "dashed"} past it ({@code SourceColorPalette#isExtended}) - the client script uses
 	 * {@code style} to draw that lane's ribbon/legend-dot/lane-bar as dashed/hollow instead of solid, so two
-	 * lanes reusing the same colour still never look identical (coordinator review, 2026-09-22).
+	 * lanes reusing the same colour still never look identical (review, 2026-09-22).
 	 */
 	private static Map<String, String[]> assignColors(final JsonNode pSources)
 	{
@@ -253,9 +253,9 @@ public final class RecordLineageGraphic
 	}
 
 	/**
-	 * Formats an ISO-8601 instant string for DISPLAY ONLY (coordinator review, 2026-09-22) - never a value
+	 * Formats an ISO-8601 instant string for DISPLAY ONLY (review, 2026-09-22) - never a value
 	 * that goes back into EBX, so {@code DateTimeFormatter.ofLocalizedDateTime} is the right tool here,
-	 * unlike a value this module WRITES to a landing/staging row (CLAUDE.md &sect;14's own
+	 * unlike a value this module WRITES to a landing/staging row (the
 	 * {@code LocalDateTime.toString()}/{@code ISO_LOCAL_DATE_TIME} trap, which is about round-tripping
 	 * through a strict parser - irrelevant to a string only ever read by a person in a browser). Returns the
 	 * raw ISO string unchanged if it cannot be parsed - never an exception, and still better than nothing.
@@ -290,7 +290,7 @@ public final class RecordLineageGraphic
 		final String[] keys = { "open", "golden.label", "composition.title", "composition.unknown", "proximity.title", "proximity.unavailable",
 			"retained.deduced", "retained.known", "received", "receivedOn", "cleaned", "matched", "pending", "group", "records", "empty", "locked", "noValue", "rawWas",
 			"moreSources", "showAll", "detail.placeholder", "suspect",
-			// per-cell tooltips (coordinator review, 2026-09-22, "Record lineage" part 2 - see RecordLineage's
+			// per-cell tooltips (review, 2026-09-22, "Record lineage" part 2 - see RecordLineage's
 			// own comment on `equivalentToGolden` for the underlying bug these explain): plain-language
 			// templates the CLIENT script fills in with its own `fmt()` ({0}/{1}/... substitution, never
 			// MessageFormat - these are fetched here with zero arguments, so LineageMessages.get returns the
@@ -301,7 +301,7 @@ public final class RecordLineageGraphic
 		{
 			out.put(RecordLineageGraphic.camel(key), LineageMessages.get(pLocale, "lineage.graphic." + key));
 		}
-		// the id chip's own tooltip (task brief, 2026-09-22) - the SAME shared message key
+		// the id chip's own tooltip (2026-09-22) - the SAME shared message key
 		// RecordLineagePage#idChip uses for its own HTML title="..." attributes ("lineage.id.tooltip", NOT
 		// under the "lineage.graphic." prefix every key in the array above uses): one shared string for both
 		// the HTML and the SVG halves of this screen, never two that could drift apart.
@@ -393,7 +393,7 @@ public final class RecordLineageGraphic
 		if (landing.hasNonNull("receivedAt"))
 		{
 			// the RAW ISO instant, kept for anything that needs to sort/compare it later, plus an already
-			// localized/zoned DISPLAY string (coordinator review, 2026-09-22: "reçue le 21/09 · 21 h 14" on
+			// localized/zoned DISPLAY string (review, 2026-09-22: "reçue le 21/09 · 21 h 14" on
 			// the landing card's own third line) - the client script only ever shows the latter.
 			final String raw = landing.path("receivedAt").asText();
 			out.put("receivedAt", raw);
@@ -411,7 +411,7 @@ public final class RecordLineageGraphic
 			out.put("stagingUrl", staging.path("url").asText());
 		}
 		final ArrayNode steps = out.putArray("cleaningSteps");
-		// fix, 2026-09-22 (task brief item D): a SUSPECT lane has no field CONTRIBUTIONS yet (it is not a
+		// fix, 2026-09-22: a SUSPECT lane has no field CONTRIBUTIONS yet (it is not a
 		// confirmed source), so cleaningKindsForSource (which scans fields[].contributions[]) always answered
 		// "0 steps" for one - actively wrong, not merely incomplete, since the mapping that will clean its
 		// values already ran on its own staging row. RecordLineage.SourceChain#cleaningStepKinds now carries
@@ -431,7 +431,7 @@ public final class RecordLineageGraphic
 	}
 
 	/**
-	 * A short, localized chip label for a cleaning-step kind (coordinator review, 2026-09-22: {@code
+	 * A short, localized chip label for a cleaning-step kind (review, 2026-09-22: {@code
 	 * ProposalWording}'s own sentences, e.g. "Convert country name to ISO 3166-1 alpha-2 code", are too long
 	 * for a chip) - {@code lineage.step.&lt;KIND&gt;} in the shared bundle (both {@code en}/{@code fr}),
 	 * falling back to the raw kind (still HTML-escaped like every other dynamic string when it reaches the
@@ -485,13 +485,12 @@ public final class RecordLineageGraphic
 
 	/**
 	 * The match-group ring: group id, contributing-record count, and the state in plain words -
-	 * deliberately WITHOUT a match score (task brief: "render the ring as the group node ... WITHOUT a
-	 * number when no score is readable" - no field in {@code RecordLineage.MergeInfo} ever carries one).
+	 * deliberately WITHOUT a match score (the ring is the group node, WITHOUT a
+	 * number when no score is readable - no field in {@code RecordLineage.MergeInfo} ever carries one).
 	 * <p>
-	 * <b>Pending suspects</b> (task brief, 2026-09-22): {@code suspectCount} (from {@code
+	 * <b>Pending suspects</b> (2026-09-22): {@code suspectCount} (from {@code
 	 * merge.group.suspects}, 0 when there is no group) drives two things - {@code lineage-graphic.js}'s ring
-	 * shows the record count plus a small "+N suspect(s)" line underneath (the "1 + N suspects" the brief
-	 * asked for), and {@code stateWords} is computed from {@code derivedState} rather than the raw {@code
+	 * shows the record count plus a small "+N suspect(s)" line underneath ("1 + N suspects"), and {@code stateWords} is computed from {@code derivedState} rather than the raw {@code
 	 * state}: for {@code GOLDEN_WITH_SUSPECTS} this resolves {@code lineage.state.GOLDEN_WITH_SUSPECTS}
 	 * (a {@code {0}}-placeholder message) with {@code suspectCount}, producing the combined sentence the
 	 * brief's own example shows ("Golden record &middot; 1 suspect pending") - every other state keeps its
@@ -534,7 +533,7 @@ public final class RecordLineageGraphic
 	 * lineage.state.GOLDEN_WITH_SUSPECTS}), never for the others: {@code LineageMessages.get} skips
 	 * {@code MessageFormat} entirely when called with zero arguments, and every OTHER {@code lineage.state.*}
 	 * value is a plain sentence never meant to go through it (an apostrophe in a future addition would need
-	 * doubling to survive {@code MessageFormat}, same trap as CLAUDE.md's message-bundle notes) - see {@link
+	 * doubling to survive {@code MessageFormat}) - see {@link
 	 * #buildMerge}'s own Javadoc for why this one key needs the count at all.
 	 */
 	private static String stateWords(final String pState, final Locale pLocale, final int pSuspectCount)
@@ -565,7 +564,7 @@ public final class RecordLineageGraphic
 	{
 		final ObjectNode out = RecordLineageGraphic.MAPPER.createObjectNode();
 		out.put("field", pField.path("field").asText(""));
-		// the human label (coordinator review, 2026-09-22), when RecordLineage carries one - the client script
+		// the human label (review, 2026-09-22), when RecordLineage carries one - the client script
 		// falls back to the bare technical name (already in "field" above) and keeps that name in the cell's
 		// own title attribute either way, so the technical name is never lost even once a label is shown.
 		if (pField.hasNonNull("fieldLabel"))
@@ -591,8 +590,8 @@ public final class RecordLineageGraphic
 	}
 
 	/**
-	 * {@code pSingleSource} drives the TRANSFORMED state (coordinator review, 2026-09-22, task brief "never
-	 * strike through a single source's value"): with exactly one contributing source, a value that differs
+	 * {@code pSingleSource} drives the TRANSFORMED state (review, 2026-09-22: never
+	 * strike through a single source's value): with exactly one contributing source, a value that differs
 	 * from golden (strictly or after folding) was necessarily the one and only material the golden record was
 	 * BUILT from - not a disagreement to flag, and not "equivalent" either (that wording implies another
 	 * source to be equivalent WITH). EQ still wins first (an exact match is an exact match regardless of
@@ -625,7 +624,7 @@ public final class RecordLineageGraphic
 		{
 			out.put("rawValue", raw);
 		}
-		// the cleaning-step chain, short+long labels (coordinator review, 2026-09-22: the "raw:" tooltip on the
+		// the cleaning-step chain, short+long labels (review, 2026-09-22: the "raw:" tooltip on the
 		// client script needs to NAME the step(s) that turned the raw value into the shown one) - same
 		// short/long-word computation `buildSource`'s own ribbon chips use, just keyed off THIS contribution's
 		// own steps rather than every step across the whole source. Emitted even when empty, same convention as
@@ -665,7 +664,7 @@ public final class RecordLineageGraphic
 		}
 		else if (equivalentToGolden.isBoolean() && equivalentToGolden.asBoolean())
 		{
-			// a case/accent/whitespace-only difference (coordinator review, 2026-09-22) - not a genuine
+			// a case/accent/whitespace-only difference (review, 2026-09-22) - not a genuine
 			// disagreement, so the client script never strikes this value through
 			state = "EQUIVALENT";
 		}
@@ -703,8 +702,8 @@ public final class RecordLineageGraphic
 			final JsonNode differs = field.path("differs");
 			if (differs.isBoolean())
 			{
-				// with at most one contributing source, nothing can ever genuinely "differ" (task brief,
-				// 2026-09-22: single-source rule) - asserted explicitly here rather than only relying on
+				// with at most one contributing source, nothing can ever genuinely "differ"
+				// (2026-09-22: single-source rule) - asserted explicitly here rather than only relying on
 				// RecordLineage#assemble's own per-field distinct-value count happening to agree with the
 				// confirmed source count (guaranteed in production - RecordLineage.FieldInput's own Javadoc -
 				// but this composition summary is a caller-visible number, worth bulletproofing on its own).

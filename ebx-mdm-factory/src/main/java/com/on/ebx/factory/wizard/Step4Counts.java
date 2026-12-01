@@ -3,7 +3,7 @@ package com.on.ebx.factory.wizard;
 import com.on.ebx.factory.review.ReviewLine;
 
 /**
- * UX lot U3 (2026-10-13, RAPPORT 3.3): THE counts of step 4's proposal - one set, computed at render from the decisions as they stand now, used by
+ * UX lot U3 (2026-10-13): THE counts of step 4's proposal - one set, computed at render from the decisions as they stand now, used by
  * the "Proposal ready for review" block, its "N proposals waiting for review" line and the "Your decisions" side card. Before, three places
  * counted the same proposal three ways ("40 fields, 6 checks" fixed at the run, "57 proposals waiting", "31 fields accepted, 11 checks accepted
  * and 8 set aside") and the first never moved after a decision. Pure (no EBX type), built from a {@link WizardSnapshot} only.
@@ -23,7 +23,7 @@ import com.on.ebx.factory.review.ReviewLine;
  * <p>
  * Staging-screens lot (2026-10-17): a connector look-up suggestion ({@code EXTERNAL_SERVICE}) still {@code PROPOSED} is OPTIONAL: it waits in
  * {@link Row#optionalWaiting}, not in {@link Row#waiting}, so {@link #waiting()} - what keeps step 4 in "Review the proposal" and "Build and load" out of
- * the page - never counts it. Measured live (project Tiers B2C, 2026-10-17): the 3 suggestions left after the whole review kept the build button hidden
+ * the page - never counts it. Before this rule the 3 suggestions left after the whole review kept the build button hidden
  * behind "Review the proposal", and "Nothing flagged" sat above "Build and load will appear here after the review".
  */
 public final class Step4Counts

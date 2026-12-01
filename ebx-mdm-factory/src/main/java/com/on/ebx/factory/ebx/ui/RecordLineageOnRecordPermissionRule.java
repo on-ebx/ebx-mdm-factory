@@ -5,7 +5,7 @@ import com.orchestranetworks.ui.selection.RecordEntitySelection;
 /**
  * Decides, for every single record-form/table-view display or execution check across the WHOLE
  * repository, whether {@code RecordLineageOnRecordServiceDeclaration}'s action ("Record lineage" on a
- * master record) is offered - the product owner's own hard requirement (coordinator review, 2026-09-22): visible
+ * master record) is offered - a hard requirement (review, 2026-09-22): visible
  * ONLY when the record being looked at sits on a table that is some project's own PROMOTED master zone.
  * <p>
  * <b>Now a thin subclass of {@link MasterZonePermissionRule}</b> (2026-09-22, toolbar module-level services

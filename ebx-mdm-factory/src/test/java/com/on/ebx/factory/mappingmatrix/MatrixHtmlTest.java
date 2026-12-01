@@ -406,8 +406,8 @@ public final class MatrixHtmlTest
 
 	/**
 	 * fix/mapping-matrix-live (2026-09-24): the whole reported live symptom list traces back to ONE bug - the
-	 * interaction script was written as a hand-authored {@code <script>} tag, which EBX never executes
-	 * (CLAUDE.md sec 9). {@link MatrixHtml#render} must never contain one, and {@link MatrixHtml#script} must
+	 * interaction script was written as a hand-authored {@code <script>} tag, which EBX never executes.
+	 * {@link MatrixHtml#render} must never contain one, and {@link MatrixHtml#script} must
 	 * carry the actual handlers {@code ebx.ui.MappingMatrixUserService#write} feeds to {@code addJS_cr}.
 	 */
 	private static void renderHasNoScriptTagAndScriptHasTheHandlers()
@@ -469,7 +469,7 @@ public final class MatrixHtmlTest
 		MatrixHtmlTest.check("the SAP source card shows its own landing table name next to the tag", html.contains("mdmmSrcTbl\">BUT_PARTNER<"));
 	}
 
-	/** fix/mapping-matrix-live (coordinator: "the product owner explicitly asked for example values that help"): the sample shows directly on the cell, not only in the inspector. */
+	/** fix/mapping-matrix-live (example values that help): the sample shows directly on the cell, not only in the inspector. */
 	private static void cellShowsTheSampleOnItsOwnThirdLine()
 	{
 		final MatrixModel.Project project = MatrixHtmlTest.twoSourceTwoEntityFixture();
@@ -507,7 +507,7 @@ public final class MatrixHtmlTest
 	}
 
 
-	/** Coordinator review, 2026-09-23: "entity: Accept / Reject in the toolbar when the active entity is not decided". */
+	/** Review, 2026-09-23: "entity: Accept / Reject in the toolbar when the active entity is not decided". */
 	private static void rendersEntityAcceptRejectOnlyWhenProposed()
 	{
 		final MatrixModel.Attr attr = new MatrixModel.Attr("a1", "nom", "STRING", false, false, false, "PROPOSED", Integer.valueOf(90));
@@ -533,7 +533,7 @@ public final class MatrixHtmlTest
 		MatrixHtmlTest.check("no Reject button either", !acceptedHtml.contains("mdmmRejectEntity("));
 	}
 
-	/** Coordinator review: a rejected feed's own reviewComment shows in the header, and its Accept/Reject actions disappear once decided. */
+	/** Review: a rejected feed's own reviewComment shows in the header, and its Accept/Reject actions disappear once decided. */
 	private static void rendersFeedRejectedCommentAndHidesActionsOnceDecided()
 	{
 		final MatrixModel.Feed rejectedFeed = new MatrixModel.Feed("f1", "s1", "t1", "Table", "REJECTED", null, "", false, null, null, Integer.valueOf(70),
@@ -655,8 +655,8 @@ public final class MatrixHtmlTest
 	}
 
 	/**
-	 * fix/matrix-derived-key-rows (2026-09-27, the product owner on the Personnes matrix: "should firstNameKey /
-	 * lastNameKey be validated? Aren't they technical artefacts automatically added?"): a FOLD_KEY matching
+	 * fix/matrix-derived-key-rows (2026-09-27, Personnes matrix: firstNameKey / lastNameKey are technical
+	 * artefacts added automatically): a FOLD_KEY matching
 	 * key has no source link by design, so its row must not read "0 / 2 source links", "not provided by this
 	 * source" per source and "none proposed" - it shows what it is ("Matching key of firstName"), ONE cell
 	 * spanning every source ("computed at load"), and keeps its own Accept/Reject (rejecting it is a real

@@ -38,7 +38,7 @@ import com.orchestranetworks.service.Session;
 import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
- * Deduced-scan lot (2026-09-24, read-recipe-contract.md sec "Why"/3): background pass behind board 2d - for a
+ * Deduced-scan lot (2026-09-24): background pass behind board 2d - for a
  * {@code ProjectSource} of a project whose connection has NO catalog operation ({@link DeducedScanOperations}),
  * runs the four stages (How to list / Read a sample / Measure / Name and key) and writes the confirmed-pending
  * tables into the data catalog. Job-engine lot C-deduced (2026-09-24): moved onto {@link FactoryJobQueue} -
@@ -186,7 +186,7 @@ public final class DeducedScanRun
 		final List<Adaptation> jobs = DeducedScanRun.batchJobs(pFactory, pProjectId);
 		boolean running = false;
 		final ArrayNode entries = DeducedScanRun.MAPPER.createArrayNode();
-		// UX lot C4 (2026-10-14): one entry per SOURCE - the latest run of it. Every run used to stack its own card (three for DemoCRM, measured live);
+		// UX lot C4: one entry per SOURCE - the latest run of it. Every run used to stack its own card;
 		// the older finished runs of the same source collapse into the latest. `running` still reads every job.
 		final List<Adaptation> runJobs = new ArrayList<Adaptation>();
 		final List<String> runSources = new ArrayList<String>();
@@ -418,7 +418,7 @@ public final class DeducedScanRun
 			}
 			chosenNames.append(choice.operation);
 		}
-		// Bug fix 2026-09-26 (contract point 3, found live on OpenFDA/PipelineStep 405): a choice the model
+		// Bug fix: a choice the model
 		// made is not necessarily CALLABLE - an operation whose required input(s) it left blank (deviceSearch
 		// needing 'brand', here) reads as a search, not a listing, and must not be sampled. Filter BEFORE the
 		// stage-DONE message below so the message itself already reflects what will really be sampled.
@@ -477,7 +477,7 @@ public final class DeducedScanRun
 		int written = 0;
 		boolean stoppedEarly = false;
 		final StringBuilder problems = new StringBuilder();
-		// fix lot (2026-09-27, round 5, task item 2): tallied per table as it is written, from
+		// fix lot (2026-09-27, round 5): tallied per table as it is written, from
 		// DeducedScanCatalogWriter.Result's own outcome flags, so the run's end message (below) reflects what
 		// actually happened to each table instead of one frozen "waiting for confirmation" phrase.
 		final DeducedScanRunSummary.Counts writeCounts = new DeducedScanRunSummary.Counts();
@@ -568,7 +568,7 @@ public final class DeducedScanRun
 			return outcome;
 		}
 		outcome.state = DeducedScanProgress.DONE;
-		// fix lot (2026-09-27, round 5, task item 2): built from what this run actually did to each table
+		// fix lot (2026-09-27, round 5): built from what this run actually did to each table
 		// (writeCounts), not a single frozen phrase - see DeducedScanRunSummary's own Javadoc.
 		outcome.summary = DeducedScanRunSummary.build(writeCounts, problems.toString());
 		// UX lot C4 (2026-10-14): every table already decided (a rescan of an application confirmed in an earlier project) - nothing will ever

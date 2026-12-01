@@ -23,7 +23,7 @@ import com.orchestranetworks.service.Session;
  * docs/VOLUME.md, task 6). {@code ebx.MasterReset}, {@code ebx.StepResetter} and {@code ebx.ProjectDeleter}
  * each used to gather EVERY matching {@code Xref}/{@code TransferReject} row of a project into a {@code
  * List<Adaptation>} (or iterate them inside one all-or-nothing {@link Procedure}) before clearing or deleting
- * them - fine at the tens-to-thousands scale every prior lot was measured against, not at real data volume
+ * them - fine at the tens-to-thousands scale, not at real data volume
  * (one {@code Xref} row per staged/master record).
  * <p>
  * {@link #forEachBatched} streams the scan into lightweight PRIMARY KEY strings only (never a {@code

@@ -7,7 +7,7 @@ import java.util.Map;
 /** JUnit-free, like the tests of the sibling modules: run the main, a failure throws. */
 public final class MatchPlanViewTest
 {
-	/** The real MATCH-1 plan (2026-09-22), quoted verbatim in the task brief. */
+	/** The real MATCH-1 plan (2026-09-22), quoted verbatim. */
 	private static final String REAL_PLAN_REQUIREMENTS = "{\"tiers\":[{\"outcome\":\"SUSPECTED\",\"type\":\"AVERAGE\",\"minimumScore\":80,"
 		+ "\"fields\":[{\"field\":\"name\",\"algorithm\":\"ebx-addon-mame@fuzzyFullText\",\"weight\":10},"
 		+ "{\"field\":\"country\",\"algorithm\":\"ebx-addon-mame@exact\",\"weight\":5},"
@@ -42,11 +42,11 @@ public final class MatchPlanViewTest
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test): {@code renderSummaryStrip} used to say "No record
+	 * Bug fix (2026-09-25): {@code renderSummaryStrip} used to say "No record
 	 * found to sample for this entity yet" ({@code review.match.simulate.none}) whenever {@code
-	 * Input#simulation} is null - which is the state of EVERY fresh page render (CLAUDE.md sec 9,
-	 * {@code ProjectWizardUserService} is rebuilt every request, so {@code matchSimulationResults} starts
-	 * empty each time), not evidence that sampling found nothing. On PersVol2 the master table held 2996 real
+	 * Input#simulation} is null - which is the state of EVERY fresh page render
+	 * ({@code ProjectWizardUserService} is rebuilt every request, so {@code matchSimulationResults} starts
+	 * empty each time), not evidence that sampling found nothing. The master table held 2996 real
 	 * records, yet the strip read exactly like the lookup was broken. It must say "not simulated yet" instead,
 	 * and never the "found nothing" wording, which stays reserved for {@code MatchSimulationBlock} (a
 	 * genuinely empty {@code pairs} list AFTER a simulation actually ran).
@@ -62,7 +62,7 @@ public final class MatchPlanViewTest
 	}
 
 	/**
-	 * Lot V2-B (2026-09-30, Vol100k): a Simulate click that FAILED left the strip on "Not simulated yet" (the failure only reached the notice at
+	 * Lot V2-B (2026-09-30): a Simulate click that FAILED left the strip on "Not simulated yet" (the failure only reached the notice at
 	 * the top of the page) - it must now say why, in one line, under the button.
 	 */
 	private static void failedSimulation_showsOneLineUnderTheButton_inTheStripAndInTheBlock()
@@ -138,7 +138,7 @@ public final class MatchPlanViewTest
 
 	// ------------------------------------------------------------------------------------------------- fixture 1
 
-	/** The real plan's own evidence, reconstructed from its rationale prose (task brief): country 9/13 shared, ERP 55/CRM 52 filled; cityKey 20/31 shared, ERP 55/CRM 51 filled; name (fuzzy anchor) not measured by the guard. */
+	/** The real plan's own evidence, reconstructed from its rationale prose: country 9/13 shared, ERP 55/CRM 52 filled; cityKey 20/31 shared, ERP 55/CRM 51 filled; name (fuzzy anchor) not measured by the guard. */
 	private static String realPlanEvidenceJson()
 	{
 		return "["
@@ -327,7 +327,7 @@ public final class MatchPlanViewTest
 		MatchPlanViewTest.check("target label shown", html.contains("BPCE . Lyon . 248"));
 		MatchPlanViewTest.check("equal exact field renders with =", html.contains("= FR"));
 		MatchPlanViewTest.check("differing exact field renders with the not-equal sign", html.contains("PARIS ≠ LYON"));
-		// diagnostic-visibility lot (2026-09-22, task brief item 1): "score not exposed by the engine" is no
+		// diagnostic-visibility lot (2026-09-22, item 1): "score not exposed by the engine" is no
 		// longer shown bare on every such row - "name" is a fuzzyFullText field (REAL_PLAN_REQUIREMENTS), so the
 		// cell now shows a short "n/a" with the full-text HYPOTHESIS wording in its title attribute instead.
 		MatchPlanViewTest.check("short n/a shown for the fuzzy field with no score", html.contains(">n/a<"));
@@ -371,7 +371,7 @@ public final class MatchPlanViewTest
 	// ------------------------------------------------------------------------------------------------ evidence union
 
 	/**
-	 * Binary-decision-tree-screen lot (2026-09-22), task brief item 2: "the fields come from ALL nodes (union),
+	 * Binary-decision-tree-screen lot (2026-09-22), item 2: "the fields come from ALL nodes (union),
 	 * with the role wording per node; a field used in several nodes lists them all". Two-node tree: N1
 	 * (ALL_FIELDS on {@code country}) falling through to N4 (AVERAGE on {@code name}/{@code country}) - {@code
 	 * country} is used by BOTH nodes and must list both; {@code name} is used only by N4 but is entirely
@@ -429,7 +429,7 @@ public final class MatchPlanViewTest
 		MatchPlanViewTest.check("checked when autoMerge is true", htmlOn.contains("checked=\"checked\""));
 	}
 
-	/** APPLIED: no checkbox - a read-only chip, plus the "needs a re-configure" hint the task brief asked for. */
+	/** APPLIED: no checkbox - a read-only chip, plus the "needs a re-configure" hint. */
 	private static void autoMergeControl_readOnlyChipWhenApplied()
 	{
 		final MatchPlanView.Input input = new MatchPlanView.Input("Company", MatchPlanViewTest.exactMatchTierRequirements(), null, true, false,

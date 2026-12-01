@@ -26,7 +26,7 @@ import com.orchestranetworks.service.Session;
 /**
  * Lot F1 (2026-10-19, {@code docs/MATCHING.md} &sect;70): the FEEDBACK TURN of the language-model matching pass - the numeric feedback a model gets AFTER it proposed a plan.
  * <p>
- * <b>The rule of this module</b> (the product owner, 2026-10-18): the Factory never decides the matching configuration in place of the model; it gives the model measured facts, explained rules and a
+ * <b>The rule of this module</b> (2026-10-18): the Factory never decides the matching configuration in place of the model; it gives the model measured facts, explained rules and a
  * numeric feedback after its answer, and the model converges by itself. Nothing here sets a weight, a threshold or a leaf: the pass simulates the plans the model proposed
  * ({@link MatchPlanSimulationRunner#run}, the very simulation of the Simulate button, same pivots draw, same probes), measures what each plan does to the pairs the engine evaluated
  * ({@link SimulationFeedback}: counts only), tells the model, and records its answer - a revised plan, judged by the same checks as any proposal, or the plan kept with the model's

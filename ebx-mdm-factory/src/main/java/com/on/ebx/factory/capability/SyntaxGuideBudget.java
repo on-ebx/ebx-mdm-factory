@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * level) - text before the first heading (the "preamble") is its own section and is ALWAYS kept, on the
  * assumption that a guide's opening framing is short and important. Any OTHER section whose heading line
  * contains the given script type as a case-insensitive substring is a "type-specific" section and is ALSO
- * ALWAYS kept, WHOLE, regardless of the budget (per the coordinator's own instruction: "if the general part
+ * ALWAYS kept, WHOLE, regardless of the budget (rule: "if the general part
  * is too long keep the type-specific part whole and trim the general part by sections, never mid-sentence") -
  * even if the type-specific section alone already exceeds the budget, it is never itself trimmed. Every
  * remaining ("general") section is then added, WHOLE, in its original order, for as long as the running

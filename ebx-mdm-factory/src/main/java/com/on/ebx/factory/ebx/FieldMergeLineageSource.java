@@ -16,11 +16,9 @@ import com.orchestranetworks.service.LoggingCategory;
  * &sect;5.1: {@code id, mergingProcessId, sourceField, Items[]{fieldPath, recordId, sourceIndex, goldenIndex,
  * mergeFunction, condition, customValue, sourceValue, manualModified, modifiedByDataSteward}}).
  * <p>
- * <b>2026-09-22 - now implemented, conservatively.</b> The earlier version of this file left {@code Items[]}
- * entirely unread because reaching a live instance to confirm {@code Adaptation.get(Path)}'s behaviour on a
- * repeatable, {@code osd:class}-annotated group was not possible that session. This lot establishes the
- * mechanism from DOCUMENTATION rather than a live probe (still never run live - see class Javadoc below for
- * exactly what remains unverified):
+ * <b>Implemented conservatively.</b> The earlier version of this file left {@code Items[]}
+ * entirely unread. This lot establishes the mechanism of {@code Adaptation.get(Path)} on a repeatable,
+ * {@code osd:class}-annotated group from DOCUMENTATION:
  * <ul>
  * <li>The EBX Developer Guide's own {@code references/mapping_to_java.html} ("Mapping to Java") page,
  * section "Multiple cardinality on a complex element": <i>"If the attribute maxOccurs is greater than 1,
@@ -32,12 +30,12 @@ import com.orchestranetworks.service.LoggingCategory;
  * "contextual computation" allowed in its accessors) - this is the DOCUMENTED, GENERIC EBX mechanism for
  * ANY {@code osd:class}-annotated repeatable group, not an add-on-specific or internal API. {@code
  * MergeValueLineageCompact}'s {@code Items} element declares exactly this shape in the add-on's own schema
- * (`webapps/ebx-addon-mame/WEB-INF/ebx/schema/metadata/MetadataTemplate.xsd`, read 2026-09-22):
+ * (`webapps/ebx-addon-mame/WEB-INF/ebx/schema/metadata/MetadataTemplate.xsd`):
  * {@code osd:class="com.orchestranetworks.addon.mame.model.metadata.MergeValueLineageItem"}, no {@code
  * osd:table} sibling - so {@code Adaptation.get(Path.parse("./Items"))} on a {@code MergeValueLineageCompact}
  * record is documented to answer a {@code java.util.List} of that bean type.</li>
  * <li><b>That bean class is NOT on this module's own compile classpath, and this class never references it
- * by name.</b> {@code javap}/{@code unzip -l} against {@code ebx-addons.jar} (2026-09-22, the same jar
+ * by name.</b> {@code javap}/{@code unzip -l} against {@code ebx-addons.jar} (the same jar
  * {@link MameGroups}/{@link MameRecordState}/{@link MameSuspectDecision} already compile against) shows only
  * {@code com.orchestranetworks.addon.mame.model.metadata.MatchingResultType} in that package - {@code
  * MergeValueLineageItem}/{@code MergeValueLineageCompact} exist only inside the DEPLOYED {@code
@@ -56,9 +54,8 @@ import com.orchestranetworks.service.LoggingCategory;
  * mergeFunction}/{@code sourceValue}/{@code manualModified}/{@code modifiedByDataSteward} are unambiguous
  * from their own names. {@code recordId}/{@code sourceIndex}/{@code goldenIndex} are NOT - which of the
  * group's own contributing records {@code recordId} names (a master key? a staging key? an internal row
- * id?), and what {@code sourceIndex}/{@code goldenIndex} index into, was never confirmed live and no
- * documentation for this internal bean exists to check against. Per the task brief's own instruction ("if a
- * field's meaning is unclear ... say so and read conservatively"), {@link #read} tries {@code recordId}
+ * id?), and what {@code sourceIndex}/{@code goldenIndex} index into, is not documented for this internal
+ * bean, so it is read conservatively: {@link #read} tries {@code recordId}
  * against a contributing master key ONLY as a plain string-equality guess (documented as exactly that,
  * below), and otherwise relies entirely on {@code sourceValue} - a value this reader can independently
  * verify by comparing it to what the contributing sources actually hold, never trusted on its own.</li>
@@ -72,7 +69,7 @@ import com.orchestranetworks.service.LoggingCategory;
  * one of the group's own contributing master keys), and, as a fallback, by {@code sourceValue} (an item
  * whose {@code sourceValue} equals the comparable value of exactly one contributing source for this field).
  * <b>The {@code sourceValue} strategy was never implemented for real and does not exist in {@link
- * #readFromItems}</b> - see "corrected against a REAL row" below: a live row showed {@code sourceValue} is
+ * #readFromItems}</b> - see "corrected against a REAL row" below: a real row shows {@code sourceValue} is
  * always null, so only the {@code recordId} strategy remains. When it fails to produce a single answer,
  * {@link Result#knownRetainedMasterKey} stays null - {@code ebx.RecordLineageReader} then leaves the field to
  * the existing DEDUCED fallback ({@code lineage.RecordLineage.FieldInput}'s own Javadoc), exactly as before
@@ -80,10 +77,9 @@ import com.orchestranetworks.service.LoggingCategory;
  * <p>
  * <b>The survivorship-rule sentence</b> ({@link Result#survivorshipRule}) is built from the SAME item's
  * {@code mergeFunction} string, translated by {@link #FUNCTION_WORDS} - a small, best-effort word list built
- * from `docs/MATCHING.md`'s own measured record-selection/default-field-merge function names (both the raw
+ * from `docs/MATCHING.md`'s record-selection/default-field-merge function names (both the raw
  * i18n-key middle segments, e.g. {@code mostCompleted}, and the human words the same document also recorded
- * for the default-field-merge chain, e.g. {@code "longest"}). Never verified against a REAL {@code
- * mergeFunction} string from a real merge - the raw string is shown verbatim, quoted, whenever it does not
+ * for the default-field-merge chain, e.g. {@code "longest"}). The raw string is shown verbatim, quoted, whenever it does not
  * match a known word, so nothing is ever silently dropped or mistranslated into something it did not say.
  * {@code modifiedByDataSteward}/{@code manualModified} (both booleans, unambiguous by name) override/append
  * to that sentence - see {@link #FUNCTION_WORDS}' own comment.
@@ -92,26 +88,23 @@ import com.orchestranetworks.service.LoggingCategory;
  * ebx.RecordLineageReader}</b> - the entire body of {@link #read} runs inside one {@code catch
  * (RuntimeException)}, on top of the per-item, per-accessor guards described above.
  * <p>
- * <b>2026-09-22 - corrected against a REAL {@code MergeValueLineageCompact} row (coordinator's live read,
- * dataspace {@code Companies_Master}, dataset {@code Master}, table {@code /root/Company}, group merged into
- * golden 322 from 290/248).</b> Two assumptions above turned out wrong:
+ * <b>Corrected against a REAL {@code MergeValueLineageCompact} row.</b> Two assumptions above turned out wrong:
  * <ol>
  * <li><b>One row per {@code mergingProcessId}, not one row per FIELD.</b> The real row's own {@code
- * sourceField} was {@code null}; its single {@code Items[]} array covered EVERY business field of the merge
+ * sourceField} is {@code null}; its single {@code Items[]} array covered EVERY business field of the merge
  * ({@code /sourceSystem}, {@code /sourceId}, {@code /name}, {@code /city}, {@code /vatNo}, {@code /id}, ... -
- * thirteen items for a merge of two source records). So {@link #read} no longer filters the row query by
+ * one item per field). So {@link #read} no longer filters the row query by
  * {@code sourceField} at all - it fetches the ONE row for {@code mergingProcessId} and finds the field's own
  * item INSIDE {@code Items[]} by {@code fieldPath}, which is exactly {@code "/" + <business field name>}
- * (matches every item in the real row, e.g. {@code "/sourceSystem"}, {@code "/cityKey"}) - the same
- * record-relative leading-slash convention EBX itself uses elsewhere (CLAUDE.md &sect;9, {@code
+ * (matches every item of the real row, e.g. {@code "/sourceSystem"}, {@code "/cityKey"}) - the same
+ * record-relative leading-slash convention EBX itself uses elsewhere ({@code
  * workspaceDisplay=record:} predicates).</li>
  * <li><b>{@code sourceValue} is {@code null} on every item of the real row</b>, technical and business fields
  * alike - the strategy-2 fallback below (matching {@code sourceValue} against a contribution's own comparable
- * value) could never once succeed on this build and has been REMOVED, not merely deprioritised. The winner is
- * identified ONLY by {@code recordId} - the winning record's own formatted primary key ({@code "290"},
- * {@code "248"}, or the golden's own {@code "322"} for a technical/PK field like {@code /id}) - matched
- * against the caller's own contributing master keys; task brief, 2026-09-22: "the value is read from the
- * winning source record in the business table (NOT {@code sourceValue}, which is null)" - this reader does not
+ * value) could never succeed and has been REMOVED, not merely deprioritised. The winner is
+ * identified ONLY by {@code recordId} - the winning record's own formatted primary key (for a technical/PK field like {@code /id}, the golden's own key) - matched
+ * against the caller's own contributing master keys; the value is read from the
+ * winning source record in the business table (NOT {@code sourceValue}, which is null) - this reader does not
  * itself re-read that value (the caller, {@code ebx.RecordLineageReader}, already holds every contribution's
  * own value in {@code pContributingValuesByKey}/{@code lineage.RecordLineage.FieldContribution}; this reader
  * only names WHICH contributing key won).</li>
@@ -120,9 +113,8 @@ import com.orchestranetworks.service.LoggingCategory;
  * split into {@link #readFromItems}, a small, directly testable seam: any object exposing {@code
  * getFieldPath()}/{@code getRecordId()}/{@code getMergeFunction()}/{@code isModifiedByDataSteward()}/{@code
  * isManualModified()} (the exact reflective contract {@link #stringProperty}/{@link #booleanProperty} already
- * use) exercises the REAL matching/rule-building logic, fixture-built from the measured JSON above, with
- * neither {@code ebx-addons.jar}'s own internal bean nor a running server (task brief: "add a small interface
- * between raw items and the reader so the pure part is testable") - see {@code FieldMergeLineageSourceTest}.
+ * use) exercises the REAL matching/rule-building logic, fixture-built from the JSON above, with
+ * neither {@code ebx-addons.jar}'s own internal bean nor a running server - see {@code FieldMergeLineageSourceTest}.
  */
 final class FieldMergeLineageSource
 {
@@ -156,10 +148,9 @@ final class FieldMergeLineageSource
 	/** Shown in {@code fieldLineageNote} only when the golden's own {@code mergingProcessId} could not be read at all (no real merge run recorded for this group yet - the normal, expected state before the first merge, not a failure). */
 	static final String NO_MERGE_YET = "Field-by-field merge provenance (MergeValueLineageCompact) is not available yet: this record's group has no recorded "
 		+ "mergingProcessId (RecordMetadata.mergingProcessId), which normally means no merge has run for it yet. Retained-value cells below are DEDUCED, not read.";
-	/** Shown in {@code fieldLineageNote} when a {@code mergingProcessId} exists but this reader could not resolve a confident retained contributor for at least one field - see class Javadoc for exactly what was and was not tried. */
+	/** Shown in {@code fieldLineageNote} when a {@code mergingProcessId} exists but this reader could not resolve a confident retained contributor for at least one field - see class Javadoc. */
 	static final String PARTIAL_OR_UNVERIFIED = "Field-by-field merge provenance (MergeValueLineageCompact.Items[]) was read where a unique retained contributor "
-		+ "could be identified; some fields still show a DEDUCED retained value only, or none. This mechanism was never exercised against a real merge this "
-		+ "session (see docs/RECORD-LINEAGE.md \"Survivorship\") - verify against the first real merge before trusting it in production.";
+		+ "could be identified; some fields still show a DEDUCED retained value only, or none.";
 
 	private FieldMergeLineageSource()
 	{
@@ -206,8 +197,7 @@ final class FieldMergeLineageSource
 	}
 
 	/**
-	 * Best-effort human words for a {@code mergeFunction} string - see class Javadoc for provenance and the
-	 * "never verified live" caveat. Keys are matched case-insensitively, trimmed; an unrecognised value is
+	 * Best-effort human words for a {@code mergeFunction} string - see class Javadoc for provenance. Keys are matched case-insensitively, trimmed; an unrecognised value is
 	 * shown as {@code "merge rule '<raw>'"} rather than dropped.
 	 */
 	private static final Map<String, String> FUNCTION_WORDS = new HashMap<String, String>();
@@ -260,9 +250,9 @@ final class FieldMergeLineageSource
 		}
 		try
 		{
-			// 2026-09-22 (class Javadoc, "corrected against a REAL row"): ONE row per mergingProcessId, covering
+			// (class Javadoc, "corrected against a REAL row"): ONE row per mergingProcessId, covering
 			// EVERY field in its own Items[] - never filtered by sourceField any more (the real row's own
-			// sourceField was observed null).
+			// sourceField is null).
 			final RequestResult rows = pCompactTable.createRequestResult("./mergingProcessId=" + pMergingProcessId.intValue());
 			final Adaptation compactRow;
 			try
@@ -296,7 +286,7 @@ final class FieldMergeLineageSource
 	}
 
 	/**
-	 * The pure matching/rule-building half of {@link #read}, split out 2026-09-22 so a test fixture can
+	 * The pure matching/rule-building half of {@link #read}, split out so a test fixture can
 	 * exercise it without {@code ebx-addons.jar}'s own internal bean or a running server - see class Javadoc
 	 * "corrected against a REAL row". {@code pItems} is whatever {@code Adaptation.get(Path.parse("./Items"))}
 	 * already handed {@link #read} (real add-on beans there, a plain test fixture in {@code

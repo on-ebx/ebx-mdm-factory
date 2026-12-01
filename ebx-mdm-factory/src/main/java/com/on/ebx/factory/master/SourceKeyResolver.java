@@ -16,7 +16,7 @@ import java.util.Map;
  * <li>a CANONICAL entity ({@code StagingEntity.memberEntities} non-empty, one row per rule-proposed source
  * entity it unifies - `docs/MASTER-ZONE.md`, `ebx.MemberEntitiesBackfill`): the business-key FLAG lives on
  * each MEMBER's own attribute (e.g. {@code Supplier.supplierId}, {@code Account.accountId}), never on the
- * canonical entity's own attribute of the same name (measured live, 2026-09-23: {@code Company.supplierId}
+ * canonical entity's own attribute of the same name ({@code Company.supplierId}
  * itself carries {@code businessKey: false}). This class follows {@code memberEntities}, resolves each
  * member's OWN source key the same LEAF way, and maps it onto the canonical entity's attribute of the SAME
  * NAME - the only mapping mechanism available: neither {@code StagingAttribute.fromRelation}/{@code
@@ -94,7 +94,7 @@ public final class SourceKeyResolver
 	 * the technical row identity, not a foreign key, accepted-like. This is deliberately the check applied to
 	 * the CANONICAL side of a same-name match (see {@link #resolve}) - the whole reason that mapping exists is
 	 * that the canonical attribute's OWN {@code businessKey} flag is unreliable/absent for this exact shape
-	 * (measured live, 2026-09-23: {@code Company.supplierId} itself carries {@code businessKey: false}), so
+	 * ({@code Company.supplierId} itself carries {@code businessKey: false}), so
 	 * requiring it there would make the mapping this class exists for structurally impossible to ever succeed.
 	 */
 	private static boolean isEligibleAsSurvivorTarget(final AttributeInfo pAttribute)

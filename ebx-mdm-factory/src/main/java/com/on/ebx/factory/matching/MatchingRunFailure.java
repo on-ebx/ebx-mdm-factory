@@ -6,7 +6,7 @@ import java.util.Locale;
 /**
  * Lot MT (2026-10-04): what a matching run says when the add-on's process for an entity ENDS in failure - pure wording, no EBX class.
  * <p>
- * Seen live (6.3.0-rc2, project Vol1mF): the process ended {@code FAILED} at completion rate 50.0, the per-entity step said "Matching run
+ * Before this class: the process could end {@code FAILED} at completion rate 50.0, the per-entity step said "Matching run
  * on Personne still FAILED after 315360000000ms - Xref.goldenKey NOT refreshed" (a terminal status is not a timeout: the wait is
  * unbounded for a job) and the job ended {@code DONE} with "2 entities run, 0 not applied, 0 refused". A terminal {@code FAILED} (or a
  * {@code CANCELLED} nobody asked for) is now a failure of the entity's step with the add-on's own reason ({@link AddonLogWindow}), and the

@@ -3,8 +3,8 @@ package com.on.ebx.factory.wizard;
 import java.util.List;
 
 /**
- * UX lot C4 (2026-10-14): when the tables of an application read from its data are ready to be listed (planned as landing tables). Seen live on
- * project UxCrmSf3: DemoCRM's 2 tables had been CONFIRMED in an earlier project, the deduced scan ended "2 table(s) up to date, decisions kept." and
+ * UX lot C4 (2026-10-14): when the tables of an application read from its data are ready to be listed (planned as landing tables). Case: the 2 tables of an application
+ * had been CONFIRMED in an earlier project, the deduced scan ended "2 table(s) up to date, decisions kept." and
  * nothing planned them - the plan only ran when a person decided the LAST table, never when every table was already decided - so the card asked for
  * "Find its tables", which ran the same scan again, three times. One rule now answers "every table is decided and there is at least one" for both
  * places that need it: the deduced-scan job (plans at once, whether the person stays on the page or not) and the application card (offers "List its

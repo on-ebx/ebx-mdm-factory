@@ -84,7 +84,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * Lot M7 (2026-10-18, E2EMASTER20261017235630): the model proposed {@code ContactEmail} (a child of the person, {@code email} + the link) and fed it from no
+	 * Lot M7 (2026-10-18): the model proposed {@code ContactEmail} (a child of the person, {@code email} + the link) and fed it from no
 	 * landing column. The session names it before the run is written ({@code entitiesNotYetFed}), the follow-up turn carries the refusal that names the fix, and
 	 * the record step ({@code reviewModelling}) caps the entity under every bulk threshold with the sentence first in its rationale and the model's note as the
 	 * reason - the written row is the flagged one. A fed entity is left alone.
@@ -128,7 +128,7 @@ public final class StagingLlmPassTest
 		StagingLlmPassTest.check("the fed entity is left alone", StagingLlmPassTest.entity(session, "Personne").confidence == 90);
 	}
 
-	/** The unification scenario of E2EMASTER20261018090711: two sources into one canonical entity, one per-table entity whose phone column the canonical never read. */
+	/** The unification scenario: two sources into one canonical entity, one per-table entity whose phone column the canonical never read. */
 	private static StagingLlmPass.Session unifiedClientSession()
 	{
 		final StagingRules.LandingTableInfo stores = StagingLlmPassTest.table("t-stores", "STORES", "SALES", StagingLlmPassTest.filled("TICKET_ID", true, "100"),
@@ -154,7 +154,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * Lot M15 (2026-10-18, E2EMASTER20261018090711): the unification into {@code Client} superseded the per-source entities; STORES.TELEPHONE was mapped only to
+	 * Lot M15 (2026-10-18): the unification into {@code Client} superseded the per-source entities; STORES.TELEPHONE was mapped only to
 	 * the superseded one and never to {@code Client.mobile}. A column counts as read only through a LIVE entity: the session names the columns the per-table entity
 	 * read and nobody live reads, with the superseded entity and its canonical, in the follow-up turn (each column once) and as a finding on the canonical's row.
 	 */
@@ -304,7 +304,7 @@ public final class StagingLlmPassTest
 	/** The loyalty birth dates (real file when present, else 40 synthetic dd/MM/yyyy ones), with their rows. */
 	private static List<com.on.ebx.factory.quality.Detectors.ValueCount> loyaltyBirthDates() throws IOException
 	{
-		final java.io.File file = new java.io.File(System.getProperty("mdmf.b2cDir", "test-landing-b2c-2026-10-17/fichiers"),
+		final java.io.File file = new java.io.File(System.getProperty("mdmf.b2cDir", ""),
 			"Fidelite_Membres.csv");
 		if (file.isFile())
 		{
@@ -527,7 +527,7 @@ public final class StagingLlmPassTest
 			null, null, new ArrayList<String>());
 	}
 
-	/** PersVol4 (2026-09-26): the CRM contact's MAILING_* and OTHER_* groups, OTHER_* filled in 38 % of rows. */
+	/** 2026-09-26: the CRM contact's MAILING_* and OTHER_* groups, OTHER_* filled in 38 % of rows. */
 	private static StagingRules.LandingTableInfo contactWithTwoAddresses()
 	{
 		final StagingRules.LandingTableInfo contact = StagingLlmPassTest.table("t-contact", "CRM", "CONTACT", StagingLlmPassTest.filled("CONTACT_ID", true, "100"),
@@ -572,7 +572,7 @@ public final class StagingLlmPassTest
 	// ------------------------------------------------------------------------------------------- required scenario 1
 
 	/**
-	 * The task's own required scenario: a flat table feeds Personne + a CHILD feed of Adresse (constant('MAIN')
+	 * The required scenario: a flat table feeds Personne + a CHILD feed of Adresse (constant('MAIN')
 	 * discriminator, sourceIdPipeline); a two-table source feeds the SAME Adresse via its OWN root feed with an
 	 * ordinary reference-attribute mapping. Verifies the whole shape end to end through the pure Session.
 	 */
@@ -711,7 +711,7 @@ public final class StagingLlmPassTest
 		r = StagingLlmPassTest.callEntity(session, "Bad5", "x", businessKeyChild, "Personne", "personne", 80, "x");
 		StagingLlmPassTest.check("a business-key attribute on a child is refused", r.isError && r.text.contains("cannot be a business key"));
 
-		// 2026-09-26 (PersVol4): a second attribute carrying the parent's key next to parentLinkAttribute is refused
+		// 2026-09-26: a second attribute carrying the parent's key next to parentLinkAttribute is refused
 		r = StagingLlmPassTest.callEntity(session, "Bad6", "x", StagingLlmPassTest.attrs("street,STRING", "personne,STRING", "personneId,STRING"), "Personne",
 			"personne", 80, "x");
 		StagingLlmPassTest.check("a second reference to the parent (personneId) is refused, naming the link attribute: " + r.text,
@@ -802,7 +802,7 @@ public final class StagingLlmPassTest
 	/**
 	 * A child-type entity (Adresse, parent Personne) must reach its parent from every feed: the two shapes seen
 	 * on 2026-09-24 are refused - project Personnes (Adresse fed from the SAP flat table by a ROOT feed with no
-	 * rule on 'personne', and a child sourceIdPipeline constant('MAIN')) and project Vague1 (the same root feed,
+	 * rule on 'personne', and a child sourceIdPipeline constant('MAIN')) and a second project (the same root feed,
 	 * the link mapped from the row's own key). The genuine two-table root feed still passes.
 	 */
 	private static void childEntityMustReachItsParent()
@@ -876,7 +876,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * PersVol4 (2026-09-26): the model fed Personne and the MAILING address from CRM.CONTACT and forgot OTHER_*; the table
+	 * 2026-09-26: the model fed Personne and the MAILING address from CRM.CONTACT and forgot OTHER_*; the table
 	 * is read, so the left-out-table turn never fired. The session now lists the unread filled columns for the follow-up,
 	 * and a note naming them turns them into "left out on purpose".
 	 */
@@ -924,7 +924,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * PersVol5 (2026-09-26): ERP.BP_ADDRESS.HOUSE_NUMBER (filled in every row) was read by no canonical feed, yet the follow-up
+	 * 2026-09-26: ERP.BP_ADDRESS.HOUSE_NUMBER (filled in every row) was read by no canonical feed, yet the follow-up
 	 * turn only asked about the left-out ECOM.CUSTOMER table. One rule-pass entity per landing table (BpAddress...), whose
 	 * feed reads every column and which the canonical Adresse supersedes, must never make a column "read".
 	 */
@@ -967,7 +967,7 @@ public final class StagingLlmPassTest
 		StagingLlmPassTest.check("one follow-up prompt names both the table and the column", followUp.contains("PERSVOLECOM.CUSTOMER")
 			&& followUp.contains("HOUSE_NUMBER (type STRING, fill rate 100%"));
 
-		// the live run's real cause: the one-click run profiled the landing AFTER this pass, so every fill rate was null
+		// the cause: the one-click run profiled the landing AFTER this pass, so every fill rate was null
 		// and an unprofiled column is never reported - StagingLlmSuggester.suggest now profiles the missing ones first
 		final StagingRules.LandingTableInfo unprofiled = StagingLlmPassTest.table("t-bpa", "PERSVOLERP", "BP_ADDRESS",
 			StagingLlmPassTest.filled("ADDRESS_ID", true, null), StagingLlmPassTest.filled("STREET_NAME", false, null),
@@ -1001,7 +1001,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * PersVol volume test, 2026-09-24: a CRM row holding TWO addresses (MAILING_* and OTHER_*), an ERP partner with a text
+	 * 2026-09-24: a CRM row holding TWO addresses (MAILING_* and OTHER_*), an ERP partner with a text
 	 * birth date shaped 9(8), and a web-shop table the model left out. Each is now either expressible (variants) or
 	 * refused with a hint (conversion), and a left-out table is visible to the caller before the run is written.
 	 */
@@ -1077,7 +1077,7 @@ public final class StagingLlmPassTest
 		StagingLlmPassTest.check("two Adresse feeds on one CRM row", addressFeedsOnContact == 2);
 		StagingLlmPassTest.check("the gap is still reported at the end", session.tablesWithoutFeedOrNote().equals(Arrays.asList("ECOM.CUSTOMER")));
 
-		// PersVol2 (2026-09-25): an ASCII letter class cuts accented and compound names
+		// 2026-09-25: an ASCII letter class cuts accented and compound names
 		final StagingLlmPass.Session names = new StagingLlmPass.Session(project, StagingLlmPassTest.noPriorEntities());
 		StagingLlmPassTest.callEntity(names, "Client", "Client", StagingLlmPassTest.attrs("firstName,STRING", "lastName,STRING"), null, null, 90, "ok");
 		r = StagingLlmPassTest.callFeed(names, "Client", "ECOM.CUSTOMER", null, StagingLlmPassTest.rules("firstName,FULL_NAME,regex(^[A-Za-z]+)"), null, 80, "x");
@@ -1088,7 +1088,7 @@ public final class StagingLlmPassTest
 			&& StagingLlmPass.systemPrompt().contains("(6) Harmonise codes"));
 	}
 
-	/** PersVol3 (2026-09-25): a regex copying the shape "99" empties the street; ISO codes against country names. */
+	/** 2026-09-25: a regex copying the shape "99" empties the street; ISO codes against country names. */
 	private static void ruleProbeAndHarmony()
 	{
 		final StagingRules.LandingTableInfo crm = StagingLlmPassTest.table("t-c", "CRM", "CONTACT", StagingLlmPassTest.column("CONTACT_ID", "STRING", true),
@@ -1172,7 +1172,7 @@ public final class StagingLlmPassTest
 		return StagingLlmPass.ProbeResult.of(pSample, outputs, unlisted, Arrays.asList("AA (100%)"), Arrays.asList("Aa(5) (60%)"));
 	}
 
-	/** PersVol4 volume test (2026-09-26): map(FR=France;DE=Germany;*=Other) on 8 ISO codes emptied nothing and lost 750 countries. */
+	/** 2026-09-26: map(FR=France;DE=Germany;*=Other) on 8 ISO codes emptied nothing and lost 750 countries. */
 	private static void lossyRuleRefused()
 	{
 		final List<String> codes = Arrays.asList("FR", "DE", "IT", "ES", "GB", "PT", "NL", "BE");
@@ -1260,7 +1260,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * PersVol5 (2026-09-26): taking the first (or last) name out of ECOM.CUSTOMER.FULL_NAME, where many full names share a
+	 * 2026-09-26: taking the first (or last) name out of ECOM.CUSTOMER.FULL_NAME, where many full names share a
 	 * first name, keeps a PART of each value - it must not read as a fold. The country catch-all and a first letter taken
 	 * out of city names still do. And a pipeline that throws is called invalid, not blamed on the value shapes.
 	 */
@@ -1318,7 +1318,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * PersVol7 (2026-09-28, docs/TARGET-MAPPING.md sec 17): ECOM.CUSTOMER.FULL_NAME held "Oliver Weber" (70%) and "ROUSSEAU
+	 * 2026-09-28 (docs/TARGET-MAPPING.md sec 17): ECOM.CUSTOMER.FULL_NAME held "Oliver Weber" (70%) and "ROUSSEAU
 	 * Stephane" (30%, one token in capitals, first); the model split it by POSITION and crossed the two attributes of
 	 * the second layout. Java measures where the capitals sit ({@link TokenCase}) and which position the rule reads
 	 * from each layout; a position-only split of a two-layout column is refused ONCE with the numbers, an order-aware
@@ -1326,7 +1326,7 @@ public final class StagingLlmPassTest
 	 */
 	private static void orderBlindSplitRefusedOnce()
 	{
-		// the sample as the probe sees it: 17 of 50 distinct values with a leading token in capitals (34%), like the live run
+		// the sample as the probe sees it: 17 of 50 distinct values with a leading token in capitals (34%)
 		final List<String> mixed = new ArrayList<String>();
 		final String[] capitalsFirst = { "ROUSSEAU St\u00e9phane", "MICHEL C\u00e9line", "O'BRIEN L\u00e9a", "DUBOIS Marc", "GARCIA Ana", "LEROY Paul",
 			"MOREAU Julie", "SIMON Luc", "LAURENT Eva", "LEFEBVRE Tom", "ROUX Zo\u00e9", "DAVID No\u00e9", "BERTRAND Lou", "MOREL Max", "FOURNIER Ines",
@@ -1353,7 +1353,7 @@ public final class StagingLlmPassTest
 		StagingLlmPassTest.check("a second population under 15% does not count", !TokenCase.of(Arrays.asList("DUPONT Jean", "Anna Keller", "Marc Rossi",
 			"Julie Martin", "Paul Dubois", "Eva Garcia", "Tom Leroy", "Lou Laurent", "Max Lefebvre", "Ines Roux")).twoLayouts());
 
-		// the live rules (position only), through the real Connectors jar
+		// the rules (position only), through the real Connectors jar
 		final String blindFirst = "regex(^([\\p{L}'-]+)\\s+[\\p{L}'-]+$)";
 		final String blindLast = "regex(^[\\p{L}'-]+\\s+([\\p{L}'-]+)$)";
 		final StagingLlmPass.ProbeResult first = StagingLlmPassTest.measureWithConnectors(mixed, blindFirst);
@@ -1552,7 +1552,7 @@ public final class StagingLlmPassTest
 		StagingLlmPassTest.check("the column mapped whole is accepted without any order decision", !whole.isError && session.orderDecisions().isEmpty());
 	}
 
-	/** The PersVol7/PersVol8 sample as the probe sees it: 50 distinct full names, 17 with a leading token in capitals. */
+	/** The sample as the probe sees it: 50 distinct full names, 17 with a leading token in capitals. */
 	private static List<String> twoLayoutNames()
 	{
 		final List<String> mixed = new ArrayList<String>();
@@ -1602,7 +1602,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * PersVol8 (2026-09-28, docs/TARGET-MAPPING.md sec 18): the model proposed the SAME order-aware regex (the
+	 * 2026-09-28 (docs/TARGET-MAPPING.md sec 18): the model proposed the SAME order-aware regex (the
 	 * capitals-else-last form of sec 17) for firstName AND lastName on ECOM.CUSTOMER.FULL_NAME, so both attributes
 	 * received the last name; every earlier check looks at one rule alone. Java now keeps, per propose_feed call and
 	 * landing column, the outputs of the first probed rule and compares every later rule of another attribute with
@@ -1705,7 +1705,7 @@ public final class StagingLlmPassTest
 	}
 
 	/**
-	 * PersVol8 (2026-09-28, docs/TARGET-MAPPING.md sec 18): {@code regex(^\d+,?\s*(.*)$)} on CRM.CONTACT.MAILING_STREET -
+	 * 2026-09-28 (docs/TARGET-MAPPING.md sec 18): {@code regex(^\d+,?\s*(.*)$)} on CRM.CONTACT.MAILING_STREET -
 	 * Connectors splits the arguments on the unquoted comma, compiles {@code ^\d+} and the street rule returned the
 	 * house number, which the probe accepted as an extraction. The comma is now caught structurally, BEFORE the
 	 * probe, by mirroring Connectors' own argument split; quoted patterns and {@code regex(pattern,group)} pass.
@@ -1892,7 +1892,7 @@ public final class StagingLlmPassTest
 	// -------------------------------------------------------------------------------------- re-run across separate runs
 
 	/**
-	 * The measured bug (docs/TARGET-MAPPING.md, "Relance de la passe LLM", project A 2026-09-23): a root feed
+	 * The measured bug (docs/TARGET-MAPPING.md, "Relance de la passe LLM" 2026-09-23): a root feed
 	 * already covering (entity, landing table) from an earlier run must not be recreated on a second one - the
 	 * session answers an informational no-op instead, and the gap lists ({@link StagingLlmPass.Session#entitiesWithoutFeed()}/
 	 * {@link StagingLlmPass.Session#tablesWithoutFeedOrNote()}) must not treat "nothing new to do" as "nothing

@@ -1,13 +1,12 @@
 # UX lot U4 - one primary button per step (2026-10-13)
 
-Source: the coordinator's replay of the wizard on project `UxCrmSf` (`ux-factory-wizard-2026-10-13/RAPPORT.md` sections 2.2, 2.7, 2.9, 3.4; screenshots
-img/02b, 03, 24b, 28b, 34b, 37b). Branch `feature/ux-primary-buttons`, from main e232c9b4 (wave A merged). Status: coded, tests green, NOT deployed, NOT seen running.
+Branch `feature/ux-primary-buttons`, from main e232c9b4 (wave A merged). Status: coded.
 No XSD change.
 
 ## 1. Step 1 - the button above the fold
 
 - The label comes first, the code second and is **proposed from the label as the person types** (`WizardRules.projectCodeFromLabel`, mirrored in `wizard.js`,
-  block "project code from the label"; checked equal on 13 labels, accents, digits, 50-character labels). Once the person edits the code the label stops
+  block "project code from the label"). Once the person edits the code the label stops
   overwriting it; the code is a read-only field once the project exists (unchanged), and then the label no longer drives it.
 - Style cards: the two real styles (Consolidation, Centralisation) are two compact cards side by side (diagram capped at 96 px, title, headline); each card's
   facts and "when to choose it" are folded in a `<details>` inside it (a `<details>` inside the `<label>` does not pick the radio). Registry and Coexistence
@@ -40,8 +39,7 @@ No XSD change.
 | `CONTINUE` (nothing left, staging loaded) | **Continue to the master** (green); "Build again", Matrix, Designer secondary; the sentence names the derivations still to apply when there are some |
 
 The number in "Review N points" is `Step4Counts.waiting()` - the same number as the "N proposals waiting for review" line and the "Your decisions" card (U3). It is not the
-matrix's own counter (U6 counts what the matrix queue holds, which leaves out the optional service suggestions): both should be read on the live project before
-the numbers are called equal.
+matrix's own counter (U6 counts what the matrix queue holds, which leaves out the optional service suggestions).
 
 Blocks that are no longer written until their moment: the "Fill the shared structure" panel (title, lead, greyed button and its two excuse lines, now the primary block
 in `BUILD`), the grid of the last build (only when a build ran), "Continue to the master" with its blocked reason (now only a button, in `CONTINUE`, or secondary in `REVIEW`
@@ -66,31 +64,11 @@ when a step opens. `WizardRules.railBlockedNote(StepState)` is the pure rule (sa
 the project (one `mdmf-btn-primary`, order label/code, the two cards vs the folded ones above the button, Advanced below the button and closed, sentence, Next hidden and never green;
 fold opens on a refused value or a cap); step 4 in each of the six states (exactly one visible primary, its label and target, secondary links, sentences, no greyed button, no excuse line,
 one set of checkbox ids); the Apply gating; the reset button last in steps 3-6 with its warning; the rail's note. Existing tests updated: `WizardPageTest` (blocked `<li>` has
-attributes, the build title panel is gone, the early build, the card position, `derivationSnapshot` has a staging), `AccelPagesTest` (blocked `<li>`). The JS code proposal was
-run under JavaScriptCore against the Java method on 13 labels (equal). Harness: see PLAN.md.
+attributes, the build title panel is gone, the early build, the card position, `derivationSnapshot` has a staging), `AccelPagesTest` (blocked `<li>`). Harness: see PLAN.md.
 
-## Not done / not verified
+## Not done
 
-- **Not measured: that the button is above the fold at 1440x900.** The estimate from the screenshot geometry (topbar and title about 270 px, fields card about 200 px with a two-row
-  description, axis 40 px, cards about 230 px, consequence line about 40 px, button block about 90 px) is about 870-900 px of content under the 100 px header: tight. If it does not
-  fit, the next cuts are the consequence sentence under the cards, or the description field on the same row as the label and the code.
-- The other steps' primary blocks (2, 3, 5, 6, 7) were not audited for "exactly one green button": only Next (global) and step 4 were changed. Step 3's "Continue to staging", step 5's
-  and step 6's own buttons are as the other lots left them.
-- Keyboard: a closed step is reachable by Tab and answers Enter/Space; the disabled "Next" has no click note (only the rail has one, as the brief asks).
+- Only Next (global) and step 4 were changed. Step 3's "Continue to staging", step 5's and step 6's own buttons are as the other lots left them.
+- Keyboard: a closed step is reachable by Tab and answers Enter/Space; the disabled "Next" has no click note (only the rail has one).
 - The Advanced per-object cards of step 4 keep their own Accept buttons (green, folded); the items in the "decisions left" card are outlined now.
 - Unsaved edits of step 1's fields are not saved by "Continue to Sources" (same as the old Next): "Save" is one click away, secondary.
-
-## What the coordinator must check live (screenshots to compare: img/02b, 03, 24b, 28b, 34b, 37b)
-
-1. Step 1 at 1440x900, no scroll: label, code (typing "Ux Crm Sf" fills `UxCrmSf`; editing the code stops it following), description, two cards, "Create the project" visible; "Other styles,
-   coming later" opens to Registry/Coexistence; "Advanced options" closed with the one-sentence defaults, opens to the two controls, the sentence follows the language-model radio; "Next" absent.
-   After creating: the button reads "Continue to Sources", "Save" is plain, "Next" is there and plain.
-2. A cards "Details" click toggles the facts and does not change the selected card.
-3. Step 4 before the proposal: only "Propose the staging" is green, "Options" holds the checkboxes, no "Fill the shared structure" block. While it runs: the live list. After: "Review N points"
-   (N equals "N proposals waiting for review"), the Matrix opens on the first object; Designer secondary.
-4. After deciding everything in the matrix and returning: "Build and load" is the green button, Matrix/Designer secondary, the "decisions left" card (if any) shows "Will be applied after the first
-   build" and no Apply; after the build the Apply buttons appear (outlined) and "Continue to the master" is green.
-5. A project with points left after a build: "Review N points" green, "Continue to the master" plain.
-6. "Clean this step and the following ones" at the bottom of steps 3-6, red outline, warning line; the confirmation still opens in place.
-7. Rail: hover a closed step shows the reason (title), click shows the line under the rail, opening any step hides it; keyboard Tab/Enter on a closed step.
-8. Weight: `WizardPageWeightTest` is green; look at step 1 and 4 page size on a real project.

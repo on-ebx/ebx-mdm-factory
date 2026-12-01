@@ -58,7 +58,7 @@ public final class FeedDesignerUserServiceTest
 		FeedDesignerUserServiceTest.check("exactly 80 characters is valid", FeedDesignerUserService.isValidFieldName(eighty.toString()));
 	}
 
-	/** The exact things a person could type that the XSD facet refuses - checked here so onAddTargetField refuses them with a clear message, before EBX's own generic blocking-constraint failure (CLAUDE.md sec 2). */
+	/** The exact things a person could type that the XSD facet refuses - checked here so onAddTargetField refuses them with a clear message, before EBX's own generic blocking-constraint failure. */
 	private static void invalidFieldNames()
 	{
 		FeedDesignerUserServiceTest.check("null is invalid", !FeedDesignerUserService.isValidFieldName(null));

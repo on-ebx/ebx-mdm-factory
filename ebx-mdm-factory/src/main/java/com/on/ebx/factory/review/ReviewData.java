@@ -81,7 +81,7 @@ public final class ReviewData
 	 * above {@code pMinConfidence}, drawn from an already-filtered/visible list (the caller decides what
 	 * "shown" means by what it passes in here) - a technical-key line (a {@link ReviewLine#primaryKey}
 	 * attribute) is always skipped, never counted as a candidate: it has no decision of its own to bulk-accept
-	 * (coordinator review, 2026-09-20 - it follows its entity's own decision, cascaded elsewhere).
+	 * (review, 2026-09-20 - it follows its entity's own decision, cascaded elsewhere).
 	 * <p>
 	 * Audit F-08: a {@link ReviewLine#SCRIPT_CONSTRAINT} or {@link ReviewLine#SCRIPT_DERIVATION} line is never a candidate either. Accepting one publishes
 	 * a model whose script body the language model wrote, and the percentage is the model's own self-declared confidence; each is accepted one by one

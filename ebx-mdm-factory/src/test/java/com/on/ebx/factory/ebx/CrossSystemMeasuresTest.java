@@ -8,7 +8,7 @@ package com.on.ebx.factory.ebx;
  * {@code Session} and are exercised only against the live instance, never here (same reasoning every other
  * live-SQL test in this module already gives).
  * <p>
- * <b>Coordinator fix, 2026-09-22 18:20 (measured live on {@code Companies_Master/Master/"Company"})</b>: the
+ * <b>Fix, 2026-09-22</b>: the
  * survivorship lot's own {@code divergingAfterFoldCount} measured the wrong thing under that name (32 of 33
  * "cosmetic" spelling variants reported as "divergence") - split into {@link
  * CrossSystemMeasures#cosmeticVariantGroupsSql}/{@link CrossSystemMeasures#divergingGroupsSql}, the exact SQL
@@ -16,7 +16,7 @@ package com.on.ebx.factory.ebx;
  * Adaptation}/{@code Session} - the live numbers themselves (city: cosmetic 32/33, genuine divergence 0/33
  * when grouped by {@code nameKey}) are recorded in {@code docs/MATCHING.md} &sect;15, not re-derived here.
  * <p>
- * Coordinator review, 2026-09-21: an entity/field name reaches these methods from the factory's own tables
+ * Review, 2026-09-21: an entity/field name reaches these methods from the factory's own tables
  * on the deterministic route, but from an entity/field name a language model itself proposed on the
  * `matching/suggest-llm` route (checked against the entity's real attributes by {@code
  * MatchPlanLlmPass.Session} before ever reaching a lookup - but that guard is Java string equality, not a
@@ -85,8 +85,8 @@ public final class CrossSystemMeasuresTest
 
 	/**
 	 * {@link CrossSystemMeasures#cosmeticVariantGroupsSql} groups by the ATTRIBUTE's own folded key ({@code
-	 * cityKey}) and counts DISTINCT RAW values ({@code city}) - the exact shape the coordinator measured live
-	 * as answering 32 of 33 (cosmetic spelling variation), never "divergence" on its own.
+	 * cityKey}) and counts DISTINCT RAW values ({@code city}) - the shape
+	 * answering 32 of 33 (cosmetic spelling variation), never "divergence" on its own.
 	 */
 	private static void cosmeticVariantGroupsSql_groupsByTheAttributesOwnFoldedKey()
 	{
@@ -101,8 +101,8 @@ public final class CrossSystemMeasuresTest
 
 	/**
 	 * {@link CrossSystemMeasures#divergingGroupsSql} groups by the ENTITY's own identity key ({@code nameKey})
-	 * and counts DISTINCT FOLDED values of the attribute under test ({@code cityKey}) - the fix: the coordinator
-	 * measured this shape as answering 0 of 33 on the same data the cosmetic statement calls 32/33 divergent.
+	 * and counts DISTINCT FOLDED values of the attribute under test ({@code cityKey}) - the fix: this shape
+	 * answered 0 of 33 on the same data the cosmetic statement calls 32/33 divergent.
 	 */
 	private static void divergingGroupsSql_groupsByTheEntitysIdentityKey()
 	{

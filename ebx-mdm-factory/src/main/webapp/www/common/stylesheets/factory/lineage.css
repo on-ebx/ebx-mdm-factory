@@ -14,9 +14,9 @@
    Two generations of styles live here on purpose:
    - mdmf-journey/mdmf-jrow/mdmf-jnode/mdmf-contribution (below) style the ORIGINAL v1 server-rendered
      tables (RecordLineagePage#renderJourney/#renderFieldTable) - kept as the noscript fallback for a
-     browser with JavaScript disabled (task brief: "works without JavaScript ... the v1 server-rendered
-     content is an acceptable fallback - keep it").
-   - mdmf-lineage-graphic and everything under it (task brief, night of 2026-09-21: rebuilt from the
+     browser with JavaScript disabled (the screen works without JavaScript: the v1 server-rendered
+     content is an acceptable fallback).
+   - mdmf-lineage-graphic and everything under it (2026-09-21: rebuilt from the
      validated mockup docs/mockups/record-lineage.html) style the REAL screen: an SVG "parcours"/"frise"
      drawn by lineage-graphic.js, and an HTML "champ par champ" table (a deliberate adaptation from the
      mockup's own SVG for that one section - see lineage-graphic.js's own comment on buildFieldsTable for
@@ -28,8 +28,8 @@
 .mdmf-lineage{max-width:1320px;margin:0 auto;padding:6px 6px 28px}
 
 /* the EBX record id chip next to a record's own name wherever this screen shows one - RecordLineagePage#
-   idChip (task brief, 2026-09-22, coordinator review of the live "BPCE"/"HSBC BANK" screens: "small and
-   muted, monospace, never as the main title"). Reuses .mdmf code's own monospace stack (factory.css)
+   idChip (2026-09-22: small and
+   muted, monospace, never as the main title). Reuses .mdmf code's own monospace stack (factory.css)
    rather than declaring a second one; the inline SVG (lineage-graphic.js) styles its own id chips with
    the same font stack/colour directly on each text element, since presentation attributes there cannot
    reference a CSS class the way HTML markup can. */
@@ -49,8 +49,8 @@
 @media(max-width:640px){.mdmf-jarrow{transform:rotate(90deg)}}
 
 /* the field-by-field table: one .mdmf-contribution block per contributing source inside the "Contributions"
-   cell, and a warm highlight on the whole row when the sources disagree (task brief: "highlight" a
-   differing field) - never on a merely UNKNOWN (restricted) row, which gets its own dashed chip instead. */
+   cell, and a warm highlight on the whole row when the sources disagree
+   - never on a merely UNKNOWN (restricted) row, which gets its own dashed chip instead. */
 .mdmf-contribution{margin:0 0 6px}
 .mdmf-contribution:last-child{margin-bottom:0}
 .mdmf-contribution small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px;line-height:1.4}
@@ -72,8 +72,8 @@
 .mdmf-parcours-scroll,.mdmf-fields-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 .mdmf-parcours-canvas svg,.mdmf-frise-canvas svg{display:block;max-width:none}
 .mdmf-frise-canvas{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
-/* an always-VISIBLE scrollbar (coordinator review, 2026-09-22: "a horizontally scrollable strip ... visible
-   scrollbar") - macOS's default "overlay" scrollbar style hides the track entirely until the user actually
+/* an always-VISIBLE scrollbar on a horizontally scrollable strip (2026-09-22)
+   - macOS's default "overlay" scrollbar style hides the track entirely until the user actually
    scrolls, which reads as "the content is just cut off" in a static screenshot; a thin, always-drawn
    webkit scrollbar removes that ambiguity. `scrollbar-width` covers Firefox's own opt-in thin style. */
 .mdmf-frise-canvas,.mdmf-fields-scroll,.mdmf-parcours-scroll{scrollbar-width:thin}
@@ -89,7 +89,7 @@
 /* champ par champ - an HTML table, one column per source plus a sticky golden column (see lineage.css's
    own header comment / lineage-graphic.js's buildFieldsTable comment for why an HTML table replaces the
    mockup's own SVG here). ".mdmf-fields-inner" is the POSITIONED ancestor drawFieldConnectors measures
-   offsetLeft/offsetTop against (coordinator review, 2026-09-22) - it must stay position:relative, and the
+   offsetLeft/offsetTop against (2026-09-22) - it must stay position:relative, and the
    connector overlay it holds must stay BELOW the sticky golden column in stacking order (z-index) so a
    connector segment that would be drawn under a horizontally-scrolled-over sticky cell is correctly hidden
    by that cell's own opaque background, rather than drawn on top of it. */
@@ -100,19 +100,19 @@
 .mdmf-fields-table th{text-align:left;font-size:11px;font-weight:700;background:var(--th-bg);position:sticky;top:0;z-index:3}
 .mdmf-fields-golden-col{position:sticky;left:0;background:var(--accent-soft);z-index:2;border-right:2px solid var(--accent-fg)}
 .mdmf-fields-table th.mdmf-fields-golden-col{z-index:4}
-/* the connector STRIP row (coordinator review, 2026-09-22, second pass): dedicated, empty-by-default room
+/* the connector STRIP row (2026-09-22, second pass): dedicated, empty-by-default room
    under each field's own value row so a retained<->golden connector never again has to run through a
    cell's own text (drawFieldConnectors' own Javadoc has the geometry). The value row's own bottom border
    moves DOWN onto the strip, so the visible divider sits after the (possibly empty) strip, not between the
    value content and its own arrow. */
 .mdmf-fields-table tr.mdmf-field-row td{border-bottom:none}
 .mdmf-fields-table tr.mdmf-connector-row td{padding:0;height:12px;border-bottom:1px solid var(--line)}
-/* golden cell content (coordinator review, 2026-09-22): the field name in small caps violet, the value bold - "as the mockup" - and, when a survivorship rule is known, a short hint under the value. */
+/* golden cell content (2026-09-22): the field name in small caps violet, the value bold - as in the mockup - and, when a survivorship rule is known, a short hint under the value. */
 .mdmf-golden-field-name{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-fg)}
 .mdmf-golden-field-value{font-weight:700;color:var(--ink);white-space:normal;margin-top:1px}
 .mdmf-golden-field-rule{font-size:10px;color:var(--muted);white-space:normal;margin-top:2px}
 .mdmf-cell-retained{border:2px solid;border-radius:8px}
-/* EQUIVALENT/TRANSFORMED (coordinator review, 2026-09-22, fixing a reported false disagreement - see
+/* EQUIVALENT/TRANSFORMED (2026-09-22, fixing a reported false disagreement - see
    RecordLineage's own comment on `equivalentToGolden`): a case/accent/whitespace-only difference, or a
    single source's own value with nothing to compare it against, is NOT a disagreement - same plain white
    box as EQ, deliberately never the DIFF box's own strikethrough treatment. */
@@ -121,16 +121,16 @@
 .mdmf-cell-lock{color:var(--muted);font-style:italic;background:#fafbfc;border:1px dashed var(--line);border-radius:8px}
 .mdmf-cell-value{font-weight:700;color:var(--ink);white-space:normal}
 .mdmf-cell-raw{color:var(--muted);font-size:10.5px;margin-top:2px;white-space:normal}
-/* badges sit at the cell's own top-right corner (coordinator review, 2026-09-22: "badges at the top right
-   of the box, not under the value") - each "td" gets position:relative inline (lineage-graphic.js) so this
+/* badges sit at the cell's own top-right corner (2026-09-22: at the top right
+   of the box, not under the value) - each "td" gets position:relative inline (lineage-graphic.js) so this
    absolute positioning is relative to the CELL, not the table. */
 .mdmf-cell-badge{position:absolute;top:4px;right:6px}
 .mdmf-cell-badge-retained{font-size:8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:rgba(255,255,255,.7);padding:1px 4px;border-radius:4px}
 .mdmf-cell-badge-eq,.mdmf-cell-badge-diff,.mdmf-cell-badge-approx{display:inline-flex;align-items:center;justify-content:center;font-weight:700;border-radius:50%;width:16px;height:16px;font-size:10.5px}
 .mdmf-cell-badge-eq{background:var(--good-soft);color:var(--good)}
 .mdmf-cell-badge-diff{background:var(--warn-soft);color:var(--warn)}
-/* "approx" (EQUIVALENT's own "~" badge) is a NEUTRAL blue, not the warm/orange DIFF colour (task brief,
-   2026-09-22: "not the orange warn colour") - a real disagreement still reads differently at a glance. */
+/* "approx" (EQUIVALENT's own "~" badge) is a NEUTRAL blue, not the warm/orange DIFF colour
+   (2026-09-22) - a real disagreement still reads differently at a glance. */
 .mdmf-cell-badge-approx{background:var(--info-soft);color:var(--info)}
 /* TRANSFORMED's own small text badge (single-source rule) - same pill shape as "retained", neutral blue like
    "approx" rather than the violet used for retained/golden, so the two concepts (retained vs. transformed
@@ -146,15 +146,15 @@
 }
 
 /* --------------------------------------------------------------------------------- compare with suspects */
-/* task brief, 2026-09-22, "decide on a suspect" lot: a native details/summary disclosure
+/* 2026-09-22, "decide on a suspect" lot: a native details/summary disclosure
    (RecordLineagePage#renderComparisonPanel) - opens on a click on its own summary with no script needed at
    all, so the comparison table below never depends on lineage-graphic.js having run. Avoid an asterisk
-   immediately followed by a slash anywhere in this comment block (see the header comment above, and
-   CLAUDE.md, for why that specific two-character sequence has bitten this file before). */
+   immediately followed by a slash anywhere in this comment block (see the header comment above
+   for why that specific two-character sequence has bitten this file before). */
 .mdmf-compare summary{cursor:pointer;list-style:none}
 .mdmf-compare summary::-webkit-details-marker{display:none}
 .mdmf-compare-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0}
-/* Fix, 2026-09-22 (the product owner's screenshot: the "Other fields" table's value/suspect columns start well to
+/* Fix, 2026-09-22 (seen on a screenshot: the "Other fields" table's value/suspect columns start well to
    the left of the main table's own): the main comparison rows and the "Other fields (N)" rows are two
    SEPARATE table elements (RecordLineagePage#renderComparisonPanel), and used to size their own columns
    from their own cell content (default table-layout: auto) - a short field name in one table and a long
@@ -179,14 +179,13 @@
 .mdmf-compare-confirm{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 /* -------------------------------------------------------------------------------------- cross-references */
-/* the product owner's request, 2026-09-23 - RecordLineagePage#renderCrossReferencesPanel. A single table (unlike the
+/* 2026-09-23 - RecordLineagePage#renderCrossReferencesPanel. A single table (unlike the
    compare panel above, there is no second table to keep aligned with), so unlike .mdmf-compare-table there is
    no need to force two tables to the same widths - the original fixed colgroup here was a guess at
    proportions, and a wrong one under ~800px: "SOURCE SYSTEM"/"SOURCE ID" overlapped (the base .mdmf-table th
    rule in factory.css is white-space:nowrap, so a header that didn't fit its fixed-width column just spilled
    into the next one) and a source id wrapped one character per line (overflow-wrap:break-word forced to break
-   ANYWHERE because table-layout:fixed left the column too narrow for even one full token) - measured live
-   2026-09-23 at 757px, `docs/RECORD-LINEAGE.md` "Cross-references (2026-09-23)". Dropping table-layout:fixed
+   ANYWHERE because table-layout:fixed left the column too narrow for even one full token) - at 757px, `docs/RECORD-LINEAGE.md` "Cross-references (2026-09-23)". Dropping table-layout:fixed
    (RecordLineagePage no longer emits a <colgroup> for this table either) lets the browser size each column
    from its own header/content, which is enough on its own once headers can wrap. */
 .mdmf-xref-table th{white-space:normal}

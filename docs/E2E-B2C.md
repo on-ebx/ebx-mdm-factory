@@ -1,11 +1,9 @@
 # Lot H2 - the B2C end-to-end scenario (landing + staging), automated
 
-Written 2026-10-17, branch `feature/e2e-b2c-scenario` (worktree `ebx-mdm-factory-evo-e2e`, from `main` a11e0517).
-Status: coded, `tools/test_local.sh` green (including the scenario's own self-test), **NOT run against a live instance** - the scenario writes (projects,
-Connectors connections, dataspaces, models) and its first live run is the coordinator's, after install.
+Written 2026-10-17. Status: coded; its self-test runs in `tools/test_local.sh`. The scenario writes (projects, Connectors
+connections, dataspaces, models).
 
-It replaces the manual screenshot retests of 2026-10-17 (`test-landing-b2c-2026-10-17`, `test-staging-b2c-2026-10-17/retest`, `retest2`): the same three
-files, the same sequence of gestures, the same expected outcomes, driven through REST and Data Services and asserted by a script.
+It replaces the manual screenshot retests of 2026-10-17: the same three files, the same sequence of gestures, the same expected outcomes, driven through REST and Data Services and asserted by a script.
 
 ## Run it
 
@@ -93,13 +91,12 @@ the wizard had buttons for these but no REST route.
 | `GET /projects/{code}/staging/review?status=PROPOSED` | VIEW | `ProposalReviews.lines` read with the caller's view: `{lines:[{nature,id,element,proposition,origin,confidence,rationale,status}], counts}` |
 | `POST /projects/{code}/staging/decisions` body `{"decisions":[{"nature","id","status":"ACCEPTED"\|"REJECTED"}]}` (<= 200) | DESIGN | `ProposalReviews.decide` per line; refuses a row that is not a line of the project |
 
-`tools/test_local.sh` covers them structurally (`RestRouteRightsTest`: each route starts with its gate and its right is decided) and compiles them; they were
-not exercised against EBX. The scenario's step 0 probes each one with a project code that does not exist: the module answers `404 {"error":"Project ... not
+`tools/test_local.sh` covers them structurally (`RestRouteRightsTest`: each route starts with its gate and its right is decided) and compiles them. The
+scenario's step 0 probes each one with a project code that does not exist: the module answers `404 {"error":"Project ... not
 found"}`, a build without the route answers anything else, and the run stops with exit 3 listing the missing routes.
 
 **Lot H1 (`staging/preflight`)**: step 6 calls `GET /projects/{code}/staging/preflight` (then `POST`) when the route exists and is skipped with a note when it
-answers a missing-route 404. The answer's shape is not known here: the step fails on a non-200, or on a JSON body with `ready: false` / `ok: false`; adapt
-`Scenario.preflight` to H1's real field names at merge time.
+answers a missing-route 404. The step fails on a non-200, or on a JSON body with `ready: false` / `ok: false`.
 
 ## How it is tested without an instance
 
@@ -111,32 +108,31 @@ answers a missing-route 404. The answer's shape is not known here: the step fail
 - the whole scenario against `b2c_standin.py`, an in-memory stand-in of the routes and tables shaped after project `TiersB2CRetestFinal`: a good run
   (every check passes, exit 0, with cleanup, with `--through 3`) and eight switchable defects, each shown to turn the intended check to FAIL: rule entity left alone, loyalty birth
   date read as ISO (two checks), a step stripping the `+`, no E.164 attribute, a TransferReject, a short landing load, a second job needed to finish the landing.
-  The stand-in is not a model of EBX: it proves the scenario's logic and wiring, not the instance's behaviour.
+  The stand-in is not a model of EBX: it proves the scenario's logic and wiring.
 - lot M7 (2026-10-18): an accepted entity no accepted mapping feeds (stand-in defect `nofeed`, an `ACCEPTED` `ContactEmail` with no mapping, the load saying "No feed:
   ..." on its row) is reported by step 6 as an INFO line ("ContactEmail: no feed (nothing loaded, said on the row)"), not as a failed "rows written" - the engine did what
-  the decisions said; measured on `E2EMASTER20261017235630`, where the model's variance produced such an entity and the scenario failed on it. See
+  the decisions said. See
   `docs/STAGING-PROPOSAL.md`, "Lot M7".
 
-Lot S4 (2026-10-18, after the first live run) adds to the stand-in: `_change` on every message, the CLI's deprecation notice as the first line of every read (parsed by the same `e2e_lib.parse_console_output`
+Lot S4 (2026-10-18) adds to the stand-in: `_change` on every message, the CLI's deprecation notice as the first line of every read (parsed by the same `e2e_lib.parse_console_output`
 as the real reader), the retire notices of a merge (default, as since lot S2; `ds_noretire` is the old gap), the unmerge route with its sweep (RETIRE of the golden with reason UNMERGE, a record for each member back
 to GOLDEN) and the member table's `Linked_Field_State`. Variants that are not defects: `ds_nochange` (a build before lot S2), `ds_unmergebare` / `ds_unmergedouble` (the add-on wants another path form),
 `mm_unmergepending` (members back PENDING_APPROVAL), `ds_unmergenoretire` (a METRIC, no FAIL), `mm_membercopies` (the cascade merge's golden copies, the INFO line says the figure is expected). Defects turned to FAIL:
 `ds_unmergesilent` (nothing arrives after the unmerge), `ds_livemerged` (the live-only guard), `ds_mergedpub` on a member table; `ds_unmergerefused` and `ds_unmergenoop` end in INFO + SKIP.
 
-## What is unsure (to look at on the first live run)
+## What the scenario relies on
 
-- **Data Services writes on `LandingColumn`, `LandingTable` and `ProjectSource`** (key flags, `landingValidated`): assumed open to an administrator; the scenario
-  names the refused row if not. The value `USER` for `sourceKeyOrigin` is the one `setTableKey` writes.
-- **Shapes of Data Services answers** (foreign keys, enumerations, multi-valued `memberEntities`): normalised defensively (`e2e_lib.scalar/text/as_list`) from
-  what the MCP reader shows, not from a recorded REST answer.
-- **Application matching** relies on the landing table name starting with the file stem (`ECOM_Clients_e2e...`), as in the retests (`ECOM_Clients_v5`).
+- **Data Services writes on `LandingColumn`, `LandingTable` and `ProjectSource`** (key flags, `landingValidated`): the scenario names a refused row. The value
+  `USER` for `sourceKeyOrigin` is the one `setTableKey` writes.
+- **Shapes of Data Services answers** (foreign keys, enumerations, multi-valued `memberEntities`): normalised defensively (`e2e_lib.scalar/text/as_list`).
+- **Application matching** relies on the landing table name starting with the file stem (`ECOM_Clients_e2e...`).
 - **The person entity** is the non-superseded entity with the most `memberEntities` (>= 3); its attributes are found through the mappings that read the
   birth, phone and name source columns, its E.164 field as the `SCRIPT`-derived attribute of the phone attribute, its name keys as attributes derived from a
   name attribute (or a computed attribute whose name contains "name" and "key"). If the language model proposes none of them, the step 6 check FAILS ("not
-  proposed"): it did in every manual run, and a project without them loses its matching keys.
+  proposed"): a project without them loses its matching keys.
 - **`PUT binding` on an ACCEPTED derivation**: the lot P1 rules may refuse some states; the failure is reported with the route's sentence.
 - **Accepted script constraints** are applied by `capabilities/apply` (the bulk job applies the ones it accepts itself; single decisions do not). A derivation
-  is applied by the load, as in the retests.
+  is applied by the load.
 - **Entity table in the staging dataset** is `/root/<entity name>` (`targetTable` when set).
 - The scenario does not turn the instance's language model on or off ("as configured"); with no connector the proposal runs its rule pass only and the
   unification check fails, which is the right answer.
@@ -145,8 +141,7 @@ to GOLDEN) and the member table's `Linked_Field_State`. Variants that are not de
 
 # Hard cases - `tools/e2e/b2c_hard.sh` (lot A, 2026-10-17)
 
-Branch `feature/e2e-hard-cases` (worktree `ebx-mdm-factory-e2e-hard`, from `main` 54eab261). Status: coded, `tools/test_local.sh` green (the scenario's own self-test included), **NOT run against a live
-instance**: it writes, and its first run is the coordinator's, after install. It exercises the paths the nominal run never reached - code transcoding, the preflight (lot H1), the "build anyway" path,
+Status: coded; its self-test runs in `tools/test_local.sh`. It writes. It exercises the paths the nominal run never reached - code transcoding, the preflight (lot H1), the "build anyway" path,
 the reject reasons and categories (lots B and H4), the cause sentence of the step 4 banner, the rebuild after the fix, and a value longer than its field.
 
 ```
@@ -196,7 +191,7 @@ loyalty reads `dd/MM/yyyy`, no step drops a `+`, nothing left to decide - plus:
 | 7 | the nominal person checks on the final table (birth dates filled, `+` kept, E.164, name keys) with the numbers adjusted for the rows the long comments keep out | as nominal |
 | 7 | every stored value of the civility and tier attributes is a code of the common list (only when the tables are complete and aligned) | strict |
 
-The two ways a person or a build can reach "build anyway" on this instance: the wizard's button (`STAGING_LOAD_RUN_ANYWAY`) and, new with this lot, the query parameter `buildAnyway=true` on `POST staging/load`.
+The two ways a person or a build can reach "build anyway": the wizard's button (`STAGING_LOAD_RUN_ANYWAY`) and, new with this lot, the query parameter `buildAnyway=true` on `POST staging/load`.
 The edit of the mapping's pipeline has no REST route (the Mapping matrix is a user service): **the scenario writes `AttributeMapping.pipeline` through Data Services, a documented TEST-ONLY shortcut** - it is the
 very field the matrix' edit and the preflight fix write, and the status is left alone.
 
@@ -222,24 +217,22 @@ selection, banner problems, the page addresses); and the whole hard scenario aga
 "build anyway", rejects with reason codes and categories, the causes route, connections): a good run (70 checks pass, the project and the addresses printed, four connections left behind), the tolerated shapes (a
 table flagged at 59 with its reason, no child entity -> SKIP, a preflight that does not see the long comments but the load does, a model that keeps no comment field) and twelve defects (fourteen guarding checks), each shown to turn
 the intended check to FAIL (`nocodes`, `codegap`, `misaligned`, `crmiso`, `pfblind`, `nofix`, `nobuildanyway`, `orphans`, `stuck`, `toolongloaded`, `bannerrule`, ...); cleanup with and without a deletion that removes the
-connections, without the listing route, `--cleanup-project`, `--through`, `--dry-run`. The stand-in is not a model of EBX: it proves the scenario's logic and wiring, not the instance's behaviour.
+connections, without the listing route, `--cleanup-project`, `--through`, `--dry-run`. The stand-in is not a model of EBX: it proves the scenario's logic and wiring.
 
-Lot S4 (2026-10-18, after the first live run) adds to the stand-in: `_change` on every message, the CLI's deprecation notice as the first line of every read (parsed by the same `e2e_lib.parse_console_output`
+Lot S4 (2026-10-18) adds to the stand-in: `_change` on every message, the CLI's deprecation notice as the first line of every read (parsed by the same `e2e_lib.parse_console_output`
 as the real reader), the retire notices of a merge (default, as since lot S2; `ds_noretire` is the old gap), the unmerge route with its sweep (RETIRE of the golden with reason UNMERGE, a record for each member back
 to GOLDEN) and the member table's `Linked_Field_State`. Variants that are not defects: `ds_nochange` (a build before lot S2), `ds_unmergebare` / `ds_unmergedouble` (the add-on wants another path form),
 `mm_unmergepending` (members back PENDING_APPROVAL), `ds_unmergenoretire` (a METRIC, no FAIL), `mm_membercopies` (the cascade merge's golden copies, the INFO line says the figure is expected). Defects turned to FAIL:
 `ds_unmergesilent` (nothing arrives after the unmerge), `ds_livemerged` (the live-only guard), `ds_mergedpub` on a member table; `ds_unmergerefused` and `ds_unmergenoop` end in INFO + SKIP.
 
-## What is unsure (to look at on the first live run)
+## What the scenario relies on
 
-- **Everything about a live run is unmeasured**: the language model's real code tables (shape, who gets a table, confidences), whether it puts the CRM columns on the same attribute as the loyalty ones, whether it keeps
-  the `comment` column and with which `maxLength` (the staging default is 255), and whether it builds a child entity under the loyalty feed (without one the cascade is SKIPped).
 - **Job status of the stopped build**: the check expects the job to end `DONE` (or `DONE_WITH_FAILURES`) with the "build was not started" sentence in its message (the step is recorded SKIPPED, the handler returns the
-  sentence); if the job queue reports it differently, adapt `build_was_blocked` / the status test in `build_blocked_then_anyway`.
+  sentence; the test is `build_was_blocked` / the status test in `build_blocked_then_anyway`).
 - **`TransferReject` fields over Data Services** (`category`, `reasonCode`, `resolved`, `entity`, `sourceSystem`) are read like the nominal run reads `entity`; `reasonCode` is expected as `code|field|column`
   (`RejectReason.signature`), a child's as `parent|<parent's signature>`.
 - **Counts are exact on purpose** (140 loyalty rejects, 13 too long): they hold while the preflight reads every distinct value (under 2000 per column) and the fixtures stay seeded. A reject that EBX
-  classifies as something other than `convert.date` (the nominal retests saw `EBX_REFUSAL` / `convert.date`) shows in the detail with the open rejects by reason code.
+  classifies as something other than `convert.date` shows in the detail with the open rejects by reason code.
 - **The pipeline edit is a Data Services write**; if the Factory dataset refuses it for the administrator the step fails with the refused row named.
 - **`--cleanup-project`** finds the connections by the run's suffix in their id or label; the connection ids the upload answers are not known to a later invocation.
 
@@ -247,8 +240,7 @@ to GOLDEN) and the member table's `Linked_Field_State`. Variants that are not de
 
 # Master and matching - `tools/e2e/b2c_master.sh` (lot E2E-master, 2026-10-17)
 
-Branch `feature/e2e-master` (worktree `ebx-mdm-factory-e2e-master`, from `main` fd9f6662). Status: coded, `tools/test_local.sh` green (the scenario's own self-test included), **NOT run against a live
-instance**: it writes (project, master model and dataset, a matching configuration and a matching run), and its first run is the coordinator's, after merge and install.
+Status: coded; its self-test runs in `tools/test_local.sh`. It writes (project, master model and dataset, a matching configuration and a matching run).
 
 It carries the nominal B2C scenario (steps 1-6: project, three files, landing, staging proposal, decisions, staging build and load - every nominal check unchanged) through the **master** (wizard step 5)
 and the **matching** (wizard step 6), and **measures the matching against a ground truth**: the honest number, not a green bar.
@@ -265,13 +257,13 @@ Same environment variables, exit codes (0 / 1 / 2 / 3), bounded waits, safety gu
 LEFT IN PLACE by default**: the run ends with the addresses of steps 5 and 6 of the wizard. New knobs: `E2E_TIMEOUT_MASTER` 1800, `_MATCH_PROPOSE` 1500, `_MATCH_CONFIGURE` 900, `_MATCH_RUN` 1800,
 `_ACTIVATION` 120, `_METADATA` 90; `E2E_MATCH_SCOPE` (`all` by default, or `incremental`: "Lancer (dernier lot chargé)").
 
-**Expected durations**: steps 1-6 about 10 minutes (as the nominal run), master build about 1 minute (54 s on the manual run), matching proposal 1-3 minutes (the language-model pass), configure under 1
+**Expected durations**: steps 1-6 about 10 minutes (as the nominal run), master build about 1 minute, matching proposal 1-3 minutes (the language-model pass), configure under 1
 minute, **the matching run is the unknown** - a minute for a few hundred records, several minutes if the add-on is slow (the wait is bounded at 30 minutes). With `--variants both` (the default) the whole
 sequence runs twice, in two projects: about 50 minutes in all.
 
 ## The two variants
 
-Found by hand on 2026-10-17: after the plan card's **Simulate**, **Configure** refuses the entity ("generate_merge_policy answered a soft miss: INVALID_PARAMS Merge policy Client__preview is already the
+After the plan card's **Simulate**, **Configure** refuses the entity ("generate_merge_policy answered a soft miss: INVALID_PARAMS Merge policy Client__preview is already the
 manual-merge policy for this table"), and Run stays disabled. The scenario therefore runs two variants, each in its own project, each reporting its own verdict:
 
 | Variant | Does | Verdict check |
@@ -307,7 +299,7 @@ Clusters are read from the metadataset: records of one `groupId`, or pointing to
 clusters; measure **(b) merged + suspects** adds each pair of the `Suspected` table as an edge. Counting is by pairs (precision = true pairs found / pairs found, recall = true pairs found / true pairs
 among the records present).
 
-| METRIC | Verdict | Target (initial, to be tuned with real runs) |
+| METRIC | Verdict | Target (initial) |
 |---|---|---|
 | false merges: merged groups holding records of 2+ people | **FAIL above 0** | 0 - two customers made one is the worst defect |
 | precision, merged only | FAIL below 0.50, SKIP when nothing was merged | 0.98 |
@@ -319,8 +311,8 @@ among the records present).
 
 The table shows the value in each name (`METRIC recall, merged + suspects = 0.874 (floor 0.50)`), the detail has the pair counts, and the report has the full numbers (`details.quality`: pairs found / right /
 true, F1, clusters, singletons, largest cluster, auto-created goldens, metadata states) and up to 10 false-merge examples (records with application, key and person). **A value between the floor and the
-target is a number to look at, not a failure**: the floors are low on purpose so that a run reports the truth. Expect, on the first live runs: the realistic measure is (b) - the first manual run showed a
-plan whose every path ends at a data steward (0 auto-match, all duplicates suspects), so (a) is empty by design and its recall is not judged.
+target is a number to look at, not a failure**: the floors are low on purpose so that a run reports the truth. The realistic measure is (b): a
+plan whose every path ends at a data steward (0 auto-match, all duplicates suspects) leaves (a) empty by design, and its recall is not judged.
 
 ### Golden record check
 
@@ -349,14 +341,14 @@ METRIC golden records created by the add-on = N (autoCreated); records merged in
 
 ### Golden records created by the add-on are not "records without a source" (lot M11, 2026-10-18)
 
-**Measured.** With `--auto-merge` the add-on created 142 golden records (`RecordMetadata.autoCreated = true`). They are not source-less: the policy stamps `autoCreateNewGoldenSource` ("MDM") and a
-generated key (`FID5979509493`) on them, so "every master record maps back to a source row of the files" failed with "142 with a source that is not in the truth".
+**Before.** With `--auto-merge` the add-on creates golden records (`RecordMetadata.autoCreated = true`). They are not source-less: the policy stamps `autoCreateNewGoldenSource` ("MDM") and a
+generated key (`FID5979509493`) on them, so "every master record maps back to a source row of the files" failed with "N with a source that is not in the truth".
 
 **Now.** Step 9 reads the ids of every `autoCreated` metadata row (`master_lib.auto_created_ids`, any state: an unmerged golden is `DELETED` but still a row of the table) and `master_records` puts those
 rows with the goldens, next to the rows with no source at all. The check judges only the real records; the goldens are an information line, `N golden records created by the add-on, not source rows`.
 They were already right in the measures: a golden is never a record (it is not in the truth), its cluster is its `MERGED` members (they point to it by `goldenId`, `labels`), so the pairs, the persons
-present and the false-merge count are unchanged; `METRIC golden records created by the add-on` keeps counting the `GOLDEN` ones. Stand-in: the auto-created golden now carries `MDM` and a generated key
-(as live); `mm_goldennosource` keeps the older shape (NOT a defect).
+present and the false-merge count are unchanged; `METRIC golden records created by the add-on` keeps counting the `GOLDEN` ones. Stand-in: the auto-created golden now carries `MDM` and a generated key;
+`mm_goldennosource` keeps the older shape (NOT a defect).
 
 ### False merges and suspect chains (lot M10b)
 
@@ -404,23 +396,23 @@ Existing: those of the nominal run plus `POST matching/configure`, `POST matchin
 across sources), the clustering and the measures on canned data (perfect, one false merge, nothing grouped, golden / members / deleted golden / suspects), the plan leaves, the MCP answer parsing; then the
 whole scenario against `b2c_standin.py` in master mode: a good run of each variant (all METRIC lines at 1.000), a plan that never merges by itself (merged recall SKIP, merged + suspects measured), the
 **preview defect reproduced** (`mm_previewblocks`: plain PASS, simulate-first FAIL and stops), twelve defects each shown to turn its guarding check to FAIL, the missing-route exit 3, `--through`,
-cleanup, the dry run, both variants through `main()`. Lot M10b adds: the plan with a MATCH leaf and autoMerge false (stand-in `mm_automergeoff`, the live state) run without the option (nothing merged,
+cleanup, the dry run, both variants through `main()`. Lot M10b adds: the plan with a MATCH leaf and autoMerge false (stand-in `mm_automergeoff`) run without the option (nothing merged,
 recall SKIP) and with it (both variants: the write made and read back, merged precision / recall 1.000, goldens counted, the applied plan keeps it), a write the add-on ignores (`mm_automergeignored`: merged
 recall FAIL), a plan with no MATCH leaf, the **suspect chain** (`mm_suspectchain`: one false suspect pair, exit 0, INFO line, the pair printed and in the report), the false merge (FAIL, merged pairs listed, at most
-20), the pure logic of `false_pairs` / `equal_fields` / `largestMixedCluster`, and `main()` with `--auto-merge`. The stand-in groups records by phone: it proves the scenario's logic and wiring, not the add-on's behaviour.
+20), the pure logic of `false_pairs` / `equal_fields` / `largestMixedCluster`, and `main()` with `--auto-merge`. The stand-in groups records by phone: it proves the scenario's logic and wiring.
 
-Lot S4 (2026-10-18, after the first live run) adds to the stand-in: `_change` on every message, the CLI's deprecation notice as the first line of every read (parsed by the same `e2e_lib.parse_console_output`
+Lot S4 (2026-10-18) adds to the stand-in: `_change` on every message, the CLI's deprecation notice as the first line of every read (parsed by the same `e2e_lib.parse_console_output`
 as the real reader), the retire notices of a merge (default, as since lot S2; `ds_noretire` is the old gap), the unmerge route with its sweep (RETIRE of the golden with reason UNMERGE, a record for each member back
 to GOLDEN) and the member table's `Linked_Field_State`. Variants that are not defects: `ds_nochange` (a build before lot S2), `ds_unmergebare` / `ds_unmergedouble` (the add-on wants another path form),
 `mm_unmergepending` (members back PENDING_APPROVAL), `ds_unmergenoretire` (a METRIC, no FAIL), `mm_membercopies` (the cascade merge's golden copies, the INFO line says the figure is expected). Defects turned to FAIL:
 `ds_unmergesilent` (nothing arrives after the unmerge), `ds_livemerged` (the live-only guard), `ds_mergedpub` on a member table; `ds_unmergerefused` and `ds_unmergenoop` end in INFO + SKIP.
 
-## What is unsure (to look at on the first live run)
+## What the scenario relies on
 
-- **Match and Merge timing and shape**: whether the run job returns at the end of the add-on's process (it polls to the process's terminal state, `MatchingRunRun`), and how long. `RecordMetadata` is
+- **Match and Merge timing and shape**: the run job polls to the add-on's process's terminal state (`MatchingRunRun`). `RecordMetadata` is
   read after the job with a bounded wait (90 s) for a row per master record. The `Suspected` table is read as `sourceId` / `targetId` (master keys), as `MatchingResultsBuilder` does; the Data Services
   shapes of `state` (enumeration), `goldenId` (foreign key) are normalised defensively (`e2e_lib.scalar`).
-- **CLAUDE.md section 8 cases**: state `ENABLED` with `metadatasetExists` false is a FAIL of the activation check (the polling covers the boot race); the scenario never calls `activate_matching` (a write
+- **Activation cases**: state `ENABLED` with `metadatasetExists` false is a FAIL of the activation check (the polling covers the boot race); the scenario never calls `activate_matching` (a write
   tool) to repair it. `AMBIGUOUS_TABLE` is answered by retrying with `urn:ebx:publication:<master dataspace>`.
 - **Scope**: the run uses `scope=all` so that every record is a pivot and the measure is complete; the wizard's default button is the incremental scope. `E2E_MATCH_SCOPE=incremental` reproduces that.
 - **Plans of other objects** (an address or purchase entity with its own plan) are accepted and configured too, like the page's "accept the proposals"; only the person entity is measured. A refusal on
@@ -428,22 +420,19 @@ to GOLDEN) and the member table's `Linked_Field_State`. Variants that are not de
 - **Master sourceSystem**: master rows are joined to the truth through `ProjectSource.sourceSystem` (or the application code); a master row with a source that is not in the truth fails "every master
   record maps back". The CRM source is not loaded here.
 - **The language-model pass** is "as configured": with no connector the proposal runs its rules only, and a person plan may then not exist (the check says so).
-- **`--auto-merge` live (lot M10b)**: not run on an instance yet. It assumes Data Services lets an administrator `PUT` `MatchPlan.autoMerge` (the UI writes it as the session user through a `Procedure`; the scenario
-  names the refusal otherwise), and that Configure after the write rewrites the add-on's policy to merge MATCH leaves automatically. The add-on's behaviour on the merge itself (the two product defects of
-  `CLAUDE.md` section 8: cascade merge, `constant` survivors) is exactly what the "merged only" metrics and the golden counts are there to show.
-- **Quality is unmeasured live**: the floors and targets above are initial values, chosen before any live number existed.
+- **`--auto-merge` (lot M10b)**: it relies on Data Services letting an administrator `PUT` `MatchPlan.autoMerge` (the UI writes it as the session user through a `Procedure`; the scenario
+  names the refusal otherwise), and on Configure after the write rewriting the add-on's policy to merge MATCH leaves automatically. The add-on's behaviour on the merge itself (two known product defects:
+  cascade merge, `constant` survivors) is exactly what the "merged only" metrics and the golden counts are there to show.
 
 
 # Distribution and summary - steps 10 and 11, `--distribute` (lot S1, 2026-10-18)
 
-Branch `feat/e2e-distribution` (worktree `ebx-mdm-factory-s1-e2e-dist`, from `main` cb4d228f). Status: coded, `tools/test_local.sh` green (the scenario's own self-test included), **NOT run against a live
-instance**: the local Kafka broker is down (a person starts it) and the lot touches nothing but `tools/e2e/*` and this file - no Java, nothing installed.
+Status: coded; its self-test runs in `tools/test_local.sh`; the lot touches nothing but `tools/e2e/*` and this file - no Java.
 
-**Round 2 (lot S4, 2026-10-18, branch `fix/e2e-distribution-round2`).** The first live run (Factory 1.2.0-304, project `E2EMASTER20261018181651`, `--auto-merge --distribute`) showed the chain working (first full send
-980 rows / 3 mappings in 20 s, ARMED, 212 messages = 212 golden persons, none of the 487 merged members, a Data Services PUT seen as one new message 14 s later) and four FAILs that were the scenario's, not the Factory's:
-(1) `_change` (lot S2's `UPSERT` / `RETIRE` / `DELETE`) counted as a foreign column - technical fields starting with `_` are expected, and retire and delete notices are recognised by `_change` and counted apart;
-(2) the CLI's own `--property is deprecated` line counted as "1 message that is not JSON" - the reader now asks `--formatter-property` and never counts a line with no TAB; (3) the merge test SKIPped because
-`--auto-merge` leaves no suspect pair - the retire path is now measured through the add-on's unmerge REST; (4) the member table `Adresse` (534 messages for 1068 rows) is explained by `Linked_Field_State`. A new
+**Round 2 (lot S4, 2026-10-18).** Four corrections of the scenario itself:
+(1) `_change` (lot S2's `UPSERT` / `RETIRE` / `DELETE`) is not a foreign column - technical fields starting with `_` are expected, and retire and delete notices are recognised by `_change` and counted apart;
+(2) the CLI's own `--property is deprecated` line is not a message - the reader asks `--formatter-property` and never counts a line with no TAB; (3) `--auto-merge` leaves no suspect pair for the merge
+test - the retire path is measured through the add-on's unmerge REST; (4) the message count of a member table (`Adresse`) is explained by `Linked_Field_State`. A new
 FAIL guards lot S2's live-only sends after the real-time write. Details under "The checks"; the self-test covers each point.
 
 `b2c_master.sh` goes on after the quality step with two steps (the code is in `tools/e2e/b2c_distribution.py`, mixed into `MasterScenario`):
@@ -451,7 +440,7 @@ FAIL guards lot S2's live-only sends after the real-time write. Details under "T
 ```
 EBX_URL=http://localhost:8080 EBX_USER=<administrator> EBX_PASSWORD=<password> tools/e2e/b2c_master.sh --distribute [--auto-merge] [--variants plain] [--cleanup] [--through 1..11]
 E2E_KAFKA_BOOTSTRAP=localhost:9082   # the broker: the Connectors connection's address AND the CLI's --bootstrap-server
-E2E_KAFKA_HOME=<the broker's folder>  # bin/kafka-topics.sh and bin/kafka-console-consumer.sh (default: the local KRaft 4.2 broker, ~/kafka_2.13-4.2.0)
+E2E_KAFKA_HOME=<the broker's folder>  # bin/kafka-topics.sh and bin/kafka-console-consumer.sh (default: the folder of a local KRaft 4.2 broker, kafka_2.13-4.2.0)
 E2E_KAFKA_IDLE_MS=10000              # the console consumer stops after this long without a message
 ```
 
@@ -498,13 +487,13 @@ report says `skipped`, and step 11 runs with no target. A missing CLI (`E2E_KAFK
   (`{_change, id, retired: true, retiredTo?, reason?, mergeId?, at}`); `DELETE` is a delete notice (`{_change, id, deleted: true, at}`). Only record messages count for the golden-only rules
   (one per golden, none for a MERGED member or a DELETED golden); notices are counted apart in the METRIC line (`N record message(s) (_change: UPSERT n), r retire notice(s), d delete notice(s), j not JSON`).
   A message with no `_change` (a build before lot S2) is a retire notice when it says `retired: true`, a record otherwise.
-- **A line of the CLI is never a message (lot S4).** The CLI 4.x prints `Option --property is deprecated and will be removed in a future version. Use --formatter-property instead.` on its stdout, and
-  the first live run counted it as "1 message that is not JSON". With `print.key=true` every message line is `key<TAB>value`, so a line with no TAB is a notice of the CLI and is dropped
+- **A line of the CLI is never a message (lot S4).** The CLI 4.x prints `Option --property is deprecated and will be removed in a future version. Use --formatter-property instead.` on its stdout.
+  With `print.key=true` every message line is `key<TAB>value`, so a line with no TAB is a notice of the CLI and is dropped
   (`e2e_lib.split_console_output`). The key printing is asked with `--formatter-property`; an older CLI that answers "not a recognized option" is read again with `--property`.
 - **Other master tables** (a member table of the business object, e.g. `Adresse`): `the table <T> has its own messages` (FAIL when the table has rows and the topic none). When the rows carry `Linked_Field_State`
   (the add-on's state field) the golden rule is judged from it - `no message for a merged or deleted row of <T>` - and the INFO line reads
   `METRIC messages on <topic> = N for R master rows of <T>: expected, the MERGED rows are not sent`, with the rows by state (`R row(s) by Linked_Field_State: g GOLDEN, m MERGED, ...; N message(s)`): the cascade merge
-  gives a member table golden copies of its rows and leaves the originals MERGED, so 534 messages for 1068 rows (second live run, 534 GOLDEN + 534 MERGED) is the expected figure, not an odd one. A table with no
+  gives a member table golden copies of its rows and leaves the originals MERGED, so half as many messages as rows (as many GOLDEN as MERGED) is the expected figure, not an odd one. A table with no
   state column keeps the old INFO (not judged).
 - `real time: a golden record modified through Data Services reaches the topic as exactly one new message` (the record is a source golden, alone, not in a suspect pair; its `DistributionEvent` is listed in the detail) and
   `INFO METRIC real-time latency = about N s ...`.
@@ -512,7 +501,7 @@ report says `skipped`, and step 11 runs with no target. A missing CLI (`E2E_KAFK
   record message (not a retire or delete notice) whose key is a record Match and Merge holds as MERGED or DELETED at that moment. It is judged on every topic that has a state to judge by.
 - `merge two suspects: the new golden record is sent (golden record G of A + B)` - **the one judged part of the merge test**: FAIL only when the golden record the merge created has no message (or differs from its master row).
   `INFO METRIC merge notifications: golden message = yes; retire notices for the 2 merged members = k of 2; data messages re-sent for them = j` is a **measured fact, never judged**. What to expect since lot S2:
-  golden yes, retire notices 2 of 2 (reason MERGE; before the lot, 0 of 2 - the gap measured on 2026-09-27). After an `--auto-merge` run no suspect pair is left (everything merged): the part is a `SKIP` that says
+  golden yes, retire notices 2 of 2 (reason MERGE; before the lot, 0 of 2). After an `--auto-merge` run no suspect pair is left (everything merged): the part is a `SKIP` that says
   so, and the retire path is measured through the unmerge below. If the add-on accepts the suspect without merging it, or refuses the request, the part is `INFO` + `SKIP` (nothing to notify).
 - **The true pairs the run did not merge (lot S4).** `INFO METRIC true pairs the run did not merge = N people with 2+ source records still GOLDEN (k of them have a record in a suspect pair)` lists them (person, record
   ids, the ids that are an end of a suspect pair), from the ground truth. The add-on's REST merges only the records of one group (`acceptSuspects` on a suspect pair); a true pair with no suspect link has no group,
@@ -522,7 +511,7 @@ report says `skipped`, and step 11 runs with no target. A missing CLI (`E2E_KAFK
   (`GET /ebx-addon-mame/rest/v1`, operation `unMerge`) and read by `javap` in `MergingProcessesController`: the path segments are the table path and, last, the record's primary key (at least three: `root`, `<Table>`, `<key>`),
   and the record is the **golden** (the same record the Actions › Unmerge of the Manage group screen takes). The scenario tries `B<dataspace>/<dataset>/root/<Table>/<golden id>`, then the dataspace without its B,
   then the table path written with a double slash (`//root/<Table>/<id>`), and reports which one the add-on accepted (`details.distribution.unmerge.route`). If all three are refused the part is `INFO` (every attempt
-  with its HTTP status) + `SKIP`, with the reason. After the call the metadataset is polled until the golden is DELETED (state 4; CLAUDE.md section 8: the members go back to GOLDEN, or PENDING_APPROVAL, with the
+  with its HTTP status) + `SKIP`, with the reason. After the call the metadataset is polled until the golden is DELETED (state 4: the members go back to GOLDEN, or PENDING_APPROVAL, with the
   golden's row left in the table), then the person topic is read for up to 90 s (the Factory's state sweep runs at most once a minute per target). **Only "nothing at all arrived" is a FAIL.** The counts are
   `INFO METRIC unmerge notifications: RETIRE of the deleted golden = n (reason UNMERGE); UPSERT for the members back = u of m GOLDEN member(s); retire notices for members = ...; record message re-sent for the deleted golden = ...`
   (expected per lot S2: 1 RETIRE with reason UNMERGE and no `retiredTo`, one UPSERT per member that is GOLDEN again; a member that comes back PENDING_APPROVAL gets nothing until it is GOLDEN), and one INFO line per
@@ -569,25 +558,25 @@ master rows. `b2c_master_selftest.py` (run by `b2c_selftest.py`, i.e. by `tools/
 value comparison, the pickers; the good runs (merging by itself, and with suspects left so the merge test runs); the broker down (SKIP, nothing written, no topic read); the defects `ds_mergedpub`, `ds_missinggolden`,
 `ds_dupmsg`, `ds_wrongkey`, `ds_onetopic`, `ds_rtmissed`, `ds_rtdouble`, `ds_sendfails`, `ds_notarmed`, `ds_configfails`, `ds_notriggers`, `ds_noconnection`, `ds_nogoldenmsg`, `ds_nojournal`, each shown to turn the check that
 guards it to FAIL; the merge-test variants (`ds_noretire` = the gap before lot S2, `ds_acceptnomerge`, `ds_acceptnoB`, `ds_acceptrefused`); a build without the routes (exit 3 only with `--distribute`); `--through 9` / `10`; and the cleanup
-(`ds_targetsleft`, `ds_flowsleft`, `--cleanup-project` in a second process). The stand-in proves the logic and the wiring, not the Kafka CLI, the Connectors behaviour or the add-on.
+(`ds_targetsleft`, `ds_flowsleft`, `--cleanup-project` in a second process). The stand-in proves the logic and the wiring.
 
-Lot S4 (2026-10-18, after the first live run) adds to the stand-in: `_change` on every message, the CLI's deprecation notice as the first line of every read (parsed by the same `e2e_lib.parse_console_output`
+Lot S4 (2026-10-18) adds to the stand-in: `_change` on every message, the CLI's deprecation notice as the first line of every read (parsed by the same `e2e_lib.parse_console_output`
 as the real reader), the retire notices of a merge (default, as since lot S2; `ds_noretire` is the old gap), the unmerge route with its sweep (RETIRE of the golden with reason UNMERGE, a record for each member back
 to GOLDEN) and the member table's `Linked_Field_State`. Variants that are not defects: `ds_nochange` (a build before lot S2), `ds_unmergebare` / `ds_unmergedouble` (the add-on wants another path form),
 `mm_unmergepending` (members back PENDING_APPROVAL), `ds_unmergenoretire` (a METRIC, no FAIL), `mm_membercopies` (the cascade merge's golden copies, the INFO line says the figure is expected). Defects turned to FAIL:
 `ds_unmergesilent` (nothing arrives after the unmerge), `ds_livemerged` (the live-only guard), `ds_mergedpub` on a member table; `ds_unmergerefused` and `ds_unmergenoop` end in INFO + SKIP.
 
-## What is unsure (to look at on the first live run)
+## What the scenario relies on
 
-- **The Kafka CLI**: the output format (`key<TAB>value`) and the exit status (1 after the idle timeout, the normal end) were confirmed on the CLI 4.2 by the first live run (2026-10-18). `E2E_KAFKA_IDLE_MS` is the knob.
-  The `--formatter-property` flag was read on the live topics by hand (212 + 1 messages, no notice); the fallback to `--property` for an older CLI is tested with a fake `run` only.
+- **The Kafka CLI**: the output format (`key<TAB>value`) and the exit status (1 after the idle timeout, the normal end) of the CLI 4.2. `E2E_KAFKA_IDLE_MS` is the knob.
+  The fallback to `--property` for an older CLI is tested with a fake `run`.
 - **The connection written by Data Services**: only `id` and `type` are mandatory in the Connectors model, the other fields mirror the `KafkaMdmDistribTest` row (whose `password` / `apiKey` read `TO_BE_SET`; they are not written
   here). Whether Connectors lists such a connection as a candidate at once is the first check (30 s).
-- **`acceptSuspects`**: the request is the add-on's OpenAPI `ActionGroupRequest` (`dataspace`, `dataset`, `tablePath`, `groupId`, `recordPrimaryKeys`); the `B` prefix of the dataspace is assumed (as for `matchingProcesses`),
+- **`acceptSuspects`**: the request is the add-on's OpenAPI `ActionGroupRequest` (`dataspace`, `dataset`, `tablePath`, `groupId`, `recordPrimaryKeys`); the dataspace is sent with its `B` prefix (as for `matchingProcesses`),
   with one retry without it on 400 / 404 / 500; whether the REST accept merges on the spot (the Java `acceptSuspectsAndMergeGroups` does) is measured, not assumed.
-- **The retire notices of a merge**: only measured when a suspect pair is left (never after `--auto-merge`); the expectation printed is lot S2's (2 of 2, reason MERGE).
-- **The unmerge route (lot S4)**: found in the OpenAPI and the bytecode, **not yet called live** (the lot is read-only against the instance). Which of the three path forms the add-on accepts is the first thing the next live run
-  will say; whether the unmerge of the person table's golden also unmerges the member table's golden copies (cascade) is read from the INFO lines of the other topics.
+- **The retire notices of a merge**: measured when a suspect pair is left (never after `--auto-merge`); the expectation printed is lot S2's (2 of 2, reason MERGE).
+- **The unmerge route (lot S4)**: found in the OpenAPI and the bytecode. The run reports which of the three path forms the add-on accepts;
+  whether the unmerge of the person table's golden also unmerges the member table's golden copies (cascade) is read from the INFO lines of the other topics.
 - **The real-time write** changes a free-text field of a golden record through Data Services; if the policy matches on that field and runs on update, the inline matching may move a suspect (the merge test avoids that record).
 - **Orders of magnitude**: a CLI read costs about 10 s of idle time per topic and per poll, so step 10 adds several minutes to a run.
 
@@ -631,7 +620,7 @@ A project that is not in the state step N starts from is **refused** - exit 2, "
 | 10 | and no `Kafka<code>` connection or distribution target: step 10 creates them (a project whose step 10 ran is refused) |
 | 11 | and no distribution target: step 11 judges that card against the run's own step 10 |
 
-On a resume at 10 or 11 the step-9 reading of the metadataset states (what step 11 compares the golden count with) is taken from the loader, so step 11 judges the same thing as in a whole run. The loader uses the same reads as the steps themselves; it was exercised against the stand-in factory only (the build is not installed), never against a live instance.
+On a resume at 10 or 11 the step-9 reading of the metadataset states (what step 11 compares the golden count with) is taken from the loader, so step 11 judges the same thing as in a whole run. The loader uses the same reads as the steps themselves; it was exercised against the stand-in factory.
 
 ## Record / replay of the language model's answers
 

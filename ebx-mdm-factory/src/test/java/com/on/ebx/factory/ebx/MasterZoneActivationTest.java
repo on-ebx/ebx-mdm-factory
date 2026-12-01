@@ -162,7 +162,7 @@ public final class MasterZoneActivationTest
 	}
 
 	/**
-	 * The exact live triple the product owner measured, 2026-09-22, 10:19: dataspace {@code Companies_Master}, dataset
+	 * The exact live triple measured 2026-09-22, 10:19: dataspace {@code Companies_Master}, dataset
 	 * {@code Master} ({@code Project} row: code {@code Companies}), table {@code /root/Company}. Kept as its
 	 * own named test (distinct from {@link #matches_exactTripleTrue}, which predates this incident) so this
 	 * specific acceptance case is never accidentally deleted/renamed away in a later refactor.
@@ -174,7 +174,7 @@ public final class MasterZoneActivationTest
 			MasterZoneActivation.matches(allowed, "Companies_Master", "Master", "/root/Company"));
 	}
 
-	/** {@code Triple}'s own normalisation (coordinator review, 2026-09-22, "fact 2" - made robust on principle): a leading {@code "./"} on either side of the comparison must not, by itself, cause a miss. */
+	/** {@code Triple}'s own normalisation (2026-09-22, "fact 2" - made robust on principle): a leading {@code "./"} on either side of the comparison must not, by itself, cause a miss. */
 	private static void matches_tablePathWithLeadingDotNormalises()
 	{
 		final Set<Triple> allowedWithDot = MasterZoneActivationTest.set(new Triple("Companies_Master", "Master", "./root/Company"));

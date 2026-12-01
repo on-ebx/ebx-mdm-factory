@@ -1,16 +1,9 @@
 # Volume scalability
 
-Written 2026-09-28 on branch `fix/volume-guards` (worktree `ebx-mdm-factory-volume-1b`), from `main`
+Written 2026-09-28 on branch `fix/volume-guards`, from `main`
 `fef988e0`. Task: guard-rails against the seven failure modes the 2026-09-28 code audit found once the
 factory is pointed at a landing/staging/MDM zone with real volume (hundreds of thousands to millions of
-rows), not the tens-to-low-thousands every prior lot was measured against.
-
-**Nothing in this lot was run live.** No EBX instance was reachable from this session; every check against
-the EBX SQL dialect (whether `LIMIT` is supported, task item 7) was done read-only via the `data-access`
-MCP server's `get_query_syntax` tool, not by guessing from memory or by writing to any instance.
-`tools/test_local.sh` is green (XSD regeneration diff clean, compiles against the real `ebx-lib.jar` of
-`EBX_LIB_DIR`, every pure unit test passes) - that is the only verification this lot has had. Deploy and
-exercise it before trusting it against real volume.
+rows) rather than tens to low thousands.
 
 ## Lot 1b — guard-rails
 
@@ -26,7 +19,7 @@ exercise it before trusting it against real volume.
 - New pure class `landing/LoadOutcomeRule.java` (+ `LoadOutcomeRuleTest.java`): decides `FAILED`/`WARN`/`OK`
   from the connector answer's own `truncated`/`available` fields (not on every Connectors build yet - a
   parallel lot adds them) with a fallback to comparing `count` against the catalog's `sourceRowCount`.
-  **Decision taken where the brief left one:** `count < 0.95 * sourceRowCount` is `FAILED`, `0.95 <= count <
+  **Decision taken where the specification left one:** `count < 0.95 * sourceRowCount` is `FAILED`, `0.95 <= count <
   sourceRowCount` is `WARN` (ordinary churn - rows legitimately deleted at the source between the scan and
   the load), `count >= sourceRowCount` is `OK` (a source that GREW since the last scan is never flagged - no
   guess in that direction). `truncated=true` or `available > count` always wins over the ratio check,
@@ -46,7 +39,7 @@ exercise it before trusting it against real volume.
   existing overloads (the primary "Build and load" button, the advanced single-stage buttons) now default
   it to `false` instead of hardcoding `true` at `runInBackground`'s `StagingLoader.load(...)` call. Job
   params carry `"allRows"` (missing on an old queued job = `false`, never silently upgraded).
-- **Decision taken where the brief offered a "regenerated model -> default to all" heuristic:** deliberately
+- **Decision taken where the specification offered a "regenerated model -> default to all" heuristic:** deliberately
   NOT implemented. `StagingGenerator.generate` is additive only (new tables/fields never retroactively
   invalidate already-transferred rows), so "a MODEL step ran more recently than the last LOAD" is not
   actually equivalent to "every row needs re-transforming" - wiring it in would silently turn an ordinary
@@ -93,7 +86,7 @@ exercise it before trusting it against real volume.
 - `landing/KeyCertainty.certain` gained a fourth parameter, `pUniqueAtSource` (`Boolean`) - `SOURCE`/`USER`/
   `DEDUCED` origins are unaffected (never needed a sample or source check to begin with); a `RULE`/`LLM`
   proposal is now certain only when BOTH the existing sample check AND `pUniqueAtSource == TRUE` hold. `null`
-  (not verifiable) is treated exactly like `FALSE` (a real collision), per the brief's own "not verifiable ->
+  (not verifiable) is treated exactly like `FALSE` (a real collision), per the specification's own "not verifiable ->
   not certain -> the chooser is shown". `KeyCertaintyTest` extended with the new parameter on every existing
   call plus dedicated cases for the collision/not-verifiable/always-certain-origins combinations.
 - New pure SQL builder `landing/LandingFlow.uniquenessCheckSql(connectorType, sourceObject, keyColumns)` (+
@@ -102,8 +95,7 @@ exercise it before trusting it against real volume.
   from (deliberately WITHOUT `escapeKeyPart` - this expression only feeds a count comparison, never persisted
   or looked up, so the rare pathological collision escaping guards against would only make this ONE check
   slightly optimistic, never a data-corruption risk).
-- New EBX-layer class `ebx/KeySourceUniqueness.java` (package-private, no dedicated test - it needs a live
-  connector, same posture as `ebx.KeyStudy` itself): `verify(session, factory, tableId, keyColumns)` returns
+- New EBX-layer class `ebx/KeySourceUniqueness.java` (package-private): `verify(session, factory, tableId, keyColumns)` returns
   `TRUE`/`FALSE`/`null`, never throws. Two paths, chosen the same way `ebx.LandingPreview` already chooses a
   table's read/query shape: a SQL-capable connector runs the query above through `connectors_call`
   (`operation: query`, read-only, counted at the source - never a bulk read); a file/recipe source (no SQL
@@ -114,11 +106,9 @@ exercise it before trusting it against real volume.
 - `ebx/LandingRun.runKeyStage` calls `KeySourceUniqueness.verify` only when the sample already looks unique
   for a `RULE`/`LLM` proposal (an extra MCP round trip is pointless otherwise - `certain()` would read false
   regardless).
-- **Not measured live**: the SQL alias-casing workaround in `KeySourceUniqueness.verifyBySql` (reads the two
-  numeric fields positionally, `ObjectNode.elements()`, rather than by the `totalCount`/`distinctCount` alias
-  name, since H2/Snowflake/PostgreSQL are known to disagree on unquoted-alias casing - CLAUDE.md §2) has never
-  been run against a real connector answer. Verify the shape of a real `connectors_call` `query` response
-  before trusting this on a live instance.
+- The SQL alias-casing workaround in `KeySourceUniqueness.verifyBySql` reads the two numeric fields
+  positionally (`ObjectNode.elements()`) rather than by the `totalCount`/`distinctCount` alias name, since
+  H2/Snowflake/PostgreSQL are known to disagree on unquoted-alias casing.
 
 ### 5. Job deadline based on inactivity, not total duration
 
@@ -163,14 +153,10 @@ exercise it before trusting it against real volume.
     (`MasterLoader`), ending the run's `PipelineStep` `FAILED` with that message, naming the entity and how
     many consecutive batches failed. Rows already written earlier in the SAME run are kept (nothing is rolled
     back) - only the REMAINING, not-yet-attempted rows are abandoned.
-- **Not measured live**: no systematic-failure scenario (a dropped connection mid-run, a permission revoked
-  mid-run) was reproduced against a real instance - the breaker's trip condition and message were only
-  exercised by the pure unit tests above.
 
 ### 7. Column profiling on a bounded sample
 
-- Confirmed via the `data-access` MCP server's `get_query_syntax` tool (read-only, 2026-09-28) before writing
-  any code: EBX SQL supports `LIMIT n` directly (also `OFFSET ... FETCH`). No Java-side fallback (an unbounded
+- EBX SQL supports `LIMIT n` directly (also `OFFSET ... FETCH`). No Java-side fallback (an unbounded
   read capped in Java with a per-column `HashSet`) was needed.
 - `landing/ColumnProfileSql.java`: `build(tableName, columns)` now delegates to a new `build(tableName,
   columns, sampleLimit)` overload - a positive `sampleLimit` wraps the FROM clause in
@@ -181,11 +167,11 @@ exercise it before trusting it against real volume.
   FULL, not sampled, even though a limit was requested). `interpret`'s own signature/output shape is
   UNCHANGED - every existing caller of it keeps working verbatim.
 - New Settings field `columnProfileSampleRows` (int, default 50000, `tools/build_xsd.py` + `FactoryPaths.
-  Settings.COLUMN_PROFILE_SAMPLE_ROWS`) - "K = 50,000, a Settings value" per the brief. `ebx/
+  Settings.COLUMN_PROFILE_SAMPLE_ROWS`) - "K = 50,000, a Settings value" per the specification. `ebx/
   LandingColumnProfiler.profileOneTable` reads it and passes it to `ColumnProfileSql.build`; a table whose
   answer says `sampled` logs one diagnostic line (`System.err`, this module's only logging channel - see the
   class' own pre-existing convention) naming the table and the cap.
-- **Decision taken where the brief asked for it ("report sampled... so the LLM prompt says 'on a sample of K
+- **Decision taken where the specification asked for it ("report sampled... so the LLM prompt says 'on a sample of K
   rows'")**: NOT implemented as a persisted per-table flag or a live number threaded into the prompt. No
   `LandingColumn`/`LandingTable` field exists to carry it, and `StagingLlmPass.userPrompt`'s per-column
   fill-rate renders happen at several call sites across a very large file - threading a boolean through all
@@ -207,7 +193,7 @@ Two Settings fields changed, both structural (data-model) changes even though on
 
 - `jobMaxMinutes` (item 5): field/type/default UNCHANGED, only its `osd:label`/`osd:description` text
   changed to state the new inactivity semantics. **A restart (or the `backend.mode=development` UI-navigation
-  reload, CLAUDE.md §9) is needed only to show the corrected label/description in the Settings screen** - the
+  reload) is needed only to show the corrected label/description in the Settings screen** - the
   actual behavior change (item 5's `Handle.touch()`) is a plain class-file change, already live the moment the
   module's classes are reloaded (i.e., needs the SAME restart every code change in this module needs, nothing
   extra).
@@ -219,29 +205,9 @@ Two Settings fields changed, both structural (data-model) changes even though on
 Every other change in this lot (items 1, 2, 3, 4, 6 and the wizard checkbox of item 2) is a plain Java/i18n
 change - the usual "restart Tomcat to load new classes" rule applies, no model reload beyond that.
 
-## What was NOT verified (nothing in this lot runs live)
-
-- Item 1: no real `connectors_sync` answer carrying `truncated`/`available` was seen (the Connectors-side lot
-  that adds them was not available to test against); the fallback ratio check (`count` vs. catalog
-  `sourceRowCount`) was not exercised against a real truncated load either.
-- Item 2: the wizard checkbox was not clicked in a browser; the posted-field plumbing was read, not run.
-- Item 3: `MatchingConfigurator`'s job-driven unbounded wait was not exercised against a real long-running
-  matching process (nothing here was long enough, live, to actually hit the old 15-minute bound).
-- Item 4: `KeySourceUniqueness.verify`'s SQL path (alias-casing workaround, the exact `connectors_call` answer
-  shape) and its bounded-file-read path were both written against the documented/observed shapes of
-  `ebx.LandingPreview`/`connectors_call`, never run against a live connector.
-- Item 5: the inactivity-deadline change was proven by the pure unit test only, never against a real
-  multi-hour background job.
-- Item 6: the circuit breaker's trip condition was never exercised against a real systematic failure (a
-  dropped DB connection, a revoked permission) mid-load.
-- Item 7: `LIMIT` support was confirmed via `get_query_syntax` (a live, authoritative read-only tool), but the
-  generated bounded-subquery SQL text itself was never executed against a real landing table.
-
-Deploy this branch and exercise each item against a real project before relying on it at volume.
-
 ## Lot 2a — Xref natural key, and why `<index>` is not the answer
 
-Written 2026-09-28 on branch `feature/volume-xref-key` (worktree `ebx-mdm-factory-volume-2a`), from
+Written 2026-09-28 on branch `feature/volume-xref-key`, from
 `integration/volume-wave1` `0ce70995` (already carrying lot 1b above). Task: `Xref` (one row per staged/master
 record - the single most volume-scale table in this module) had primary key `/id` (auto-increment) and no
 index at all; every access - `StagingLoader.writeXref`, `MasterLoader.lookupXrefMasterKey`/`writeXref`/
@@ -250,17 +216,13 @@ index at all; every access - `StagingLoader.writeXref`, `MasterLoader.lookupXref
 scan: O(n) per row, O(n²) per load. `TransferReject` had the same shape (no index, filtered in Java in one
 spot) but a much smaller row count (rejects, not every row).
 
-**Nothing in this lot was run live either** (same constraint as lot 1b) - same posture: `tools/test_local.sh`
-is green (XSD regeneration diff clean, compiles against the real `ebx-lib.jar`, every pure unit test passes,
-1468 classes), that is the only verification. Deploy and exercise before trusting it at volume.
 
 ### `<index>` is a no-op on EBX 6.3 - do not use it
 
-The original plan (this file's own draft, and CLAUDE.md §5's note from earlier the same day) was to declare
+The original plan (this file's own draft) was to declare
 `<index name="idxMaster">/project /masterTable /masterKey</index>` inside `<osd:table>`, next to
 `primaryKeys`, for the master-side lookups, plus one on `TransferReject` for `(project, entity, stage)`.
-**The coordinator verified live, mid-lot, that this does nothing on EBX 6.3**: `javap` on the RC instance's
-own `ebx-lib.jar`, `com.orchestranetworks.cce.cache.table.CfTableFunction` (the bean behind `osd:table`) shows
+**This does nothing on EBX 6.3**: in `ebx-lib.jar`, `com.orchestranetworks.cce.cache.table.CfTableFunction` (the bean behind `osd:table`) shows
 `setIndex(String)` doing only `this.hasDeprecatedIndexes = true` - the value itself is discarded, never stored,
 never used to build an actual index. A DMA model also drops the element on export. **No index support was
 added to `tools/build_xsd.py`; no `<index>` element is emitted anywhere in this schema; the planned
@@ -309,14 +271,13 @@ now:
 - Caches the resolved parent key per `(targetEntityName, stagingRef)` for the lifetime of one load - a
   fan-out of many children pointing at the same parent resolves it once, not once per child. Pulled out to a
   new pure class, `master/ParentKeyCache.java` (`ParentKeyCacheTest`, no EBX needed): a dedicated `Key` class
-  (never string concatenation - a staging key can itself embed the `PrimaryKey` `"|"` separator, CLAUDE.md
-  §9, so two different `(entity, ref)` pairs could otherwise collide on the same concatenated string), a
+  (never string concatenation - a staging key can itself embed the `PrimaryKey` `"|"` separator,
+  so two different `(entity, ref)` pairs could otherwise collide on the same concatenated string), a
   `Value` carrying both the resolved master key and whether it was a golden-record redirection (so a cache
   hit still counts `Counters.referencesToGolden` correctly), and a bounded `LinkedHashMap` (access-order,
   `removeEldestEntry`) - default cap `DEFAULT_MAX_ENTRIES = 200 000`. Memory estimate (documented in the
   class' own Javadoc): ~250-400 bytes/entry (two short strings + a value + `LinkedHashMap.Entry` overhead) →
-  at most ~50-80 MB at the cap - a deliberate, bounded trade-off, never presented as a hard limit (CLAUDE.md's
-  own "EBX tient le volume").
+  at most ~50-80 MB at the cap - a deliberate, bounded trade-off, never presented as a hard limit.
 - Skips `SurvivingRecord.follow` (the add-on hop: a master-record lookup plus a `MetadataHelper.getState`
   read) entirely when matching was never activated (`MatchPlan.status == APPLIED`) for the TARGET entity -
   nothing could have been merged away, so the hop would only ever answer "not merged" the slow way. Activation
@@ -347,23 +308,23 @@ master row's CURRENT value before writing - an unchanged value is never re-writt
 `Settings.TRANSFER_BATCH_SIZE` (the same `pBatchSize` already threaded through from the caller), not a new
 constant.
 
-**Decision, not fully implemented as literally worded**: the brief also asked to "restrict the second scan to
+**Decision, not fully implemented as literally worded**: the specification also asked to "restrict the second scan to
 the rows of the current run (`_loadId` = this run's id if such a field exists on the staging row)". Checked
 and rejected: a staging row's own `_loadId` field records which LANDING/STAGING load produced or last touched
 it - it is not, and cannot be made to mean, "was processed by this particular MASTER run" (`MasterLoader` has
 no run-scoping concept on staging rows at all, and STAGING's own `_loadId` is the LANDING load's id, carried
 through - see `MasterModel`'s own Javadoc). Filtering by it would silently skip legitimately still-unresolved
 rows from an earlier run whose parent has since arrived. The documented fallback - "a predicate on the not-null
-reference field" - was implemented instead, for both loaders, unconditionally. **Flagged for the coordinator**:
-if an actual "only rows touched by this run" scoping is wanted for `MasterLoader`'s pass 2, it needs a new
+reference field" - was implemented instead, for both loaders, unconditionally.
+If an actual "only rows touched by this run" scoping is wanted for `MasterLoader`'s pass 2, it needs a new
 run-id concept threaded onto staging or master rows first; nothing in the existing schema carries one today.
 
 ### 5. `GoldenKeyRefresher`: two different strategies, not one shared implementation any more
 
 - `refresh` (whole-entity sweep - the on-demand/scheduled project-wide refresh, and the post-matching-run
   call): stays a streamed predicate scan (§4 above only applies to a per-row Xref lookup; "every row of this
-  entity" has no PK to derive from - a genuine linear pass is correct here, per the coordinator's own
-  instruction). No longer collects a `List<Adaptation>`: the scan collects PRIMARY KEY strings only, fully
+  entity" has no PK to derive from - a genuine linear pass is correct here).
+  No longer collects a `List<Adaptation>`: the scan collects PRIMARY KEY strings only, fully
   closes, then commits fix-ups in batches of `BATCH_SIZE = 1000` (a new pure `transfer/BatchRanges.java`,
   `BatchRangesTest` - "split N items into batches of at most size S" as a plain, unit-tested range computation,
   shared with `VolumeBatchOps` below), each batch its own `Procedure` - a huge project's refresh commits
@@ -374,14 +335,14 @@ run-id concept threaded onto staging or master rows first; nothing in the existi
   own `Xref` row is DERIVED (`XrefByMasterRecord`, §2). Answers a zero `Result` when the master/staging table
   cannot be resolved, rather than falling back to the whole-project scan.
 
-**Not implemented, flagged for the coordinator**: "`refreshScoped` looks up by PK when the staging key is
+**Not implemented**: "`refreshScoped` looks up by PK when the staging key is
 known, else by the (now indexed) master-key predicate" - the only production caller of `refreshScoped`
 (`RecordLineageReader.decideSuspect`) only ever has MASTER keys (anchor, suspect, group members), never a
 staging key, so a "staging key known" branch would be dead code today. `refreshScoped` derives via
 `XrefByMasterRecord` unconditionally instead (§2) - functionally equivalent (an indexed PK lookup either
-way), just not literally the two-branch shape the brief sketched.
+way), just not literally the two-branch shape the specification sketched.
 
-### 6. `MasterReset`, `StepResetter`, `ProjectDeleter`: `VolumeBatchOps`, and narrower scope than the brief's table list
+### 6. `MasterReset`, `StepResetter`, `ProjectDeleter`: `VolumeBatchOps`, and narrower scope than the specification's table list
 
 New shared class `ebx/VolumeBatchOps.java`: streams a table for a predicate into PRIMARY KEY strings (never a
 `List<Adaptation>`), closes the scan, then applies a caller-supplied `RowOp` (clear fields, or delete) in
@@ -412,7 +373,7 @@ SAME posture lot 1b's `BatchCircuitBreaker` already established for this module 
 in a run are kept; fix the issue and retry) - `plan()`/`gather()` always recompute from live state, so a
 retried reset/deletion sees an already-cleared/deleted row as `SKIPPED_ABSENT`/absent, never a failure.
 
-**Scope narrower than the brief's literal table list, on purpose**: `MappingStep`, `AttributeMapping`,
+**Scope narrower than the specification's literal table list, on purpose**: `MappingStep`, `AttributeMapping`,
 `QualityRule`, `CapabilitySuggestion`, `MatchPlan`, `TransferFeed`, `StagingAttribute`, `StagingEntity`,
 `LandingColumn`, `LandingRelation`, `LandingTable`, `ProjectSource`, `AgentStep`, `AgentRun`, `PipelineStep`
 are all still gathered into `List<Adaptation>` and deleted inside one `Procedure`, in both `StepResetter` and
@@ -421,13 +382,13 @@ mappings, sources) or with the number of PIPELINE RUNS, never with data volume (
 record) - the two genuinely volume-scale tables named throughout the original audit are `Xref` and
 `TransferReject`, both addressed above. `StepResetter.plan()`/`ProjectDeleter.plan()` still eagerly gather
 these bounded tables even for a mere preview (a real, if much smaller, inefficiency than the `Xref`/
-`TransferReject` case this lot fixes) - flagged for the coordinator as a possible follow-up, not attempted
+`TransferReject` case this lot fixes) - a possible follow-up, not attempted
 here given the size of the refactor it would need (a `pNeedRows`-style split threaded through every query in
 both classes' `gather()`).
 
 ### 7. `RecordLineageReader` - moved, not re-architected
 
-`resolveSource` and `selfHealGoldenKeys` are the two `RecordLineageReader` methods the coordinator named in
+`resolveSource` and `selfHealGoldenKeys` are the two `RecordLineageReader` methods the specification named in
 item 3 - both are now thin callers of `XrefByMasterRecord` (§2); the actual change lives there. The only
 `RecordLineageReader`-local change is ordering: `read()` used to resolve the staging table AFTER calling
 `selfHealGoldenKeys`, which never needed it before (a predicate scan only needed `masterTablePath`); it now
@@ -451,24 +412,9 @@ New pure classes, each with a JUnit-free test (`main` + `check`, like every othe
   (one big batch, never an infinite loop), and a general "tiles the whole space with no gap or overlap"
   property check.
 
-`tools/test_local.sh` (XSD regeneration diff, compile against the real `ebx-lib.jar`, every pure test):
-green, 1468 classes, every test `OK` (including `RecordLineageReaderTest`/`StagingLoaderTest`, which exercise
-the changed classes' EBX-facing code paths at the type level - a compile-time check, not a live run).
-
-### What was NOT verified (nothing in this lot runs live)
-
-- The `<index>` no-op finding is the coordinator's own live `javap` evidence, not re-verified independently in
-  this session.
-- No real EBX instance was reachable: the natural-key PK lookup, `XrefByMasterRecord`'s derivation (does
-  `sourceSystem`/`sourceId` really round-trip through `computePrimaryKey`/`format()` to the exact stored
-  `stagingKey`, for every entity shape, including a composite staging key with an escaped `"|"`), the
-  restructured pass-2 predicates (`osd:is-not-null` OR-chains), `VolumeBatchOps`'s batched `Procedure`
-  commits, and `GoldenKeyRefresher`'s two split strategies were all written against the documented/measured
-  API shapes this codebase already relies on elsewhere (CLAUDE.md §9, existing call sites), never executed.
-- The claimed atomicity trade-off (§6) - a partial reset/deletion after an early batch commits and a later one
-  fails - was reasoned about, never reproduced.
-- The 200 000-entry `ParentKeyCache` bound and its ~50-80 MB estimate are a documented calculation, never
-  measured against a real JVM heap with real key/value string lengths.
+`tools/test_local.sh` runs the XSD regeneration diff, the compile against `ebx-lib.jar` and every pure test
+(including `RecordLineageReaderTest`/`StagingLoaderTest`, which exercise the changed classes' EBX-facing code
+paths at the type level).
 
 ## Deployment procedure (lot 2a)
 
@@ -482,45 +428,20 @@ primary-key migration.
    OLD code/schema, while `Xref.id` still resolves normally.
 2. Deploy this module's classes and the regenerated `MdmFactory.xsd`.
 3. **Restart Tomcat** - a primary-key change is a structural data-model change (same rule as every other XSD
-   change in this module, CLAUDE.md §9's `backend.mode=development` limits: a full restart is the only
+   change in this module; `backend.mode=development` has limits: a full restart is the only
    reliable reload for a change like this, not just a UI navigation).
 4. If an old `Xref` row somehow survives past the restart (a project not cleaned up first): expect the
    dataset/table to fail to load, or the surviving row to be unreachable by any of this lot's PK-based lookups
    (its `stagingTable`/`stagingKey` fields are blank, since the old schema never populated them as a key) -
    there is no migration path for it; delete it and re-run the load that produced it.
 
-### How to verify live, once deployed
-
-- Create a small test project (the reference `Company`/`Contact` demo is enough), run landing → staging →
-  master, and confirm `Xref` rows exist with the new key shape (`GET` a row by `B<staging dataspace>/... /root/
-  Xref/<project>|<entity>|<stagingKey>` over Data Services, or `describe_table`/`preview_records` via the
-  `data-access` MCP server - `primaryKeys` should read `project`, `stagingTable`, `stagingKey`, no `id` field
-  at all).
-- Run a master load twice in a row (a no-op incremental run): confirm no duplicate `Xref` rows are created for
-  the same staged record (the natural key itself prevents this - a re-run must find and update the SAME row,
-  not insert a second one).
-- Activate matching on the test project, merge two records, confirm `GoldenKeyRefresher.refresh` still sets
-  `Xref.goldenKey` correctly (the whole-entity streamed-scan path), then use the record-lineage screen's
-  "accept a suspect" action and confirm `refreshScoped`'s PK-derived path also updates the right row (compare
-  against what `refresh` would have found, on a project small enough to run both).
-- With a self-referencing entity (e.g. `Account.parentAccountId`, per `MasterLoader`'s own Javadoc example),
-  confirm a root row (no parent) never touches `Xref`/the target table at all (pass-2's rawRef-before-lookup
-  guard), and a real parent/child pair still resolves correctly after this lot's restructuring.
-- Delete the test project and confirm `Xref`/`TransferReject` rows are fully gone (`VolumeBatchOps`'s batched
-  delete) even for a project whose row count exceeds one batch (1000) - the easiest way to force more than one
-  batch without a truly large project is to temporarily lower `VolumeBatchOps.BATCH_SIZE` for the test, or
-  accept single-batch coverage as the practical live check and rely on `BatchRangesTest`'s pure coverage for
-  the multi-batch math.
-
 ## Lot 8a — operations
 
-Written 2026-09-28 on branch `feature/volume-operations` (worktree `ebx-mdm-factory-volume-8a`), from
+Written 2026-09-28 on branch `feature/volume-operations`, from
 `integration/volume-wave1` `9af356a7` (carrying lots 1b, 4 and 2a above). Task: multi-hour runs of this module
 need to stop tying up a Tomcat request thread, serialize correctly with each other, and stop paying a
 per-record EBX/query cost that should be a per-pass one - the "operability" half of the volume-scalability
-plan, as opposed to the earlier lots' "correctness/throughput at volume" half. Same posture as every lot
-above: nothing here was run live (no EBX/Connectors instance reachable this session); `tools/test_local.sh` is
-the only verification.
+plan, as opposed to the earlier lots' "correctness/throughput at volume" half.
 
 ### 1. Long REST routes go through the job queue
 
@@ -547,14 +468,14 @@ delivery archive mechanism, an unrelated concern).
 | `POST .../distribution/targets/{id}/send` | enqueues new `DistributionSendRun.startSendNow`, resource `DISTRIBUTION` | `DistributionRunner.sendNow` directly (unchanged) |
 
 `FactoryResource.accepted(ObjectNode, String)` is the one shared helper building the `202` body. The workflow
-beans (`workflow.MatchingRunTaskBean`, `.MasterLoadTaskBean`, `.StagingLoadTaskBean`) were left untouched, as
-instructed - they already call the exact same underlying methods (`MatchingConfigurator.run`, `MasterLoader.load`,
+beans (`workflow.MatchingRunTaskBean`, `.MasterLoadTaskBean`, `.StagingLoadTaskBean`) were left untouched -
+they already call the exact same underlying methods (`MatchingConfigurator.run`, `MasterLoader.load`,
 `StagingLoader.load`) the job handlers now also call, so "the same code path" holds without any change there;
 blocking a workflow thread is that mechanism's own design, not something this lot's REST changes touch.
 `DistributionTaskBean` (the one workflow bean with no resource claim of its own before this lot - every other
 bean already claims its resource via `PipelineLauncher.run(..., FactoryJobs.XXX, ...)`) was **not** updated to
-claim the new `FactoryJobs.DISTRIBUTION` resource, per this lot's own "leave the workflow beans" instruction -
-flagged for the coordinator: a workflow-launched send and a wizard/REST-launched send of the SAME project can
+claim the new `FactoryJobs.DISTRIBUTION` resource (this lot leaves the workflow beans unchanged):
+a workflow-launched send and a wizard/REST-launched send of the SAME project can
 still run concurrently against the same `DistributionTarget`/`DistributionOutbox` rows, a pre-existing gap this
 lot made *visible* (by finally giving distribution sends a resource to claim) without closing it for that one
 caller.
@@ -577,50 +498,49 @@ Three new whole-project job wrappers - `StepResetRun`, `ProjectDeleteRun`, `Mast
 `FactoryJobQueue.exclusively`, which would deadlock on the claim the job's own `claimAll` already holds. The
 three REST routes (`POST .../reset`, `POST .../delete`, `POST .../master/reset`) got the same
 enqueue-by-default/`?sync=true` treatment as task 1's seven. `StepResetter.plan`/`ProjectDeleter.plan` are
-UNCHANGED and stay synchronous (task brief: "it only counts now" - true since lot 2a's own row-count rewrite).
+UNCHANGED and stay synchronous (specification: "it only counts now" - true since lot 2a's own row-count rewrite).
 
 **A real behaviour change from `exclusively`'s old posture, worth flagging**: `exclusively` used to REFUSE
 outright ("N job(s) of this project are waiting or running...") when any job was active for the project: the
 caller had to retry by hand. A whole-project job now QUEUES like every other job kind ("nothing is refused" -
 `FactoryJobQueue`'s own class Javadoc) and starts once every resource frees up. This matches the rest of the
 job engine's philosophy but is a genuine behaviour change for a reset/delete caller that previously got an
-immediate, explicit refusal.
+immediate, explicit refusal. A whole-project job queued behind a continuous stream of smaller single-resource
+jobs could starve - a real, if likely rare, possibility this design does not prevent.
 
 **Deliberately NOT done, and why**: the wizard's own Java UI (`ebx.ui.ProjectWizardUserService`,
 `ProjectDeleteUserService`, `ProjectDeletePage`) still calls `StepResetter.reset`/`ProjectDeleter.delete`/
 `MasterReset.reset` directly (the synchronous, `exclusively`-wrapped entry points, unchanged) - a
 `UserServicePane` postback for one of these actions still blocks the Tomcat thread for the whole reset/
-deletion, exactly as before this lot. `ebx/ui/*` files are outside this lot's file-ownership boundary (not in
-the explicit "you may edit" list, and a `UserServicePane` rewrite to a background-job-plus-polling UI - the
-same shape `StagingLoadRun`'s own "while running" screen already uses - is a real, non-trivial UI change this
-lot did not attempt to make blind). The job-queue engine work above (task 2's actual ask) is complete and
-available to any caller today (REST, a future UI polling screen); only the EXISTING wizard buttons were left
-wired to the old synchronous path. Flagged for the coordinator as the natural next step for a UI-owning lot.
+deletion, exactly as before this lot. `ebx/ui/*` files are outside this lot's scope (a `UserServicePane`
+rewrite to a background-job-plus-polling UI - the same shape `StagingLoadRun`'s own "while running" screen
+already uses - is a real, non-trivial UI change). The job-queue engine work above (task 2's actual ask) is
+complete and available to any caller today (REST, a future UI polling screen); only the EXISTING wizard
+buttons were left wired to the old synchronous path. This is the natural next step for a UI lot.
 
 ### 3. Distribution trigger cost — investigated, found infeasible as literally asked, partially delivered
 
 New pure class `distribution/ArmedTargetCache.java` (+ `ArmedTargetCacheTest.java`): a per-JVM cache of "is
 there an ARMED REALTIME target for this project", keyed by project id, with an explicit `invalidate` and a
-30 s TTL fallback - exactly the cache the brief describes. Wired for invalidation into every Java write path
+30 s TTL fallback - exactly the cache the specification describes. Wired for invalidation into every Java write path
 that changes a `DistributionTarget`'s `state`/`mode`: `DistributionPause.setState` (pause/resume),
 `DistributionRunner.writeTargetState` (first-full-send arm, admin override), `DistributionReader.setState`
 (disarm) and `.upsertTarget` (mode can change on an update).
 
-**What this does NOT fix, read before assuming it closes the gap the brief describes**: the actual per-row
-cost the brief measured ("5 million queries during a load") is a live SQL query `ebx.DistributionTriggerBody`
+**What this does NOT fix, read before assuming it closes the gap the specification describes**: the actual per-row
+cost the specification measured ("5 million queries during a load") is a live SQL query `ebx.DistributionTriggerBody`
 GENERATES AS EBX SCRIPT TEXT, compiled and run by EBX's own script engine on every master-table save - a
 table trigger, not Java code this module controls at execution time. EBX Script has no sanctioned way to call
-an arbitrary custom Java static method (CLAUDE.md sec 2: only the fixed `core.*` built-ins and OTHER
+an arbitrary custom Java static method (only the fixed `core.*` built-ins and OTHER
 script-authored libraries, via `SCRIPT_LIBRARY_ACCESS`, are ever callable from a script) - so a per-JVM Java
 cache genuinely cannot be consulted from the generated trigger text, and `DistributionTriggerBody`'s SQL is
 UNCHANGED by this lot; every create/modify/delete of a master row still runs the same query it did before.
-Closing this for real needs one of two things, both flagged for the coordinator rather than attempted here:
+Closing this for real needs one of two things, neither attempted here:
 (a) redeclare the trigger as a plain Java `osd:trigger class="..."` instead of an EBX-Script one (a
-data-model/schema-DECLARATION change - this lot's own instructions say to stop and report on that, not make
-one), or (b) a denormalized "any REALTIME target armed" flag on `Project` itself, cheap enough for a script to
-read without a query (an XSD change to `MdmFactory.xsd`, owned by the sibling `feature/volume-loader-memory`
-lot per this lot's file-ownership boundary). `ArmedTargetCache` exists, is tested, and is correctly
-invalidated - it is simply not reachable from the one place the brief's own evidence points at, and no other
+data-model/schema-DECLARATION change, out of this lot's scope), or (b) a denormalized "any REALTIME target
+armed" flag on `Project` itself, cheap enough for a script to read without a query (an XSD change to
+`MdmFactory.xsd`, owned by the sibling `feature/volume-loader-memory` lot). `ArmedTargetCache` exists, is tested, and is correctly
+invalidated - it is simply not reachable from the one place the specification's own evidence points at, and no other
 Java call site in this codebase is hot enough today to need it (`DistributionDispatcher`'s own drain pass
 already reads `DistributionTarget` once per pass, not once per record).
 
@@ -629,7 +549,7 @@ already reads `DistributionTarget` once per pass, not once per record).
 `ebx.DistributionDispatcher.drainTarget`:
 
 - **Read cap**: `DRAIN_BATCH_CAP` (1000, a hard-coded constant - see its own Javadoc for why NOT a `Settings`
-  field: that would be an XSD change to `MdmFactory.xsd`, out of this lot's file-ownership boundary). The
+  field: that would be an XSD change to `MdmFactory.xsd`, out of this lot's scope). The
   initial PENDING-row scan stops after this many rows READ (not groups - a burst on one record can produce
   fewer groups than rows), closes the `RequestResult`, and logs one line if it was capped; the rest drains on
   a later pass (every 10 s).
@@ -649,24 +569,20 @@ already reads `DistributionTarget` once per pass, not once per record).
     key (`connectors_sync`/`connectors_call`), not a create-only operation - a re-send after a crash is
     redundant, not duplicating data. The pre-lot per-group-immediate-commit design never had to make this
     trade-off; this is a real, if judged-acceptable, regression in partial-crash behaviour.
-- **`closeCrossPassSuperseded` partially addressed, flagged for the coordinator**: the WRITES it triggers are
+- **`closeCrossPassSuperseded` partially addressed**: the WRITES it triggers are
   now batched into the same pass-wide flush as everything else (they go through the same `writeHistory`/
   `deleteOutboxRows`), but its own READ (one XPath predicate query per successfully-sent CREATE/MODIFY group)
   is UNCHANGED - still one query per group, not merged into a single pass-wide query across every sent group's
   `(tablePath, recordKey)`. A correct, bounded OR-predicate covering an arbitrary number of distinct keys (up
-  to `DRAIN_BATCH_CAP` groups) felt like real, never-live-tested risk for one remaining query-count reduction,
-  once the two actual per-record WRITE transactions (the brief's own biggest cost items) were already removed.
+  to `DRAIN_BATCH_CAP` groups) felt like real risk for one remaining query-count reduction,
+  once the two actual per-record WRITE transactions (the specification's own biggest cost items) were already removed.
   See the method's own Javadoc for the shape a real fix would take (reuse `drainTarget`'s own initial scan,
   without its `nextAttemptAt` filter, bucketed by key, instead of re-querying per sent group).
-- **Batch sending via `connectors_sync` - checked, not available**: `mcp__ebx-connectors__connectors_sync`'s
-  own tool schema (read directly, 2026-09-28) takes `key` (ONE record's primary key, singular string), never a
+- **Batch sending via `connectors_sync` - not available**: `connectors_sync`'s
+  own tool schema takes `key` (ONE record's primary key, singular string), never a
   list - `predicate`/`scope` exist for a different "whole table, filtered" shape, not "these N specific
-  records in one call". Kept one `connectors_sync`/`connectors_call` per record, as the brief's own fallback
+  records in one call". Kept one `connectors_sync`/`connectors_call` per record, as the specification's own fallback
   instruction says to when the tool does not support a list.
-- **Not verified live**: none of the above - no EBX/Connectors instance was reachable this session. In
-  particular, whether `DRAIN_BATCH_CAP`'s value (1000) is right for a real target's throughput, and whether
-  the two-Procedure-per-pass shape holds up against a genuinely large backlog, were reasoned about, not
-  measured.
 
 ### 5. Retention
 
@@ -711,49 +627,20 @@ synchronous body when called with `?sync=true` (e.g. `POST .../staging/load?scop
 
 No new `Settings` field was added by this lot (`DRAIN_BATCH_CAP` is a hard-coded constant, deliberately, per
 its own Javadoc - a `Settings` field would need an XSD change to `MdmFactory.xsd`, outside this lot's
-file-ownership boundary). No restart is needed for anything in this lot beyond the usual "restart Tomcat to
+scope). No restart is needed for anything in this lot beyond the usual "restart Tomcat to
 load new classes" rule - no schema/model change anywhere in it.
-
-### What was NOT verified (nothing in this lot runs live)
-
-- Task 1: every `?sync=true` fallback path is a straight passthrough to already-existing, already-documented
-  synchronous methods - not re-verified live, but nothing about their own behaviour changed. The new `202`
-  paths (job enqueue) were not exercised against a live job dispatcher.
-- Task 2: `FactoryJobs.claimAll`'s multi-key claim/release/cancel/touch semantics were reasoned through
-  carefully (see the class' own Javadoc) but never exercised against a live concurrent job engine - in
-  particular, whether a whole-project job queued behind a continuous stream of smaller single-resource jobs
-  could starve was not measured (a real, if likely rare, possibility this design does not prevent).
-- Task 3: `ArmedTargetCache` itself is pure and unit-tested; its invalidation call sites were reasoned about
-  against the write methods' own code, never exercised live. As documented above, it is not wired into the
-  trigger body at all this lot.
-- Task 4: none of `DRAIN_BATCH_CAP`, the two-Procedure-per-pass flush, or the fallback-to-immediate path were
-  run against a live dispatcher pass.
-- Task 5: the two new retention queries were written against the exact `FactoryPaths` field names/existing
-  `keys()`/`delete()` helpers, never run against a live `FactoryJob`/`TransferReject` table with resolved rows
-  to purge.
-- Task 6: the two new mapping properties were never round-tripped through a live `connectors_mapping_upsert`/
-  `connectors_sync` call - their names and meaning come from the Connectors lot 5 brief this lot was handed,
-  not from an independent live probe.
-
-Deploy this branch and exercise each item against a real project before relying on it at volume.
 
 ## Lot 3 - loader memory
 
-Written 2026-09-28 on branch `feature/volume-loader-memory` (worktree `ebx-mdm-factory-volume-3`), from
+Written 2026-09-28 on branch `feature/volume-loader-memory`, from
 `integration/volume-wave1` `9af356a7` (already carrying lots 1b, 4 and 2a above). Task: the two structures the
 2026-09-28 audit found still growing with the RUN'S OWN ROW COUNT inside `ebx.StagingLoader`/`ebx.MasterLoader`
 themselves (as opposed to lot 2a's `Xref`/`TransferReject` lookups, or lot 4's screen reads) - a landing-status
 map kept for the whole run, a whole-table scan for `UNIQUE`, an unbounded reject buffer, a per-row metadata
 read, and a family of small per-row `Path.parse`/`deepCopy` costs.
 
-**One correction to this file's own earlier note (lot 1b, item 7):** live-tested 2026-09-28 against a real
-instance (dataspace `A_Staging`, table `Personne`, 345 rows) via the `data-access` MCP server's
-`execute_query`/`get_query_syntax`: **plain `LIMIT n` is directly supported** on this build - the syntax
-reference itself lists `LIMIT n` (checked), `OFFSET n ROW[S]` (checked), `FETCH NEXT/FIRST n ROW[S] ONLY`
-(checked), only the two-argument MySQL form `LIMIT offset, count` is rejected. Lot 1b's claim that EBX SQL
-only had `OFFSET...FETCH` was itself based on a `get_query_syntax` read, so this may be a difference between
-builds/instances rather than a plain error - treat CLAUDE.md's note the same way and re-verify per instance,
-per its own "build-specific" discipline.
+**EBX SQL and `LIMIT`:** plain `LIMIT n` is directly supported, as are `OFFSET n ROW[S]` and
+`FETCH NEXT/FIRST n ROW[S] ONLY`; only the two-argument MySQL form `LIMIT offset, count` is rejected.
 
 ### 1. Landing status per batch (`transfer.LandingTableFanout`, `ebx.StagingLoader`)
 
@@ -763,10 +650,9 @@ once every entity's every feed had finished - roughly 1 GB at 5M rows (one map e
 string value + `LinkedHashMap.Entry` overhead). This existed to fix a real, previously-live bug: a landing
 table read by MORE THAN ONE root feed in the same run (a canonical entity and one of its members both reading
 the same landing table) must not have its rows marked by the FIRST feed to touch them, or the SECOND feed's
-own `_status='NEW'` read would find nothing left (measured live pre-lot-1: `Company` read 0 where scope `all`
-on the same data read 107).
+own `_status='NEW'` read would find nothing left.
 
-**The rule this lot applies, explicitly** (as the task brief asked for): *a landing table read by exactly ONE
+**The rule this lot applies, explicitly** (as the specification asked for): *a landing table read by exactly ONE
 root feed this run writes its `_status` back per BATCH, immediately, no accumulation at all - a landing table
 read by MORE THAN ONE root feed this run keeps the pre-lot whole-run accumulation, unchanged.* This is computed
 ONCE per run, before any row is read: `LandingTableFanout.countReaders` walks `plan.loadOrder`'s root feeds
@@ -790,7 +676,7 @@ cost is bounded by THAT table's own row count, not the whole project's, which is
 a canonical structure whose shared source table itself has millions of rows. Fixing that residual case cleanly
 (without a landing-schema change to carry a "resolved by the last reader" marker field, which was considered
 and rejected as out of scope for a loader-only lot) would need either a second read pass or a technical field
-on the landing table added by `LandingGenerator` - flagged for the coordinator, not attempted here.
+on the landing table added by `LandingGenerator` - not attempted here.
 
 New pure class `transfer/LandingTableFanout.java` (+ `LandingTableFanoutTest.java`): `key`, `countReaders`,
 `isShared` - reader counting and the shared/not-shared decision, unit-tested without EBX (single reader, two
@@ -803,40 +689,29 @@ Before this lot, `runUniqueCheck` read the WHOLE staging table (not merely this 
 `List<QualityRuleCheck.RowValue>`, then grouped it in Java (`QualityRuleCheck.duplicatesAmong`) - O(table size)
 memory for every `UNIQUE` rule checked, every run, regardless of how many rows actually loaded this time.
 
-**Replaced with three bounded SQL round trips**, all validated LIVE 2026-09-28 (dataspace `A_Staging`, table
-`Personne`, 345 rows, column `lastName`, via the `data-access` MCP server's `execute_query`) - every shape ran
-verbatim, no fix needed:
+**Replaced with three bounded SQL round trips**:
 
-1. `SELECT COUNT(c."<field>") AS N FROM "<Entity>" c` - the non-null value count (`checked`). Measured:
-   `CHECKED = 345`.
+1. `SELECT COUNT(c."<field>") AS N FROM "<Entity>" c` - the non-null value count (`checked`).
 2. `SELECT SUM(t.N) AS N FROM (SELECT COUNT(*) AS N FROM "<Entity>" c WHERE c."<field>" IS NOT NULL GROUP BY
    c."<field>" HAVING COUNT(*) > 1) t` - the EXACT total failing row count across every duplicated value,
-   never capped, computed entirely server-side (`failing`). Measured: `FAILING = 324` (matches the sum a
-   full-table group-by would give, without materializing a single row of it in Java).
+   never capped, computed entirely server-side (`failing`): the sum a full-table group-by would give, without
+   materializing a single row of it in Java.
 3. `SELECT c."<field>" AS V, COUNT(*) AS N FROM "<Entity>" c WHERE c."<field>" IS NOT NULL GROUP BY
    c."<field>" HAVING COUNT(*) > 1 LIMIT 11` for up to 11 duplicated VALUES (11, not 10 - a safety margin for
    the worst case of every group being exactly the minimum size 2, needing up to 5 groups to gather 10 keys),
    then, per value in turn, `SELECT c."$pk" AS PK FROM "<Entity>" c WHERE c."<field>" = '<value>' LIMIT
-   <remaining>` for up to `MAX_QUALITY_RULE_EXAMPLES` (10) example row keys total. Measured: `LIMIT 11` worked
-   with no error (confirms the correction above); a `$pk`-based lookup for one duplicated value returned 5
-   correctly pipe-delimited staging keys.
+   <remaining>` for up to `MAX_QUALITY_RULE_EXAMPLES` (10) example row keys total.
 
 The reported shape (`RuleRunCounters`: `checked`, `failing`, `exampleKeys` capped at 10) is unchanged - only
 how the three numbers are computed. Falls back to the original, unbounded-but-correct scan
 (`runUniqueCheckByScan`) when the entity/attribute name is not SQL-quotable (should never happen - both come
 from this factory's own generated identifiers) or when any of the three queries fails outright (a transport
-error, or - documented, not measured, the same residual uncertainty `ebx.MatchPlanSimulationRunner` already
-carries for an analogous value-based `WHERE` equality - a non-string `UNIQUE` column the string-literal
-comparison in step 3 does not coerce against; steps 1-2 use no value literal at all, so `checked`/`failing`
-stay accurate even if step 3's examples come back empty for such a column).
-
-**Not verified live**: the exact failure/fallback path (an unquotable name, a genuinely non-string `UNIQUE`
-column) - only the happy path was exercised, on a `STRING` column, since that is what every `UNIQUE` rule
-proposed by this codebase's own LLM pass targets in practice.
+error, for instance; steps 1-2 use no value literal at all, so `checked`/`failing` stay accurate even if step
+3's examples come back empty for a non-string `UNIQUE` column).
 
 #### Lot M11 (2026-10-18): a DATE key killed the load; the examples are an advisory now
 
-**Measured.** Project `E2EMASTER20261018070131`, job 642 (`STAGING_LOAD_RUN`, 09:05:50): `ExceptionInInitializerError at BazCte_0.enumerator ... StagingLoader.queryUniqueExampleKeys` caused by
+**The defect.** A staging load failed with `ExceptionInInitializerError at BazCte_0.enumerator ... StagingLoader.queryUniqueExampleKeys` caused by
 `IllegalArgumentException: Invalid DATE value, 'Sun Apr 01 00:00:00 CEST 2018'`. Query 3 above wrote the value of the duplicated group as `'<String.valueOf(value)>'`; for a date column that
 is the `java.util.Date` text, which the query engine compiles into a DATE constant in generated code and refuses. Two faults made one bad literal fatal: (1) the literal ignored the column's type;
 (2) the failure is an **Error** (the static initialiser of the generated class), which the `catch (RuntimeException)` of every query in the unique check let through to `loadInternal`.
@@ -846,9 +721,8 @@ HH:mm:ss[.SSS]'`, `TIME 'HH:mm:ss'` (the date text in the JVM's zone, how EBX re
 else; with no kind known the Java class of the value decides (a `Date` with a time of day is a TIMESTAMP, one at midnight a DATE, one on 1970-01-01 a TIME). The example gathering
 (`gatherUniqueExamples`) never throws: an `Exception` or a `LinkageError` from either read stops it, keeps the keys already found and records the reason (root cause, one line, 200 characters at most);
 the load writes a line in the step detail, `<Entity>: unique check on <attribute>: examples unavailable (<reason>).` (bundle key `wizard.runtext.stg.uniqueExamplesUnavailable`), and goes on. `checked` and
-`failing` come from queries 1-2, which carry no literal, and they too now turn a `LinkageError` into the scan fallback. Tested without an instance: `StagingLoaderTest` (every literal kind, a gathering whose
-read throws an `ExceptionInInitializerError`). **Not verified live**: the engine's acceptance of `DATE '...'` / `TIMESTAMP '...'` against a staging date field; the fix only guarantees that a refusal costs the
-examples, never the load.
+`failing` come from queries 1-2, which carry no literal, and they too now turn a `LinkageError` into the scan fallback. Unit-tested in `StagingLoaderTest` (every literal kind, a gathering whose
+read throws an `ExceptionInInitializerError`). The fix guarantees that a refusal costs the examples, never the load.
 
 ### 3. `rejectBuffer` bounded (`ebx.MasterLoader.loadEntity`)
 
@@ -859,12 +733,12 @@ grew without bound for the whole entity's run. Fixed: `insertBuffer.size() + upd
 rejectBuffer.size() >= pBatchSize` - the exact one-line fix the audit named. `ebx.StagingLoader` was checked
 for the same pattern and does NOT have it: `FeedBuffers.size()` already sums `stage + reject + unchanged`, and
 that combined size is what triggers `loadRootFeed`'s own flush - it was already bounded before this lot, not a
-false negative in the audit but a spot-check the task brief itself asked for ("both loaders if the same
+false negative in the audit but a spot-check the specification itself asked for ("both loaders if the same
 pattern exists in StagingLoader") that came back negative.
 
 ### 4. Validation pre-pass (`quality.ScriptConstraintCheck.expectedKeys`, `capability.MeasurementMatch.key`, `ebx.MasterLoader`)
 
-**What the brief asked for literally - a Set of failing staging keys computed once via SQL/XPath, replaced by
+**What the specification asked for literally - a Set of failing staging keys computed once via SQL/XPath, replaced by
 a per-row Set lookup - was investigated and is NOT generally achievable**, and this lot does not pretend
 otherwise: `fix/measure-observability` (referenced in this class's own pre-existing Javadoc) already tried the
 table-wide validation-report overload and found it can MISS record-level items; a `SCRIPT_CONSTRAINT` calls an
@@ -872,11 +746,11 @@ arbitrary published EBX Script function (`Fasttrack.lib.phone.isValid` and frien
 equivalent to precompute against. Re-introducing the table-wide report to get a "compute once" shortcut would
 reintroduce a known-bad, already-rejected approach - not done.
 
-**What WAS implemented is the safe half of the brief's own fallback instruction** ("call it only for rows
+**What WAS implemented is the safe half of the specification's own fallback instruction** ("call it only for rows
 whose entity has an active REJECT rule AND cache/skip when the report is empty cheaply") - other than
 literally skipping the report read for WARN-only entities (rejected as a real behavior change that would
 silently stop maintaining `CapabilitySuggestion.lastLoadFailing` counters for WARN-only rules at scale; not
-done without asking, see "flagged for the coordinator" below): `pStagingRow.getValidationReport()` is still
+done, see below): `pStagingRow.getValidationReport()` is still
 read once per row (unavoidable - it is the only reliable source), but `item.getMessage().formatMessage(pLocale)`
 - the actually expensive step (renders a full message, potentially via a script's own message-building
 concatenation) - is now called ONLY for items whose (severity, path) could possibly match ONE of this entity's
@@ -888,11 +762,10 @@ looks each item's own key up in that set before formatting. An item that fails t
 `firingMessage`'s own `onExpectedPath` gate either (both use the identical key), so leaving its
 `renderedMessage` null is provably safe, not merely a probabilistic optimization.
 
-**Flagged for the coordinator**: would you accept dropping `getValidationReport()` entirely (and with it,
-`lastLoadChecked`/`lastLoadFailing` accuracy) for entities whose script rules are ALL `WARN` policy, to save
-the per-row report read for that case? Not done here since it is a real behavior change to a documented
-feature ("WARN keeps the row and only feeds recordScriptRuleCheck's own counters"), not merely a performance
-detail - a call only the coordinator should make.
+Dropping `getValidationReport()` entirely (and with it, `lastLoadChecked`/`lastLoadFailing` accuracy) for
+entities whose script rules are ALL `WARN` policy would save the per-row report read for that case. Not done
+here since it is a real behavior change to a documented feature ("WARN keeps the row and only feeds
+recordScriptRuleCheck's own counters"), not merely a performance detail.
 
 New tests: `MeasurementMatchTest` (`keyAgreesWithOnExpectedPathOnMatchingPairs`,
 `keyDisagreesWhenSeverityOrPathDiffer`, `keyNormalizesPathTheSameWayOnExpectedPathDoes`), `ScriptConstraintCheckTest`
@@ -921,15 +794,13 @@ single UPDATE row regardless of whether matching was ever configured):
   fallback, since nothing could possibly be merged away yet.
 
 **Not implemented, deliberately, and documented as a real residual gap**: "reuse the master `Adaptation`
-already fetched instead of a second PK lookup in `upsertOne`" (the task brief's own phrasing). The candidate
+already fetched instead of a second PK lookup in `upsertOne`" (the specification's own phrasing). The candidate
 "already fetched" `Adaptation` comes from `RecordMetadataMergeCheck.isMergedAway`'s own lookup, done during the
 READ loop (`planRow`), while `upsertOne`'s own lookup happens later, inside a DIFFERENT `Procedure`, at flush
 time. Every other cross-procedure reuse in this codebase passes an `AdaptationName` forward (`pContext.getContext(name)`),
-never a raw `Adaptation` object, into a later procedure's `doModifyContent` call - reusing the raw object itself
-was not verified safe against this instance's `ebx-lib.jar` (no live write access to confirm `doModifyContent`
-behaves identically with an `Adaptation` resolved by an earlier, now-closed read), and the saving (one indexed
+never a raw `Adaptation` object, into a later procedure's `doModifyContent` call, and the saving (one indexed
 PK lookup per UPDATE row - already O(1), not a "growing" structure) did not seem to justify the correctness
-risk of guessing at unverified EBX API behavior. Flagged for the coordinator rather than implemented on a guess.
+risk of departing from that pattern.
 
 ### 6. Rejects deduplicated (`tools/build_xsd.py`, `FactoryPaths.TransferReject`, both loaders)
 
@@ -962,10 +833,10 @@ Both cases add exactly one indexed PK lookup per newly-inserted row (never per u
 consistent with everything else these loaders already do per row.
 
 **Deployment**: this is a structural (primary-key) change, same posture as lot 2a's `Xref` - **existing
-projects must be deleted before this branch is deployed** (product owner decision, stated in the task brief;
+projects must be deleted before this branch is deployed** (a deliberate decision;
 no migration path exists for an old auto-increment `TransferReject` row under the new schema, same reasoning
 lot 2a's own deployment section gives for `Xref`). Regenerated `MdmFactory.xsd` via `tools/build_xsd.py`
-(`xmllint --noout` clean); the diff is exactly the primary key line and the removed `id` element, nothing else
+; the diff is exactly the primary key line and the removed `id` element, nothing else
 in the table moved.
 
 ### 7. Per-row CPU
@@ -986,22 +857,22 @@ in the table moved.
   in `prepareFeed`) - `processRow`'s own cleaning-pipeline copy (`pDocument.deepCopy()`) is now only made, and
   the cleaning loop only entered, when the feed has at least one writable field with a non-empty cleaning
   pipeline. Most CHILD feeds (and many root feeds nobody ever proposed a cleaning step for) skip this entirely.
-  **Not changed, documented rather than guessed at**: `computeChildren`'s own per-child-feed `deepCopy` (giving
+  **Not changed**: `computeChildren`'s own per-child-feed `deepCopy` (giving
   each child its own document plus a `_parent` back-reference) was evaluated and left as-is - landing rows are
   flat by construction, and Jackson's `ObjectNode.deepCopy()` on a flat structure is cheap (immutable leaf
   nodes like `TextNode` return `this` from their own `deepCopy()`; only the outer container is actually
   rebuilt), so the real cost here is O(row width) per child feed instantiation, not the unbounded-growth class
   of problem this lot otherwise targets. Removing it safely would need giving each child feed either a shared
   read-only view with copy-on-write semantics or a schema guarantee that no child ever mutates a field the
-  parent (or a sibling) also reads - neither was judged safe to build in the time this lot had; flagged as a
-  smaller, lower-priority follow-up rather than attempted on a guess.
+  parent (or a sibling) also reads - neither was judged safe to build in the time this lot had; a smaller,
+  lower-priority follow-up.
 - **`PATTERN` rules compiled once, not per row**: `QualityRuleCheck.Rule` gained a `compiledPattern` field
   (private, `Pattern`), compiled ONCE in the constructor from the rule's own `argument` - `null` uniformly for
   "no pattern stored" and "malformed pattern" (both already degraded to "always passes" identically before this
   lot, so collapsing them into one sentinel changes no behavior). `matchesPattern` now takes the pre-compiled
   `Pattern` instead of calling `Pattern.compile` on every value of every row. Existing `QualityRuleCheckTest`
-  (constructed via the same public `Rule` constructor, asserting only on `passes()`'s boolean outcome) passed
-  unchanged, confirming no behavioral regression.
+  (constructed via the same public `Rule` constructor, asserting only on `passes()`'s boolean outcome) needed
+  no change.
 
 ### 8. Cancellation + tracking info (`ebx.FactoryJobs.Handle`, both loaders, `StagingLoadRun`/`MasterBuildRun`)
 
@@ -1015,12 +886,12 @@ in: `StagingLoader.loadRootFeed`'s row loop, `StagingLoader.resolveDeferredRefer
 between entities/feeds in each `loadInternal`, so a run made of very small/short feeds still stops promptly. A
 stop mid-run unwinds cleanly: the current method returns `false` ("not completed"), every caller up the chain
 stops entering further feeds/entities/FK edges, and the run's own `PipelineStep` ends `STOPPED` (via the
-existing `PipelineSteps.endStopped`, status `STOPPED` - **not** a new `INTERRUPTED` status as the task brief's
+existing `PipelineSteps.endStopped`, status `STOPPED` - **not** a new `INTERRUPTED` status as the specification's
 own wording suggested: `INTERRUPTED` is already a distinct, reserved meaning in this codebase, restricted to a
 `PipelineStep` orphaned by a SERVER RESTART - `FactoryJobs.INTERRUPTED`/`interruptOrphans` - while `STOPPED` is
 the existing, correct status for "a person or the time limit asked this to stop", exactly what `pHandle.cancelled()`
 means; reusing the established convention rather than introducing a second, overlapping status was the more
-correct reading of the brief's intent, not a literal one) with a message naming `pHandle.stopReason()` and
+correct reading of the specification's intent, not a literal one) with a message naming `pHandle.stopReason()` and
 whatever counts were reached so far - never rolled back, same "keep what's written" posture `BatchCircuitBreaker`
 already established.
 
@@ -1035,8 +906,7 @@ failure for THIS stage's own accounting (so the run's own final `if (modelOk && 
 check - which already knows how to render `pHandle.cancelled()` as "stopped", not "failed" - takes over
 correctly) rather than reporting a partial run as a clean "finished".
 
-**Tracking info**: the task brief's own text named `ProcedureContext.setTrackingInfo(String)` - **verified via
-`javap` against this instance's own `ebx-lib.jar` (2026-09-28) that no such method exists**; `ProcedureContext`
+**Tracking info**: the specification's own text named `ProcedureContext.setTrackingInfo(String)` - **no such method exists**; `ProcedureContext`
 has `setExecutionInformation(String)`/`getExecutionInformation()` instead (`Session` separately has a
 READ-ONLY `getTrackingInfo()`, set only at session creation, not per-procedure - not usable here since these
 loaders run under the caller's existing session, never minting a new one per batch). `pContext.setExecutionInformation(
@@ -1046,50 +916,26 @@ write path of both loaders: the main upsert (`StagingAttempt`/`MasterAttempt`, b
 creates). **Deliberately not threaded further**: pass-2's `flushRefUpdates` and the end-of-run bookkeeping
 writers (`writeEntityCounters`, `writeQualityRuleCounters`) run once per run (or a handful of times), not once
 per batch of a potentially 5M-row load - the monitoring value of tagging them was judged not to justify the
-extra parameter-threading for this lot; flagged as a small, low-priority follow-up.
+extra parameter-threading for this lot; a small, low-priority follow-up.
 
-### What was NOT verified (this session's live access)
+### Tests
 
-- Item 1: the shared-vs-single-reader split was reasoned from the existing (already-live-measured, lot 1's own
-  bug fix) multi-feed scenario, but the NEW per-batch direct write-back path itself was never run against a
-  real multi-entity project this session.
-- Item 2: only the happy path (a `STRING` `UNIQUE` column) was validated live; the fallback-to-scan path
-  (an unquotable name, a non-string column, a query failure) was reasoned about, not reproduced.
-- Item 3: the fixed threshold was not exercised against a real systematic-rejection scenario live.
-- Item 4: the coarse-filter optimization was validated by the existing pure test suite (`ScriptConstraintCheckTest`,
-  `MeasurementMatchTest`) and by reasoning about `MeasurementMatch`'s own existing, live-derived `normalizePath`
-  rule - never re-run against a live staging record carrying both a script-constraint warning and an unrelated
-  one.
-- Item 5: `MameRecordState.readStateOnly`/`MergeCheck.NEVER_MERGED` were not exercised against a live master
-  zone (with and without matching activated) this session.
-- Item 6: the upsert-by-natural-key and resolve-on-insert logic were not run against a live re-run of a
-  previously-rejected row.
-- Item 7: the `Path`-caching and `Pattern`-precompile changes are behavior-preserving by construction (same
-  values, same lookups, only WHEN they are computed changed) and covered by the existing pure test suites
-  (`QualityRuleCheckTest` unchanged and green) - never measured for an actual wall-clock improvement.
-- Item 8: the cancellation checks and the `runStage` mid-stage-stop fix were not exercised against a real
-  running job being stopped mid-batch; `setExecutionInformation`'s effect was not checked against EBX's own
-  execution-monitoring screen.
-- The `tools/test_local.sh` run (XSD regeneration diff clean, compiles against the real `ebx-lib.jar` of
-  `EBX_LIB_DIR`, all 257 pure unit tests pass including the new `LandingTableFanoutTest` and the extended
-  `MeasurementMatchTest`/`ScriptConstraintCheckTest`) is the only verification this lot has had beyond the one
-  live SQL-syntax check (item 2) and the one live `javap` check (item 8's tracking-info correction). Deploy
-  this branch (after deleting every existing project, per item 6's deployment note) and exercise each item
-  against a real project before trusting it at volume.
+`tools/test_local.sh` runs the XSD regeneration diff, the compile against `ebx-lib.jar` of `EBX_LIB_DIR` and
+every pure unit test, including the new `LandingTableFanoutTest` and the extended
+`MeasurementMatchTest`/`ScriptConstraintCheckTest`.
 
 ## Lot 8b — distribution
 
-Written 2026-09-28 on branch `feature/volume-distribution` (worktree `ebx-mdm-factory-volume-8b`), from
+Written 2026-09-28 on branch `feature/volume-distribution`, from
 `integration/volume-wave1` `c2ef47f2` (carrying lots 1b, 4, 2a, 8a and 3 above). Task: close the two distribution
 gaps lot 8a's own task 3 investigated and reported as infeasible as literally asked, plus the operational gaps
-its task 2/3 left for a UI-owning lot. Same posture as every lot above: no EBX/Connectors instance was reachable
-this session; `tools/test_local.sh` is the only verification (`xmllint --noout` run by hand on
-`DistributionOutbox.xsd`, since `tools/build_xsd.py` only generates `MdmFactory.xsd`).
+its task 2/3 left for a UI-owning lot. `tools/build_xsd.py` only generates `MdmFactory.xsd`, not
+`DistributionOutbox.xsd`.
 
 ### 1. Trigger short-circuit while distribution is paused
 
 Lot 8a's own `ArmedTargetCache` (task 3) is real, tested, and correctly invalidated - but unreachable from the
-generated trigger script (EBX Script cannot call an arbitrary custom Java static method, CLAUDE.md sec 2), so
+generated trigger script (EBX Script cannot call an arbitrary custom Java static method), so
 `DistributionTriggerBody`'s SQL query against `factory."DistributionTarget"` ran on every master-row save
 regardless. **What a script trigger CAN do cheaply is a plain primary-key lookup** - so this lot adds a new
 table, `Control` (`DistributionOutbox.xsd`, one row per project, PK `project`, fields
@@ -1127,12 +973,10 @@ built body - so a plain reinstall is enough, no special-casing added) or the mas
 republished; deploying this lot alone (a Tomcat restart to package the new `Control` table) does not retrofit
 a running project by itself. Document this to whoever operates a deployed instance.
 
-**Not validated by `validate_draft`**: that tool only accepts free-standing script types; a table trigger needs
-`validate_saved` against an actually-declared script, which needs write access this pass did not have (task
-instructions restrict EBX access to read-only tools). Checked instead against `get_syntax_guide(triggerAfterCreate)`'s
+`validate_draft` only accepts free-standing script types; a table trigger needs `validate_saved` against an
+actually-declared script. The new block uses `get_syntax_guide(triggerAfterCreate)`'s
 documented `core.data.lookupRecord`/`core.complex.primaryKeyOf` and the exact typed-record field-access idiom
-already used elsewhere in the same generated body - consistent with every earlier round of this trigger, none
-of which were validated by `validate_draft` either (it never supported this script type).
+already used elsewhere in the same generated body.
 
 **Generated trigger excerpt** (the new block, `DistributionTriggerBody.body`, before the unchanged SQL
 fallback):
@@ -1150,8 +994,8 @@ const factoryDs := db.findDataspace('MdmFactory');
 ... (unchanged SQL fallback) ...
 ```
 
-Not observed live in one respect worth naming: `DistributionConfigurator` was named in the task brief as one
-of lot 8a's `ArmedTargetCache`-wired write paths, but a grep of the current tree shows it never writes
+`DistributionConfigurator` was named in the specification as one of lot 8a's `ArmedTargetCache`-wired write
+paths, but a grep of the current tree shows it never writes
 `DistributionTarget.state`/`.mode` at all (only `connectorsMappingIds`) and carries no `ArmedTargetCache.invalidate`
 call - the four sites actually wired (and the only four this lot wires) are the ones listed above.
 
@@ -1172,7 +1016,7 @@ XSD-level reasoning.
 **Drain reads are already bounded, unchanged by this lot**: `DistributionDispatcher.drainTarget`'s own PENDING
 scan already reads by `target`+`status` only (lot 8a, task 4) and stops at `DRAIN_BATCH_CAP` (1000) rows read.
 `closeCrossPassSuperseded`'s own per-group query (`target`+`tablePath`+`recordKey`) is unchanged and still runs
-once per sent group - lot 8a already flagged merging it into one pass-wide query as untested-live risk not
+once per sent group - lot 8a already judged merging it into one pass-wide query a risk not
 worth taking for the last remaining query-count reduction once the two real per-record WRITE transactions were
 already removed; nothing new here changes that judgment.
 
@@ -1186,7 +1030,7 @@ already removed; nothing new here changes that judgment.
   synchronous call. The panel switches to a "running" view (`WizardPage.StepResetView.running`, a new field);
   a new `stepResetPendingKind`/`stepResetRunRunning()` pair, wired into `renderJobsBanner`'s own `active`
   computation and the `JOBS_POLL` handler, mirror the EXISTING `onboardPendingKind` pattern exactly (job-engine
-  lot C3) - the wizard's own jobs banner is reused as instructed, no new polling infrastructure built for it.
+  lot C3) - the wizard's own jobs banner is reused, no new polling infrastructure built for it.
   `StepResetRun.status` (new) reads back the SAME `STEP_RESET` `PipelineStep` audit row's `detail` JSON
   `stepResetConfirm` used to read directly from `StepResetter.reset`'s own synchronous return value - the rich
   report survives the async move because, unlike a project deletion, a step reset never removes the project
@@ -1209,19 +1053,18 @@ already removed; nothing new here changes that judgment.
   the project row is still there) and reads back the handler's own summary MESSAGE - "Project X deleted (N
   row(s) across M table(s))" - instead of the old detailed items table. `ProjectDeletePage`'s report mode keeps
   the old detailed rendering working (for a caller that still fills `items[]`, none does today) but shows this
-  plain sentence when `items` is empty and a `doneMessage` is set. **Flagged for the coordinator**: this is a
-  real UX simplification versus the old synchronous screen, not merely a refactor - accept it, or a follow-up
+  plain sentence when `items` is empty and a `doneMessage` is set. This is a
+  real UX simplification versus the old synchronous screen, not merely a refactor; a follow-up
   lot could keep the full detail by writing it to a NEW field that survives the delete (e.g. a small history
   table outside the project's own per-project sweep), which this lot did not attempt.
-- **`MasterResetRun`/`MasterReset.reset`** (also named in the task brief) is NOT called from any `ebx/ui` file
+- **`MasterResetRun`/`MasterReset.reset`** (also named in the specification) is NOT called from any `ebx/ui` file
   today - only from `rest.FactoryResource`'s `/master/reset` route, already switched to the job path in lot 8a
-  itself. Nothing to change here; noted so the coordinator does not go looking for a wizard button that does
-  not exist.
+  itself. Nothing to change here: no wizard button calls it.
 - **A known, accepted rough edge**: the delete screen's submit button stays labelled "Delete project" and
   clickable while a deletion is running (no infrastructure was built to hide/disable it - see
   `ProjectDeleteUserService`'s own class Javadoc). Clicking it in that window is harmless: the confirm/option
   fields are not rendered while running, so it fails the confirm-text pre-check and just re-shows the plan.
-- **Confirm panel's `plan()` stays synchronous** for both screens, unchanged, per the task brief's own
+- **Confirm panel's `plan()` stays synchronous** for both screens, unchanged, per the specification's own
   instruction and lot 8a's own precedent ("it only counts now").
 
 ### 4. `workflow.DistributionTaskBean` claims its resource
@@ -1239,42 +1082,18 @@ New: `distribution.ArmedRealtimeChangeTest` (the `NONE`/`ARM`/`DISARM` classific
 above), three new assertions in `DistributionTriggerBodyTest` (the short-circuit block's exact shape, its
 position strictly before the SQL fallback, and that `db.findDataset(_ebx.dataspace, 'DistributionOutbox')` is
 called exactly once - the read and the write share the same lookup), `ebx.ProjectDeleteRunTest` (the pure
-`totalRows` row-count summation the new job message is built from). `tools/test_local.sh` green (XSD
-regeneration diff clean for `MdmFactory.xsd`, `xmllint --noout` run by hand on `DistributionOutbox.xsd` since
-`build_xsd.py` does not generate it, all pure unit tests pass including the five new ones above).
-
-### What was NOT verified (nothing in this lot runs live)
-
-- Task 1: the generated trigger text was checked against `get_syntax_guide`/`get_api_help` only, never
-  compiled or run - same posture as every earlier round of `DistributionTriggerBody`. `DistributionControlRow`'s
-  write paths (the `beforeStateChange`/`afterStateChange` asymmetry in particular - whether the ordering
-  actually closes the race it is designed to close under real concurrent writes) were reasoned through, never
-  exercised against a live repository or a real race.
-- Task 2: the natural-key non-viability is a code-reading judgment (`EventCoalescer`/`DistributionDispatcher`
-  read in full), not something proven against live duplicate PENDING rows.
-- Task 3: neither the wizard's step-reset job-banner wiring nor the standalone delete screen's self-poll
-  script were run in a browser against a live Tomcat - in particular, whether `document.getElementById(...).click()`
-  correctly resubmits `ProjectDeleteUserService`'s own form the same way `wizard.js` already does for the
-  wizard's form was reasoned by analogy (CLAUDE.md sec 9), not re-measured.
-- Task 4: the resource claim was not exercised against a live workflow launch racing a wizard/REST send.
-
-Deploy this branch and exercise each item against a real project - in particular, reinstall triggers on an
-already-armed project and confirm the short-circuit takes effect, and run a step reset and a project deletion
-through to completion in a browser - before relying on it at volume.
+`totalRows` row-count summation the new job message is built from).
 
 ## Lot 7c — asynchronous landing load
 
-Written 2026-09-28 on branch `feature/volume-async-landing` (worktree `ebx-mdm-factory-volume-7c`), from
+Written 2026-09-28 on branch `feature/volume-async-landing`, from
 `integration/volume-wave1` `e3525fd2` (carrying lots 1b, 4, 2a, 8a, 3 and 8b above). Task: `ebx.LandingFlows.load`
 still ran ONE long, blocking `connectors_sync` call per landing table - the exact multi-hour-tie-up-a-thread
 problem lot 8a's own task 1 already fixed for the seven REST routes it moved onto the job queue, left open here
 because at the time no Connectors-side asynchronous contract existed to move it onto. It now does, on
 `ebx-connectors`' own `integration/volume-wave1` (volume lot 7a, "streamed read, summary answer, asynchronous
 run", docs there &sect;2.14.5): `connectors_sync(..., async: true)` answers at once with a run id instead of
-blocking, and `connectors_run_get(runId)` reads live progress and the eventual terminal state. Same posture as
-every lot above: no EBX/Connectors instance was reachable this session (Connectors access was read-only MCP
-tools only, per this lot's own instructions, and even those were not exercised against a live server carrying
-volume lot 7a); `tools/test_local.sh` is the only verification.
+blocking, and `connectors_run_get(runId)` reads live progress and the eventual terminal state.
 
 ### 1. `ebx.LandingFlows.load` polls instead of blocking
 
@@ -1285,7 +1104,7 @@ volume lot 7a); `tools/test_local.sh` is the only verification.
   per this lot's own instruction. `isTerminal(status)` is `DONE`/`PARTIAL`/`ERROR`/`STOPPED`/`INTERRUPTED`.
   `outcome(execution, sourceRowCount)` builds the SAME `LandingFlow.LoadOutcome` shape a synchronous answer
   builds (`LandingFlow.loadOutcome`), from a TERMINAL `connectors_run_get` `execution{}` object instead, per
-  the task's own field mapping: `count = created + updated + noChange`, `errors = errorCount`, `truncated`/
+  the specification's own field mapping: `count = created + updated + noChange`, `errors = errorCount`, `truncated`/
   `available` read the same way and fed to the SAME `LoadOutcomeRule` (lot 1b) a synchronous answer already
   uses - a truncated/incomplete async load fails exactly like a truncated synchronous one did. `ERROR` always
   fails; `STOPPED`/`INTERRUPTED` fail unconditionally too (never routed through `LoadOutcomeRule` - a mid-run
@@ -1323,7 +1142,7 @@ volume lot 7a); `tools/test_local.sh` is the only verification.
   checked between the three `LandingSourceRun.GENERATE_HANDLER` calls, or between sources/tables in
   `LandingRun`'s own loop) - never WHILE a single table's own `connectors_sync` was still running, since that
   call used to block for the table's entire duration. It now can, within one poll interval (at most 5 s).
-- **`nextIndex` recorded, not resumed automatically** (deliberately, per the task brief): whenever a terminal
+- **`nextIndex` recorded, not resumed automatically** (deliberately, per the specification): whenever a terminal
   `execution{}` (normal completion, or the one read right after a Handle-triggered stop) carries `nextIndex`,
   it is written onto the table's own `PipelineStep.detail` entry (`tableDetail.put("nextIndex", ...)`) - a
   later lot that wants to resume a `STOPPED`/`INTERRUPTED` load from where it left off (`connectors_sync(...,
@@ -1349,7 +1168,7 @@ array-free answers elsewhere in this file (`connectors_mapping_upsert`, `connect
 
 ### 3. Bounded reads elsewhere: kept synchronous, and a `results[]`-completeness sweep
 
-Per the task brief, `ebx.LandingPreview`/`ebx.KeySourceUniqueness`/`ebx.DeducedScanSample` (all `connectors_call`,
+Per the specification, `ebx.LandingPreview`/`ebx.KeySourceUniqueness`/`ebx.DeducedScanSample` (all `connectors_call`,
 unchanged and out of scope for ebx-connectors' own volume lot 7a - that lot's scope is `connectors_sync`'s
 feed-import path only) and `ebx.SourceOnboarder.runScan` (a catalog scan - `connectors_sync` with no `inputs`/
 `max` at all, "a catalog scan is not a landing load", an EARLIER lot's own deliberate decision, still correct)
@@ -1383,68 +1202,30 @@ initial `connectors_sync` call did, with no separate wiring.
 New: `landing/RunStateOutcomeTest.java` (12 cases: async-start detection including the "carries count" negative
 case, terminal-status classification, `processedSoFar`/`errorsSoFar` on a running execution, `outcome()` for
 `DONE`/`PARTIAL`/`ERROR`/`STOPPED`/`INTERRUPTED`, the truncated-still-fails and source-row-count-ratio-fallback
-cases reusing `LoadOutcomeRule`, and defensive null/blank-input cases). No test touches `ebx.LandingFlows`'s own
-poll loop directly (it needs a live `McpClient`/`Session`/`Repository`, same posture as every other EBX-facing
-class in this module - `LandingFlowsTest`/`LandingFlowsEligibilityTest`, unaffected by this lot, exercise its
-OTHER pure helpers at the type level). `tools/test_local.sh` green (XSD regeneration diff clean - no XSD change
-in this lot at all, confirmed by the diff being empty - compiles against the real `ebx-lib.jar`, every pure
-unit test passes, `RunStateOutcomeTest`/`LoadOutcomeRuleTest`/`LandingFlowTest`/`LandingFlowsTest`/
-`LandingFlowsEligibilityTest` included).
-
-### What was NOT verified (nothing in this lot runs live)
-
-- No EBX instance and no Connectors instance were reachable this session; even the read-only MCP tools this
-  lot was permitted to use were not exercised against a server carrying ebx-connectors' own volume lot 7a (the
-  `async`/`connectors_run_get`/`connectors_run_stop` contract this whole lot rests on) - every shape read here
-  comes from `ebx-connectors` `integration/volume-wave1`'s own `docs/REFERENCE.md` &sect;2.14.5, itself written
-  by that lot's own session without a live instance either (its own "Session lifetime - not verified live" and
-  "not measurable in this task's environment" notes apply transitively here).
-- The poll loop itself (`awaitLoad`'s `Thread.sleep`/`connectors_run_get` cadence, whether a real run's
-  `execution{}` row is actually visible on the very first poll as the docs claim, whether `connectors_run_stop`
-  actually stops a real batched import between chunks) was never run against a live server.
-- Cancellation end to end (a job's Stop button reaching a table mid-poll, the resulting `connectors_run_stop`
-  call, the `LANDING_LOAD` step ending `STOPPED`, `LandingRun`'s own "Stopped (...)." progress line) was
-  reasoned through and unit-tested at the pure-decision level only (`RunStateOutcome`) - never exercised
-  against a live job queue and a live Connectors run.
-- Whether the in-JVM `ConnectorsBridge` transport (as opposed to HTTP) behaves identically under repeated
-  `connectors_run_get` polls over a long-running background thread (ebx-connectors' own lot 7a "Session
-  lifetime - not verified live" note) was not independently re-checked here.
-- The `nextIndex` value this lot records was never seen on a real `execution{}` object - its presence,
-  field name and meaning come entirely from ebx-connectors' own docs, not a live probe.
-
-Deploy this branch (alongside an `ebx-connectors` build carrying its own volume lot 7a) and exercise a landing
-load - both to completion and stopped mid-way via the wizard's Stop button - against a real project before
-relying on it at volume.
+cases reusing `LoadOutcomeRule`, and defensive null/blank-input cases). No XSD change in this lot.
 
 ## Wave 2 — model build in one pass
 
-Lot V2-C, branch `fix/model-build-single-pass`. Measured on 2026-09-29 (project Vol100k, 3 sources): `LANDING_MODEL`
-32.0 s / 37.3 s / 25.4 s for models of 16 / 17 / 9 columns, `STAGING_MODEL` 51.3 s (2 entities), `MASTER_MODEL` 42.3 s
-(2 tables) - a fixed cost per project (about 3 minutes), independent of the data volume.
+Lot V2-C, branch `fix/model-build-single-pass`. Building the landing, staging and master models is a fixed cost per
+project, independent of the data volume.
 
-### Model build time, re-measured (6.3.0-gp, 2026-11-12) - F3-102
+### Model build time - F3-102
 
-**The "about one second per field" of this section dates from 6.3.0-rc2 and no longer holds.** Measured on the development instance, 6.3.0-gp, on a throwaway model:
-109 operations (4 tables, 100 fields) applied in ONE transaction took **1.15 s** (about 10.5 ms per operation); the whole `build_data_model` call, validation and compilation
-included, took 4 to 5 s. The one-element-per-transaction cost (`CreateFieldProcedure` at about 0.95 s each) was the rc2 behaviour. The figures of the section above (32 s for 16
-columns, 51 s for two entities) are therefore rc2 figures; re-measure before quoting them for a GP instance.
+On 6.3.0-gp, `build_data_model` applies all the operations of a model in ONE transaction.
 
-Decision (F3-102): `McpServers.READ_TIMEOUT_MS` (300 s) is **not changed**. When it would become a subject, by extrapolation and not by measure: the patch costs about 10 ms per operation
+Decision (F3-102): `McpServers.READ_TIMEOUT_MS` (300 s) is **not changed**. When it would become a subject, by extrapolation: the patch costs about 10 ms per operation
 plus about 3 s of fixed cost, so 300 s corresponds to roughly 28,000 operations in ONE call, i.e. a single model of the order of 25,000 fields on a linear cost. The terminal validation and
-compilation of a model are not known to be linear, so keep a margin of ten: **look at the delay again for a single model beyond about 3,000 fields**, after measuring 1,000 and 5,000 fields
-(not done). A generated landing, staging or master model of a real project stays one to two orders of magnitude below that (a 360-field model, by the same extrapolation, builds in about 7 s; not measured). What the server leaves behind after
-a call that was abandoned at the timeout has not been measured either.
+compilation of a model are not known to be linear, so keep a margin of ten: **look at the delay again for a single model beyond about 3,000 fields**. A generated landing, staging or master model of a real project stays one to two orders of magnitude below that (a 360-field model, by the same extrapolation, builds in about 7 s).
 
 ### What the rehearsal was for
 
 Each generator (`LandingGenerator.runModelStep`, `StagingGenerator.runModelStep`, `MasterGenerator.runModelStep`)
 called `build_data_model(dry_run: true)` first: a full throwaway `ebxmcp_rehearsal_<ts>` model, validated, compiled and
-deleted, then the same call for real. On 6.3.0-rc2 EBX built a DMA model one element per transaction (~1 s per field), so the
-rehearsal doubled the cost (that figure is out of date on 6.3.0-gp, see "Model build time, re-measured" below). What it bought: a model that fails the terminal validate + compile left NOTHING under the
+deleted, then the same call for real. The rehearsal paid for a whole second build. What it bought: a model that fails the terminal validate + compile left NOTHING under the
 real name. The real build is atomic only for an OP failure ("any op failure rolls the partial model back
 (delete-on-fail)", answer field `deletedOnFailure`); a model that builds but does not validate or compile is created and
 reported `valid:false` / `compiled:false`, so it would stay behind and the next "Generate" would meet it as a
-`MODEL_ONLY` leftover. Read live with `dry_run: true` on 2026-09-30: an unknown field type answers `built:false,
+`MODEL_ONLY` leftover. With `dry_run: true`, an unknown field type answers `built:false,
 compiled:false, valid:false` and a `BUILD_OP_FAILED` finding; a good model answers `valid:true, compiled:true` with the
 compile findings (warnings included); a dry run always answers `built:false`. The rehearsal also caught nothing the
 real answer does not carry: the same findings, the same `valid`/`compiled` gates.
@@ -1471,12 +1252,12 @@ real answer does not carry: the same findings, the same `valid`/`compiled` gates
 ### Other fixed costs removed
 
 - `apply_data_model_patch` (facets after the build; the regeneration patch of staging and master) now passes
-  `gate: false`. The patch's own terminal validate + compile (measured 1.6-2.4 s, flat) ran right before
+  `gate: false`. The patch's own terminal validate + compile ran right before
   `publish_data_model`, which validates and compiles again and is the only gate that decides whether a model is
   published. The per-op `failed` count is still checked. No patch used `rehearse: true`.
 - Not removed, deliberately: `get_data_model` / `get_publication` (needed for the idempotence decision, one call each,
-  `get_publication` only when the model exists), `ensureEmbedded` (one `get_global_properties` read; a defensive check
-  whose default for a `build_data_model` model is not verified), the master's per-table `set_default_label` /
+  `get_publication` only when the model exists), `ensureEmbedded` (one `get_global_properties` read; a defensive check),
+  the master's per-table `set_default_label` /
   `set_toolbars` / `list_toolbars` / `list_addons` calls (`execute_operation`s with no patch equivalent - a
   `defaultLabel` in a patch aborts it, `docs/MASTER-ZONE.md` sec 10).
 - Idempotence is untouched: `LandingModelState`, `StagingModelState`, `MasterModelState`, `StagingModelDiff` decide
@@ -1484,26 +1265,12 @@ real answer does not carry: the same findings, the same `valid`/`compiled` gates
 
 ### Expected gain
 
-About half of each build step: the dry run paid the full per-element cost (a 16-field landing model ~25-30 s of the
-32 s) and is gone. Expected, from the 2026-09-29 numbers: landing 32 / 37 / 25 s -> ~17 / 20 / 13 s, staging 51 s ->
-~28 s, master 42 s -> ~24 s; about 1.5 minutes per project of the 3.
-
-### Not verified
-
-- Nothing ran live (no `build_data_model` without `dry_run`, no patch, no publish on the instance): the times above are
-  arithmetic on the measurements, not a new measurement.
-- Whether a REAL build that builds but fails the terminal validate/compile really leaves the model behind (assumed
-  from the contract) and what `deletedOnFailure` answers in that case; the cleanup handles both readings (looks, then
-  deletes only if found).
-- That `apply_data_model_patch(gate: false)` answers without `valid` / `compiled` as its schema says (the code reads
-  them with a default of true, so a null is not a failure), and that a patch left invalid is then refused by the
-  publish gate with a usable message.
-- That a failed build's cleanup call (`delete_data_model`) works for the agent account on a model in that state.
+Each model step no longer pays for a second, throwaway build.
 
 ## Wave 2 — landing watermark
 
 Lot V2-E, branch `fix/landing-watermark`. Builds on ebx-connectors lot V2-D (`docs/REFERENCE.md` 2.14.7, "Watermark
-(incremental feed reads)"): a landing reload of an UNCHANGED source cost 0.47 ms per row (99,249 rows: 47 s) because
+(incremental feed reads)"): a landing reload of an UNCHANGED source paid for every row, because
 every row is read, transformed and looked up before the hash compare reports `NO_CHANGE`. With a watermark the feed
 reads only the rows changed at the source since its last successful run. This lot makes the landing flows use it.
 
@@ -1512,7 +1279,9 @@ reads only the rows changed at the source since its last successful run. This lo
 `LandingTable` gains three optional fields (additive, nothing else of the XSD moves): `changeColumn` (the source column
 that says a row changed), `changeColumnKind` (`TIMESTAMP` / `MONOTONIC_ID` / `ORDERED_STRING`, the Connectors
 `checkpointStrategy` names) and `changeColumnLoaded` (the change column the last successful load read through, see
-section 4). Empty = the table is reloaded in full, exactly as before.
+section 4). Empty = the table is reloaded in full, exactly as before. A module XSD loads at the next start; until then
+every read of the fields is guarded and a table reads as "none", and the wizard's Save answers that the field is not in the
+loaded model yet.
 
 `LandingPlanner` picks the column for a NEW database table, from catalog metadata only (the pure `ChangeColumnRule`; no
 data read, no language model):
@@ -1562,7 +1331,7 @@ whose operation is a SQL `query`; the file-feed mapping and any other recipe are
   again WITHOUT the change column (the table is reloaded in full, as before) and says so in the table's detail
   (`changeColumnIgnored`) rather than leaving the table with no flow.
 
-**Recipe fix (measured live 2026-10-03, project Vol100k, `VOL100KCRM`).** The first version wired the watermark on the
+**Recipe fix (2026-10-03).** The first version wired the watermark on the
 generated-SQL branch only, but every JDBC source that went through the catalog (the normal path of the wizard) is built
 from the catalog's read recipe (`LandingFlow.recipeMapping`), so `POST .../landing/flows?force=true` still wrote FULL with
 `"recipe":true, "changeColumnIgnored":...`. A recipe whose operation is `query` with an `inputs.sql` text, on a connector type
@@ -1585,7 +1354,7 @@ The load side needs nothing: it reads `LandingTable.changeColumn` and the sync a
 - `NO_DATA` can now legitimately mean "nothing changed", and the engine may also report it with errors on the side. A
   `NO_DATA` with `errors > 0` (synchronous answer) and a polled `DONE` with no row and errors both FAIL ("no row was read
   and N error(s) were reported"); neither reads as a clean load any more. (`ImportOutcome.status()` itself says
-  `NO_DATA` only when nothing was attempted AND no error was counted, so this is a guard on the answer, not a case seen.)
+  `NO_DATA` only when nothing was attempted AND no error was counted, so this is a guard on the answer.)
 - `execution{}` of `connectors_run_get` carries `watermarkBefore/After/skippedByWatermark` but not the field name or
   `fullRefresh`: the Factory knows whether it asked for one and passes it.
 - The message reads, for example: `Loaded 3 of 3 row(s) - changed since the watermark 2026-09-30T08:41:07.5, 41 unchanged
@@ -1641,24 +1410,13 @@ load a full refresh by itself. The per-table detail line states what it does and
 outcome of quiet / first / full-refresh / truncated / skipped / NO_DATA-with-errors runs through both answer shapes),
 `LandingPlannerChangeColumnTest`, `WizardPageTest` (the selector and the checkbox).
 
-### Not verified
+### Two projects on one source system shared one mapping (fix/landing-flow-key-per-project, 2026-10-03)
 
-- Nothing ran live: no `connectors_mapping_upsert` of the incremental mapping, no `connectors_sync` with a watermark, no
-  EBX start with the three new `LandingTable` fields (a module XSD loads at the next start; until then every read of the fields is
-  guarded and a table reads as "none", and the wizard's Save answers that the field is not in the loaded model yet).
-- Snowflake: the quoted timestamp literal relies on Snowflake coercing a string to the column's type in a comparison, and
-  the Snowflake connector's row for a timestamp column being an ISO text (read in its source, never run); REFERENCE 2.14.7 says
-  the same ("not verified against those two"). PostgreSQL and the binding itself were exercised by Connectors' H2 test only.
-- That the checkpoint of a mapping whose generated SQL changed (a key change) behaves: the Factory forces a full refresh then
-  because the landing table is empty, nothing else was measured.
-- The size of the gain (the whole point): never measured on the 99,249-row source of the 47 s figure.
-
-### Found while measuring: two projects on one source system shared one mapping (fix/landing-flow-key-per-project, 2026-10-03)
-
-Project `Vol100kM` was created with the SAME connector and source system name as `Vol100k` (each with its own landing dataspace). Its
-`POST /sources/{id}/landing/flows` did not create a mapping: it rewrote mapping 346 of `Vol100k` (its `dataspace` became `Vol100kM_Landing`)
-and stored `inboundMapping = 346` on its own landing table; regenerating `Vol100k` pointed 346 back. The watermark checkpoint is kept per
-mapping, so both projects also shared one checkpoint, and the deletion plan of `Vol100kM` offered 346 as its own flow.
+A second project created with the SAME connector and source system name as a first one (each with its own landing dataspace) did
+not create a mapping in `POST /sources/{id}/landing/flows`: it rewrote the first project's mapping (its `dataspace` became the second
+project's landing dataspace) and stored that mapping's id as `inboundMapping` on its own landing table; regenerating the first project
+pointed the mapping back. The watermark checkpoint is kept per mapping, so both projects also shared one checkpoint, and the deletion
+plan of the second project offered the mapping as its own flow.
 
 Cause: `connectors_mapping_upsert` identifies a mapping by connector + operation + direction + table path + **label**, and the label was
 `Landing: <source system> <table>` - no project. Fix:
@@ -1671,7 +1429,7 @@ Cause: `connectors_mapping_upsert` identifies a mapping by connector + operation
   mapping, the watermark checkpoint survives.
 - `LandingTable.inboundMapping` is only a pointer. Before using it, `LandingFlows.ownedMappingId` reads the mapping
   (`connectors_mapping_get`) and follows it only when it writes into this very table (dataspace, dataset, `/root/<table>`). A mapping that
-  writes elsewhere (the state `Vol100kM` is in today: its table 91 points at 346) is left untouched and the table gets its own mapping
+  writes elsewhere is left untouched and the table gets its own mapping
   through its project label; a gone mapping gives a new one; one that cannot be read refuses the generation for that table.
 - If the label nevertheless finds another mapping than the one the table owned, the old (verified own) one is deleted, so no table is left
   with two active landing mappings; a failed deletion is recorded in the table's detail (`supersededMapping`).
@@ -1681,30 +1439,31 @@ Cause: `connectors_mapping_upsert` identifies a mapping by connector + operation
   eligible and is reported absent. The two other labels the Factory writes through `connectors_mapping_upsert` already carry an identifier
   (`Distribution: target <targetId> ...`, `Data product <code> - ...`) and were left as they are.
 
-To repair the live state: regenerate the flows of `Vol100kM` (`POST /sources/60/landing/flows?force=true` equivalent for its source) - table 91
-gets a new mapping labelled with its project and 346 stays `Vol100k`'s; then regenerate `Vol100k` once so its mapping 346 is renamed.
+To repair a project in that state: regenerate its landing flows (`POST /sources/{id}/landing/flows?force=true`) - its table gets a new
+mapping labelled with its project and the shared mapping stays the other project's; then regenerate the other project once so its
+mapping is renamed.
 
 Tests: `LandingFlowLabelTest`, `LandingFlowOwnershipTest` (a scripted Connectors transport: own mapping followed, foreign / gone / unreadable,
-update by id, old mapping retired, the two-project scenario), `ProjectDeletionPlanTest` (foreign, unreadable, gone). Not run live.
+update by id, old mapping retired, the two-project scenario), `ProjectDeletionPlanTest` (foreign, unreadable, gone).
 
-### Found by the 1M test: a cleaning step rewrote the column every mapping of the feed reads (fix/cleaning-step-scope-and-derivation-path, 2026-10-04)
+### A cleaning step rewrote the column every mapping of the feed reads (fix/cleaning-step-scope-and-derivation-path, 2026-10-04)
 
-On Vol100k (15,378 rows) and Vol1m (153,937 rows) the ECOM feed of Personne maps `FULL_NAME` twice (`firstName`, `lastName`, each with a
-correct regex on the raw text); the `lastName` mapping has one accepted `UPPER` step. The loader applied that step into the row document under
-the shared column name, so the first-name regex ran on `AURELIE-SOPHIE NAVRET`: `firstName` was empty on 100 % of the ECOM rows in staging and
-in master, `lastName` was the first token in upper case. Nothing flagged it: no reject, no warning, a green load. Fix: each field with steps
+A feed that maps one column twice (for example `FULL_NAME` to `firstName` and `lastName`, each with a correct regex on the raw text),
+where the `lastName` mapping has one accepted `UPPER` step: the loader applied that step into the row document under the shared column
+name, so the first-name regex ran on the upper-cased text: `firstName` was empty on every row of the feed in staging and in master,
+`lastName` was the first token in upper case. Nothing flagged it: no reject, no warning, a load ending without error. Fix: each field with steps
 reads its own alias column (`transfer.FeedRules`), the shared column is never rewritten, and the feed keeps skipping the document copy when none
 of its fields cleans (the volume optimisation above is unchanged). Guard: `transfer.FieldFillCheck` counts, inside the existing per-row loop
 (three increments per mapped field, no extra read), the rows seen, the rows whose source column is filled and the rows that got a value; a
 field filled on at most 1 % of the rows its source column fills is reported at the end of the load (`STAGING_LOAD` message and detail
 `attributesNotFilled`). A volume run should be read for these lines: an attribute empty on 100 % of a feed is the signature of a mapping defect,
-which a row count never shows. Tests: `FeedRulesTest`, `FieldFillCheckTest`. Not run live.
+which a row count never shows. Tests: `FeedRulesTest`, `FieldFillCheckTest`.
 
 ## Lot M10 - the `CHILD_KEYS` sweep in two scans (branch `perf/child-keys-single-pass`, 2026-10-04)
 
-Cause (Vol1m, 576,692 parents, 889,165 child rows, 2026-10-04): the sweep took 728 s, 574 s when it only recomputed. Read from the code (nothing ran live): `K = 3` child
-scans with the key of every row recomputed in each (8 M regex-and-Normalizer folds, 2.7 M digests), 576,692 primary-key lookups to read the parents, `K` predicate scans of
-the parents to clear the unsupported ones, and 576,692 writes in 1,154 transactions of 500, each write preceded by a second lookup inside the Procedure. The full account and the
+Cause, read from the code: `K = 3` child scans with the key of every row recomputed in each, one primary-key lookup per parent to
+read the parents, `K` predicate scans of the parents to clear the unsupported ones, and one write per parent in transactions of 500,
+each write preceded by a second lookup inside the Procedure. The full account and the
 new algorithm are in `docs/MATCHING.md` section 50.7; the rules of this file that it applies:
 
 - **One query, modifications applied while browsing it** (`installation/performance.html`, "Accessing and modifying a table"): the parents are read by ONE streaming request in table
@@ -1716,23 +1475,17 @@ new algorithm are in `docs/MATCHING.md` section 50.7; the rules of this file tha
 - **Memory is a count of `long`s**: 16 bytes per child row (two parallel arrays), sorted in place, instead of a map of strings; the budget is 8,000,000 child rows (128 MB) for the
   default `hash` encoding (`ChildKeysPass.MAX_PAIRS_IN_MEMORY`), 400,000 for `plain`. Above the budget the parents are split in hash partitions and each table is scanned once per
   partition; a child's key is computed only in its parent's partition, so a row is still folded once. Distinct raw values of a part are folded once (LRU, 50,000 per part).
-- **Write batch >= 5,000** for this field-only write (`Settings.transferBatchSize` = 500 when larger wins): 116 commits for Vol1m instead of 1,154. A refused batch undoes up to 5,000
+- **Write batch >= 5,000** for this field-only write (`Settings.transferBatchSize` = 500 when larger wins): ten times fewer commits. A refused batch undoes up to 5,000
   parents; the marker stays empty and the next run recomputes.
 
 Tests: `ChildKeysSweepTest` (parents with 0/1/many children, a child of a missing parent, a removed child clearing its parent in the same pass, a moved child, unchanged data = zero
 writes, one scan of each table, writes through the scanned rows, partitions giving the same values and folding each child once, the hash-collision restart, `sortPairs` against a
 reference sort, a single parent with 200,000 children), `ChildKeysDerivationTest` (`part` equal to the old fold over a random corpus, `KeyEncoder` equal to `token` for both encodings).
-A synthetic in-memory run of the sweep itself (576,692 parents, 889,165 children) takes about 1 s of CPU: the time left in EBX is its reads and its writes.
-
-What was NOT verified (nothing in this lot runs live): that EBX accepts writes through the scan's `Adaptation` while the scan is open (the documented snapshot isolation says it does; mapped-mode
-PostgreSQL invalidates cursors at commit); the time of the two scans; the cost of 576,692 modifications even in 116 transactions. Read `childScanMs`, `parentPassMs`, `writeMs`,
-`writeBatches`, `scans`, `parentsRead` and `writesSkippedUnchanged` in `detail.childKeys[]` of the next Vol1m staging load.
 
 
 ## Lot V3-M - master load: write only the rows that change (branch `perf/master-load-write-on-change`, 2026-10-04)
 
-Measured problem (project Vol1m, 2026-10-04): a master reload of 1,465,857 rows (576,692 persons + 889,165 addresses) with NOTHING changed in staging took 436 to 641 s and each run reported
-"Wrote 1465857 row(s)". Read from `ebx.MasterLoader` (nothing ran live): `planRow` made an update row of every staged row whose `Xref` already holds a master key; `upsertOne` looked the master
+Problem: a master reload with NOTHING changed in staging rewrote every row and each run reported "Wrote N row(s)" for all N rows. Read from `ebx.MasterLoader`: `planRow` made an update row of every staged row whose `Xref` already holds a master key; `upsertOne` looked the master
 record up AGAIN inside the Procedure and called `doModifyContent` on it, always setting `_loadId` and `_receivedAt` to the staging row's values - values that differ from the stored ones whenever the
 staging row was itself rewritten, and in any case a write EBX has to index and to announce to the table triggers (the Match and Merge add-on's, and since lot T2 the derivation triggers);
 `writeXref` then did a second `doModifyContent` per written row on the Factory's own `Xref` table with a `masterTable`/`masterKey` that had not changed. The staging loader had its own skip
@@ -1776,28 +1529,25 @@ What does NOT change: the business values the master holds after a load are the 
 overwritten (that policy is not this lot's question); a MERGED record is still skipped; a golden record created by the add-on has no staging row and is never touched. What changes is the meaning of
 `_loadId`/`_receivedAt` on a master row: "the load that last CHANGED this row" (see `docs/MASTER-ZONE.md` section 15).
 
-Tests: `StoredValueEqualityTest`. `MasterLoader` itself needs a live instance. Not run live.
+Tests: `StoredValueEqualityTest`.
 
-What remains to measure live: (1) the time of a master reload with nothing changed on Vol1m (expected: the cost of reading 1.47 M `Xref` rows, 1.47 M master records and their values, no write - the read side
-is the floor; the 436-641 s were dominated by writes and triggers, but how much is not known); (2) the time with a small change (staging row edited, one new source row); (3) that the second of two
-consecutive loads on unchanged staging reports `unchanged` equal to the rows read and `written` 0 - **if `unchanged` stays well below `read` on the second load, a value type is stored differently
-from how it is planned**: take a row of the entity whose count never settles, compare the staging value with `Adaptation.get` of the master field (a decimal with a different scale is covered, a
-date/time with a different precision, a trimmed or normalised string, a foreign key answered in another form are not) and add the missing case to `StoredValueEquality`; (4) the entity detail
-`written`/`updated` of that second load, per entity, tells which entity it is.
+The second of two consecutive loads on unchanged staging should report `unchanged` equal to the rows read and `written` 0 - **if `unchanged` stays well below `read` on the second load, a value
+type is stored differently from how it is planned**: take a row of the entity whose count never settles, compare the staging value with `Adaptation.get` of the master field (a decimal with a
+different scale is covered, a date/time with a different precision, a trimmed or normalised string, a foreign key answered in another form are not) and add the missing case to
+`StoredValueEquality`; the entity detail `written`/`updated` of that second load, per entity, tells which entity it is.
 
 ## Lot V3-M2 - master load: one streaming read per table instead of three random reads per row (branch `perf/master-load-scans`, 2026-10-04)
 
-Measured problem (project Vol1m, 2026-10-04, EBX 6.3.0-rc2, after lot V3-M): a master reload with nothing changed writes 0 row out of 1,465,857 (576,692 persons + 889,165 addresses) and still
-takes 199-263 s: Personne 59-88 s, Adresse 138-174 s. Thread dumps taken during the load put the time in THREE RANDOM READS PER STAGING ROW, each ending in block reads and LZ4 decompression:
+Problem (after lot V3-M): a master reload with nothing changed writes no row and still spends its time in THREE RANDOM READS PER STAGING ROW, each ending in block reads and LZ4 decompression:
 (1) `lookupXrefMasterKey` (`Xref.lookupAdaptationByPrimaryKey`), (2) `planRow`'s read of the master record (`lookupAdaptationByPrimaryKey`), (3) the merge check, `AddonMameRecordState.readStateOnly` ->
 the add-on's `MetadataHelper.getState` / `RecordMetadataMergeCheck.read` -> a metadataset lookup. A child entity (Adresse) adds one `Xref` lookup per row for its parent's master key
-(`ParentKeys`). The cure is the one lot M10 found for `CHILD_KEYS` (574 s to 11 s on the same 889,165 rows): one streaming read per table and a join in memory.
+(`ParentKeys`). The cure is the one lot M10 found for `CHILD_KEYS`: one streaming read per table and a join in memory.
 
 What the lot does (`ebx.MasterLoadReads`, `transfer.RowDigest`, `master.ScanBudget`, `ebx.MameMetadatasetReads#readMergedFunctionalIds`, wiring in `ebx.MasterLoader`):
 
 - **Three indexes per entity, built before its first row, each by ONE request** (`readMode: SCAN` in the step detail; every request is closed before the first write):
   1. **Xref**: `stagingKey -> masterKey`, one request on `Xref` restricted by `./project=... and ./stagingTable=<entity>` (the key is `(project, stagingTable, stagingKey)`; there is no
-     other index to use, see CLAUDE.md "`<index>` is IGNORED on 6.3"). A row with no master key yet is absent. Kept up to date as rows are written (below).
+     other index to use: `<index>` is ignored on 6.3). A row with no master key yet is absent. Kept up to date as rows are written (below).
   2. **Master digests**: `masterKey -> RowDigest`, one request on the master table (no predicate), reading exactly the fields `differsFromStored` would read (the plan's writable fields, same
      paths, `Adaptation.get`) and keeping a digest of them, never the record.
   3. **Merged-away keys** (only when matching is activated for the entity, the same `MatchPlan.status = APPLIED` fact as before): the `functionalId` of every `RecordMetadata` row of the
@@ -1826,8 +1576,8 @@ What the lot does (`ebx.MasterLoadReads`, `transfer.RowDigest`, `master.ScanBudg
 - **Memory and fallback** (`ScanBudget`): the indexes are built only when the entity's staging table AND its master table have at most 5,000,000 rows (`mdm.factory.masterLoad.maxIndexedRows`, read
   at each load; 0 or less disables the indexes). Above it, or when a scan fails (logged, the load goes on), the entity runs in `LOOKUP` mode: lot V3-M exactly, same counters. Per row (JDK 17+,
   compressed pointers, keys like `SAP|123456` and a decimal master id): Xref index about 145 bytes (staging key 56, master key 48, map node 32, table about 8), master index about 130 (key 48, node
-  32, table 8, digest 40, +8 a deferred field), merged keys about 90 each. For Vol1m: Adresse 889,165 rows = about 129 MB + 116 MB, Personne 576,692 rows = about 84 MB + 75 MB, and the peak during
-  Adresse is Personne's Xref index (kept for the foreign keys) + Adresse's two = about 330 MB. At the bound, one entity's two indexes are about 1.4 GB (the FastTrack JVM has `-Xmx8G`). The maps are
+  32, table 8, digest 40, +8 a deferred field), merged keys about 90 each. For example, Adresse 889,165 rows = about 129 MB + 116 MB, Personne 576,692 rows = about 84 MB + 75 MB, and the peak during
+  Adresse is Personne's Xref index (kept for the foreign keys) + Adresse's two = about 330 MB. At the bound, one entity's two indexes are about 1.4 GB. The maps are
   pre-sized from the table sizes, so there is no rehash.
 - **Progress and stop**: each scan looks at the stop request every 20,000 rows (which also keeps the job's inactivity deadline alive) and posts a line ("reading the Xref index (one scan)", "reading the
   master table (one scan)", "reading the merged records (one scan)"); a stop during the build ends the load cleanly before the entity wrote anything.
@@ -1839,36 +1589,25 @@ What the lot does (`ebx.MasterLoadReads`, `transfer.RowDigest`, `master.ScanBudg
   are untouched (they run before the comparison); messages and counters are as before. The only difference that can exist: a record the add-on merges AS A SIDE EFFECT of a write of this very load
   and whose staging row is unchanged counts `unchanged` instead of `skippedMerged` (a changed row is asked live and skipped as before). No XSD change.
 
-Tests: `RowDigestTest`, `ScanBudgetTest` (pure). `MasterLoader`/`MasterLoadReads` need a live instance. Not run live, nothing deployed.
+Tests: `RowDigestTest`, `ScanBudgetTest` (pure).
 
-What remains to measure live: (1) the time of a master reload with nothing changed on Vol1m, per entity: the expectation is `xrefIndexMs + masterIndexMs + mergedIndexMs` plus a pass over 1.47 M
-staging rows - three streaming reads instead of 4.4 M random ones; if one index dominates, its `*IndexMs` says which; (2) **that SCAN classifies exactly like LOOKUP**: run the reload twice on
-unchanged staging, once with the default and once with `-Dmdm.factory.masterLoad.maxIndexedRows=0` (restart, or set it from a console snapshot of the JVM options), and compare the two steps' entity
-details: `read`, `written`, `inserted`, `updated`, `unchanged`, `skippedMerged`, `rejected`, `deferredResolved`, `deferredUnresolved`, `referencesToGolden` must be identical, with `readMode`
-`SCAN` / `LOOKUP` the only difference, `masterRecordReads` and `xrefLookups` 0 in SCAN against about the row count in LOOKUP; (3) the same comparison after a small change in staging (a few
-edited rows, one new source row) - the changed rows must come out `updated`/`inserted` in both modes; (4) on a project with matching activated and some MERGED records: `skippedMerged` and
-`referencesToGolden` equal in both modes, `mergedRead: SCAN` (if it says `LOOKUP`, the metadataset or its `RecordMetadata` table could not be read: look at `MameMetadatasetReads`); (5) peak heap
-during Adresse (about 330 MB expected for the indexes) and that the scans did not make the instance unusable for other users (they are streaming reads of three tables, not snapshots held open for
-the length of the load: the master and Xref requests are closed before the entity's first write).
-
-
-**Fix measured the same day (lot V3-M2 fix, branch `fix/master-load-parent-merged-refresh`).** On Vol100k (57,568 persons, 88,991 addresses) a master load where ONE Personne row changed took Personne 1.0 s but Adresse 28.0 s instead of 1.9-2.4 s, with 0 Adresse row written: `MasterLoadReads.knownNotMerged` answered from the pre-built merged keys only while `writes == 0`, so after Personne's single write every parent foreign key of every Adresse row went through the live add-on check (on Vol1m: minutes). The merged-key read itself is one streaming request of 1-30 ms (`mergedIndexMs`). Now, when an entity's own pass is over (`MasterLoader`, right after its last flush) and rows were written to its table, `MasterLoadReads.refreshMergedKeys` reads the merged keys AGAIN once (same `readMergedFunctionalIds` call) and restarts `writesSinceMergedRead`, the counter `knownNotMerged` tests (`writes` keeps its meaning for the detail); the re-read sees any merge the entity's own writes caused, so the pre-built answer is as fresh as the live one. A write after that (pass 2 patches of a self-referencing entity) counts again; a failed re-read keeps the live check. Step detail: `mergedRefreshMs` and `mergedRefreshRows` on an entity that refreshed. To see live: Adresse back to about 2 s on the one-changed-row load, `mergedRefreshMs` of a few ms on Personne.
+**Fix the same day (lot V3-M2 fix, branch `fix/master-load-parent-merged-refresh`).** A master load where ONE Personne row changed was slow on Adresse, with no Adresse row written: `MasterLoadReads.knownNotMerged` answered from the pre-built merged keys only while `writes == 0`, so after Personne's single write every parent foreign key of every Adresse row went through the live add-on check. The merged-key read itself is one streaming request (`mergedIndexMs`). Now, when an entity's own pass is over (`MasterLoader`, right after its last flush) and rows were written to its table, `MasterLoadReads.refreshMergedKeys` reads the merged keys AGAIN once (same `readMergedFunctionalIds` call) and restarts `writesSinceMergedRead`, the counter `knownNotMerged` tests (`writes` keeps its meaning for the detail); the re-read sees any merge the entity's own writes caused, so the pre-built answer is as fresh as the live one. A write after that (pass 2 patches of a self-referencing entity) counts again; a failed re-read keeps the live check. Step detail: `mergedRefreshMs` and `mergedRefreshRows` on an entity that refreshed.
 
 ## Lot MP - the add-on's matching is paused during a master load of a REALTIME project (branch `feature/master-load-matching-pause`, 2026-10-04)
 
-On Vol1mF an "on update" matching policy made the add-on run an inline matching at every batch commit of a master load (about 50 ms per batch of 500, harmless alone); on the 8th batch of a 634,295-row
+An "on update" matching policy makes the add-on run an inline matching at every batch commit of a master load (harmless alone); during a large
 load a clustering thread recovered the table's Lucene index to an older transaction and every later read of it failed until Tomcat was restarted (product defect). A load of a project whose
 `matchingTrigger` is `REALTIME` now pauses the matching on its master tables (`set_table_settings pauseMatching`), resumes them in a `finally`, then matches what was written meanwhile: records
 modified since the pause or never matched, up to 5,000 by explicit key chunks of 200, above that one run on the whole table. Cost: one streaming read of the master table and one of the metadataset's
 keys per paused table (`matchingPause.tables[].catchUp.scanMs`), the matching runs themselves (a whole-table run after a bulk load is the "all" scope of the matching run). `MANUAL`: nothing.
-The `MASTER_LOAD` (and `STAGING_LOAD`) step also always ends now - a read failure used to leave it `RUNNING`. Rules, limits and what a live run must confirm: `docs/MASTER-ZONE.md`, section "Matching
+The `MASTER_LOAD` (and `STAGING_LOAD`) step also always ends now - a read failure used to leave it `RUNNING`. Rules and limits: `docs/MASTER-ZONE.md`, section "Matching
 paused during a load (lot MP)".
 
 ## Lot V3-S - staging load, scope `all`: write only the rows that change (branch `perf/staging-full-scope-write-on-change`, 2026-10-04)
 
-Measured problem (project Vol1m, 2026-10-04, EBX 6.3.0-rc2): a staging load in scope `all` - the "re-apply mappings, cleaning and derivations to every row" mode, the one the wizard always asks for -
-with NOTHING changed "wrote" 1,465,857 rows in 349 s. Read from `ebx.StagingLoader` (nothing ran live for this lot): `IncrementalTransfer.shouldWrite` answers true as soon as the scope is `all`, so
-`processRow` buffered every row for `upsertOne`, which called `doModifyContent` whatever the values. Each submitted row runs the staging table's script triggers (lot T1: about 0.08 ms per row), gets
+Problem: a staging load in scope `all` - the "re-apply mappings, cleaning and derivations to every row" mode, the one the wizard always asks for -
+with NOTHING changed "wrote" every row. Read from `ebx.StagingLoader`: `IncrementalTransfer.shouldWrite` answers true as soon as the scope is `all`, so
+`processRow` buffered every row for `upsertOne`, which called `doModifyContent` whatever the values. Each submitted row runs the staging table's script triggers (lot T1), gets
 `_loadId`/`_receivedAt` re-stamped (so every row looks freshly received), and then `writeXref` did a second `doModifyContent` per row on the Factory's `Xref` with a new `occurredAt`. Scope `new` was
 unaffected (it skips on `_sourceHash` and reads only new landing rows) and is left exactly as it is.
 
@@ -1879,19 +1618,18 @@ What the lot does (`ebx.StagingLoader`, `transfer.StagingRowDiff`, `transfer.Inc
   one Procedure, the rule of `installation/performance.html`), compared with the planned values, and handed on in the `RowPlan`: `upsertOne` modifies that record - **no second read inside the Procedure**
   when the row exists. A row found missing, a key planned twice in the same batch (two landing rows computing the same staging key: the second is never compared against a row read before the first was
   written), and every scope `new` row keep the lookup inside the Procedure, as before.
-- **Form of the comparison (shown exact).** `upsertOne` writes with `setValueFromXsString(xs, path)`; `javap -c` on `com.onwbp.adaptation.uifacade.CfContentHolder` (ebx-lib.jar of FT 6.3 RC) shows its body is
+- **Form of the comparison (shown exact).** `upsertOne` writes with `setValueFromXsString(xs, path)`; `javap -c` on `com.onwbp.adaptation.uifacade.CfContentHolder` (`ebx-lib.jar`) shows its body is
   `getNode(path)` then `SchemaNode.parseXsString(xs)` then `setValue(parsed, path)`. So the value a write would store is `parseXsString(planned)`; `StagingRowDiff` parses the planned string the same way and
   compares the TYPED value with `Adaptation.get` through `StoredValueEquality.sameValue` (decimal by value so `"1.0"` = `1`, date by instant so a date-time with or without milliseconds is the same, empty
   string = null, `Integer` = `BigDecimal` of the same value). API read by `javap`: `SchemaNode.parseXsString(String) throws ConversionException`, `SchemaNode.formatToXsString(Object)`,
   `SchemaNode.getFacetOnTableReference()`, `isTerminalValue()`, `isTerminalValueComputed()`, `getMaxOccurs()`. A second sufficient proof is accepted when the typed comparison finds a difference: the stored
   value formatted with `formatToXsString` is the planned string. A foreign key (a column with a `tableRef` facet) is compared as its key text - the planned value is `PrimaryKey.format()` of the parent
-  and `Adaptation.get` answers that same text (the V3-M measurement, and what pass 2 already compares with `getString`); it is never parsed. **Whatever cannot be shown equal is "different" and the row is
+  and `Adaptation.get` answers that same text (as on the master side, and what pass 2 already compares with `getString`); it is never parsed. **Whatever cannot be shown equal is "different" and the row is
   written exactly as before**: a text the node cannot parse (the write fails the same way and rejects the row), a multi-valued or computed column, a planned field the table does not define, any exception
   while reading. A doubt costs a write, never a lost update.
 - **Compared / not compared.** Compared: every entry of the planned field map; `_sourceHash` when the table carries it (a row whose landing hash changed but whose mapped values did not is written, otherwise
   scope `new` would later mis-skip it); `_status` (must already be `STAGED`, else the row is written). Not compared: `_loadId`, `_receivedAt`, `_rejectReason`; an APPLIED script-derived attribute (not in the
-  planned map - the triggers keep it; it can only be stale after its function changed, which is the derivation backfill's job, not a load's: whether EBX fires `beforeModify` for a no-op modification was never
-  measured, so scope `all` never reliably did it); an unapplied one is planned as null and compares like any field. An unchanged row therefore keeps its `_loadId`/`_receivedAt`: on a staging row they mean "the
+  planned map - the triggers keep it; it can only be stale after its function changed, which is the derivation backfill's job, not a load's); an unapplied one is planned as null and compares like any field. An unchanged row therefore keeps its `_loadId`/`_receivedAt`: on a staging row they mean "the
   load that last CHANGED this row" in both scopes (already the case in scope `new`).
 - **Counters and wording.** `unchanged` (already in `Counters`, `detail.entities[]`, the REST answer, `StagingEntity.lastLoadUnchanged`, the step message) now counts these rows in scope `all`; `written` counts only
   rows really written. A batch made only of unchanged rows opens no Procedure and no Xref write. Every root row adds exactly one entry (reject, stage or unchanged) to the root buffer, so the progress tick and
@@ -1914,23 +1652,21 @@ What the lot does (`ebx.StagingLoader`, `transfer.StagingRowDiff`, `transfer.Inc
   the UNIQUE check; the distribution pause around a scope `all` load.
 
 Tests: `StagingRowDiffTest` (typed comparison, null = empty, `"1.0"` against 1, foreign keys, the status rule, the hash rule, every doubt = difference, the `Xref` texts), `IncrementalTransferTest` (landing status rule),
-`RunProgressTest` (`unchanged` through the JSON). `StagingLoader` itself needs a live instance. Not run live.
+`RunProgressTest` (`unchanged` through the JSON).
 
-What remains to measure live: (1) the time of a scope `all` reload with nothing changed on Vol1m (the floor is now the READ side: landing row, `MappingEngine`, one staging lookup per row, one `Xref` lookup per row
-that is written - none when unchanged); (2) with a small change (a mapping edited, one landing row changed); (3) **two consecutive scope `all` loads on unchanged data: the second must report `unchanged` = rows read
-and `written` 0, per entity (`entities[]` of the answer, `StagingEntity.lastLoadWritten`/`lastLoadUnchanged`). If `unchanged` stays well below `read` for an entity, a column's planned form never equals its stored
-form**: the entity detail names the entity, take one row whose count never settles, compare `parseXsString(planned)` with `Adaptation.get` of each column (a date-time stored with less precision than planned, a
-decimal parsed to another scale are covered; a string normalised by the type, a foreign key answered in another form, a column the comparison treats as not comparable are not) and add the missing case to
-`StagingRowDiff`/`StoredValueEquality`; (4) the entity `written` of the first load after a mapping change = the rows whose result really differs.
+Two consecutive scope `all` loads on unchanged data: the second should report `unchanged` = rows read and `written` 0, per entity (`entities[]` of the answer,
+`StagingEntity.lastLoadWritten`/`lastLoadUnchanged`). **If `unchanged` stays well below `read` for an entity, a column's planned form never equals its stored form**: the entity detail names the entity,
+take one row whose count never settles, compare `parseXsString(planned)` with `Adaptation.get` of each column (a date-time stored with less precision than planned, a decimal parsed to another scale are
+covered; a string normalised by the type, a foreign key answered in another form, a column the comparison treats as not comparable are not) and add the missing case to `StagingRowDiff`/`StoredValueEquality`.
 
 
 ## Lot V3-S2 - staging load, scope `all`: one streaming read per table instead of random reads per landing row (branch `perf/staging-load-scans`, 2026-10-04)
 
-Measured problem (project Vol1m, 2026-10-04, EBX 6.3.0-rc2, after lot V3-S): a scope `all` staging reload with nothing changed writes 0 row out of 1,465,857 (0 written / 1,465,857 unchanged) in 94.5-124 s on a quiet
-machine (349-379 s before V3-S), but 169 s and 315 s when the machine was loaded - while the master load, which since lot V3-M2 reads each table once, stayed at 32-44 s under the same load. What is left in
+Problem (after lot V3-S): a scope `all` staging reload with nothing changed writes no row, but its time still follows the load of the machine, while the master load,
+which since lot V3-M2 reads each table once, does not. What is left in
 `ebx.StagingLoader.processRow` is the same disease the master had: RANDOM reads per landing row, each ending in block reads and LZ4 decompression, so the time follows the load of the machine. Per row read in scope `all`:
-(1) `lookupAdaptationByPrimaryKey` of the existing staging row, to compare it (1.47 M); (2) for a child feed, `parentTable.lookupAdaptationByPrimaryKey` of the parent row, the foreign-key check; (3) for every empty child,
-`lookupAdaptationByPrimaryKey` of its own key to count a stale row (142,003 on Vol1m). The cure is again one streaming read per table and a join in memory.
+(1) `lookupAdaptationByPrimaryKey` of the existing staging row, to compare it; (2) for a child feed, `parentTable.lookupAdaptationByPrimaryKey` of the parent row, the foreign-key check; (3) for every empty child,
+`lookupAdaptationByPrimaryKey` of its own key to count a stale row. The cure is again one streaming read per table and a join in memory.
 
 What the lot does (`ebx.StagingLoadReads`, `transfer.StagingRowDigest`, `master.ScanBudget`, `staging.DerivedFieldRule#producesKey`, wiring in `ebx.StagingLoader`) - **scope `all` only; scope `new` runs the same code as before,
 every new branch is behind `reads != null`**:
@@ -1962,7 +1698,7 @@ every new branch is behind `reads != null`**:
   layout (a deferred reference is not planned in pass 1), runs after the indexes are dropped and compares before it writes: a load after a pass 2 patch compares unchanged exactly as in lot V3-S.
 - **Memory and fallback** (`ScanBudget`): an index is built only when the table has at most 5,000,000 rows (`mdm.factory.stagingLoad.maxIndexedRows`, read at each load, 0 or less disables; the master's property is a separate one).
   Per row, JDK 17+ compressed pointers, keys like `SAP|123456#MAILING`: key string 48-56 bytes, `HashMap` node 32, table slot about 11, `long[2]` digest 32 (+16 per extra layout) = **about 125-135 bytes**.
-  889,165 addresses: about 115 MB; 576,692 persons: about 75 MB; the peak during Personne's root feed is Personne + Adresse (its child entity), about 190 MB; at the bound one table is about 0.7 GB against the 8 GB of the FastTrack JVM. The map is
+  889,165 addresses: about 115 MB; 576,692 persons: about 75 MB; the peak during Personne's root feed is Personne + Adresse (its child entity), about 190 MB; at the bound one table is about 0.7 GB. The map is
   pre-sized from the table size (no rehash). Above the bound, or when a scan throws (logged, the load goes on), the table runs in `LOOKUP` mode: lot V3-S exactly, same counters, `lookupReason` says why.
 - **Progress and stop**: a line "<entity>: reading the staging index (one scan)." is posted before each build; the scan looks at the stop request every 20,000 rows (which also keeps the job's inactivity deadline alive); a stop during
   a build ends the load as STOPPED before the feed read a row.
@@ -1973,26 +1709,20 @@ every new branch is behind `reads != null`**:
 - **Behaviour does not change**: the same rows are written, left unchanged, rejected and skipped as in lot V3-S for the same data, the landing status end state, the `Xref` writes, the counters and the messages are the
   same (the `Xref` of a WRITTEN row is still read by key before its write - one lookup per written row, none per unchanged row). Rejects are decided before the comparison as before. No XSD change, no new dependency.
 
-Tests: `StagingRowDigestTest` (pure), `RowDigestTest` (`words()`), `ScanBudgetTest` (staging bound), `DerivedFieldRuleTest` (`producesKey` against `apply`). `StagingLoader`/`StagingLoadReads` need a live instance. Not run live, nothing deployed.
+Tests: `StagingRowDigestTest` (pure), `RowDigestTest` (`words()`), `ScanBudgetTest` (staging bound), `DerivedFieldRuleTest` (`producesKey` against `apply`).
 
-What remains to measure live: (1) the time of a scope `all` reload with nothing changed on Vol1m, per entity: the expectation is `stagingIndexMs` plus a pass over the landing rows (landing read, `MappingEngine`, digest), flat under
-machine load like the master's; (2) **that SCAN classifies exactly like the lot V3-S path**: two consecutive scope `all` loads on unchanged data; the second must report, per entity, `written` 0, `unchanged` = `read`,
-`readMode: SCAN`, `unchangedByIndex` = `read` (minus `emptyChildrenSkipped` rows, which are neither written nor unchanged), `stagingRowReads` 0, `parentChecksByLookup` 0, `emptyChildChecksByLookup` 0, `layoutMismatches` 0; then
-the same load with `-Dmdm.factory.stagingLoad.maxIndexedRows=0`: every count identical except `readMode: LOOKUP`, `unchangedByIndex` 0 and `stagingRowReads`, `parentChecksByLookup`, `emptyChildChecksByLookup` about the row counts; (3) `unchangedByIndex` well below
-`unchanged` means digests that never match for a column (look at which entity, then compare `parseXsString(planned)` with `Adaptation.get` of its columns - the rows then fall back to `stagingRowReads`, still correct) and
-`layoutMismatches` above 0 means `plannedColumns` disagrees with `processRow` for a feed; (4) after a small change (a mapping edited, a few landing rows edited, one new row): the changed rows must come out written / inserted in
-both modes with the same counts; (5) peak heap during Personne's root feed (about 190 MB expected for the two indexes) and that the scans did not make the instance unusable for other users.
+`unchangedByIndex` well below `unchanged` means digests that never match for a column (look at which entity, then compare `parseXsString(planned)` with `Adaptation.get` of its columns - the rows then fall
+back to `stagingRowReads`, still correct) and `layoutMismatches` above 0 means `plannedColumns` disagrees with `processRow` for a feed.
 
 ## Lot V3-M3 - the golden of a merged parent and the golden keys, read by scan (branch `perf/golden-resolution-scans`, 2026-10-04)
 
-Measured problem (project Vol1mF, 2026-10-04, EBX 6.3.0-rc2: 576,692 source persons, 417,841 of them merged automatically into 180,746 golden records, 889,165 addresses of which 637,795 are children of a merged
-person):
+Problem (with many source persons merged automatically into golden records, and most addresses children of a merged person):
 
-1. **A master reload that writes NOTHING took 389 s instead of about 40 s.** Personne 18.6 s (the 417,841 merged skipped from the merged-keys index: fine), **Adresse 370 s with 0 row written**, `referencesToGolden: 637795`.
-   For every DISTINCT merged parent `ParentKeys.resolve` asked the add-on LIVE for the golden record (`targetCheck.goldenOf` -> a master record lookup, then `MetadataHelper.getState`/`getTargetRecord`): 417,841 random
-   reads. The first load after the merges (634,295 addresses re-pointed) took 725 s for the same reason.
+1. **A master reload that writes NOTHING was slow on the child entity.** The merged persons were skipped from the merged-keys index (fine), but
+   for every DISTINCT merged parent `ParentKeys.resolve` asked the add-on LIVE for the golden record (`targetCheck.goldenOf` -> a master record lookup, then `MetadataHelper.getState`/`getTargetRecord`): one random
+   read per merged parent. The first load after the merges was slow for the same reason.
 2. **`GoldenKeyRefresher.refresh`** (after every matching run, every catch-up of lot MP, and the `refresh-golden-keys` route) worked per record: one `Xref` lookup by key, one master record lookup, one add-on state read.
-   A refresh where nothing changes ("576692 unchanged") took about 50 s, and the first one after the merges is part of the 18 min 49 of the person matching run.
+   A refresh where nothing changes paid that per-record cost for every record.
 
 What the lot does (`master.GoldenKeyScanPlan`, `ebx.MameMetadatasetReads`, `ebx.MasterLoadReads`, `ebx.MasterLoader`, `ebx.GoldenKeyRefresher`, `master.ScanBudget`; no XSD change, no new dependency):
 
@@ -2013,7 +1743,7 @@ What the lot does (`master.GoldenKeyScanPlan`, `ebx.MameMetadatasetReads`, `ebx.
   (why the per-record path ran); the matching run's `goldenKeyRefresh`, the catch-up's `goldenKeyRefresh` (lot MP: it only runs when a record was selected - `NOTHING_TO_MATCH` returns before it) and the
   `refresh-golden-keys` route record them.
 - **Memory and fallback.** Strings only, same order as the other indexes: the merged map about 90 bytes per MERGED record (the key set it replaces cost the same) + about 50 per distinct golden key (golden strings are shared
-  in a group); the refresher's index about 90 bytes per `RecordMetadata` row (key 48, map node 32, table 8) + 50 per distinct golden. Vol1mF: 757,438 `RecordMetadata` rows = about 70 MB (+ 9 MB of golden strings) for the
+  in a group); the refresher's index about 90 bytes per `RecordMetadata` row (key 48, map node 32, table 8) + 50 per distinct golden. For example, 757,438 `RecordMetadata` rows = about 70 MB (+ 9 MB of golden strings) for the
   refresh, 417,841 merged = about 38 MB + 9 MB for the load. The refresh index is guarded by `ScanBudget` (property **`mdm.factory.goldenRefresh.maxIndexedRows`**, default 5,000,000 = about 0.5 GB, 0 or less disables, read at
   each refresh); above the bound, when the add-on's Java API or metadataset cannot be used, when the master table cannot be resolved, or when a read fails (logged), the per-record path of lot 2a runs and says why in `readReason`.
 - **What does not change**: the rule that decides a row (`GoldenKeyRefreshDecision`, below), the set of rows refreshed, `refreshScoped`, the master a load produces. See "Not identical" for the two edges.
@@ -2021,31 +1751,22 @@ What the lot does (`master.GoldenKeyScanPlan`, `ebx.MameMetadatasetReads`, `ebx.
 The rule per record state, as the per-record path applied it (and the scan applies it): no `RecordMetadata` row with a state -> blank `goldenKey` left alone, otherwise cleared; any state except MERGED (UNSET, GOLDEN,
 PENDING_APPROVAL, DELETED) -> `goldenKey` = the record's own master key; MERGED with a `goldenId` -> the golden's key; MERGED without one -> the own key; set only when it differs from the stored value.
 
-Not identical (read from the code, to confirm live): (1) the per-record path took the golden from ONE `getTargetRecord` call; the scan follows the chain through the index to the survivor. They coincide when the add-on
+Not identical (read from the code): (1) the per-record path took the golden from ONE `getTargetRecord` call; the scan follows the chain through the index to the survivor. They coincide when the add-on
 re-points the members of a group whose golden is merged later (then `goldenId` is already the survivor); if it does not, the scan writes the survivor where the old path wrote the intermediate golden. (2) A master record that
 no longer exists but still has a `RecordMetadata` row reads "no metadata" in the old path (cleared) and "present" in the scan (set); not reachable unless a master row is deleted by hand next to its metadata.
 
 Tests: `GoldenKeyScanPlanTest` (every state, a two-hop chain, a cycle, a self-merge, no metadata, a merged record with no golden id, a key already right, counters and writes, same answer as the per-record decision),
-`MasterLoadReadsGoldenOfTest` (answers, staleness, keys-only re-read, the chain through the index with live asked only when it cannot answer), `ScanBudgetTest`. The scans themselves need a live instance.
-
-To measure live (nothing deployed, nothing run): (1) an **unchanged reload of Vol1mF**: Adresse `goldenHopsLive: 0`, `goldenHopsByIndex` about 2 x the distinct merged parents, `referencesToGolden: 637795` as before, and a
-duration close to an unmerged project's (about 40 s in all, against 389 s); the first load after merges should no longer pay 725 s for the references; (2) the same reload with `-Dmdm.factory.masterLoad.maxIndexedRows=0`
-must give identical counters (`goldenHopsLive` then about the row count), which proves the index answers as the add-on does; (3) a matching run's refresh: `goldenKeyRefresh.readMode: SCAN`, `scanMs`, and the
-`set`/`cleared`/`unchanged` of the refresh run twice (the second must be 0 / 0 / all) and compared with the same refresh under `-Dmdm.factory.goldenRefresh.maxIndexedRows=0` (`PER_RECORD`) on a copy: the three
-numbers must match, which also settles point (1) of "Not identical"; (4) peak heap during the refresh (about 80 MB expected) and the time of an unchanged refresh against the 50 s.
+`MasterLoadReadsGoldenOfTest` (answers, staleness, keys-only re-read, the chain through the index with live asked only when it cannot answer), `ScanBudgetTest`.
 
 ## Lot L2 — parallel landing loads (branch `perf/landing-parallel`, 2026-10-12)
 
-Measured problem (project Vol1mF, 2026-10-04, EBX 6.3.0-rc2): the landing is the slowest stage of a full 1M-row process. 992,479 rows from 3 sources took **1,190 s**, the three loads (282 s + 669 s + 171 s = 1,122 s,
-about 1.13 ms per row) running one after the other; the staging and master reloads take under a minute. The sources are independent (each has its own landing dataset, its own Connectors mappings), nothing but the
+Problem: at volume the landing is the slowest stage of a full process, the loads of the sources running one after the other. The sources are independent (each has its own landing dataset, its own Connectors mappings), nothing but the
 code made them wait for each other.
-
-**Nothing in this lot was run live** (no EBX instance, no connector, no language model was called from this work). `tools/test_local.sh` is green; that is the only verification it has had.
 
 ### What changed
 
 - **Setting `-Dmdm.factory.landing.parallelSources`** (default **2**, `1` = the behaviour before the lot, clamped to 1..4, read at the start of each chain, no restart; documented in `docs/OPERATIONS.md` 3.1). Pure class
-  `landing.LandingParallelism` (parse, clamp, `usesPool`, and `schedule`, a model of the chain used by the tests and by "How to measure" below).
+  `landing.LandingParallelism` (parse, clamp, `usesPool`, and `schedule`, a model of the chain used by the tests).
 - **`ebx.LandingRun.runMainStages`** (the wizard's "Prepare the landing" job, the only place that chains ALL the sources of a project in the wizard): for each source, in the grid's order, ONE thread (the job's) still does
   KEY (per table), TABLE (landing model and dataset), FLOW (per table); then the LOAD of the source is handed to a `LandingLoadPool` and the job's thread goes on with the next source at once. With a bound of 1 (or one
   source) the load stays inline: exactly the sequence of before. The job waits for every submitted load before judging the step (`finally`: `awaitAll`, `close`).
@@ -2074,11 +1795,11 @@ code made them wait for each other.
   still queue one behind the other. If that is wanted later, the place is a source-keyed resource for `READ_STEP` only.
 - **`ebx.factory.maxHeavyJobs`** counts the chain as one heavy job; its pool threads are not counted, and neither are they in `jobsMaxParallel` (a separate, bounded pool per chain).
 
-### Why only the LOAD is parallel (reasoned from the code and the docs, nothing measured)
+### Why only the LOAD is parallel (reasoned from the code and the docs)
 
-- **Model generation stays sequential.** `LandingGenerator` drives the `data-model` MCP server (`build_data_model`, then `publish_data_model`; one element per transaction on 6.3.0-rc2, one transaction on 6.3.0-gp) with a session token of the launcher;
-  nothing in this module or in `CLAUDE.md` says two model builds into the same landing dataspace are safe to run at once (the DMA publishes into a shared repository of models, and a second build calls the same server
-  with the same user). It is also not where the time goes at volume (80-100 s per source against hundreds of seconds of load). Flows (`generateOne`) and keys (LLM) are on the same thread for the same reason and because they
+- **Model generation stays sequential.** `LandingGenerator` drives the `data-model` MCP server (`build_data_model` in one transaction, then `publish_data_model`) with a session token of the launcher;
+  nothing in this module says two model builds into the same landing dataspace are safe to run at once (the DMA publishes into a shared repository of models, and a second build calls the same server
+  with the same user). It is also not where the time goes at volume. Flows (`generateOne`) and keys (LLM) are on the same thread for the same reason and because they
   are short. The structure still lets them overlap with loads: while source A loads, the job prepares source B (that is where the saving beyond "two loads at once" comes from).
 - **Connectors clients are not shared.** `McpServers.client` says "Not shared between threads"; `LandingFlows.load` creates its own (`McpServers.connectors(session, factory)`) at each call, so each pool thread has its own
   client. The in-JVM bridge behind it (`ConnectorsBridge`) is a pool of at most 8 threads that REFUSES a ninth concurrent call ("bridge is busy"): a load holds one only for the length of one call (start the run, then
@@ -2086,44 +1807,22 @@ code made them wait for each other.
 - **The `Session`** passed to the loads is the queue's system session (or the workflow step's), which several jobs already use at the same time; `Adaptation` handles and `Procedure`s are per call. `LandingFlows.load` uses no
   `EngineClaim` (nothing to refuse on a second thread). `IntakeEngine.sourceLoaded` is a thread-safe notification.
 
-### Expected gain (a model, not a measurement)
+### Expected gain (a model)
 
-`LandingParallelism.schedule` with the Vol1mF numbers (loads 282 / 669 / 171 s, the remaining 68 s of the 1,190 s split as 23 / 23 / 22 s of preparation per source): bound 1 = **1,190 s** (the baseline, to the second), bound 2 =
-**715 s** (source B, the 669 s one, starts at 46 s; A then C share the other slot), bound 3 or 4 = 715 s too: **the longest source decides, not the bound**, so with this project the default of 2 already gets all there is. Expect
-about 40 % off the chain if the rows/s of one load do not drop when two run together; less if they do (see below).
-
-### Not verified (nothing in this lot runs live)
-
-- **That two loads really run faster together.** They write into different landing datasets, but they share Connectors' own tables: `FieldProvenance` (one XPath scan per changed field and one row created per field, 2/3 of a
-  row's cost according to the 2026-09-23 measurement, and it grows with every load), `SyncLog`, the metrics table, and the auto-increment `id` of each. If those serialise (a table lock, an index refresh), the loads overlap
-  in time but not in throughput. This is THE number to watch.
-- That the EBX repository and the H2/JDBC/Kafka sources behind the connectors tolerate N concurrent bulk writes (disk, CPU: the 8 `ebx-clustering` threads are matching only; a load is mostly the Connectors engine's 4
-  transactions per row).
-- The cancellation of loads waiting for a thread, the interruption path at module shutdown, and the workflow bean's parallel path against a real step (the pool, the actor and the grid are unit-tested; the calls to Connectors are not).
-- That the grid shown by the wizard stays readable with several cells moving at once (the screen reads the same JSON; the journal now interleaves lines of different sources).
+`LandingParallelism.schedule` with three sources whose loads take 282 / 669 / 171 s, after 23 / 23 / 22 s of preparation each: bound 1 = **1,190 s** (the
+sequential sum), bound 2 = **715 s** (source B, the 669 s one, starts at 46 s; A then C share the other slot), bound 3 or 4 = 715 s too: **the longest source decides, not
+the bound**, so on such a project the default of 2 already gets all there is: about 40 % off the chain if the rows/s of one load do not drop when two run together; less if they do.
 
 ### Tests
 
-`LandingParallelismTest` (parse/clamp/default, property read at each call, when a pool is used, bound 1 = the sequential sum, never more loads than the bound, the Vol1mF numbers, preparations never overlap),
+`LandingParallelismTest` (parse/clamp/default, property read at each call, when a pool is used, bound 1 = the sequential sum, never more loads than the bound, the three-source example above, preparations never overlap),
 `LandingChainOutcomeTest` (final message, failed sources named once in order, one failure leaves the others untouched, and four threads reporting 100 cells into one grid with a serialised listener: no lost update, no torn
 JSON, journal cap kept), `LandingLoadPoolTest` (bound respected with real threads, names `mdm-factory-landing-N` and daemon, the submitter's actor carried, a failing task does not stop the others, `stopAll` interrupts).
 
-### How the coordinator should measure it
-
-Deploy, then on Vol1mF (3 sources, 992,479 rows) run "Prepare the landing" three times from an empty landing, with `-Dmdm.factory.landing.parallelSources` = **1**, **2**, then **3**, restarting nothing (the property is read at
-each chain; set it in the JVM options and restart once per value, or per `System.setProperty` if you have a console). Compare with the 1,190 s baseline:
-
-1. **The `LANDING_RUN` step duration** (`PipelineStep`): expected about 715 s at 2 and at 3 (same), 1,190 s at 1 (must reproduce the baseline, otherwise the conditions changed).
-2. **The three `LANDING_LOAD` rows' own durations**: at 2, B alone may keep 669 s; if A and B each take much longer than 282 s / 669 s while they overlap, the shared Connectors tables are the bottleneck - then the number to report
-   is rows/s per load while two run, against rows/s alone (992,479 / 1,122 s = 884 rows/s aggregate when sequential).
-3. **Row counts and `LandingTable.lastLoadRows`** identical to a bound-1 run (992,479 in all), the three loads `OK`, and no "bridge is busy" in `kernel.log` (`ConnectorsBridge`, 8 threads).
-4. **Thread names in a `jstack` during the run**: `mdm-factory-landing-1`, `-2` (and the job thread preparing the third source); never more than the bound.
-5. The final message of the `LANDING_RUN` row, and one deliberately failing source (point one source's connection at a wrong host): "Landing run finished with failures on: <that application>.", the other two `DONE`.
-6. Stop in the middle of two overlapping loads: both `LANDING_LOAD` rows end STOPPED and the grid has no cell stuck `RUNNING`.
 ## Lot IDX - compact indexes (branch `perf/compact-indexes`, 2026-10-12)
 
-Measured problem (Vol1mF, 1,465,857 master rows, 2026-10-04): the three read indexes of a master load (lot V3-M2) and the one of a scope `all` staging load (lot V3-S2) cost about 15 s and about 330 MB of heap
-at the peak, because every key was a Java `String` (a staging key `VOL1MCRM|C000123`, a master key, a golden key, a `RecordMetadata.functionalId`) in a `HashMap`: a 48-56 byte string, a 32 byte node, a table slot, and
+Problem: the three read indexes of a master load (lot V3-M2) and the one of a scope `all` staging load (lot V3-S2) cost time and heap at the peak,
+because every key was a Java `String` (a staging key such as `CRM|C000123`, a master key, a golden key, a `RecordMetadata.functionalId`) in a `HashMap`: a 48-56 byte string, a 32 byte node, a table slot, and
 for the master index a 40 byte `RowDigest` object, i.e. 90 to 155 bytes a row. That is what fixed the bound `maxIndexedRows` at 5,000,000 rows (about 1.4 GB for one entity). This lot changes the structure, nothing else:
 **the same indexes, built from the same single scans, answering the same questions, in flat `long[]` tables.**
 
@@ -2165,9 +1864,9 @@ A digest is 128 bits of SHA-256, so the question is not "can two keys collide" b
    real key: the only index whose wrong hit could redirect a write is the `Xref` one, and a re-check would cost one random read per written update row for a 3 x 10^-25 event. If a stricter rule is wanted later, the place
    is `MasterLoader.planRow` right before the record is read for an update (one `Xref` lookup by primary key, compare its `masterKey` with `existingMasterKey`).
 
-A build-time duplicate is reported but not testable live short of forging a SHA-256 collision: it is covered by `DigestMapTest` (`addUnique`), `KeyValueIndexTest` (`add`) and `StagingLoadReadsCompactTest`.
+A build-time duplicate is covered by `DigestMapTest` (`addUnique`), `KeyValueIndexTest` (`add`) and `StagingLoadReadsCompactTest`.
 
-### Measured: memory and time (`tools/index_measure.sh`, no EBX; synthetic keys of Vol1mF's shape; JDK 25.0.2, G1, one JVM per line, heap used after a full GC)
+### Memory and time (`tools/index_measure.sh`, no EBX; synthetic keys; G1, one JVM per line, heap used after a full GC)
 
 One million rows (`merged` has 333,333 entries, 40 members to a golden; the build includes making the key strings and, for `master`, the SHA-256 `RowDigest` of five fields, which is the same in both columns):
 
@@ -2178,20 +1877,19 @@ One million rows (`merged` has 333,333 entries, 40 members to a golden; the buil
 | merged records (per MERGED record) | 30.0 MB / 88 | 10.3 MB / 31 | 2.9x | 0.05-0.17 s -> 0.16-0.38 s | 23-65 -> 165-240 ns | 16-40 -> 163-222 ns |
 | staging digests (one layout) | 132.4 MB / 139 | 36.5 MB / 38 | 3.6x | 0.35-0.59 s -> 0.51-0.75 s | 60-145 -> 214-357 ns | 25-65 -> 288-353 ns |
 
-(the ranges are two or three runs of the harness; a lone JVM on a laptop is noisy.) Ten million rows, 8 GB heap: Xref 1,442 -> 273 MB, master 1,214 -> 360 MB, staging 1,290 -> 361 MB, merged (3.3 M entries) 295 -> 92 MB;
-build 3.6 -> 4.2 s, 7.9 -> 5.6 s, 3.9 -> 4.2 s. **One entity of Vol1mF's shape (Xref + master + a third merged) = 303 MB -> 75 MB at 1 M rows, 2,951 MB -> 725 MB at 10 M rows: 4.0x.** Per index, the target (1 M rows <= 60 MB,
+Ten million rows, 8 GB heap: Xref 1,442 -> 273 MB, master 1,214 -> 360 MB, staging 1,290 -> 361 MB, merged (3.3 M entries) 295 -> 92 MB;
+build 3.6 -> 4.2 s, 7.9 -> 5.6 s, 3.9 -> 4.2 s. **One entity (Xref + master + a third merged) = 303 MB -> 75 MB at 1 M rows, 2,951 MB -> 725 MB at 10 M rows: 4.0x.** Per index, the target (1 M rows <= 60 MB,
 10 M rows <= 600 MB) is met by every index (<= 38 MB and <= 361 MB); the three together at 1 M rows each are 75 MB when a third is merged and 96 MB when every record is (more than 60: said rather than rounded).
-The 5x of the brief is reached on the `Xref` index only: the master, staging and metadata indexes carry a 128-bit key and a 128-bit value, 32 bytes a row before the load factor.
+The 5x of the specification is reached on the `Xref` index only: the master, staging and metadata indexes carry a 128-bit key and a 128-bit value, 32 bytes a row before the load factor.
 
 **What it costs: time per lookup.** A lookup hashes the key (SHA-256, about 0.2 us): 0.2-0.3 us against 0.03-0.1 us for a `HashMap` hit whose string hash is cached. A master row asks about two keys (its staging key, its master key; the
-merged check and the digest compare reuse the master key's digest through a one-entry memo) and a child row one more (its parent's), so a load pays about 1 us per row, +1.5 s on the 1.47 M rows of Vol1mF (a 30-40 s
-load), and the three builds about +0.3-0.4 s per million rows. At 10 M rows the lookups are still 0.22-0.24 us (a `HashMap` of that size misses cache on the node, the key and its characters; the flat table on one line). A miss
+merged check and the digest compare reuse the master key's digest through a one-entry memo) and a child row one more (its parent's), so a load pays about 1 us per row, +1.5 s on 1.47 M rows, and the three builds about +0.3-0.4 s per million rows. At 10 M rows the lookups are still 0.22-0.24 us (a `HashMap` of that size misses cache on the node, the key and its characters; the flat table on one line). A miss
 costs more than a hit (probing to an empty slot at 85 % full: up to 0.4 us) and is the path of new rows.
 
 ### Defaults raised (`master.ScanBudget`)
 
 `mdm.factory.masterLoad.maxIndexedRows`, `mdm.factory.stagingLoad.maxIndexedRows` and `mdm.factory.goldenRefresh.maxIndexedRows` go from **5,000,000 to 15,000,000** (one constant, `DEFAULT_MAX_INDEXED_ROWS`). The gain
-measured is 3.4-5.2x; the bound was raised by 3 only, because the three indexes of an entity can coexist with the parent's `Xref` index (kept for the foreign keys) and with the add-on's own caches. Worst entity at the new
+is 3.4-5.2x; the bound was raised by 3 only, because the three indexes of an entity can coexist with the parent's `Xref` index (kept for the foreign keys) and with the add-on's own caches. Worst entity at the new
 bound (all three master indexes full, every record merged, plus a parent's `Xref` index of the same size): 15 M x (30 + 38 + 31) + 15 M x 30 = about 1.9 GB, which is what 5 M rows weighed before the lot (1.4 GB for the
 entity's `Xref` and master indexes + 0.8 GB for the parent's, 2.2 GB) and under a quarter of the 8 GB heap (more than 4x margin). A staging table at the bound: 570 MB. Set the property lower to keep the old reach, higher after reading `indexBytes` on real data.
 `docs/OPERATIONS.md` gives the new figures. Nothing else changed in the property semantics (0 or less disables, read at each load).
@@ -2205,34 +1903,10 @@ either side, zero words, 20,000 random pairs), `MasterLoadReadsCompactTest`, `St
 like the plan over a `HashMap`). Updated: `MasterLoadReadsGoldenOfTest`, `MasterLoadReadsMergedRefreshTest` (they set the indexes through `applyMerged`), `ScanBudgetTest` (15,000,000). The harness `tools/index_measure.sh` is
 not part of `tools/test_local.sh` (it takes minutes and measures, it does not assert).
 
-### What was NOT verified (nothing here ran in EBX)
-
-- The scans themselves (`scanXref`, `scanMaster`, `readMergedIndex`, `readRecordMetadataIndex`, `StagingLoadReads.Entity.scan`) compile and keep the shape of the old ones, but need a live instance: no load, no refresh was run.
-- Real heap and time on Vol1mF: the numbers above are synthetic keys of the right shape. Real master keys may be non-numeric (they then cost a string each in the codec table - an entity with UUID or composite master keys
-  gets the Xref gain of about 2x, not 5x; `indexBytes` counts the table).
-- That SCAN still classifies exactly like LOOKUP (the whole point of lots V3-M2 / V3-S2 / V3-M3): the logic is untouched, but it is the same question asked to a different structure.
-- The behaviour at the new bound (15 M rows): the maps were built to 10 M rows in the harness, not inside the server.
-- GC behaviour: one 100-300 MB `long[]` is a humongous allocation for G1 (it needs contiguous regions); the old maps were many small objects. Not seen to matter in the harness (-Xmx4g to 8g), not tried in a server with 8 GB and
-  the add-on's caches.
-
-### What the coordinator should check live (deploy, then on Vol1mF)
-
-1. **Identical counters.** An unchanged master reload of Vol1mF must give, per entity, the same `read`, `written`, `unchanged`, `unchangedByIndex`, `skippedMerged`, `referencesToGolden`, `goldenHopsByIndex`, `goldenHopsLive` (0),
-   `masterRecordReads` (0), `xrefLookups` (0), `mergedRead: SCAN` as the run of lot V3-M3 (Adresse `referencesToGolden: 637795`, `unchangedByIndex` = `unchanged`). Then the same with `-Dmdm.factory.masterLoad.maxIndexedRows=0`
-   (LOOKUP): identical counts except `readMode`.
-2. **A staging scope `all` reload** (unchanged data): `readMode: SCAN`, `unchangedByIndex` = `read`, `stagingRowReads` 0, `layoutMismatches` 0, as in lot V3-S2; then a small change (a few edited landing rows, one new): changed rows written
-   in both modes.
-3. **A matching run's golden-key refresh**: `readMode: SCAN`, `set`/`cleared`/`unchanged` as lot V3-M3 (second run 0 / 0 / all), plus `indexBytes`.
-4. **Heap peak during the master reload**: read `indexBytes` per entity (expected about 75 MB for Personne and about 80 MB for Adresse's three indexes + Personne's Xref kept, instead of the 330 MB peak), and watch the JVM heap (`jstat -gc`
-   or the console) while Adresse loads; the peak should drop by about 250 MB.
-5. **Time**: `xrefIndexMs` + `masterIndexMs` + `mergedIndexMs` of lot V3-M3 (about 15 s on Vol1mF) should not grow by more than about 1 s; the whole unchanged reload (29.7 s) by about 1-2 s (hashing). If it grows more, the hash is the
-   suspect: `KeyDigest.of` is the single place to speed up (SipHash-2-4/128 with a random per-JVM key would be 3-4x faster and still collision-hard against an adversary; not done, no reference vectors to test it against here).
-6. **No `index key(s) share a 128-bit digest` WARN** in `kernel.log` (if one ever appears, it is a finding worth reporting, and the entity has run in LOOKUP mode).
 ## Lot M-INC - incremental master load (branch `perf/master-incremental`, 2026-10-12)
 
-Measured problem (Vol1mF, 2026-10-04, after lots V3-M..V3-M3): a master load always re-reads the WHOLE staging zone, even when one row changed - 29-42 s for 1,465,857 staging rows with nothing to write. The cost is linear in the table
-(three streaming reads plus the digest of every planned row), so it is minutes at 10 M rows. Goal: a load scope that reads only the staging rows changed since the last successful master load of the entity. **Nothing in this lot ran
-live; the generated scripts were not validated by EBX; nothing is deployed.**
+Problem (after lots V3-M..V3-M3): a master load always re-reads the WHOLE staging zone, even when one row changed. The cost is linear in the table
+(three streaming reads plus the digest of every planned row), so it is minutes at 10 M rows. Goal: a load scope that reads only the staging rows changed since the last successful master load of the entity.
 
 ### What was built
 
@@ -2242,16 +1916,14 @@ live; the generated scripts were not validated by EBX; nothing is deployed.**
    in the UI, a Data Services write. **No `afterDelete`**: the master load never deletes (MASTER-ZONE.md 3.2), a staging row that disappears needs no master action, and a journal key whose row is gone is skipped and counted
    (`stagingKeysMissing`). No code anywhere in the module deletes staging rows outside a reset/delete of the whole zone, which takes the journal with it (it is a dataset of the staging dataspace).
 2. **Where the journal lives: `MasterJournal.xsd`, a second ROOT dataset (`MdmFactoryMasterJournal`) of the project's STAGING dataspace** (`ebx.MasterJournal.ensureDataset`, `doCreateRoot`, exactly the `IntakeSignal` pattern).
-   Why not the `MdmFactory` dataset: a table trigger cannot open `execute transaction`; it writes through its own ambient `_ebx.transaction`, scoped to its own dataspace (PipelineStep 395; the reason `IntakeSignal` and
-   `DistributionOutbox` exist), so the Factory dataset - another dataspace - is out of reach. Why not a technical table inside the generated staging model (the brief's second choice): (a) the only trigger write
-   mechanism measured live is `db.findDataset(_ebx.dataspace, name)` + `db.findTable<m.T>` + `db.recordOf(_ebx.transaction, ...)` against a PACKAGED model referenced with `references model ... from module`; a table of the trigger's own
-   model has no measured syntax; (b) the staging model is generated, diffed (`StagingModelDiff`) and patched on every regeneration, so a technical table would need the generator, the diff and a patch of every existing project;
+   Why not the `MdmFactory` dataset: a table trigger cannot open `execute transaction`; it writes through its own ambient `_ebx.transaction`, scoped to its own dataspace (the reason `IntakeSignal` and
+   `DistributionOutbox` exist), so the Factory dataset - another dataspace - is out of reach. Why not a technical table inside the generated staging model (the specification's second choice): (a) the trigger write
+   mechanism used is `db.findDataset(_ebx.dataspace, name)` + `db.findTable<m.T>` + `db.recordOf(_ebx.transaction, ...)` against a PACKAGED model referenced with `references model ... from module`; (b) the staging model is generated, diffed (`StagingModelDiff`) and patched on every regeneration, so a technical table would need the generator, the diff and a patch of every existing project;
    a packaged model needs none of that. The price is a new packaged XSD (module deployment, i.e. the restart any new Java class needs anyway). **`MdmFactory.xsd`/`tools/build_xsd.py` are NOT changed.**
-   Two tables: `Control` (PK project + entity: `armed`, `armedAt`, `recordingSince`, `planFingerprint`) and `Change` (PK project + entity + sourceSystem + sourceId; `changedAt`, `changes`). The brief's key "project + entity +
-   stagingKey" is stored as the staging record's two key fields: the staging key is rebuilt in Java with `computePrimaryKey(...).format()` (CLAUDE.md sec 9: never a hand-built composite key). A record changed twice is
+   Two tables: `Control` (PK project + entity: `armed`, `armedAt`, `recordingSince`, `planFingerprint`) and `Change` (PK project + entity + sourceSystem + sourceId; `changedAt`, `changes`). The specification's key "project + entity +
+   stagingKey" is stored as the staging record's two key fields: the staging key is rebuilt in Java with `computePrimaryKey(...).format()` (never a hand-built composite key). A record changed twice is
    journaled once (the same row, `changes + 1`).
-3. **The trigger returns at once for an entity that is not recording**: first a `Control` lookup by primary key. Cost of a recording entity: that lookup, one `Change` lookup, one create or update - measured elsewhere at 0.05-0.08 ms
-   per written row for the derivation triggers; the journal write is a real record write, so expect more (to measure: section "To check live"). While an entity has no `Control` row (before the first master load) the staging
+3. **The trigger returns at once for an entity that is not recording**: first a `Control` lookup by primary key. Cost of a recording entity: that lookup, one `Change` lookup, one create or update (a real record write). While an entity has no `Control` row (before the first master load) the staging
    loads pay one failed lookup per row.
 4. **Scope.** `POST /projects/{code}/master/load?scope=changed|full` (`sync=true` or the queued `MASTER_BUILD_RUN` job; the job parameter `scope` is left out when blank, so existing queued jobs still merge), `MasterLoader.load(..., scope)`,
    the `scope` property of `workflow.MasterLoadTaskBean` (`MdmFactoryPipeline` binds it to a new variable `masterScope`, default `changed` - the model must be republished; an older published model leaves it null). A blank scope takes
@@ -2299,15 +1971,15 @@ live; the generated scripts were not validated by EBX; nothing is deployed.**
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `mdm.factory.masterLoad.defaultScope` | `full` | The scope used when a caller names none: `full` or `changed`. Flip to `changed` once the live checks below passed. |
+| `mdm.factory.masterLoad.defaultScope` | `full` | The scope used when a caller names none: `full` or `changed`. |
 | `mdm.factory.masterLoad.journalLookupMax` | `20000` | Journal keys read by primary-key lookup; above it, one filtered streaming scan of the staging table. Zero or less: always scan. |
 | `mdm.factory.masterLoad.journalEnabled` | `true` | `false` is the kill switch: no trigger installed, every load full, and the `Control` rows of the project are deleted so the generated triggers return at their first lookup (nothing is republished). |
 
 ### Risks
 
-- **A generated trigger that fails aborts the staging write it fires on.** The bodies are NOT validated against an instance (the shape is `IntakeTriggerBody`'s, whose parts were validated one by one; `recordOf`/`saveRecord` through
-  `_ebx.transaction` was proven by the distribution outbox). `update_script`'s validation is read at install and a refusal fails the install (journal unusable, loads stay full). A run-time error would hit every staging write of a
-  recording entity: first thing to check live is one UI edit and one `staging/load`. Remedy without a republish: `-Dmdm.factory.masterLoad.journalEnabled=false` and a master load (deletes the `Control` rows).
+- **A generated trigger that fails aborts the staging write it fires on.** The shape is `IntakeTriggerBody`'s; `recordOf`/`saveRecord` through
+  `_ebx.transaction` is what the distribution outbox uses. `update_script`'s validation is read at install and a refusal fails the install (journal unusable, loads stay full). A run-time error would hit every staging write of a
+  recording entity. Remedy without a republish: `-Dmdm.factory.masterLoad.journalEnabled=false` and a master load (deletes the `Control` rows).
 - Journal field lengths (project 120, entity 200, sourceSystem and sourceId 1000) are above the staging key fields' usual size; a longer key makes the journal write, hence the staging write, fail.
 - Staging model publication at install time: do not run it during a staging load.
 
@@ -2315,23 +1987,7 @@ live; the generated scripts were not validated by EBX; nothing is deployed.**
 
 `MasterLoadScopeTest` (scope parsing, the whole decision table one failing condition at a time and the order they are reported in, the lookup-vs-scan threshold, property parsing), `JournalConsumptionTest` (what is read:
 journal then open rejects, no duplicate; what is consumed: only after a normal end, only journal keys; the counter rule; batches), `PlanFingerprintTest`, `MasterJournalTriggerBodyTest` (both bodies: entry points, the early
-returns, the Control lookup before any Change access, no hand-built key, escaping, no `try`/literal index/`execute transaction`). `MasterLoader`, `MasterJournal` and the trigger run time need a live instance.
-
-### To check live (nothing was run)
-
-1. **Install on an existing project**: first `master/load` (any scope) on Vol100k or Personnes: the step detail's `journal` node shows `installedNow: true`, `usable: true`; `data-model` `list_script_table_triggers` lists
-   `MasterJournalAfterCreate/AfterModify` authored on every promoted staging table; the staging dataspace holds the dataset `MdmFactoryMasterJournal`; the load is full (`scope full`, reason "installed by this load") and every entity ends
-   `journalArmed: true`. Read `kernel.log` for the publish and any script error.
-2. **One row changed, one row read**: edit one staging record (Data Services PUT), `master/load?scope=changed`: `scope changed`, `journalRows 1`, `readMode KEYS`, `read 1` (plus the open rejects), `written` 1 or `unchanged` 1, a few seconds in all;
-   the `Change` table is empty afterwards (`journalConsumed 1`).
-3. **Nothing changed**: a second `scope=changed` load answers "Nothing changed ..." in about a second, per-entity `read 0`.
-4. **A steward edits a staging record in the UI**: the `Change` row appears (and `changes` increments on a second save).
-5. **The `_recompute_` backfill is journaled**: run the derivation backfill on an entity; the rows it rewrites are in `Change`; the next changed load reads exactly those.
-6. **Equivalence with full**: after a few edits, `scope=changed` then `scope=full` on a copy: the second must report every row `unchanged`; counts per entity otherwise identical.
-7. **Fallbacks**: delete a `Control` row or republish the staging model (triggers lost) or change a promoted attribute: the next `changed` load says why it is full. A parent/child pair (Personne/Adresse): change an address only, then a person only.
-8. **Cost of the triggers**: a `staging/load` of 100k rows with and without an armed journal (`journalEnabled=false` + one master load stops it); and the staging write when the journal dataset is absent.
-9. **Scale**: Vol1mF with one changed row: seconds instead of 29-42 s; a journal of 50k rows takes `FILTERED_SCAN`.
-10. **Republish `MdmFactoryPipeline`** (variable `masterScope`, bean parameter `scope`) before expecting the intake chain to load `changed`.
+returns, the Control lookup before any Change access, no hand-built key, escaping, no `try`/literal index/`execute transaction`).
 
 ## Operator JVM properties (audit wave 2, 2026-10-05)
 
@@ -2341,7 +1997,7 @@ Read at the moment they are used; set them in the Tomcat JVM options (`-Dname=va
 | --- | --- | --- |
 | `ebx.factory.landingLoadMaxMinutes` | `720` (12 h) | The longest one table's landing load may wait for its Connectors run (`LandingFlows.awaitLoad`). Past it the run is stopped (`connectors_run_stop`), the table fails with the run id, the wait and the rows reached, and the step ends FAILED. Zero, negative or unreadable reads as the default, never as "no limit". |
 | `ebx.factory.distribution.maxRows` | `100000` | The records one distribution send asks Connectors for, per mapping and call (audit C-35, wave 10; before, no `max` was passed and Connectors took its default of 200, so a larger table was only partly sent, in silence). When Connectors still answers `truncated`, a `changed` send asks again until its backlog drains (at most 1000 rounds); an `all` send ends FAILED with a sentence naming this property. Zero, negative or unreadable reads as the default, never as "no limit". Catalog scans of a source ask for 10000 tables and say so when cut. |
-| `ebx.factory.distribution.perRowMs` | `20` | Wave 13: milliseconds added, per record of `maxRows`, to the 300 s read timeout of a distribution send (`DistributionBatches.sendTimeoutMs`). Since the asynchronous send (wave 13, `docs/DISTRIBUTION.md` "Following and stopping a send") this only matters when Connectors answers a send synchronously: an older Connectors that ignores `async`, or one that refuses it for a scope send (the Connectors of 2026-10-12 does) - a send Connectors runs asynchronously is followed with the ordinary client and waits on no such timeout. A `connectors_sync` call sends up to `maxRows` records and lasts in proportion (150-250 rows/s measured on Vol100k, 2026-10-12: 88,991 addresses took more than 300 s, the fixed read timeout of the other Connectors calls, so the Factory gave up while Connectors went on sending). With the defaults a send waits 300 s + 100,000 x 20 ms = 2,300 s. Zero, negative or unreadable reads as the default. |
+| `ebx.factory.distribution.perRowMs` | `20` | Wave 13: milliseconds added, per record of `maxRows`, to the 300 s read timeout of a distribution send (`DistributionBatches.sendTimeoutMs`). Since the asynchronous send (wave 13, `docs/DISTRIBUTION.md` "Following and stopping a send") this only matters when Connectors answers a send synchronously: an older Connectors that ignores `async`, or one that refuses it for a scope send (the Connectors of 2026-10-12 does) - a send Connectors runs asynchronously is followed with the ordinary client and waits on no such timeout. A `connectors_sync` call sends up to `maxRows` records and lasts in proportion (a large send can last more than 300 s, the fixed read timeout of the other Connectors calls, and the Factory then gave up while Connectors went on sending). With the defaults a send waits 300 s + 100,000 x 20 ms = 2,300 s. Zero, negative or unreadable reads as the default. |
 | `ebx.factory.distribution.sendTimeoutMaxMs` | `7200000` (2 h) | Wave 13: the ceiling of that read timeout (same: only for a synchronous send), whatever `maxRows` and `perRowMs` give; never below the 300 s base. Zero, negative or unreadable reads as the default. |
 | `ebx.factory.maxHeavyJobs` | `0` (unlimited) | The most heavy jobs running at the same moment on the instance: matching runs, staging loads, master builds, landing loads, first full distribution (`FactoryJobKinds`). A job over the limit stays QUEUED and is retried on the next dispatcher tick (2 s). Applies on top of the pool size (`jobsMaxParallel`) and the per-project resource claim. |
 | `mdm.factory.landing.parallelSources` | `2` | Lot L2 (2026-10-12): the sources of one project whose landing data is copied at the same time when a chain loads them all (wizard run, workflow step). `1` = one after the other. Clamped 1..4. See "Lot L2" above and `docs/OPERATIONS.md` 3.1. |

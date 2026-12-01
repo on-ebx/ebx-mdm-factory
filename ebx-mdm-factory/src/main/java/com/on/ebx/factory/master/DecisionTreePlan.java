@@ -21,10 +21,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * codebase used until 2026-09-22 (a cascade is simply the special case where every {@code onTrue} is already
  * a leaf).
  * <p>
- * <b>2026-09-22, structural rework (the product owner, "C'est parfait" on `docs/mockups/review-match-plan-binary-tree.html`,
+ * <b>2026-09-22, structural rework (`docs/mockups/review-match-plan-binary-tree.html`,
  * read FIRST - it fixes this class' shape, the flat node list an LLM answers, and the validation rules).</b>
- * {@code matching_config_schema} (measured 2026-09-22, quoted in full in the mockup and in `CLAUDE.md` &sect;8's
- * own "the add-on's tree shape" note) is the source of truth this class mirrors: a nested {@code decisionTree}
+ * {@code matching_config_schema} (quoted in full in the mockup) is the source of truth this class mirrors: a nested {@code decisionTree}
  * node is {@code {name, function, params[{name,value}], fields[{field,algorithm,params[],
  * bothNullValueHandling,oneNullValueHandling}], trueNode, falseNode}}; a leaf is
  * {@code {name:"MATCHED"|"SUSPECTED"|"NOT_MATCHED", function:null, fields:[], params:[]}} - the LIVE
@@ -140,8 +139,7 @@ public final class DecisionTreePlan
 		 * {@code cityKey}) - a match-and-merge "Use relationships = By foreign key" field, never a plain attribute of
 		 * the entity the plan is FOR. When non-null, {@link #field} names the CHILD's own attribute (e.g. {@code
 		 * "cityKey"}), not a field of the parent. This class stays product-neutral about relation fields exactly as it
-		 * already is about everything else: it only carries the concept and round-trips it. Native since add-on
-		 * 6.3.0.5-RC3 (`docs/MATCHING.md` sect;33): {@code master.MatchingPolicyTranslator} rewrites {@link #field} to
+		 * already is about everything else: it only carries the concept and round-trips it. Native in the add-on (`docs/MATCHING.md` sect;33): {@code master.MatchingPolicyTranslator} rewrites {@link #field} to
 		 * the absolute business-object path {@code root/<ChildTable>/<childField>} just before {@link #toNested}, which then also writes
 		 * {@code businessObjectField} on the tree field.
 		 */
@@ -160,8 +158,8 @@ public final class DecisionTreePlan
 		 * different parent must never disqualify a pair the entity's OWN identity fields already matched). Never
 		 * inferred from shape here (same "explicit beats inferred" reasoning as {@link Node#contradiction}'s own
 		 * Javadoc: DecisionTreePlan carries no attribute-role vocabulary at all, and a plain single-field node with
-		 * {@code DO_NOTHING} null handling is exactly the shape of the ordinary bug this lot fixes - CLAUDE.md
-		 * &sect;15's own "single-field ALL_FIELDS null exemption too broad" entry). Used only by {@link
+		 * {@code DO_NOTHING} null handling is exactly the shape of the ordinary bug this lot fixes - the
+		 * "single-field ALL_FIELDS null exemption too broad" finding). Used only by {@link
 		 * #isIdentityCountingNode} to keep exempting a genuine parent-confirmation field from {@code
 		 * IDENTITY_COUNT_FIELD_ONE_NULL_MUST_NOT_MATCH} while an ordinary single-field identity node (no role
 		 * information at all, e.g. a bare {@code phoneE164}) is no longer exempted merely for having one field.
@@ -211,7 +209,7 @@ public final class DecisionTreePlan
 		 * leaf) before a weaker, similarity-based verdict downstream ({@code onTrue}, continuing to another node)
 		 * gets the chance to confirm it anyway. Explicit rather than shape-inferred because the exact same shape
 		 * (exact algorithm, onFalse NOT_MATCHED, onTrue continuing) is ALSO the ordinary, far more common "identity
-		 * gate above a further check" cascade node (checked live: PersVol7's own child-entity plans use it
+		 * gate above a further check" cascade node (child-entity plans use it
 		 * routinely, with no contradiction semantics at all) - only the MODEL knows which meaning it intends for a
 		 * given node, so it must say so. Defaults {@code false}: every plan built before this lot, and every node a
 		 * model never marks, is entirely unaffected by the {@code CONTRADICTION_NODE_*} rules in {@link #validate}.
@@ -394,7 +392,7 @@ public final class DecisionTreePlan
 		field.weight = pJson.hasNonNull("weight") ? Integer.valueOf(pJson.path("weight").asInt()) : null;
 		field.minimumScore = pJson.hasNonNull("minimumScore") ? Integer.valueOf(pJson.path("minimumScore").asInt()) : null;
 		field.predicate = pJson.hasNonNull("predicate") ? pJson.path("predicate").asText() : null;
-		// lot R7 fix, coordinator review of 913775c7 (2026-09-27): read the short key FIRST (this class' own
+		// lot R7 fix, review of 913775c7 (2026-09-27): read the short key FIRST (this class' own
 		// round-trip convention, class Javadoc), falling back to the long add-on-shape key ONLY when the short one
 		// is absent - a plan stored BEFORE the R7 fix (MatchPlanLlmPass used to write the long keys here by mistake)
 		// still carries "bothNullValueHandling"/"oneNullValueHandling" and must keep translating to its own real
@@ -536,26 +534,26 @@ public final class DecisionTreePlan
 	 * Pure structural validation - never throws, always returns every reason it found (never stops at the
 	 * first). See class Javadoc for the shape this checks against `docs/mockups/review-match-plan-binary-tree.html`'s
 	 * own rules: exactly one root, every node reachable from it, no cycle, EVERY NODE HAS EXACTLY ONE PARENT
-	 * (2026-09-22, coordinator follow-up below - {@code NODE_SHARED}), every {@code onTrue}/{@code onFalse}
+	 * (2026-09-22, follow-up below - {@code NODE_SHARED}), every {@code onTrue}/{@code onFalse}
 	 * resolves (to a leaf or a real node id), {@link #FUNCTION_AVERAGE} needs {@link Node#minimumScore},
 	 * {@link #FUNCTION_AT_LEAST_N} needs {@link Node#minimumMatches} &le; its own field count, a
 	 * {@link #FUNCTION_PREDICATE} field needs {@link FieldRef#predicate}, and (only when the corresponding list is
 	 * non-null - see {@code MatchPlanLlmPass.Session}'s own use of the algorithm list) the function/algorithm
-	 * vocabulary. {@code SAME_OUTCOME_BOTH_BRANCHES} (PersVol5, 2026-09-26 live failure): a node whose {@code
+	 * vocabulary. {@code SAME_OUTCOME_BOTH_BRANCHES} (2026-09-26): a node whose {@code
 	 * onTrue} and {@code onFalse} name the exact same target (leaf or node id) decides nothing - match-merge
 	 * itself refuses this at generate/apply time with an uninformative message, so it is caught here first, at
 	 * propose/validate time, for every plan (not only a relation-field one). {@code RELATION_NODE_OUTCOMES_MUST_DIFFER}
-	 * (lot R9, 2026-09-27 live failure, PersVol7 run 169): a node comparing at least one relation ({@link
+	 * (lot R9, 2026-09-27): a node comparing at least one relation ({@link
 	 * FieldRef#via}) field whose {@code onTrue} and {@code onFalse} both name one of {@link #LEAF_MATCH}/
 	 * {@link #LEAF_SUSPECTED} (the same one, or not) decides nothing once auto-merge downgrades {@code MATCH} to
 	 * {@code SUSPECTED} everywhere - the child evidence would silently never reach the add-on (see {@code
 	 * MatchingPolicyTranslator#collapseSameOutcomeNodes}). Caps: {@link #MAX_NODES} nodes, {@link #MAX_DEPTH} deep.
 	 * <p>
-	 * <b>2026-09-22, coordinator follow-up (same day as this whole lot) - a plan is a TREE, not a DAG.</b> The
+	 * <b>2026-09-22, follow-up (same day as this whole lot) - a plan is a TREE, not a DAG.</b> The
 	 * mockup (`docs/mockups/review-match-plan-binary-tree.html`) was first misread as allowing one node to be
 	 * reached from two different parents (N5 from both N3's false branch and N4's true branch) - re-reading the
 	 * SVG paths shows it is in fact a strict tree (N3's false branch is its own {@code NOT_MATCHED} leaf; only
-	 * N4's true branch reaches N5). The coordinator settled the design question this raised either way: a node
+	 * N4's true branch reaches N5). The design question this raised was settled either way: a node
 	 * has EXACTLY ONE PARENT, exactly like the add-on's own nested {@code trueNode}/{@code falseNode} shape
 	 * (which has no way to reference a node twice at all - two uses would have to be two independent copies).
 	 * {@code NODE_SHARED} enforces it: a node id named by more than one {@code onTrue}/{@code onFalse} anywhere
@@ -628,7 +626,7 @@ public final class DecisionTreePlan
 			DecisionTreePlan.validateNode(node, ids, allowedFunctions, pAllowedAlgorithms, reasons);
 		}
 
-		// NODE_SHARED (2026-09-22, coordinator follow-up - see this method's own Javadoc): a node id may be named
+		// NODE_SHARED (2026-09-22, follow-up - see this method's own Javadoc): a node id may be named
 		// by at most one onTrue/onFalse anywhere in the plan - one parent, like the add-on's own nested shape.
 		// Only a target that IS a known node id is counted (a leaf is meant to be referenced by many nodes; an
 		// unknown target is already reported by UNKNOWN_BRANCH_TARGET above, never double-reported here).
@@ -666,11 +664,11 @@ public final class DecisionTreePlan
 	 * attributes - per {@code pRelationCatalog} (null means "no relation field is legal at all": every {@code via}
 	 * is then reported as unknown);</li>
 	 * <li>{@code RELATION_FIELD_ALONE_AT_ROOT}: the {@link Plan#root} node must compare at least one NON-relation
-	 * field - pre-clustering search always runs on the entity's OWN attributes (CLAUDE.md &sect;8), so a root that
+	 * field - pre-clustering search always runs on the entity's OWN attributes, so a root that
 	 * compares only child evidence has nothing of its own to search candidates on;</li>
 	 * <li>{@code RELATION_FIELD_IS_CLUSTERING_FIELD}: {@code pClusteringFieldNames} (the plan's own
 	 * {@code clusteringFields}, bare names) must never name a relation field's {@link FieldRef#field} - a
-	 * relationship field cannot be the add-on's pre-clustering key (CLAUDE.md &sect;8: a decision-tree relationship
+	 * relationship field cannot be the add-on's pre-clustering key (a decision-tree relationship
 	 * field is compared by best-pair over the child rows, not the parent's own {@code searchStrategy}).</li>
 	 * </ul>
 	 *
@@ -797,7 +795,7 @@ public final class DecisionTreePlan
 		}
 		DecisionTreePlan.validateBranch(id, "onTrue", pNode.onTrue, pIds, pReasons);
 		DecisionTreePlan.validateBranch(id, "onFalse", pNode.onFalse, pIds, pReasons);
-		// SAME_OUTCOME_BOTH_BRANCHES (PersVol5, 2026-09-26 live failure): a node whose onTrue and onFalse are the
+		// SAME_OUTCOME_BOTH_BRANCHES (2026-09-26): a node whose onTrue and onFalse are the
 		// exact same target (a leaf OR another node id) decides nothing - the comparison it makes never changes
 		// where the pair ends up - and match-merge itself refuses it at generate/apply time with an uninformative
 		// message ("The outputs from the Same <node> data comparison node cannot connect to the same type of
@@ -811,7 +809,7 @@ public final class DecisionTreePlan
 				+ "' - the comparison decides nothing, since either result leads to the same outcome. Route onFalse to a different outcome "
 				+ "(or another node), or remove this node from the tree.");
 		}
-		// RELATION_NODE_OUTCOMES_MUST_DIFFER (lot R9, 2026-09-27, docs/MATCHING.md sect;40, live PersVol7 run 169):
+		// RELATION_NODE_OUTCOMES_MUST_DIFFER (lot R9, 2026-09-27, docs/MATCHING.md sect;40):
 		// a node carrying at least one relation (child) field must actually DISCRIMINATE on it. Auto-merge is a
 		// product policy this plan cannot see (DecisionTreePlan stays neutral about it - same reasoning as
 		// MatchingPolicyTranslator#forceMatchedLeavesToSuspected's own Javadoc) and is OFF by default (a human
@@ -826,7 +824,7 @@ public final class DecisionTreePlan
 		// node itself (like SAME_OUTCOME_BOTH_BRANCHES above), so it runs in validateNode - every validate overload
 		// gets it for free, both at propose time (MatchPlanLlmPass.Session#proposeMatchPlan's own relation-aware
 		// validate call) and before any MCP write (MatchingPolicyTranslator#buildMatchingPolicyFromPlan's own
-		// plain DecisionTreePlan.validate(plan) call already gates every configure step on it - CLAUDE.md sect;13's
+		// plain DecisionTreePlan.validate(plan) call already gates every configure step on it - the
 		// "no new call site needed" precedent, same as SAME_OUTCOME_BOTH_BRANCHES itself).
 		boolean hasRelationField = false;
 		for (final FieldRef field : pNode.fields)
@@ -844,20 +842,18 @@ public final class DecisionTreePlan
 				+ "then equivalent) - the child evidence would never actually discriminate anything. Route the other branch to NOT_MATCHED, or to another "
 				+ "node comparing a coarser child-evidence level or an independent identifier, never to MATCH or SUSPECTED.");
 		}
-		// IDENTITY_COUNT_FIELD_ONE_NULL_MUST_NOT_MATCH (lot R13, 2026-09-28, docs/MATCHING.md dated entry, live
-		// PersVol7 measurement 2026-09-27 23:51; narrowed by lot R14, 2026-09-28, CLAUDE.md &sect;15 "single-field
-		// ALL_FIELDS null exemption too broad", live project ret): a node that COUNTS agreeing fields - AT_LEAST_N
+		// IDENTITY_COUNT_FIELD_ONE_NULL_MUST_NOT_MATCH (lot R13, 2026-09-28, docs/MATCHING.md dated entry;
+		// narrowed by lot R14, 2026-09-28, "single-field
+		// ALL_FIELDS null exemption too broad"): a node that COUNTS agreeing fields - AT_LEAST_N
 		// always, a MULTI-field ALL_FIELDS used the same way, or (since R14) a SINGLE-field ALL_FIELDS node UNLESS
 		// its one field is a relation ("via") field or is explicitly marked {@link FieldRef#referenceRole} (a
 		// genuine parent-confirmation node, per checkParentConfirmationNodeShape's own contract - both already
 		// define their own null handling deliberately; see #isIdentityCountingNode) - and whose onTrue leads
 		// straight to a terminal outcome (MATCH or SUSPECTED, DecisionTreePlan.isAmbiguousOutcomeLeaf reused, same
 		// predicate RELATION_NODE_OUTCOMES_MUST_DIFFER above already uses) must never let a MISSING key on one side
-		// count as an AGREEING key. Measured live: the add-on's own "At least N fields match"/"All fields match"
+		// count as an AGREEING key. The add-on's own "At least N fields match"/"All fields match"
 		// functions count a field whose oneNullValueHandling is DO_NOTHING as agreeing, not abstaining, when the
-		// other side's value is simply absent. On a real volume test this produced 302 of 309 false ERP-ERP pairs
-		// from a multi-field counting node (one equal key + one null key counted as "2 of 3 fields match"); a
-		// SEPARATE live project (ret) then showed the identical failure on a single-field node - "same first name +
+		// other side's value is simply absent. This produced false pairs from a multi-field counting node (one equal key + one null key counted as "2 of 3 fields match"), and the identical failure on a single-field node - "same first name +
 		// vaguely similar last name" pairs sent to SUSPECTED whenever an ordinary identifier (e.g. phoneE164, no
 		// role at all) was simply missing on one side, because R13's own exemption treated EVERY single-field
 		// ALL_FIELDS node as a parent-confirmation/relation node, never checking whether it actually was one. A
@@ -892,7 +888,7 @@ public final class DecisionTreePlan
 		// an EXPLICIT, model-given marker, never inferred from the node's shape alone. The exact shape a genuine
 		// contradiction node needs (onFalse the plain NOT_MATCHED leaf, onTrue CONTINUING to another node, never a
 		// leaf) is ALSO the shape of the ordinary, far more common "identity gate above a further check" cascade
-		// node (measured live: PersVol7's own child-entity plans route an exact-algorithm identity field this exact
+		// node (child-entity plans route an exact-algorithm identity field this exact
 		// way with no contradiction semantics at all) - inferring "contradiction" from shape alone would wrongly
 		// refuse every such ordinary gate node unless it too carried DO_NOTHING, which is not what it needs. Only a
 		// node the model itself marks {@code contradiction: true} is ever checked by this rule - see {@link
@@ -943,14 +939,14 @@ public final class DecisionTreePlan
 	 * True when {@code pNode} COUNTS a set of fields agreeing with each other rather than requiring every field to
 	 * reach its own threshold independently in the ordinary sense - {@code AT_LEAST_N} always, a MULTI-field
 	 * {@code ALL_FIELDS} always, and (lot R14, 2026-09-28 - see {@link #validateNode}'s own dated comment for the
-	 * live bug this narrows) a SINGLE-field {@code ALL_FIELDS} node UNLESS its one field is a relation ({@code via})
+	 * bug this narrows) a SINGLE-field {@code ALL_FIELDS} node UNLESS its one field is a relation ({@code via})
 	 * field or is explicitly marked {@link FieldRef#referenceRole} - a genuine parent-confirmation node, per
 	 * {@code MatchPlanLlmPass.Session#checkParentConfirmationNodeShape}'s own contract, or a relation-match node,
 	 * per {@code checkRelationMatchNodeShape}'s, both of which already define their own {@code DO_NOTHING} null
 	 * handling deliberately and must keep it. An ORDINARY single-field identity node (no relation, no
 	 * {@code referenceRole} marker - e.g. a bare {@code phoneE164}) is no longer exempted merely for having one
 	 * field: R13's own blanket "a single-field ALL_FIELDS node is never counting anything" assumption was too
-	 * broad (CLAUDE.md &sect;15's dated entry). Used only by the {@code IDENTITY_COUNT_FIELD_ONE_NULL_MUST_NOT_MATCH}
+	 * broad. Used only by the {@code IDENTITY_COUNT_FIELD_ONE_NULL_MUST_NOT_MATCH}
 	 * rule above.
 	 */
 	private static boolean isIdentityCountingNode(final Node pNode)
@@ -1004,7 +1000,7 @@ public final class DecisionTreePlan
 	}
 
 	/**
-	 * Lot R16 (2026-09-28, `docs/MATCHING.md` &sect;46, live PersVol7 measurement): the bare field name(s) of
+	 * Lot R16 (2026-09-28, `docs/MATCHING.md` &sect;46): the bare field name(s) of
 	 * every "standalone shared identifier" node found in {@code pPlan}'s LEADING chain from the root - a
 	 * PURELY STRUCTURAL notion, read off the tree's own shape, never a column name or business-word guess (this
 	 * class stays domain-neutral, same discipline as every other rule here). Feeds {@code
@@ -1028,7 +1024,7 @@ public final class DecisionTreePlan
 	 * terminal outcome ({@link #isAmbiguousOutcomeLeaf} - {@link #LEAF_MATCH} or {@link #LEAF_SUSPECTED}) <b>or, for the ROOT node only
 	 * (lot MT, 2026-10-04), is another node from which at least one path reaches such an outcome</b> ({@link #leadsToPositiveOutcome}):
 	 * an exact key whose true side only leads to NOT_MATCHED decides nothing positive and gets no dominance. A later node of the chain whose
-	 * true side continues to another node is still not an identifier (the measured E3 tree: {@code phoneE164} then a names confirmation).
+	 * true side continues to another node is still not an identifier (the E3 tree: {@code phoneE164} then a names confirmation).
 	 * <p>
 	 * Returns bare (slash-less) field names, in root-to-leaf order, one per qualifying node (a plan may stack
 	 * more than one standalone-identifier node before its first similarity node - each is returned, and {@code
@@ -1051,8 +1047,8 @@ public final class DecisionTreePlan
 		while (currentId != null && !DecisionTreePlan.isLeaf(currentId) && visited.add(currentId))
 		{
 			final Node node = pPlan.byId(currentId);
-			// lot MT (2026-10-04): the ROOT's onTrue may also be another node that can reach a positive outcome (Vol1mF: root emailKey, onTrue = a
-			// confirmation node); a LATER chain node still needs a terminal onTrue (E3's phone -> names confirmation keeps its weight, measured)
+			// lot MT (2026-10-04): the ROOT's onTrue may also be another node that can reach a positive outcome (root emailKey, onTrue = a
+			// confirmation node); a LATER chain node still needs a terminal onTrue (E3's phone -> names confirmation keeps its weight)
 			final boolean trueSideCounts = node != null && (DecisionTreePlan.isAmbiguousOutcomeLeaf(node.onTrue)
 				|| (currentId.equals(pPlan.root) && DecisionTreePlan.leadsToPositiveOutcome(pPlan, node.onTrue)));
 			if (node == null || !DecisionTreePlan.isStandaloneIdentifierNodeShape(node) || !trueSideCounts)
@@ -1090,7 +1086,7 @@ public final class DecisionTreePlan
 	}
 
 	/**
-	 * Lot MT (2026-10-04, Vol1mF: {@code emailKey} got weight 1 instead of 13 because its node's {@code onTrue} was ANOTHER node, not directly
+	 * Lot MT (2026-10-04, {@code emailKey} got weight 1 instead of 13 because its node's {@code onTrue} was ANOTHER node, not directly
 	 * SUSPECTED): {@code true} when {@code pTargetId} is a terminal outcome {@link #isAmbiguousOutcomeLeaf MATCHED/SUSPECTED}, or a node from
 	 * which at least ONE path (through either branch, to any depth) reaches one - i.e. an identical value on the identifier can lead to a pair
 	 * being kept, so the candidate search must find the pair on that value alone. A target that can only ever reach {@code NOT_MATCHED} (or
@@ -1133,7 +1129,7 @@ public final class DecisionTreePlan
 		}
 		if (!DecisionTreePlan.isLeaf(pTarget) && !pIds.contains(pTarget))
 		{
-			// lot M9 (2026-10-18, docs/MATCHING.md sec 63, live run 497): the model wrote a 12-node tree whose N5.onFalse named N7, a node it never defined, twice in a row -
+			// lot M9 (2026-10-18, docs/MATCHING.md sec 63): the model wrote a 12-node tree whose N5.onFalse named N7, a node it never defined, twice in a row -
 			// the refusal named neither the ids the tree DOES define nor the two ways out, and the breaker ended the entity on the second identical text.
 			final List<String> defined = new ArrayList<String>(pIds);
 			final String leaves = "onTrue".equals(pBranchName) ? DecisionTreePlan.LEAF_MATCH + ", " + DecisionTreePlan.LEAF_SUSPECTED + " or " + DecisionTreePlan.LEAF_NOT_MATCHED
@@ -1203,7 +1199,7 @@ public final class DecisionTreePlan
 	 * SUSPECTED} when the plan's {@code autoMerge} is false - a policy decision, deliberately kept out of this
 	 * product-neutral class.
 	 * <p>
-	 * <b>2026-09-22, coordinator follow-up: this method never has to "unroll" a shared subtree.</b> An earlier
+	 * <b>2026-09-22, follow-up: this method never has to "unroll" a shared subtree.</b> An earlier
 	 * revision of this class allowed a flat model where one node was reached from two different parents (a DAG,
 	 * not a tree) - since the add-on's own nested shape has no way to reference a node twice, {@code
 	 * toNestedTarget} would recurse into that node's subtree a second time and build an entirely separate copy
@@ -1310,7 +1306,7 @@ public final class DecisionTreePlan
 	/**
 	 * Freezes {@link Node#label} for every node of {@code pPlan} (computing {@link #labelFor} from each node's
 	 * CURRENT fields when the label is still blank) and disambiguates any COLLISION between two DIFFERENT
-	 * nodes' labels - lot R8 (2026-09-27, live PersVol7, PipelineStep 587, `docs/MATCHING.md` dated entry):
+	 * nodes' labels - lot R8 (2026-09-27, `docs/MATCHING.md` dated entry):
 	 * {@code generate_matching_policy} refused a tree with two nodes carrying the identical add-on-stored
 	 * {@code name} ("Duplicate decision node name in the decision tree: Similar firstName and lastName and
 	 * email and p...") - {@link #autoLabel} names a node purely from its {@code function}/{@code fields}, with
@@ -1401,7 +1397,7 @@ public final class DecisionTreePlan
 		out.put("field", fieldPath);
 		if (pField.isRelation())
 		{
-			// native relation field (add-on 6.3.0.5-RC3, `docs/MATCHING.md` sect;33): the tree field is the absolute path of the member
+			// native relation field (`docs/MATCHING.md` sect;33): the tree field is the absolute path of the member
 			// table's field; businessObjectField repeats it (the validator reads `field`, the server derives the relationship from the path)
 			out.put("businessObjectField", fieldPath);
 		}
@@ -1556,7 +1552,7 @@ public final class DecisionTreePlan
 	}
 
 	/**
-	 * Add-on build 6.3.0.5-RC3, measured live 2026-10-12 on the scratch model W13BO (`docs/MATCHING.md` sect;33): a relationship
+	 * Match and Merge (`docs/MATCHING.md` sect;33): a relationship
 	 * field is stored with the ABSOLUTE path of the member table's field - a decision-tree field reads back
 	 * {@code field = /root/Adresse/city}, a matching-policy field {@code field = null, businessObjectField = /root/Adresse/city,
 	 * useRelationships = BY_FOREIGN_KEY, location.associationTable = /root/Adresse/personneRef}. A field of the entity's OWN

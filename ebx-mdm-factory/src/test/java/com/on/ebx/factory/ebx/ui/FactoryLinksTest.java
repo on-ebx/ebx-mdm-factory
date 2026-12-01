@@ -37,12 +37,12 @@ public final class FactoryLinksTest
 		FactoryLinksTest.check("in RECORD mode", url.endsWith("&serviceMode=RECORD"));
 		FactoryLinksTest.check("the predicate names the code field", url.indexOf("predicate=./code") >= 0);
 		// "./code='Companies'" URL-encoded, except its own leading slash restored: %3D for '=', %27 for the quotes
-		FactoryLinksTest.check("the predicate's own slash stays literal (CLAUDE.md/TagReviewUserService: %2F next to service=...&serviceMode=RECORD fails to load)",
+		FactoryLinksTest.check("the predicate's own slash stays literal (TagReviewUserService: %2F next to service=...&serviceMode=RECORD fails to load)",
 			url.indexOf("predicate=./code%3D%27Companies%27") >= 0);
 		FactoryLinksTest.check("no other, unintended slash was restored", url.indexOf("%2F") < 0);
 	}
 
-	/** The exact case CLAUDE.md warns about: a code with a quote must be doubled before encoding, never string-concatenated raw. */
+	/** The XPath quoting case: a code with a quote must be doubled before encoding, never string-concatenated raw. */
 	private static void cockpitUrlEncodesACodeCarryingAQuoteASpaceAndABracket()
 	{
 		final String url = FactoryLinks.cockpitUrl(FactoryLinksTest.DATASPACE, FactoryLinksTest.DATASET, "It's 2 [x]");
@@ -62,7 +62,7 @@ public final class FactoryLinksTest
 		final String url = FactoryLinks.wizardUrl(FactoryLinksTest.DATASPACE, FactoryLinksTest.DATASET, "Companies");
 		FactoryLinksTest.check("targets ProjectWizard", url.indexOf("service=ProjectWizard") >= 0);
 		FactoryLinksTest.check("TABLE_VIEW mode (ProjectWizard is OnTableView, no record to select)", url.indexOf("serviceMode=TABLE_VIEW") >= 0);
-		FactoryLinksTest.check("no plain project= parameter (silently dropped by the ebx-ui route - CLAUDE.md's own note)", url.indexOf("&project=") < 0);
+		FactoryLinksTest.check("no plain project= parameter (silently dropped by the ebx-ui route)", url.indexOf("&project=") < 0);
 		FactoryLinksTest.check("the code travels as serviceParams, the (URL-encoded) base64 of {\"project\":\"Companies\"}",
 			url.endsWith("&serviceParams=" + FactoryLinksTest.expectedServiceParams("{\"project\":\"Companies\"}")));
 	}

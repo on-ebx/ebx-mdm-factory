@@ -54,7 +54,7 @@ public final class PerspectiveCompletionTest
 		final List<PerspectiveCompletion.Section<String>> existing = new ArrayList<PerspectiveCompletion.Section<String>>();
 		existing.add(PerspectiveCompletionTest.existingSection("s1", "Settings", PerspectiveCompletionTest.existingItem("Connection", "svc:FactoryConnection")));
 		final List<PerspectiveCompletion.Section<String>> packaged = new ArrayList<PerspectiveCompletion.Section<String>>();
-		// the coordinator's exact scenario: an item added to the packaged JSON after the perspective was first installed
+		// the exact scenario: an item added to the packaged JSON after the perspective was first installed
 		packaged.add(PerspectiveCompletionTest.packagedSection("Settings", PerspectiveCompletionTest.packagedItem("Connection", "svc:FactoryConnection"),
 			PerspectiveCompletionTest.packagedItem("Settings", "table:FactorySettings")));
 
@@ -95,7 +95,7 @@ public final class PerspectiveCompletionTest
 		PerspectiveCompletionTest.check("the packaged Connection item is reported missing", "Connection".equals(additions.get(0).missingItems.get(0).labelEn));
 	}
 
-	/** The coordinator's fix (2026-09-21): a target match is "exists" even when the label differs - a relabelled
+	/** The fix (2026-09-21): a target match is "exists" even when the label differs - a relabelled
 	 * item (translated, restyled, hand-edited once live) is still the same menu entry, not a duplicate to add. */
 	private static void sameTargetIsAMatchEvenWithADifferentLabel()
 	{

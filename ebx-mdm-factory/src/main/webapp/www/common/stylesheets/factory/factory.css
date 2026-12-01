@@ -7,7 +7,7 @@
    built by string concatenation, without knowing row counts ahead of time, avoids): .mdmf-subtitle and
    .mdmf-table-group. Loaded once per screen the same way the catalog loads catalog/home.css. */
 
-/* audit F-44 (2026-10-07): the brand colours follow the EBX perspective that displays the screen. Each pane writes the
+/* 2026-10-07: the brand colours follow the EBX perspective that displays the screen. Each pane writes the
    perspective's theme as --ebx-* custom properties on :root (ThemeTokens.java; the same names in Connectors and the
    catalog); every token below reads one of them, with the Factory's own colour as the fallback - a screen shown without
    a perspective looks exactly as before. The tints are mixed from --accent (color-mix), so a green or a blue theme
@@ -52,7 +52,7 @@
    border-color choice as mdmf-notice-info. */
 .mdmf-chip-info{background:var(--info-soft);color:var(--info);border-color:#b2ddff}
 
-/* fix/wizard-live-wave1 (2026-09-24, live bug item 1): a bare 1fr track has an implicit min-width of its
+/* wizard wave 1 (2026-09-24, bug item 1): a bare 1fr track has an implicit min-width of its
    content's own min-content, not 0 - a long unbroken value (a long code, a long URL) in either column forced
    the whole grid, and everything around it, wider than its container. minmax(0,1fr) is the standard fix:
    the track can still grow to share the row equally, but is now allowed to shrink below its content's
@@ -110,7 +110,7 @@
 /* delivery lot 2: a delivered-project banner (Cockpit) - the --info/--info-soft tokens already exist (lineage.css
    badges/chips) but had no .mdmf-notice variant yet; same shape as -ok/-warn/-bad above. */
 .mdmf-notice-info{background:var(--info-soft);border-color:#b2ddff;color:var(--info)}
-/* audit F-39: the engine's raw text under a localized notice (and a failed task's message in Recent tasks), folded. */
+/* the engine's raw text under a localized notice (and a failed task's message in Recent tasks), folded. */
 .mdmf-notice-details{margin-top:6px;font-size:12px}
 .mdmf-notice-details summary{cursor:pointer;font-weight:600}
 .mdmf-notice-detail-text{margin-top:4px;white-space:pre-wrap;word-break:break-word;color:#475467}
@@ -143,7 +143,7 @@
    source with the name, a platform chip and the connector, the active row tinted with the accent colours.
    .mdmf-combo-option sets display:flex, so its [hidden] state needs its own display:none rule below - the class
    would otherwise win over the browser's own [hidden] styling (the exact trap wizard.js's toggle comment
-   describes; measured on the static preview, 2026-09-23: typing filtered nothing until this rule existed). ---- */
+   describes: typing filtered nothing until this rule existed). ---- */
 /* fix lot (2026-09-25, bug 3): the combo used to rely only on the block default (its own width:auto filling
    the parent) to stay inside its card - explicit width:100%+box-sizing so a narrow "Connect a live system"/
    "Pick a source already in the catalog" card never lets it (or its focus ring) creep past the card's own
@@ -161,7 +161,7 @@
 .mdmf-field .mdmf-combo input{padding-left:32px;width:100% !important;min-width:0 !important;box-sizing:border-box !important}
 .mdmf-combo-list{list-style:none;margin:4px 0 0;padding:4px;position:absolute;left:0;right:0;top:100%;z-index:30;max-height:320px;overflow-y:auto;background:#fff;border:1px solid #d0d5dd;border-radius:10px;box-shadow:0 8px 24px rgba(23,32,51,.12)}
 .mdmf-combo-list[hidden]{display:none}
-/* fix lot (2026-09-25, bug 3): measured on a narrow card (~240px, two cards side by side in .mdmf-grid-2) -
+/* fix lot (2026-09-25, bug 3): on a narrow card (~240px, two cards side by side in .mdmf-grid-2) -
    justify-content:space-between with .mdmf-combo-meta's fixed-width chips left .mdmf-combo-label almost no
    room ("Pers...", "CRM...", "ERP..." - unreadable). flex-wrap lets the meta chips drop to their own line
    instead of squeezing the label to near-zero; the label keeps a 160px flex-basis so it wins the first line
@@ -176,7 +176,7 @@
 .mdmf-combo-connector{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
 .mdmf-combo-empty{padding:10px;font-size:12.5px;color:var(--muted);font-style:italic}
 
-/* audit F-43: "Recent tasks" (wizard.RecentTasks) - the project's last background tasks, on the wizard and the Cockpit */
+/* "Recent tasks" (wizard.RecentTasks) - the project's last background tasks, on the wizard and the Cockpit */
 .mdmf-recent-tasks{margin:0 0 16px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 14px;font-size:13px}
 .mdmf-recent-tasks>summary{cursor:pointer;font-weight:700;padding:2px 0}
 .mdmf-recent-tasks>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}

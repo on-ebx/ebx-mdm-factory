@@ -14,7 +14,7 @@ import java.util.ResourceBundle;
  * together). The keys themselves live in one contiguous block of the shared properties files, prefixed
  * {@code wizard.step6.results.*} (not merely {@code results.*} - see {@link #get}) so they sort next to the
  * rest of step 6's keys and never collide with a key the step 7 (Summary) lot adds elsewhere in the same
- * file - task brief: "keep your message keys in the step-6 section of the bundles to limit merge conflicts".
+ * file - kept in the step-6 section of the bundles to limit merge conflicts.
  */
 final class MatchResultsMessages
 {

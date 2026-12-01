@@ -1,6 +1,6 @@
 package com.on.ebx.factory.staging;
 
-/** JUnit-free: run the main, a failure throws. Staging-proposal live-run fix, bug 4. */
+/** JUnit-free: run the main, a failure throws. Staging-proposal fix, bug 4. */
 public final class MappingScopeTest
 {
 	public static void main(final String[] pArgs)
@@ -21,7 +21,7 @@ public final class MappingScopeTest
 	private static void acceptedOnlyBehaviourUnchanged()
 	{
 		// ACCEPTED_ONLY never looked at entity/attribute/feed status before this fix - eligible() must not
-		// change that, even when they are REJECTED/SUPERSEDED (task brief: "must not change").
+		// change that, even when they are REJECTED/SUPERSEDED.
 		MappingScopeTest.check("ACCEPTED_ONLY: an ACCEPTED mapping is eligible whatever its entity/attribute/feed status",
 			MappingScope.ACCEPTED_ONLY.eligible("ACCEPTED", "SUPERSEDED", "REJECTED", "REJECTED"));
 		MappingScopeTest.check("ACCEPTED_ONLY: a PROPOSED mapping is still out of scope (unchanged)",
@@ -36,7 +36,7 @@ public final class MappingScopeTest
 
 	private static void proposalExcludesASupersededEntity()
 	{
-		// the exact bug measured live: StagingEntity 22/23 SUPERSEDED by StagingLlmSuggester's canonical merge.
+		// the bug: an entity SUPERSEDED by StagingLlmSuggester's canonical merge.
 		MappingScopeTest.check("PROPOSAL: excludes a mapping whose entity was SUPERSEDED",
 			!MappingScope.PROPOSAL.eligible("PROPOSED", "SUPERSEDED", "PROPOSED", "PROPOSED"));
 	}

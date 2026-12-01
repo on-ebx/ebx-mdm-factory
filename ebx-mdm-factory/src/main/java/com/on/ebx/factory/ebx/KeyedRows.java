@@ -15,10 +15,10 @@ import com.orchestranetworks.schema.Path;
 
 /**
  * Audit F-32 (2026-10-06): ONE read of a table for a whole set of parent keys, instead of one predicate query per parent. Only the primary
- * key of a Factory table is indexed (CLAUDE.md section 5), so every {@code ./entity='5'} query on a non-key field scans the table: the
+ * key of a Factory table is indexed, so every {@code ./entity='5'} query on a non-key field scans the table: the
  * wizard snapshot ran one such scan per source, landing table, entity, attribute and feed, on tables shared by every project. {@link #byKey}
  * answers all the parents of a snapshot with a single scan: a short key set becomes ONE {@code or} predicate (rows of other projects are
- * never materialised), a long one a single unfiltered streaming read joined in memory (the loaders' own pattern, CLAUDE.md section 15). Either
+ * never materialised), a long one a single unfiltered streaming read joined in memory (the loaders' own pattern). Either
  * way each key's rows come back in the table's own order, exactly what its own predicate query returned.
  * <p>
  * Equality is the one XPath {@code =} would give on a string or a foreign key: the stored text of the field, compared exactly; a null field

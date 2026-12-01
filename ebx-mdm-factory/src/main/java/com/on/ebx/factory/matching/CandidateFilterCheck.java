@@ -17,12 +17,11 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * Lot M8a (2026-10-04, {@code docs/MATCHING.md} &sect;51): does the Match and Merge add-on get CANDIDATE FILTERS out of this plan's decision tree?
  * <p>
- * <b>The rule being reproduced</b> (read by {@code javap} on the add-on's {@code MandatoryFieldSetFinder}, measured live at 1 M rows on 2026-10-04 -
- * project Vol1m, {@code mdm-volume-test/vol1m/FINDINGS.md}, variants C/D/E/E3). With the JVM option {@code -Debx.addon.mame.matching.
+ * <b>The rule being reproduced</b> (read by {@code javap} on the add-on's {@code MandatoryFieldSetFinder}). With the JVM option {@code -Debx.addon.mame.matching.
  * mandatoryFieldSets.enabled=true} the add-on derives from the tree ONE FIELD SET PER PATH to {@code MATCHED}/{@code SUSPECTED}. A path's set holds the
  * fields of the "All fields match" ({@code ALL_FIELDS}) nodes the path PASSES (the node's {@code onTrue} edge is the one followed - a node the path leaves
- * through {@code onFalse} says nothing about the pair that took that path, so it adds nothing; this reading is the one the measurements fit: variant D
- * showed the filters {@code {phoneE164}} OR {@code {emailKey}}, not {@code {emailKey, phoneE164}}) that satisfy ALL of:
+ * through {@code onFalse} says nothing about the pair that took that path, so it adds nothing; the filters are, for instance,
+ * {@code {phoneE164}} OR {@code {emailKey}}, not {@code {emailKey, phoneE164}}) that satisfy ALL of:
  * <ul>
  * <li>the field is a field of the table itself (a relation field, {@code via} set, never counts);</li>
  * <li>both {@code bothNull} and {@code oneNull} are {@code NOT_MATCH} (absent = {@code NOT_MATCH}, the value the translator writes for an absent one);</li>
@@ -30,7 +29,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * <li>its algorithm is {@code ebx-addon-mame@exact} or {@code ebx-addon-mame@exactFullText} (matched on the last {@code @} segment, case-insensitive).</li>
  * </ul>
  * The candidate search then keeps a pair only when it satisfies one of the sets. <b>If ONE path has an empty set, the add-on sets no filter at all</b>
- * and the candidate search falls back to a single weighted score over every field (measured: 9 times slower, ten points of recall lower, at 1 M rows).
+ * and the candidate search falls back to a single weighted score over every field.
  * <p>
  * This class reproduces that rule on the stored plan ({@code MatchPlan.requirements}), so the Factory can refuse, report and explain a plan before the add-on
  * silently ignores its keys. It reads the flat {@code {root, nodes[]}} shape (or the legacy {@code tiers} cascade) as JSON, independently of

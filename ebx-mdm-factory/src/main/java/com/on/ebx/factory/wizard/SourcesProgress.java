@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * Sources-landing lot SOURCES (2026-09-24): the JSON progress model of one {@code ebx.SourcesRun} pass - one
  * entry per connection-based application it is preparing (a person can keep dropping sample files or picking
- * catalog sources while it runs; those two ways in stay synchronous, task brief ss2 - only the guided-connection
+ * catalog sources while it runs; those two ways in stay synchronous - only the guided-connection
  * chain, {@code ebx.SourceOnboarder#onboardAll}, is what a run works through here). Same split and same JSON
  * shape convention as {@code staging.ProposalProgress}: pure, no EBX class, round-tripped through {@code
  * PipelineStep.detail} by the live side ({@code ebx.SourcesRun}), read back by the wizard's "Sources" screen
@@ -23,8 +23,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * list, {@link SourcesProgress}'s entries are keyed by CONNECTOR ID - a run only knows, at the moment it
  * starts, which applications are pending; {@link #newRun(List)} seeds one {@link Entry} per connector id
  * given, state {@link #WAITING}, and {@link #start}/{@link #finish} transition one entry at a time as the
- * run works through them IN ORDER, never in parallel (task brief ss2: "one {@code ebx.SourcesRun} per project
- * handling each pending application in turn").
+ * run works through them IN ORDER, never in parallel (one {@code ebx.SourcesRun} per project
+ * handling each pending application in turn).
  */
 public final class SourcesProgress
 {

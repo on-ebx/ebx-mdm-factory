@@ -137,7 +137,7 @@ def key_sets(tree):
 
 def records_of(rows, meta_rows, truth):
     """{record id: row + person + golden} for the master rows that map to a person of the truth. `golden` is the key of the golden record a MERGED record points to (RecordMetadata.goldenId,
-    a foreign key: a dict over Data Services - lot S6 of CLAUDE.md section 8, lot F4), else the record's own key (a record left alone is its own cluster)."""
+    a foreign key: a dict over Data Services - lot F4), else the record's own key (a record left alone is its own cluster)."""
     meta = dict((text(m.get("functionalId")), m) for m in meta_rows)
     recs = {}
     for r in rows:

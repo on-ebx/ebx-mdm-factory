@@ -5,11 +5,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 /**
  * What {@code ebx.MasterGenerator.ensureMameAddon} should do about the MAME add-on on the master model,
  * from a parsed {@code list_addons} response (`docs/MATCHING.md` &sect;5) - pure: no EBX class, so every
- * branch is unit-tested against the real, live response shape the coordinator captured on
- * {@code Companies_Master}, 2026-09-21 (quoted verbatim in `docs/MATCHING.md` &sect;5.1 and in this
+ * branch is unit-tested against the real response shape (quoted verbatim in `docs/MATCHING.md` &sect;5.1 and in this
  * class' own test).
  * <p>
- * <b>The real shape, confirmed live, replaces the earlier depth-bounded-search guess entirely</b>:
+ * <b>The real shape replaces the earlier depth-bounded-search guess entirely</b>:
  * <pre>{@code
  * {"dataModelName":"Companies_Master","operation":"list_addons","found":true,"addons":[],
  *  "availableAddons":[{"label":"Digital Asset Manager","name":"ebx-addon-dama"},

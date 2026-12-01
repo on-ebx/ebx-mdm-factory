@@ -30,7 +30,7 @@ import com.on.ebx.factory.core.PromptData;
  * per-call rationale and confidence (same posture as the per-field-rationale lot elsewhere in this
  * codebase - never a page-level default). It simply does not call it - the flag stays a flag, nothing is
  * written - when it agrees the field should be dropped, or that nothing else fits either; "propose removing
- * the field" is not a tool of its own (task brief: "do not write anything, the UI offers reject").
+ * the field" is not a tool of its own (nothing is written, the UI offers reject).
  */
 public final class AnomalyLlmPass
 {

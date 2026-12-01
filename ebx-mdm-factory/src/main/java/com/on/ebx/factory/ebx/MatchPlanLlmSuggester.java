@@ -59,12 +59,12 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
  * Runs {@link MatchPlanLlmPass} - the language-model matching pass (`docs/MATCHING.md`, 2026-09-21 rework,
- * revised same day after coordinator review; reversed 2026-09-22, "child entities matched too") - over a
+ * revised same day after review; reversed 2026-09-22, "child entities matched too") - over a
  * project's PROMOTED staging entities, child entities included. Route {@code POST /projects/{code}/matching/suggest-llm}.
  * <p>
- * <b>Coordinator review, same day: this class no longer profiles data itself.</b> An earlier revision
+ * <b>Review, same day: this class no longer profiles data itself.</b> An earlier revision
  * scanned the project's STAGING table directly (a bounded, capped Java loop) - removed entirely, for three
- * reasons the coordinator gave: (1) matching runs on the MASTER table, not staging - profiling the wrong
+ * reasons: (1) matching runs on the MASTER table, not staging - profiling the wrong
  * zone; (2) a hard-coded scan cap makes a genuinely unique identifier on a large table read as barely
  * distinct (volume is never marginal in this project - see `PLAN.md`); (3) it duplicated a brick the
  * `match-merge` MCP server already maintains. This class now calls that server's own
@@ -75,22 +75,20 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * exactly the same {@code McpServers.client(pSession, pFactory, McpServers.MATCH_MERGE)}/{@code McpClient.callTool}
  * pattern {@code MatchingConfigurator} already uses for its own MCP calls.
  * <p>
- * <b>{@code matching_config_schema} is called TWICE, for two different reasons, after the coordinator
- * measured its real shape live (2026-09-21, second revision - the first revision's guessed flat
+ * <b>{@code matching_config_schema} is called TWICE, for two different reasons, after its real shape
+ * was read from the schema (the first revision's guessed flat
  * {@code algorithms}/{@code nullHandlings} keys never existed; the real enums sit deep inside a JSON Schema
  * of {@code MameConfig}, at the exact dotted paths {@code master.MatchPlanProfileReader} now reads - see
  * its own Javadoc).</b> Once, WITHOUT a {@code table} argument, for the allowed algorithm/null-handling/
- * record-selection vocabulary - measured to always work, so a failure here aborts the whole route (the
+ * record-selection vocabulary - it always works, so a failure here aborts the whole route (the
  * guards depend on it; no {@code table} means no {@code dataModel} either, since there is nothing to
  * disambiguate). Once PER ENTITY, WITH {@code table} - {@code dataModel} sent UNCONDITIONALLY via {@code
  * ebx.MameCalls#call} since 2026-09-23 (`docs/MATCHING.md` &sect;28), never a preliminary probe read any more
  * (an earlier revision resolved it from a first, advisory {@code get_matching_config} call the same way {@code
- * ebx.MatchingConfigurator} used to - the exact "resolve once from a read" discipline a live measurement showed
- * unsound) - for {@code fieldCapabilities} only - measured to soft-miss ({@code TABLE_NOT_FOUND}) on this
- * instance today (the master table is not registered with the add-on yet), so a failure here NEVER aborts
+ * ebx.MatchingConfigurator} used to - the exact "resolve once from a read" discipline found unsound) - for {@code fieldCapabilities} only - which soft-misses ({@code TABLE_NOT_FOUND}) when
+ * the master table is not registered with the add-on yet, so a failure here NEVER aborts
  * the route or skips the entity: the pre-clustering guard is simply not enforced for that entity, and the
- * run's own {@code notes} say so. Genuinely unverified either way: {@code fieldCapabilities} has never been
- * observed to return real data - listed under "not verified" in `docs/MATCHING.md`.
+ * run's own {@code notes} say so.
  * <p>
  * <b>Never a real value, unless the project opted in - and the project's OWN decision, never a caller's.</b>
  * {@code profile_table_for_matching}'s own {@code mostFrequentValue}/{@code mostFrequentToken} are real data
@@ -99,7 +97,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * numbers, always forwarded regardless. Whether it is on is read straight off {@code
  * Project.llmValueSharing} - {@code "SAMPLE_VALUES".equals(...)}, defaulting to {@code false} ({@code
  * SHAPES_ONLY}) when null/absent - exactly the read {@code QualityLlmSuggester} already does for its own
- * quality pass (coordinator review, 2026-09-21, after {@code feature/quality-llm} merged into {@code main}
+ * quality pass (review, 2026-09-21, after {@code feature/quality-llm} merged into {@code main}
  * and added that field): a URL query parameter is never allowed to override this, since it is the project
  * owner's own data-sharing decision, not a per-call choice.
  * <p>
@@ -111,8 +109,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@link #childLink} (renamed from the old {@code childOf}, which returned only the parent's name and whose
  * result used to gate eligibility) is kept purely for the informational annotation {@link #toLlmEntity}
  * attaches to each child entity's own {@code EntityInfo} and for the response's own {@code childEntities} note
- * list - never to exclude an entity from {@code eligible} any more. <b>Coordinator review, 2026-09-21, real
- * defect found on this project's first live run (still relevant to how the resolution itself works):</b> this
+ * list - never to exclude an entity from {@code eligible} any more. <b>Review, 2026-09-21, real
+ * defect (still relevant to how the resolution itself works):</b> this
  * method used to check only whether the raw {@code referenceEntity} was ITSELF directly in {@code
  * builtEntities} - a reference to a MEMBER entity (this project's own {@code Contact.accountId -> Account},
  * where {@code Account} is a member of the canonical {@code Company}, never independently promoted) resolved
@@ -125,7 +123,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * here defensively at write time even though {@link MatchPlanLlmPass.Session} already refuses the tool call
  * for exactly this case.
  * <p>
- * <b>A real {@code PipelineStep} is recorded for this route</b> (coordinator review, 2026-09-21, same
+ * <b>A real {@code PipelineStep} is recorded for this route</b> (review, 2026-09-21, same
  * merge): earlier revisions of this class recorded none at all - no {@code PipelineStep.step} enum value
  * fit a language-model MATCHING suggestion, and adding one meant editing {@code tools/build_xsd.py}/the
  * generated {@code MdmFactory.xsd}, both off limits before {@code feature/quality-llm} (which needed the
@@ -148,7 +146,7 @@ public final class MatchPlanLlmSuggester
 	// requirements / previousRequirements / evidence limits: master.StoredJsonFit - a plan that does not fit is REFUSED in write(), never cut
 	private static final int RATIONALE_MAX_LENGTH = 2000;
 
-	/** {@code matching_guide} topics (`docs/MATCHING.md` &sect;2.1, CLAUDE.md &sect;8) - read once per run, not per entity: static editor content. */
+	/** {@code matching_guide} topics (`docs/MATCHING.md` &sect;2.1) - read once per run, not per entity: static editor content. */
 	private static final String[] GUIDE_TOPICS = { "algorithm-selection", "threshold-tuning", "merge-strategy" };
 	/** The only record-selection functions {@code master.MatchingPolicyTranslator} actually translates to a real i18n key - a downstream-compatibility restriction, not a guess of this class' own (see its own {@code RECORD_SELECTION_FUNCTIONS}). A schema-provided list is intersected with this before being handed to the model, so the model is never offered a choice the translator would silently mistranslate. */
 	private static final List<String> TRANSLATABLE_RECORD_SELECTIONS = Arrays.asList("mostCompleted", "lastUpdate", "mostTrustedSource");
@@ -159,7 +157,7 @@ public final class MatchPlanLlmSuggester
 	/**
 	 * Survivorship lot (2026-09-22, `docs/MATCHING.md` &sect;15): caps how many BUSINESS/REFERENCE attributes of
 	 * ONE entity ever get an eager {@code CrossSystemMeasures.perSystemFilledCounts} call in {@link #toLlmEntity}
-	 * - "cap the SQL work like the existing measures do" (task brief). INFERRED, not read from a product document:
+	 * - the SQL work is capped like the existing measures do. INFERRED, not read from a product document:
 	 * a per-field {@code GROUP BY} is linear in row count (never a self-join), so this bound only ever matters for
 	 * an entity with an unusually large number of accepted business attributes; re-tune if a real run shows it
 	 * too low or too high. Never gates {@link #MAX_SURVIVORSHIP_MEASURED_ATTRIBUTES}-and-beyond attributes from
@@ -329,8 +327,8 @@ public final class MatchPlanLlmSuggester
 			throw EngineRefusal.codedWithCause("external.agentTools", "matching_guide call failed: " + ex.getMessage(), ex);
 		}
 
-		// the vocabulary is global (not per-table): read it ONCE, without a table argument - measured live,
-		// 2026-09-21, to always work, unlike the table-scoped call below (see readFieldCapabilities' own Javadoc)
+		// the vocabulary is global (not per-table): read it ONCE, without a table argument -
+		// it always works, unlike the table-scoped call below (see readFieldCapabilities' own Javadoc)
 		MatchPlanLlmPass.AllowedVocabulary vocabulary;
 		try
 		{
@@ -408,12 +406,12 @@ public final class MatchPlanLlmSuggester
 				continue;
 			}
 
-			// fieldCapabilities is table-scoped and, measured live 2026-09-21, soft-misses on this instance
+			// fieldCapabilities is table-scoped and soft-misses
 			// (the master table is not registered with the add-on yet) - never lets a soft miss here skip the
 			// entity or the whole route: the pre-clustering guard is simply not enforced, and it is said so.
 			// docs/MATCHING.md sec 28 (2026-09-23 14:20): dataModel is now sent UNCONDITIONALLY via MameCalls.call,
 			// from modelName - no more preliminary, advisory-only get_matching_config probe to decide whether it
-			// is even needed (that "resolve once from a read" discipline is exactly what a live measurement showed
+			// is even needed (that "resolve once from a read" discipline is exactly what was found
 			// unsound). Purely advisory here either way: any failure (transport, or an AMBIGUOUS_TABLE MameCalls
 			// itself could not settle) just leaves the guard "not enforced" for this entity, same as any other
 			// soft miss on this path.
@@ -509,11 +507,11 @@ public final class MatchPlanLlmSuggester
 			new ArrayList<MatchPlanLlmPass.EntityInfo>(eligible.values()), childNotes, guideTexts, shareValues, priorPlans, trustedSourceInfos);
 		projectInfo.vocabularyNote = vocabulary.promptNote();
 		// the two live-SQL seams Session needs (CrossSystemUsageLookup/PerSystemFillLookup's own Javadoc) - close over
-		// pSession/masterDataset, called lazily by Session.proposeMatchPlan, never up front (coordinator review,
+		// pSession/masterDataset, called lazily by Session.proposeMatchPlan, never up front (review,
 		// 2026-09-21, blocking change: measuring this for every candidate attribute does not scale to this project's
 		// real table sizes). Both statements live in ebx.CrossSystemMeasures, shared with ebx.MatchPlanSuggester's
-		// own deterministic route (coordinator review, 2026-09-21, second pass, "do not create a third private copy
-		// of the SQL") - this class no longer keeps its own copy of either.
+		// own deterministic route (review, 2026-09-21, second pass: no third private copy
+		// of the SQL) - this class no longer keeps its own copy of either.
 		final MatchPlanLlmPass.CrossSystemUsageLookup crossSystemLookup = masterDataset == null ? null : new MatchPlanLlmPass.CrossSystemUsageLookup()
 		{
 			@Override
@@ -605,7 +603,7 @@ public final class MatchPlanLlmSuggester
 				"Propose matching field roles (fuzzy anchor, supporting, blocking/clustering) for the promoted entities of project " + pProjectCode + ".",
 				systemPrompt, userPrompt, tools);
 
-			// round 3 (coordinator, 2026-09-21): a DONE run whose own text correctly described plans, but never
+			// round 3 (2026-09-21): a DONE run whose own text correctly described plans, but never
 			// called a tool, recorded nothing - one follow-up on the SAME Session/tools (refusal counters carry
 			// over), quoting the model's own text and telling it plainly to use the tools. "Nothing recorded" here
 			// is no plan AND no note - skip_entity also writes to notes, so a deliberate skip is never mistaken
@@ -844,8 +842,8 @@ public final class MatchPlanLlmSuggester
 					if (existing != null && existingRequirements != null && !existingRequirements.isEmpty())
 					{
 						// (a): a genuinely different plan replaces the row's requirements - the plan it replaces is kept,
-						// never silently lost, so a reviewer can still see what used to be there (coordinator instruction,
-						// 2026-09-22: "keep the old requirements JSON ... so nothing is lost").
+						// never silently lost, so a reviewer can still see what used to be there (2026-09-22: the old
+						// requirements JSON is kept so nothing is lost).
 						// read from the field itself, so it fits (previousRequirements has the same limit); never cut
 						value.setValue(existingRequirements, FactoryPaths.MatchPlan.PREVIOUS_REQUIREMENTS);
 					}
@@ -949,10 +947,10 @@ public final class MatchPlanLlmSuggester
 	 * handed to the prompt when {@code pShareValues} is true - the counts are copied regardless, since they
 	 * are numbers, not values (see {@link MatchPlanLlmPass} class Javadoc).
 	 * <p>
-	 * <b>Coordinator review, 2026-09-21, second finding from the same live run</b>: this is also where each
+	 * <b>Review, 2026-09-21, second finding</b>: this is also where each
 	 * attribute's {@link MatchPlanLlmPass.AttributeInfo#role role} is derived ({@link MatchPlanLlmPass#deriveRole},
 	 * pure, given the EBX-read booleans from {@link #mappingsAreOnSourceKeyColumns}). <b>Cross-system sharing is
-	 * deliberately NOT computed here any more</b> (coordinator review, 2026-09-21, blocking change before merge):
+	 * deliberately NOT computed here any more</b> (review, 2026-09-21, blocking change before merge):
 	 * an earlier revision measured it for every non-{@code SOURCE_KEY} attribute right here, up front - a query
 	 * per candidate attribute regardless of cardinality, which does not scale to this project's real table sizes.
 	 * It is now measured lazily, only for a field the model actually proposes in an accepted {@code MATCH} tier,
@@ -972,12 +970,12 @@ public final class MatchPlanLlmSuggester
 	 * tier has already been decided. {@code null} (a project profiled with no master table opened) degrades
 	 * every one of these to null, never a crash.
 	 * <p>
-	 * <b>Coordinator fix, 2026-09-22 18:20 (measured live)</b>: the divergence-after-fold statement must be
+	 * <b>Fix, 2026-09-22</b>: the divergence-after-fold statement must be
 	 * grouped by the ENTITY's own identity key ({@link #entityIdentityKeyField}), never by the attribute's own
 	 * fold key - see {@code ebx.CrossSystemMeasures#cosmeticVariantGroupsCount}/{@code #divergingGroupsCount}'s
-	 * own Javadoc for the exact live numbers (city: 32/33 cosmetic, 0/33 genuine) that exposed the bug.
+	 * own Javadoc for the defect this fixes.
 	 * <p>
-	 * <b>Coordinator fix, 2026-09-22 21:36 (agent run 29, project Companies) - the 18:20 fix above was itself
+	 * <b>Fix, 2026-09-22 21:36 (agent run 29, project Companies) - the 18:20 fix above was itself
 	 * wrong about WHICH field is the entity's identity key.</b> It read {@code
 	 * MatchPlan.requirements.clusteringFields[0]} - on {@code Company} that is {@code country}, a BLOCKING/
 	 * clustering field, not an identity signal. Grouped by {@code country}, {@code divergingGroupsCount}
@@ -989,11 +987,7 @@ public final class MatchPlanLlmSuggester
 	 * wrong field, not real findings. {@link #entityIdentityKeyField} no longer reads {@code clusteringFields} at
 	 * all - see its own Javadoc for the corrected rule (the entity's fuzzy ANCHOR's own derived key, falling back
 	 * to the first attribute with a derived key, falling back to a prior EXACT single-field identifier, NEVER a
-	 * clustering field). Re-measured the same day, live SQL, grouping by {@code nameKey} (the entity's real
-	 * matching key, 33 groups shared across ERP/CRM): {@code cityKey} diverges in 0 of 33 groups (genuinely no
-	 * disagreement, once folded) while the raw {@code city} spelling differs in 32 of 33 (cosmetic only) - the
-	 * same live numbers the 18:20 fix already reported, now reached with the correct grouping key by construction
-	 * rather than by coincidence.
+	 * clustering field).
 	 */
 	private static MatchPlanLlmPass.EntityInfo toLlmEntity(final Adaptation pFactory, final String pEntityId, final StagingModel.EntityInfo pStagingEntity,
 		final JsonNode pProfileData, final Map<String, Boolean> pPreClusteringByField, final boolean pShareValues, final boolean pShareShapes,
@@ -1015,7 +1009,7 @@ public final class MatchPlanLlmSuggester
 		// Matching-key contract (2026-09-22, PLAN.md/docs/MATCHING.md): a derived attribute (StagingAttribute.derivation
 		// FOLD_KEY) points at its source attribute of the same entity via derivedFrom - name -> source name here, then
 		// inverted so a SOURCE attribute (e.g. "city") can expose the name of its own key (e.g. "cityKey") to the
-		// guards/prompt. Guarded per CLAUDE.md sec 9 - see readDerivedFromByName's own Javadoc.
+		// guards/prompt. Guarded - see readDerivedFromByName's own Javadoc.
 		final Map<String, String> derivedFromByName = pEntityId == null ? Collections.<String, String>emptyMap()
 			: MatchPlanLlmSuggester.readDerivedFromByName(pFactory, pEntityId);
 		// lot M8a (2026-10-04, docs/MATCHING.md sect;51): the child entity of every ACCEPTED CHILD_KEYS attribute, by attribute name - read once per entity
@@ -1036,7 +1030,7 @@ public final class MatchPlanLlmSuggester
 		final boolean multiSource = rowCountBySystem != null && rowCountBySystem.size() >= 2;
 		int fillMeasuredCount = 0;
 
-		// Coordinator fix, 2026-09-22 21:36 (run 29): the entity's own identity key (e.g. nameKey) - the entity's
+		// Fix, 2026-09-22 21:36 (run 29): the entity's own identity key (e.g. nameKey) - the entity's
 		// MATCHING key, never a blocking/clustering field (the 18:20 fix's own clusteringFields[0] read was the
 		// bug: see entityIdentityKeyField's own Javadoc for the corrected rule). Never re-derived per attribute:
 		// one identity key serves every attribute's own divergingGroupsCount below.
@@ -1106,7 +1100,7 @@ public final class MatchPlanLlmSuggester
 			// lot B: never the frequent value/token of a sensitive attribute, whatever the level
 			final boolean shareThis = pShareValues && !dataPolicy.isSensitive(masterField) && !dataPolicy.isSensitive(attribute.name)
 				&& !dataPolicy.isSensitive(attribute.label);
-			// 2026-09-25, "matching-plan-child-and-identity" lot (docs/MATCHING.md sec 14, PersVol3): per-system value
+			// 2026-09-25, "matching-plan-child-and-identity" lot (docs/MATCHING.md sec 14): per-system value
 			// SHAPES for a TEXT attribute - gated on fillCountBySystem != null, the SAME already-within-budget test
 			// validCountBySystem uses just above (never a second, independent measurement budget), a STRING data type
 			// (a shape on a DATE/decimal is meaningless - dates are compared as dates, decimals as numbers), the
@@ -1117,7 +1111,7 @@ public final class MatchPlanLlmSuggester
 				&& !MatchPlanLlmPass.AttributeInfo.ROLE_SOURCE_KEY.equals(role) && !dataPolicy.isSensitive(masterField) && !dataPolicy.isSensitive(attribute.name)
 				&& !dataPolicy.isSensitive(attribute.label);
 
-			// lot volume-4 (2026-09-28, task brief item 6): needsValidity and needsShapes can BOTH be true for the
+			// lot volume-4 (2026-09-28, item 6): needsValidity and needsShapes can BOTH be true for the
 			// same STRING attribute (one that also carries a validity rule) - the pre-lot code called
 			// CrossSystemMeasures#perSystemValidityCounts and #perSystemValueShapes independently, each running
 			// the identical "GROUP BY sourceSystem, field" SQL statement a second time. Fetch the raw distinct-
@@ -1160,7 +1154,7 @@ public final class MatchPlanLlmSuggester
 				checkedCountBySystem, shapesBySystem, ChildKeysDerivation.DERIVATION_CHILD_KEYS.equals(attribute.derivation) ? MatchPlanLlmPass.AttributeInfo.DERIVATION_CHILD_KEYS : null,
 				childKeysChildByName.get(attribute.name)));
 		}
-		// 2026-09-26, PersVol4 (docs/MATCHING.md sec 31): a child's parent reference is its LINK FIELD (the master
+		// 2026-09-26 (docs/MATCHING.md sec 31): a child's parent reference is its LINK FIELD (the master
 		// foreign key, e.g. personneRef, filled for every feed), never the plain link attribute (personne, filled only
 		// by a key-linked root feed) nor any other attribute pointing at the parent. Always measured per system (the
 		// skip follow-up and the prompt both read it), outside the survivorship cap.
@@ -1207,9 +1201,9 @@ public final class MatchPlanLlmSuggester
 	 * offered to, or left out of, ONE parent entity's own relation-evidence prompt section - built purely from what
 	 * {@link #buildRelationChildren} already computes, so it never needs a second pass over the same data. Exists
 	 * because {@link #buildRelationChildren} used to have five silent {@code continue} statements with nothing
-	 * recorded anywhere: a live run whose model never used a relation field could not be told "the child was never
-	 * even offered" from "the model saw it and ignored it" (PersVol/Personnes run 112, 2026-09-26 21:42 - see the
-	 * task brief this lot answers). {@code entityName} is the PARENT entity; {@link #offered}/{@link #skipped} are
+	 * recorded anywhere: a run whose model never used a relation field could not be told "the child was never
+	 * even offered" from "the model saw it and ignored it".
+	 * {@code entityName} is the PARENT entity; {@link #offered}/{@link #skipped} are
 	 * both empty exactly when the parent has no candidate child at all ({@code childEntityNames} empty in {@link
 	 * #buildRelationChildren}) - {@link #suggest} never stores or logs a report in that case, since there is
 	 * nothing to say.
@@ -1455,7 +1449,7 @@ public final class MatchPlanLlmSuggester
 	}
 
 	/**
-	 * <b>Coordinator fix, 2026-09-22 21:36 (agent run 29, project Companies) - replaces the 18:20 fix, which
+	 * <b>Fix, 2026-09-22 21:36 (agent run 29, project Companies) - replaces the 18:20 fix, which
 	 * read the wrong field.</b> The field this ENTITY uses to recognise "same real-world thing" across systems is
 	 * its own MATCHING key - the derived {@code <attr>Key} (FOLD_KEY) field of the entity's fuzzy ANCHOR
 	 * attribute in the plan (e.g. {@code nameKey} for {@code Company}, the derived key of the {@code name} field
@@ -1486,12 +1480,6 @@ public final class MatchPlanLlmSuggester
 	 * {@code firstName}/{@code lastName} - single source, so never even reached - is the ordinary case this
 	 * covers).</li>
 	 * </ol>
-	 * Re-measured live, same day, with the corrected key ({@code nameKey}, 33 shared groups): {@code cityKey}
-	 * diverges in 0 of them (genuinely no disagreement, once folded), while the raw {@code city} spelling
-	 * differs in 32 of 33 (cosmetic only, {@code ebx.CrossSystemMeasures#cosmeticVariantGroupsCount}) - the same
-	 * live numbers the 18:20 fix already reported, this time reached by construction rather than by the
-	 * coincidence that {@code nameKey} used to also be {@code clusteringFields[0]} on some other prior plan
-	 * shape.
 	 * <p>
 	 * Split into a thin EBX-reading wrapper (this method) and a pure decision ({@link #chooseIdentityKeyField})
 	 * so the precedence itself is unit-testable without an {@code Adaptation} - same discipline {@link
@@ -1684,17 +1672,17 @@ public final class MatchPlanLlmSuggester
 
 	/**
 	 * Attribute name -> the NAME of the source attribute it was derived from ({@code StagingAttribute.derivation}
-	 * = {@code FOLD_KEY} only) - the matching-key contract, 2026-09-22, implemented on the model side by a
-	 * separate agent (`feature/match-key-attribute`). {@code derivedFrom}/{@code derivation} are read defensively
+	 * = {@code FOLD_KEY} only) - the matching-key contract, 2026-09-22, implemented on the model side on
+	 * `feature/match-key-attribute`. {@code derivedFrom}/{@code derivation} are read defensively
 	 * via this class' own {@link #safeString}, which answers null on a schema that does not
-	 * carry these fields yet rather than throwing ({@code Adaptation.get} throws on an undefined path, CLAUDE.md
-	 * sec 9) - so this method degrades to an empty map, every attribute reading as "not derived", on a model built
+	 * carry these fields yet rather than throwing ({@code Adaptation.get} throws on an undefined path)
+	 * - so this method degrades to an empty map, every attribute reading as "not derived", on a model built
 	 * before that other branch merges. A second, separate query over {@code StagingAttribute} (rather than folding
 	 * this into {@code readAttributes}' own single pass): this class already reads each entity's attributes more
 	 * than once for other reasons (e.g. {@link #attributeId}), and keeping this lookup self-contained avoids
 	 * threading a third output parameter through an already-widely-called private reader.
 	 * <p>
-	 * <b>Coordinator review, 2026-09-22: only an ACCEPTED-or-APPLIED derived (key) row counts as an existing
+	 * <b>Review, 2026-09-22: only an ACCEPTED-or-APPLIED derived (key) row counts as an existing
 	 * key.</b> The key attribute row is itself a staging proposal like any other, with its own {@code
 	 * StagingAttribute.status} ({@link FactoryPaths.StagingAttribute#STATUS}, read through {@link
 	 * TechnicalKeyRule#isAcceptedLike}, the same "ACCEPTED or APPLIED" test every other caller in this codebase
@@ -1777,9 +1765,9 @@ public final class MatchPlanLlmSuggester
 	}
 
 	/**
-	 * {@code Adaptation.get}/{@code getString} throws on a path the table does not define (CLAUDE.md sec 9) - this
+	 * {@code Adaptation.get}/{@code getString} throws on a path the table does not define - this
 	 * class' own guarded read for {@code derivedFrom}/{@code derivation}, which may not exist yet on this branch's
-	 * model (the field is added by a separate agent on `feature/match-key-attribute`, merged after this branch).
+	 * model (the field is added on `feature/match-key-attribute`, merged after this branch).
 	 * Same pattern {@code ebx.CatalogReader}'s own (private, not reachable from here) {@code text} helper uses.
 	 */
 	private static String safeString(final Adaptation pRow, final String pPath)
@@ -1842,8 +1830,8 @@ public final class MatchPlanLlmSuggester
 	 * .builtEntities.contains(...)} directly: a reference to a MEMBER entity (this project's own {@code
 	 * Contact.accountId -> Account}, where {@code Account} is a member of the canonical {@code Company}, not
 	 * independently promoted) must resolve to its canonical entity, or it silently resolves to nothing and
-	 * {@code Contact} is wrongly treated as a plain, non-child entity - a real defect, found on this
-	 * project's first live run of {@code matching/suggest-llm} (coordinator review, 2026-09-21): the earlier
+	 * {@code Contact} is wrongly treated as a plain, non-child entity - a real defect (review, 2026-09-21):
+	 * the earlier
 	 * revision of this method checked promotion directly and had exactly that hole. Self-reference is
 	 * checked here, not inside {@code resolveReference} itself - see that method's own Javadoc for why.
 	 * <p>

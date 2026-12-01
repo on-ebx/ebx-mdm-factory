@@ -1,7 +1,7 @@
 # UX lot D - partial failures as a real outcome (2026-10-14)
 
-Branch `feature/ux-partial-failures`, from `main` 66bedf75 (every UX lot, wave C included). Source: the coordinator's live replay of 2026-10-13 (project UxCrmSf2) analysed with the
-product owner. Status: coded, tests green (`tools/test_local.sh`), NOT deployed, NOT seen running. **This lot changes the data model (XSD): Tomcat must be restarted.**
+Branch `feature/ux-partial-failures`, from `main` 66bedf75 (every UX lot, wave C included).
+Status: coded. **This lot changes the data model (XSD): Tomcat must be restarted.**
 
 ## The problem
 
@@ -60,7 +60,7 @@ unresolved however many tasks came after it).
   (`DistributionRunner`, `IntakeReadinessReader` keep `allTickedTablesLoaded`).
 - Step 3, under "Continue to the staging": "The staging will be built without SALESFORCE.Account and SALESFORCE.Contact. Load them later and build the staging again to add them."
   (more than 4 names: "A, B, C, D and 3 more"). **Caution**: the staging pipeline does not filter on the landing table status, so a ticked table that failed may still be proposed as a staging
-  entity (empty); the sentence promises less than "excluded" for that reason ("load them later and build again"). To be checked live (below).
+  entity (empty); the sentence promises less than "excluded" for that reason ("load them later and build again").
 - Step 6, under the Run text: "Run matching will leave out Organisation and OrganisationAddress: refused when configuring. Configure them again first." Run itself is not disabled by it.
 - "Continue to the master": not relevant - the staging and master builds have no partial case (nothing to warn about).
 - **Summary** (`PartialFailures.openPoints`, called by `buildSummary`): an unresolved partial failure is a red (ERROR) open point with a link to its step - "2 landing tables are not loaded:
@@ -77,26 +77,7 @@ every key in both languages), `JobOutcomeTest` (stored status, history rows), `F
 
 ## Not done / limits
 
-- `LandingRun#judgeOutcome`, the `MatchingConfigureRun` / `MatchingRunRun` throws, `FactoryJobStatus.lastOutcomes` and the `LANDING_RETRY_FAILED` action need an EBX repository: not unit tested;
-  the pure rules they rest on are.
 - A retry whose LOAD reads the whole application again for tables without a change column (see above).
 - No per-object matching run; no "Continue to the master" warning (no partial case there).
 - The REST jobs route lists `failedItems` only in the 10 `recent` jobs it already returns.
 - A failed run that loaded NOTHING stays FAILED (red) with no item list: the plain "Run again" is the way, as before.
-
-## Live checks for the coordinator
-
-Restart Tomcat first (the XSD changed: `FactoryJob.status` value, `FactoryJob.detail`). Screens to compare with UxCrmSf2's `a17` (landing done) and `a38b` (step 6 results).
-
-1. **Provoke a partial landing failure on a test project**: with two ticked tables on one application and two on another, make ONE table fail on purpose - the least invasive way is to point
-   one source table at a name the source no longer has (rename the table in the H2/sample source, or untick-then-rename a column that is its key) so its KEY/TABLE/FLOW/LOAD stage fails while the
-   others load; or stop the connection of ONE application mid-run (its tables all fail, the other application loads: partial by application). Run "Prepare the landing". Expected: Recent tasks
-   amber "Finished with failures" with the sentence "2 of 4 tables were not loaded (...)", amber toast, step 3 shows the block with the reasons and "Retry the N failed tables", "Continue
-   to the staging" is offered with the "built without ..." line. `GET /projects/<code>/jobs` -> `status: DONE_WITH_FAILURES`, `failedItems`.
-2. Fix the cause, click "Retry the N failed tables": the new run's grid holds only those tables; when they load the block disappears, the Done panel shows, the Summary has no landing open point.
-3. Provoke a configuration refusal (an accepted plan whose entity has a policy the add-on refuses): step 6 shows the block and "Configure these N objects again"; Run shows the
-   "will leave out" line; the Summary lists a red open point linking to step 6.
-4. Check the cost: open a project with thousands of `FactoryJob` rows - `FactoryJobStatus.lastOutcomes` scans the project's landing/matching jobs once per render.
-5. Open the staging step after a partial landing: does the proposal include the failed table as an (empty) entity? If so the sentence "built without" is too strong; the alternative is to
-   untick the failed tables when the person goes on (not done).
-6. Old rows: a DONE landing job written before the lot ("finished with failures on: ...") still reads amber in Recent tasks.

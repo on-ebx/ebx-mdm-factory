@@ -509,7 +509,7 @@ public final class DecisionTreePlanTest
 		DecisionTreePlanTest.check("a well-formed relation field plan validates: " + result.reasons, result.ok);
 	}
 
-	/** {@link DecisionTreePlan#relationFromNestedField}: the shapes the add-on 6.3.0.5-RC3 reads back (measured on W13BO, 2026-10-12) - a tree field {@code field = /root/Adresse/city}, a policy field {@code field = null, businessObjectField = ...}. */
+	/** {@link DecisionTreePlan#relationFromNestedField}: the shapes the add-on reads back - a tree field {@code field = /root/Adresse/city}, a policy field {@code field = null, businessObjectField = ...}. */
 	private static void relationFromNestedField_recognisesTheMeasuredShapes() throws Exception
 	{
 		final JsonNode treeField = DecisionTreePlanTest.MAPPER.readTree("{\"field\":\"/root/Adresse/city\",\"algorithm\":\"ebx-addon-mame@exact\"}");
@@ -606,7 +606,7 @@ public final class DecisionTreePlanTest
 	// ---------------------------------------------------------------------------------------------------- fromNested
 
 	/**
-	 * The LIVE {@code Companies} configuration's own shape (CLAUDE.md &sect;1/&sect;8): one AVERAGE node, leaves
+	 * The LIVE {@code Companies} configuration's own shape: one AVERAGE node, leaves
 	 * named {@code "Suspect"}/{@code "Not Match"} - display strings, not the schema's documented {@code
 	 * SUSPECTED}/{@code NOT_MATCHED} tokens. {@link DecisionTreePlan#fromNested} must read both tolerantly.
 	 */
@@ -762,7 +762,7 @@ public final class DecisionTreePlanTest
 	}
 
 	/**
-	 * 2026-09-22, coordinator follow-up: a node named by more than one onTrue/onFalse anywhere in the plan is
+	 * 2026-09-22, follow-up: a node named by more than one onTrue/onFalse anywhere in the plan is
 	 * refused, naming every referencing branch - a node has exactly one parent, like the add-on's own nested
 	 * shape (see DecisionTreePlan.validate's own Javadoc for the full story of why this rule exists).
 	 */
@@ -1021,7 +1021,7 @@ public final class DecisionTreePlanTest
 		DecisionTreePlanTest.check("a plan with no relation node at all is not \"reached only via onTrue\"", !MatchPlanLlmPass.reachableOnlyViaOnTrue(plan));
 	}
 
-	/** The mockup's own six-node Company tree (`docs/mockups/review-match-plan-binary-tree.html`) - a genuine binary tree, not a cascade, must validate clean; corrected 2026-09-22 (coordinator follow-up: it is a STRICT tree, every node has exactly one parent - N3's false branch is its own NOT_MATCHED leaf, never N5, which only N4's true branch reaches). */
+	/** The mockup's own six-node Company tree (`docs/mockups/review-match-plan-binary-tree.html`) - a genuine binary tree, not a cascade, must validate clean; corrected 2026-09-22 (follow-up: it is a STRICT tree, every node has exactly one parent - N3's false branch is its own NOT_MATCHED leaf, never N5, which only N4's true branch reaches). */
 	private static void validate_validSixNodeMockupTree() throws Exception
 	{
 		final DecisionTreePlan.Plan plan = DecisionTreePlanTest.mockupSixNodeTree();
@@ -1103,7 +1103,7 @@ public final class DecisionTreePlanTest
 	}
 
 	/**
-	 * Coordinator review of 913775c7 (2026-09-27): a plan STORED before the {@code MatchPlanLlmPass} fix (this
+	 * Review of 913775c7 (2026-09-27): a plan STORED before the {@code MatchPlanLlmPass} fix (this
 	 * codebase's own `docs/MATCHING.md` &sect;38.3) wrote the add-on's long wire-shape keys
 	 * ({@code bothNullValueHandling}/{@code oneNullValueHandling}) directly into {@code requirements.decisionTree
 	 * .nodes[].fields[]} instead of this class' own short round-trip keys ({@code bothNull}/{@code oneNull}).
@@ -1165,7 +1165,7 @@ public final class DecisionTreePlanTest
 	/**
 	 * `docs/mockups/review-match-plan-binary-tree.html`'s own six-node Company example, built directly (not
 	 * parsed from the mockup's own illustrative JSON, which is deliberately abridged with "..." - this fixture
-	 * is a complete, valid tree of the same shape). <b>Corrected 2026-09-22 (coordinator follow-up)</b>: an
+	 * is a complete, valid tree of the same shape). <b>Corrected 2026-09-22 (follow-up)</b>: an
 	 * earlier revision of this fixture wrongly had N3's false branch reach N5 (misreading the mockup's SVG) -
 	 * the mockup is in fact a STRICT tree, every node with exactly one parent: N1 (ALL_FIELDS vatNo) -&gt; true
 	 * N2, false N4; N2 (ALL_FIELDS country) -&gt; true MATCH, false N3; N3 (ALL_FIELDS name) -&gt; true
@@ -1406,7 +1406,7 @@ public final class DecisionTreePlanTest
 	}
 
 	/**
-	 * Lot R14 (2026-09-28, CLAUDE.md &sect;15 "single-field ALL_FIELDS null exemption too broad", live project
+	 * Lot R14 (2026-09-28, "single-field ALL_FIELDS null exemption too broad", live project
 	 * ret): a single-field ALL_FIELDS node is exempt from the counting rule ONLY when its one field is explicitly
 	 * marked {@link DecisionTreePlan.FieldRef#referenceRole} - a genuine parent-confirmation node. Before this lot
 	 * EVERY single-field ALL_FIELDS node was exempt regardless, which is exactly the loophole

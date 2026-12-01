@@ -13,19 +13,18 @@ import com.orchestranetworks.service.Session;
 import com.onwbp.adaptation.Adaptation;
 
 /**
- * Fix/staging-proposal-quality (2026-10-17, item 1): a staging load applies the ACCEPTED script derivations of the project that are not applied
- * yet, before it reads a row. Root cause (measured live, TiersB2CRetestLanding, capabilities 201/202): {@code Customer.phoneE164} and
+ * Fix/staging-proposal-quality (item 1): a staging load applies the ACCEPTED script derivations of the project that are not applied
+ * yet, before it reads a row. Root cause: {@code Customer.phoneE164} and
  * {@code Customer.personNameKey} were {@code ACCEPTED} with {@code appliedAt}/{@code appliedModel} empty - accepting a derivation and applying it
  * are two moments (docs/SCRIPT-DERIVATION.md sec 11), the apply being a button of step 4's "To apply" list, and "Build and load with what is
  * accepted" ran neither it nor anything that replaces it. The loader then held both attributes empty (lot M5: an unapplied derivation is never
- * copied from its source) on all 394 rows, while emailKey and addressKeys, computed by Java at load, were filled. So "accepted" now means
+ * copied from its source) on every row, while emailKey and addressKeys, computed by Java at load, were filled. So "accepted" now means
  * "applied by the time the rows are written": same {@link DerivationApplier#apply} as the button, the same publication of the two triggers on the
  * staging model, run once per not-applied accepted derivation. A failure never fails the load: the attribute stays held empty as before and the
  * load says why (one note per attribute, and the post-load check reports the empty column).
  * <p>
- * <b>Lot G1 (2026-10-17, fix/derivation-apply-backfill) corrects the paragraph that stood here.</b> It said the apply's own backfill cannot claim the STAGING
- * resource the load holds and answers SKIPPED, "which only matters for rows already in the table". It matters: measured live (TiersB2CRetestFinal, capability 226, 534
- * rows) the apply JOB's own claim refused its backfill, and the next load wrote nothing (every row unchanged), so the column stayed empty with no way out. The backfill now
+ * <b>Lot G1 (fix/derivation-apply-backfill) corrects the paragraph that stood here.</b> It said the apply's own backfill cannot claim the STAGING
+ * resource the load holds and answers SKIPPED, "which only matters for rows already in the table". It matters: the apply JOB's own claim refused its backfill, and the next load wrote nothing (every row unchanged), so the column stayed empty with no way out. The backfill now
  * re-enters the claim of the calling thread ({@code DerivationBackfillPass}), so an apply inside this load recomputes the rows already in the table, and {@link #repairStale}
  * (run by the load right after {@link #applyAccepted}) recomputes the rows of every APPLIED derivation that a trigger never reached - whatever skipped the backfill before.
  */

@@ -17,10 +17,10 @@ import com.on.ebx.agent.LocalTool;
 import com.on.ebx.factory.matching.KeyFacts;
 
 /**
- * JUnit-free: run the main, a failure throws. Lot M13 ({@code docs/MATCHING.md} &sect;66), on the entity {@code Client} of the 9th live run of the B2C master scenario (run 542, 2026-10-18,
+ * JUnit-free: run the main, a failure throws. Lot M13 ({@code docs/MATCHING.md} &sect;66), on the entity {@code Client} of the B2C master scenario (2026-10-18,
  * 534 person records, three sources, the keys {@code mobileE164}, {@code emailKey}, {@code personNameKey}, child keys {@code addressKeys}, Adresse as child evidence):
  * <ul>
- * <li>A - a MATCH is judged on the conjunction of the exact conditions met along its path: the tree the model proposed twice and the pass refused twice (step 10 of the run) is accepted;
+ * <li>A - a MATCH is judged on the conjunction of the exact conditions met along its path: the tree the model proposed twice and the pass refused twice (step 10) is accepted;
  * a single-node MATCH on a derived key, an ancestor left through {@code onFalse}, an ancestor whose null handling lets a missing value pass are still refused;</li>
  * <li>B - every violation of a proposal in ONE numbered answer, the breaker comparing the whole set;</li>
  * <li>C - the checklist of the entity's own facts in the prompt, before the first proposal;</li>
@@ -175,7 +175,7 @@ public final class MatchPlanLlmPassGuidanceTest
 			: Paths.get(sourceDir).resolve("../../test/resources/com/on/ebx/factory/" + pName).normalize();
 	}
 
-	/** The proposal of the live run (step {@code pStep} of {@code AgentRun} 542, read over Data Services; field names and counts, no value). */
+	/** The proposal of that run (step {@code pStep}; field names and counts, no value). */
 	private static String liveProposal(final int pStep)
 	{
 		try
@@ -378,7 +378,7 @@ public final class MatchPlanLlmPassGuidanceTest
 
 	private static void theFirstProposalOfRun542DrawsItsViolationsInOneAnswer()
 	{
-		// the first proposal of the live run (step 2) was refused for the child-evidence challenge ONLY, then the child-keys ceiling, then (the next turns) the other rules, one per turn
+		// the first proposal of the run (step 2) was refused for the child-evidence challenge ONLY, then the child-keys ceiling, then (the next turns) the other rules, one per turn
 		final LocalTool.Result first = MatchPlanLlmPassGuidanceTest.submit(MatchPlanLlmPassGuidanceTest.session(MatchPlanLlmPassGuidanceTest.facts()), MatchPlanLlmPassGuidanceTest.liveProposal(2));
 		check(first.isError && first.text.contains("'Client' has child evidence Adresse") && first.text.contains("minimumScore 100 is too high"),
 			"the challenge of turn 1 and the ceiling of turn 2 arrive together: " + first.text);

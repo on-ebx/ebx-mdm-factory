@@ -21,7 +21,7 @@ public final class CheckDigitsTest
 		System.out.println("CheckDigitsTest OK");
 	}
 
-	/** 552120222 and 662042449: SUPPLIER.REGISTRATION_NO of two real rows in Companies_Landing/ERP.SUPPLIER (Societe Generale / BNP Paribas), read live 2026-09-20. */
+	/** 552120222 and 662042449: SUPPLIER.REGISTRATION_NO of two real rows in Companies_Landing/ERP.SUPPLIER (Societe Generale / BNP Paribas). */
 	private static void luhnAcceptsRealSirenFromThisProjectsOwnLandingData()
 	{
 		CheckDigitsTest.check("552120222 (Societe Generale's real SIREN)", CheckDigits.isValidLuhn("552120222"));
@@ -64,13 +64,13 @@ public final class CheckDigitsTest
 		CheckDigitsTest.check("529900T8BM49AURSDO55", CheckDigits.isValidLei("529900T8BM49AURSDO55"));
 	}
 
-	/** SUPPLIER.LEI of HSBC's real row in Companies_Landing/ERP.SUPPLIER, read live 2026-09-20 (the same row docs/NORMALISATION.md sec 1.6/1.7 discusses as a duplicate-looking supplier pair). */
+	/** SUPPLIER.LEI of HSBC's real row in Companies_Landing/ERP.SUPPLIER (the same row docs/NORMALISATION.md sec 1.6/1.7 discusses as a duplicate-looking supplier pair). */
 	private static void leiAcceptsAnotherRealLeiFromThisProjectsOwnLandingData()
 	{
 		CheckDigitsTest.check("MLU0ZO3ML4LN2LL2TL39 (HSBC's real LEI)", CheckDigits.isValidLei("MLU0ZO3ML4LN2LL2TL39"));
 	}
 
-	/** SUPPLIER.LEI of CIC's real row (docs/NORMALISATION.md sec 1.2: the one real lower-case-LEI defect measured on this data) - valid once upper-cased, exactly the NORMALISE_IDENTIFIER + CHECK_DIGIT pairing this lot proposes. */
+	/** A lower-case LEI (docs/NORMALISATION.md sec 1.2) - valid once upper-cased, exactly the NORMALISE_IDENTIFIER + CHECK_DIGIT pairing this lot proposes. */
 	private static void leiIsCaseInsensitive()
 	{
 		CheckDigitsTest.check("lower-case LEI is still valid (upper-cased internally)", CheckDigits.isValidLei("n4jdfkkh2ftd8rkfxo39"));

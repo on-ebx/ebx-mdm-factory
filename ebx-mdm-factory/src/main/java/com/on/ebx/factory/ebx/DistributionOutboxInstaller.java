@@ -20,7 +20,7 @@ import com.orchestranetworks.service.Session;
  * {@link FactoryPaths#DISTRIBUTION_OUTBOX_MODEL_PATH}) as a second ROOT dataset of a project's master
  * dataspace, next to its {@code Master} dataset - idempotent, following exactly the same
  * {@code ProgrammaticService}/{@code doCreateRoot} pattern {@link FactoryInstaller#install} already uses to
- * create the {@code MdmFactory} dataset itself (CLAUDE.md sec 12: {@code doCreateRoot} creates a new ROOT
+ * create the {@code MdmFactory} dataset itself ({@code doCreateRoot} creates a new ROOT
  * adaptation directly in an existing home - a dataspace can hold several such root adaptations, i.e.
  * several datasets, which is exactly what this needs: {@code Master} and {@code DistributionOutbox} side by
  * side in the SAME dataspace, reachable by a master-table trigger's own ambient {@code _ebx.transaction} -

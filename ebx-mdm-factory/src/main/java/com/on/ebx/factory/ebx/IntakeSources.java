@@ -113,7 +113,7 @@ final class IntakeSources
 	}
 
 	/**
-	 * A guarded read: a model written before this lot has no such field and {@code Adaptation.get} throws on an undeclared path (CLAUDE.md sec 9) - which reads as "empty" here.
+	 * A guarded read: a model written before this lot has no such field and {@code Adaptation.get} throws on an undeclared path - which reads as "empty" here.
 	 */
 	static Object valueOrNull(final Adaptation pRow, final com.orchestranetworks.schema.Path pPath)
 	{

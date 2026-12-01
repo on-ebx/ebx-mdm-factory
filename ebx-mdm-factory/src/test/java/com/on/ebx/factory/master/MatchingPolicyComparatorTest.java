@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * <p>
  * {@link #compare_liveRun31Pair_differsOnEverythingButMergePolicyCode} builds BOTH sides through the real
  * {@link MatchingPolicyTranslator} (never hand-typed JSON pretending to be its output) from the exact live
- * pair the compare-then-rewrite task brief describes, 2026-09-22 23:39 (`docs/MATCHING.md` &sect;19 "the
+ * pair of the compare-then-rewrite lot, 2026-09-22 23:39 (`docs/MATCHING.md` &sect;19 "the
  * gap"): the stored {@code Company} policy (AVERAGE &ge;80 on {@code name} fuzzyFullText weight 10 / {@code
  * country} exact weight 5 / {@code cityKey} exact weight 5, {@code clusteringFields:["country"]}) against
  * accepted plan run 31 (one AVERAGE &ge;80 node on {@code name} fuzzyFullText weight 3 ONLY, {@code
@@ -218,7 +218,7 @@ public final class MatchingPolicyComparatorTest
 	}
 
 	/**
-	 * Coordinator review, 2026-09-23: an entry present in the STORED list but absent from the DESIRED one -
+	 * Review, 2026-09-23: an entry present in the STORED list but absent from the DESIRED one -
 	 * typically {@code generate_merge_policy}'s own inverse-FK auto-addition the caller's {@code
 	 * pChildTablePaths} does not (yet) know about, modelled directly here without going through {@link
 	 * RelatedTableAlignment#align} at all, so the "desired never even mentions this path" case is exercised
@@ -234,7 +234,7 @@ public final class MatchingPolicyComparatorTest
 			MatchingPolicyComparator.sameRelatedTables(stored, desired));
 	}
 
-	/** Same coordinator review - the symmetric case, an entry present in DESIRED only. */
+	/** Same review - the symmetric case, an entry present in DESIRED only. */
 	private static void sameRelatedTables_extraDesiredEntry_neverCountedAsDiff() throws Exception
 	{
 		final JsonNode stored = MatchingPolicyComparatorTest.parse("[{\"name\":\"Contact\",\"path\":\"/root/Contact\",\"alignForeignKeys\":\"AUTOMATIC\"}]");
@@ -437,12 +437,12 @@ public final class MatchingPolicyComparatorTest
 	// ------------------------------------------------------------------------------------------------ live pair (§19.11)
 
 	/**
-	 * The exact regression this lot exists for (coordinator, PipelineStep 128, 2026-09-23 ~09:30, `docs/
+	 * The exact regression this lot exists for (PipelineStep 128, 2026-09-23 ~09:30, `docs/
 	 * MATCHING.md` &sect;19.11): a live re-{@code configure} of {@code Company} answered {@code "differs:
 	 * decisionTree, merge policy chains ..."} even though the stored policy was BYTE-FOR-BYTE what this
 	 * project's own translator had just written for the SAME plan (run 31) - a pure read-back artifact, not a
 	 * real change. Builds the DESIRED side through the real translator, then applies to a deep copy EXACTLY the
-	 * read-back mutations measured live and documented at `docs/MATCHING.md` &sect;14.2/&sect;14.6/&sect;19.11
+	 * read-back mutations documented at `docs/MATCHING.md` &sect;14.2/&sect;14.6/&sect;19.11
 	 * (leaf outcomes as display strings, param values as JSON numbers, a date-aware chain entry's own {@code
 	 * dateFieldPath} filled with {@code "System date"}, explicit {@code null} on {@code constantValue}/{@code
 	 * dateFieldPath} everywhere else) - nothing else. Expects {@link MatchingPolicyComparator.Diff#same()}.
@@ -587,7 +587,7 @@ public final class MatchingPolicyComparatorTest
 
 	// --------------------------------------------------------------------------------------------------- fixtures
 
-	/** The stored {@code Company} policy per the compare-then-rewrite task brief: AVERAGE >=80 on name/country/cityKey, clustering country. */
+	/** The stored {@code Company} policy of the compare-then-rewrite lot: AVERAGE >=80 on name/country/cityKey, clustering country. */
 	private static JsonNode storedCompanyRequirements() throws Exception
 	{
 		return MatchingPolicyComparatorTest.parse("{"
@@ -600,7 +600,7 @@ public final class MatchingPolicyComparatorTest
 			+ "}");
 	}
 
-	/** Accepted plan run 31 per the compare-then-rewrite task brief: one AVERAGE >=80 node on name only, clustering nameKey, survivorship name -> most trusted source, record selection lastUpdate, default field merge longest. */
+	/** Accepted plan run 31 of the compare-then-rewrite lot: one AVERAGE >=80 node on name only, clustering nameKey, survivorship name -> most trusted source, record selection lastUpdate, default field merge longest. */
 	private static JsonNode run31Requirements() throws Exception
 	{
 		return MatchingPolicyComparatorTest.parse("{"
@@ -640,7 +640,7 @@ public final class MatchingPolicyComparatorTest
 	}
 
 	/**
-	 * What the add-on 6.3.0.5-RC3 reads back for the desired policy (shape measured on W13BO, 2026-10-12): the policy field has {@code field: null} plus the
+	 * What the add-on reads back for the desired policy: the policy field has {@code field: null} plus the
 	 * server-derived {@code useRelationships}/{@code location}, the tree field has {@code field} only (no {@code businessObjectField}).
 	 */
 	private static ObjectNode relationFieldReadBack(final ObjectNode pDesired)
@@ -721,7 +721,7 @@ public final class MatchingPolicyComparatorTest
 	}
 
 	/**
-	 * Coordinator review item 2 (2026-09-26, docs/MATCHING.md &sect;33.8): {@code matchingOnCreation}/{@code
+	 * Review item 2 (2026-09-26, docs/MATCHING.md &sect;33.8): {@code matchingOnCreation}/{@code
 	 * matchingOnUpdate} flip between AFTER_SUBMISSION (1/1, an ordinary policy) and MANUAL (0/0, a policy whose
 	 * tree carries a relation field) - {@link MatchingPolicyComparator#compare} must never see that flip as drift
 	 * (it is a deliberately excluded field, per this class' own Javadoc "Deliberately NOT compared"), so a

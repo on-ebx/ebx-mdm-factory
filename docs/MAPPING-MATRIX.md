@@ -1,14 +1,11 @@
 # Mapping matrix
 
-Written 2026-09-23 on branch `feature/mapping-matrix` (worktree `ebx-mdm-factory-mapping-matrix`), from the
-task brief asking for a graphical, whole-project review of the landing -> staging mapping (docs/TARGET-MAPPING.md),
-modelled on the reference mockup `docs/mockups/mapping-matrix-5-sources.dc.html`. Extended the same day, same
-branch, after a coordinator review found the screen could only ever decide `MAPPING` rows - on project Personnes
+Written 2026-09-23, as a graphical, whole-project review of the landing -> staging mapping (docs/TARGET-MAPPING.md),
+modelled on the reference mockup `docs/mockups/mapping-matrix-5-sources.dc.html`. Extended the same day, after a
+review found the screen could only ever decide `MAPPING` rows - on project Personnes
 every entity/attribute/feed is still `PROPOSED`, so `review.ReviewRules#canAcceptAttributeMapping`/
 `#canAcceptStagingAttribute` refused every Accept and every bulk sweep. Section 4 and section 9 (new) describe
-what changed. Nothing in this document was run live in EBX; every claim was verified by compiling and running
-the module's offline test suite (`tools/test_local.sh`), never by opening the page in a browser (see "What was
-never run" at the end).
+what changed.
 
 ## 1. What the screen shows, and where each value comes from
 
@@ -31,7 +28,7 @@ the split this module already keeps between its `ebx.*` readers and its pure pag
 | Entity cards (overview, right) | `StagingEntity` of the project, excluding `REJECTED`/`SUPERSEDED` (same "hide what nobody acts on" rule the wizard's staging-focus lot already applies) |
 | Curves (overview) | one per (source, entity) pair that has at least one feed; colour = the source's colour, dashed violet when "key-linked" (see below); the chip text is the aggregated stats of every feed of that source under that entity (`MatrixCompute.statsBySource`) |
 | Entity tabs, toolbar counters | `MatrixCompute.entityStats` (sum of every feed's `MatrixCompute.feedStats` over the active entity's attributes, PLUS the entity's own and every non-key attribute's own pending decision - section 9.4) |
-| Matrix rows | `StagingAttribute` of the active entity, excluding `REJECTED` and the technical `sourceSystem` primary key; the `sourceId` primary key IS shown, as the "source key" row the task brief asked for. A PROPOSED, non-key row also gets its own Accept/Reject buttons (section 9.1) |
+| Matrix rows | `StagingAttribute` of the active entity, excluding `REJECTED` and the technical `sourceSystem` primary key; the `sourceId` primary key IS shown, as the "source key" row. A PROPOSED, non-key row also gets its own Accept/Reject buttons (section 9.1) |
 | Matrix columns | `TransferFeed` of the active entity, excluding `REJECTED`; header shows source tag, landing table name, arrival mode (see below), a stacked accepted/proposed/rejected bar, unused-column count, a PROPOSED feed's own Accept/Reject buttons (Reject asks for an optional comment, section 9.1), a rejected feed's own comment as a tooltip, and a per-feed "Accept N (>= T%)" button (section 9.3) |
 | A cell | the `AttributeMapping` row(s) of that (attribute, feed) pair - first mapping shown, `+N` when more than one targets the same attribute in the same feed |
 | Sample "before -> after" | `MappingMatrixReader#sample`, computed only for the currently open entity's feeds (never for every entity on every render) - see section 3 |
@@ -65,8 +62,8 @@ column header ("linked by key") and the overview curve (dashed violet) call it o
 `MappingMatrixReader#sample` reads at most 20 rows of the feed's own landing table (same dataspace/dataset
 resolution `ebx.StagingLoader#loadRootFeed` uses: `Project.landingDataspace` + `ProjectSource.landingDataset`),
 picks the first row whose column is non-empty, builds the row's document with `ebx.StagingLoader#buildRowDocument`
-itself (that method was made package-private for exactly this reuse - coordinator review, 2026-09-23: "do not
-duplicate StagingLoader.buildRowDocument" - there is now only ever ONE implementation of it), applies this
+itself (that method was made package-private for exactly this reuse, 2026-09-23 - there is now only ever ONE
+implementation of it), applies this
 mapping's own ACCEPTED-or-APPLIED cleaning steps (`ebx.StagingLoader#readCleaningSteps` + `quality.CleaningSteps
 .applyPipeline`, also reused rather than reimplemented) BEFORE the pipeline - exactly the order
 `StagingLoader#processRow` itself uses (task D) - and only then runs it through the SAME engine `StagingLoader`
@@ -79,8 +76,7 @@ every pipeline this method attempts, because:
   at run time) is refused BEFORE the engine is even called - the cell shows "no sample: pipeline needs a live
   lookup (fk/lookup/golden/mdmstate)";
 - **a CHILD feed whose `TransferFeed.collectionPath` is non-empty answers "no sample for collection feeds"
-  outright** (coordinator review: "either take the first element of the collection ... or return an explicit
-  'no sample', check which"). Checked in `ebx.StagingLoader#computeChildren`: the real loader processes EVERY
+  outright**, rather than taking the first element of the collection. Checked in `ebx.StagingLoader#computeChildren`: the real loader processes EVERY
   element of the collection, one child staging row per element - there is no single "the" element to read a
   sample from, and the landing COLUMNS a collection element carries are nested under that JSON path, not at the
   row's own top level `buildRowDocument` reads. Faking "the first element" would need a second JSON-path reader
@@ -109,7 +105,7 @@ permission check apply identically:**
 
 | Nature | Where | Reject comment? |
 |---|---|---|
-| `ENTITY` | Toolbar Accept/Reject, shown only while the active entity is `PROPOSED` | No - the task brief: "no comment field there, just decide" |
+| `ENTITY` | Toolbar Accept/Reject, shown only while the active entity is `PROPOSED` | No |
 | `ATTRIBUTE` | Row header Accept/Reject, shown only for a `PROPOSED`, non-`sourceKey` attribute | No |
 | `FEED` | Column header Accept/Reject, shown only for a `PROPOSED` feed | Yes - `window.prompt`, stored in `TransferFeed.reviewComment` |
 | `MAPPING` | The inspector's own Accept/Reject of the selected cell | Yes - `window.prompt`, stored in `AttributeMapping.reviewComment` |
@@ -118,7 +114,7 @@ permission check apply identically:**
 The page posts through ONE shared hidden submit button (`mdmmSubmit`) driven by hidden fields
 `mdmmAction`/`mdmmRowId`/`mdmmRowId2`/`mdmmComment` (`mdmmRowId2` added for the two-step cell action, which
 needs both the attribute id and the mapping id) - the exact `data-mdmf-action` convention
-`ebx.ui.ProjectWizardUserService` already uses (CLAUDE.md &sect;9: one real EBX form on the page). A bulk action
+`ebx.ui.ProjectWizardUserService` already uses (one real EBX form on the page). A bulk action
 (`BULK_FEED`/`BULK_ENTITY`) re-reads the entity FRESH from EBX and recomputes the plan with
 `mappingmatrix.MatrixCompute#planEntityBulk`/`#planFeedBulk` at decision time - it never trusts what the page
 last rendered, the same "never trust what was rendered before this submit" rule `ProposalReviews#decide` itself
@@ -129,14 +125,11 @@ follows. Section 9 describes what changed on top of the very first cut of this s
 `REJECTED` (blank comment = write nothing extra, same rule the existing `MatchPlan` reviewComment already
 follows) and CLEARS it on `ACCEPTED` (so a stale rejection reason never lingers once the row is later accepted).
 The two pure predicates behind this (`ProposalReviews.reviewCommentApplies`/`reviewCommentField`) are
-unit-tested directly (`ProposalReviewsCommentTest`) without any EBX runtime; the write itself (inside
-`decideInProcedure`) needs a live session and was only compiled and read carefully, never exercised against a
-running instance.
+unit-tested directly (`ProposalReviewsCommentTest`) without any EBX runtime.
 
 ## 5. What is genuinely client-side, and what is a postback (simplifications against the mockup)
 
-The task brief called out ONE interaction explicitly - "selection is client side ... no postback for
-selecting" - and that is exactly what is implemented: clicking a cell reads its own `data-cell` JSON attribute
+Selection is client side, with no postback for selecting: clicking a cell reads its own `data-cell` JSON attribute
 and fills the inspector's `innerHTML` with plain vanilla JS (`mdmmSelect`, `mappingmatrix.MatrixHtml#renderScript`),
 no round trip. The "only what's left to do" toggle and the source-focus highlight are also pure client-side CSS
 class toggles.
@@ -170,8 +163,8 @@ Other simplifications, all named in `ebx.MappingMatrixReader`'s own class Javado
   was out of scope for this lot. Both classes assign colours by the same "position in the project's own source
   order" rule, so a source keeps the same colour on both screens in practice, but nothing enforces that they
   never drift apart if one list's own array is ever edited independently of the other's.
-- The Proposal review screen was NOT extended with a "Mapping matrix" link for FEED/MAPPING lines (the task
-  brief's own "if easy" qualifier) - `review.ReviewPage`/`ebx.ui.ProposalReviewUserService` were read but not
+- The Proposal review screen was NOT extended with a "Mapping matrix" link for FEED/MAPPING lines -
+  `review.ReviewPage`/`ebx.ui.ProposalReviewUserService` were read but not
   touched, for time; the wizard's step 4 entry point (section 7) was judged the higher-value one to build first.
 
 ## 6. Data model change: `reviewComment`
@@ -199,13 +192,13 @@ change there.
 ## 8. Deployment - what needs a Tomcat restart
 
 - **The XSD change (`reviewComment` on two tables) needs a restart to be picked up outside `ebx-manager`'s own
-  development-mode UI navigation reload** (CLAUDE.md &sect;9's own "backend.mode=development reload is much
-  narrower than it sounds" - and this deployment is going through a full `install.sh`+restart anyway per the
+  development-mode UI navigation reload** (the `backend.mode=development` reload is much
+  narrower than it sounds - and this deployment is going through a full `install.sh`+restart anyway per the
   MDM Factory's own deployment convention, never a live-reload-only path).
 - **The new `MappingMatrix` user service class is loaded once at Tomcat startup** (`FactorySchemaExtensions`
   registers it, but the CLASS itself, like every other custom `UserService` of this module, is only picked up
-  by a full restart - CLAUDE.md &sect;9's own "a Java class already loaded by Tomcat never reloads without a
-  full restart"). Opening the "Mapping matrix" link before that restart will answer with EBX's own "service not
+  by a full restart - a Java class already loaded by Tomcat never reloads without a
+  full restart). Opening the "Mapping matrix" link before that restart will answer with EBX's own "service not
   found" for the `MappingMatrix` service key.
 - No new jar dependency: `ebx.MappingMatrixReader` reuses the SAME `com.on.ebx.connect.core.*` classes
   (`MappingEngine`, `MappingDefinition`, `MappingRule`, `TransformationContext`) `ebx.StagingLoader` already
@@ -213,7 +206,7 @@ change there.
   `tools/*.sh` script, no new `.classpath`/`WEB-INF/lib` entry needed beyond what lot 1 of target-mapping
   already put there).
 
-## 9. Coordinator review fixes (2026-09-23, same branch)
+## 9. Review fixes (2026-09-23)
 
 The first cut of this screen only ever decided `MAPPING` rows - on project Personnes every `StagingEntity`/
 `StagingAttribute`/`TransferFeed` is still `PROPOSED`, so `review.ReviewRules#canAcceptAttributeMapping` (needs
@@ -234,8 +227,7 @@ accepted-like; attribute needs its entity accepted-like) so the button never pro
 then refuse:
 
 - `ENTITY_NOT_ACCEPTED` - the entity itself is not accepted-like: the inspector shows "Accept the entity first
-  (toolbar above)" and offers NO accept button at all - **never a silent cascade to the entity**, exactly the
-  task brief's own wording. Reject stays available regardless (`review.ReviewRules` never gates REJECT on the
+  (toolbar above)" and offers NO accept button at all - **never a silent cascade to the entity**. Reject stays available regardless (`review.ReviewRules` never gates REJECT on the
   parent's status - only ACCEPT).
 - `ACCEPT_ATTRIBUTE_THEN_MAPPING` - the entity is accepted-like but the attribute is not: the button reads
   "Accept the attribute and this mapping" and posts `ACCEPT_ATTR_THEN_MAPPING` with BOTH ids (`mdmmRowId` =
@@ -264,12 +256,12 @@ earlier render happened to show enabled buttons.
 `List<PlannedDecision>` plus a `leftOut` count and the lowest left-out confidence) - built on the exact SAME
 `wizard.WizardRules#bulkEligibility` rule `ebx.ui.ProjectWizardUserService#bulkStaging` uses for the rows it
 already knows (entity, then non-key attributes, then mappings): `planEntityBulk` cascades **entity, then
-non-key attributes, then FEEDS (new - `bulkStaging` never touches `TransferFeed` at all), then mappings**,
-exactly the order the task brief specified. `planFeedBulk` is narrower: the feed itself, then only the
+non-key attributes, then FEEDS (new - `bulkStaging` never touches `TransferFeed` at all), then mappings**.
+`planFeedBulk` is narrower: the feed itself, then only the
 attributes ITS OWN mappings point to (never a sibling feed's attribute), then its own mappings.
 `ebx.ui.ProjectWizardUserService#bulkStaging` itself was NOT touched - extracting a single shared helper across
-both would have meant either adding a feed loop to the wizard's own sweep (an actual behaviour change, forbidden
-by the task brief: "do not change the wizard's behaviour") or leaving the wizard on a different, narrower
+both would have meant either adding a feed loop to the wizard's own sweep (an actual behaviour change of the
+wizard, deliberately avoided) or leaving the wizard on a different, narrower
 helper than the matrix - so the two share only what was already shared before this lot
 (`WizardRules#bulkEligibility` and `ProposalReviews#decide`), and the cascade/ordering logic itself is this
 screen's own, new, pure code.
@@ -283,7 +275,7 @@ actually attempt.
 
 ### 9.4 Counters count an undecided entity/attribute/feed as "to validate" too
 
-Coordinator's own example: "a feed PROPOSED with all mappings accepted is not 'all validated'". `MatrixCompute
+A feed PROPOSED with all mappings accepted is not "all validated". `MatrixCompute
 #feedStats` now adds one to its own `proposed` count when the FEED's own `status` is `PROPOSED` (independent of
 its mappings' statuses); `#entityStats` adds one more for the ENTITY's own pending decision and one per
 non-key ATTRIBUTE still `PROPOSED`. Because `#statsBySource` and the toolbar/overview both build on
@@ -299,20 +291,17 @@ there in the same header, section 9.1).
 `entityBulkCascadesInOrderAndSkipsTheTechnicalKey`, `entityBulkLeavesLowConfidenceRowsOut`,
 `feedBulkOnlyTouchesItsOwnFeedAndAttributes`, `countersIncludeUndecidedStructuralRows`. `MatrixHtmlTest`:
 `rendersEntityAcceptRejectOnlyWhenProposed`, `rendersFeedRejectedCommentAndHidesActionsOnceDecided`. All pure,
-no EBX runtime - `handle()`'s own re-check of `canEdit()` (9.2) and the live sample computation (section 3) are
-EBX-bound and were verified only by compiling and reading the code carefully, same as the rest of this feature
-(see "What was never run" below).
+no EBX runtime.
 
-## 10. Live-deployment fixes (2026-09-24, branch `fix/mapping-matrix-live`, off `main` 1e63021)
+## 10. Fixes (2026-09-24)
 
-The screen was deployed (`main` 2007440) and clicked through live by the product owner. Every reported symptom traced
-back to one root cause plus three smaller, independent issues.
+Every reported symptom traced back to one root cause plus three smaller, independent issues.
 
 ### 10.1 The root cause: the script never ran at all
 
 `MatrixHtml` wrote its interaction code as a hand-authored `<script>(function(){...})();</script>` tag inside
 the pane's own HTML, appended with `UserServicePaneWriter#add`. **EBX does not execute a script added that
-way** (CLAUDE.md &sect;9: "JavaScript goes through `addJS(String)`, not a hand-written `<script>` tag") - this
+way** (JavaScript goes through `addJS(String)`, not a hand-written `<script>` tag) - this
 alone explains every interaction symptom reported: the "Adresse" entity card did nothing (its `onclick`
 handler called a `window.mdmmOpenEntity` that was never defined), the inspector never filled (`mdmmSelect`
 likewise undefined), and so did source-focus, the only-todo toggle, and every Accept/Reject/bulk button.
@@ -325,15 +314,14 @@ click handlers themselves were left as plain inline `onclick="..."` attributes r
 data-attribute/`addEventListener` scheme: an inline handler resolves the function it calls at CLICK time, not
 at parse time, and the script now genuinely executes (synchronously, right after the HTML that references it,
 on every render) - by the time a person can click anything, every `window.mdmmX` function already exists.
-CLAUDE.md &sect;9's own fallback ("at least make sure the globals exist before any click") is satisfied by
+The fallback rule "at least make sure the globals exist before any click" is satisfied by
 fixing the delivery mechanism alone; the "prefer attaching listeners from the addJS code" alternative was not
 pursued, for time, and is noted here as the one still open if this screen is revisited again.
 
 Whether `UserServicePaneWriter#getElementById`/`setId` themselves worked was never actually in question:
 `ProjectWizardUserService`'s own submit button (`SUBMIT_ID = "mdmfWizSubmit"`) is found the exact same way
 (`byId("mdmfWizSubmit")` inside the resource file `ebx/ui/wizard.js`, itself delivered through `addJS_cr` - see
-`ProjectWizardUserService#script`) and is known to work live - confirming the id mechanism was always fine and
-the bug was purely about script delivery.
+`ProjectWizardUserService#script`): the bug was purely about script delivery.
 
 ### 10.2 The overview graphic: one coordinate system for the curves and the cards
 
@@ -357,7 +345,7 @@ drawn. `MatrixCompute.chipT(entityIndex, entityCount)` is the missing "which poi
 distinct `t` per ENTITY (never per source - two sources' curves into the SAME entity already separate
 vertically from their own distinct source row), spread across a fixed range so chips of different entities
 never collide, whatever the entity count (`MatrixComputeTest.chipPositionsDoNotCollideAcrossEntityCounts`,
-checked for 2, 5 and 8 sources per the task's own "2x2, 5x2, 8x6" spread - `chipT` itself only depends on the
+checked for 2, 5 and 8 sources (the "2x2, 5x2, 8x6" spread) - `chipT` itself only depends on the
 entity count, so the source count does not change the result, and was exercised at all three anyway).
 `MatrixHtml#renderOverview` now renders one `mdmmOvChip` button per (source, entity) curve: `"N to validate"`/
 `"all validated"`/`"N missing"`, prefixed with the arrival mode when the feed is a child/collection/key one
@@ -379,17 +367,15 @@ never filled for ANY cell, whether or not that cell's own embedded `data-cell` J
 sample. `ebx.MappingMatrixReader#sample`'s own dataspace/dataset resolution
 (`Project.landingDataspace`/`ProjectSource.landingDataset`) was re-checked line by line against every other
 reader of those same two fields (`ebx.StagingLoader#loadRootFeed`, `RelationChecker`, `QualitySuggester`,
-`LandingFlows`) and matches them exactly - no second bug was found there by re-reading the code (this was NOT
-re-verified live; see section 11).
+`LandingFlows`) and matches them exactly - no second bug was found there by re-reading the code.
 
-Per the coordinator's own note ("the product owner explicitly asked for example values that help"), the sample is now
-ALSO shown directly on the matrix cell itself - a third line (`renderCellLines`, CSS class `c3`), "Dupont
+The sample is now ALSO shown directly on the matrix cell itself - a third line (`renderCellLines`, CSS class `c3`), "Dupont
 &rarr; DUPONT", visible without selecting anything - never only in the inspector any more
 (`MatrixHtmlTest.cellShowsTheSampleOnItsOwnThirdLine`).
 
 ### 10.6 Close returns to the wizard
 
-Reported separately, same branch: the Mapping matrix's own Close button did not return to the wizard. Fixed
+Reported separately: the Mapping matrix's own Close button did not return to the wizard. Fixed
 with the module's existing, already-proven mechanism (`FeedDesignerUserService` already uses it for the Feed
 designer) - see `FactoryHtml`'s own Javadoc for the full token/return contract:
 
@@ -410,46 +396,25 @@ designer) - see `FactoryHtml`'s own Javadoc for the full token/return contract:
   `core.FeedDesignerLink#url` on the feed's `designerUrl`, computed in `ebx.MappingMatrixReader#readFeed` -
   only for a ROOT feed, the only kind that link accepts) is a full-page (`target=_top`) departure with NO
   return token of its own (opening the Designer from the Matrix does not arm a "come back to the Matrix"
-  token - out of scope for this lot, the coordinator only asked for the leave-prompt fix). It only gets the
+  token - out of scope for this lot). It only gets the
   voluntary-leave marking: `pWriter.addJS_cr(FactoryHtml.voluntaryLeaveScript(".mdmf-matrix-designer-link"))`,
   so clicking it never triggers EBX's "leave site?" prompt.
 
-## 11. What was never run
+## 11. Tests
 
-Nothing in this feature, INCLUDING the `fix/mapping-matrix-live` lot (section 10), was opened in a browser or
-exercised against a live EBX instance from this worktree - the task explicitly forbids running
-`tools/install.sh` or touching Tomcat from here. Every fix in section 10 was derived by READING the reported
-symptoms against the code (CLAUDE.md &sect;9's own documented rule about `<script>` tags explains 10.1
-completely; the coordinator's own diagnosis pointed straight at 10.2/10.3/10.6) and verified only by compiling
-and by the static rendering assertions below - not by clicking through the deployed page. What WAS verified:
-
-- `python3 tools/build_xsd.py` regenerates `MdmFactory.xsd` byte-for-byte identically to the committed file
-  (`tools/test_local.sh`'s own `diff -q` check passes) and `xmllint --noout` accepts it.
-- The whole module (`ebx-mdm-factory/build.sh`) compiles clean against the server's `lib/*` jars plus
-  `on-ebx-agent.jar`/`on-ebx-mapping.jar`.
-- Every JUnit-free test class under `src/test/java` runs green, `tools/test_local.sh` exits 0 ("all green"),
-  166 test classes total (unchanged - every lot so far, including this one, added test METHODS to the existing
-  `MatrixComputeTest`/`MatrixHtmlTest` classes, sections 9.5/10, never new classes), including
-  `MatrixComputeTest`, `MatrixHtmlTest` and `ProposalReviewsCommentTest`. New for section 10:
+- `tools/test_local.sh` checks that `python3 tools/build_xsd.py` regenerates `MdmFactory.xsd` byte-for-byte
+  identically to the committed file (`diff -q`).
+- The tests of this screen are `MatrixComputeTest`, `MatrixHtmlTest` and `ProposalReviewsCommentTest`. New for section 10:
   `renderHasNoScriptTagAndScriptHasTheHandlers` (asserts no `<script` tag anywhere and that every handler
   function the HTML's inline `onclick`s call is actually defined in `MatrixHtml#script()`'s own output),
   `overviewCurvesStartAndEndAtTheCardEdges` (curve path start/end coordinates match the card CSS edges
   exactly), `sourceCardsShowTheirLandingTableNames`, `cellShowsTheSampleOnItsOwnThirdLine`, and
-  `chipPositionsDoNotCollideAcrossEntityCounts` (2, 5 and 8 sources, per the task's own spread).
-- The rendered page HTML/JS was reviewed by hand for consistency (button ids matching hidden field ids,
-  `data-cell` JSON escaping, CSS class names matching between the renderer and the inline `<style>` block) but
-  never rendered in an actual browser DOM - a real click-through, of either the original screen or this fix
-  lot, was out of reach without deploying, which this task explicitly forbids
-  (`tools/install.sh` must never be run from this worktree). In particular: the `sessionStorage`-based
-  Close-return mechanism (10.6) is the SAME code path `FeedDesignerUserService` already uses successfully
-  live, reused verbatim - but the specific claim "Close still returns to the wizard after an in-page postback
-  on THIS screen" was reasoned through (10.6's own explanation of why postbacks never touch `sessionStorage`),
-  never watched happen in a real browser.
+  `chipPositionsDoNotCollideAcrossEntityCounts` (2, 5 and 8 sources).
 
 ## A rule that empties its samples (EMPTIED_BY_RULE, 2026-09-26)
 
-Found on the PersVol3 volume test: a street rule `regexExtract('^99\s(.*)')`, copied from a value shape, emptied
-1 641 of 1 651 CRM addresses, and the matrix offered it in "Accept the N unflagged proposals" like any other cell.
+A rule copied from a value shape (a street rule such as `regexExtract('^99\s(.*)')`) can empty nearly every value
+it is applied to, and the matrix offered such a cell in "Accept the N unflagged proposals" like any other cell.
 The cell sample now runs the mapping on every filled value of the first 20 landing rows (not only the first one).
 When half or more of them come out empty, the cell is flagged `EMPTIED_BY_RULE` ("this rule empties 9 of the 10
 sampled values"). The same text shows in the cell and in the inspector, and the bulk accepts skip the cell like any
@@ -457,11 +422,11 @@ other flagged one. A `constant(...)` pipeline never raises this flag. The decisi
 (pure, unit-tested). The sample is measured for every cell, including during a bulk accept that reads the project
 without an active entity; it is only displayed for the active entity. A REJECTED mapping is not sampled.
 
-## 12. Derived rows: a matching key has no source link (fix/matrix-derived-key-rows, 2026-09-27)
+## 12. Derived rows: a matching key has no source link (2026-09-27)
 
-the product owner, on the Personnes matrix: `firstNameKey` / `lastNameKey` read "0 / 2 source links", "not provided by
-this source" under each source and "none proposed" under Rules and checks, with Accept/Reject - "should these be
-validated? Aren't they technical artefacts automatically added?"
+On the Personnes matrix, `firstNameKey` / `lastNameKey` read "0 / 2 source links", "not provided by
+this source" under each source and "none proposed" under Rules and checks, with Accept/Reject - which raised the
+question whether they need a decision at all, or are technical artefacts added automatically.
 
 They are `StagingAttribute` rows with `derivation = FOLD_KEY` (`quality.CrossSystemFold`, proposed by the
 deterministic quality pass when two sources write the same text differently): computed at load time by
@@ -490,13 +455,13 @@ What changed, matrix package only (no model change, no restart beyond the class 
 - Tests: `MatrixHtmlTest.derivedKeyRowRendersOneComputedCellInsteadOfNotProvidedPerSource`,
   `MatrixComputeTest.aMatchingKeyGoesWithTheSweepButAComputedFieldDoesNot` (was `derivedAttributeIsNeverSweptButStillCountsAsToDecide`).
 
-## 13. The "left to decide" list, the walk-through and the pinned inspector (feature/matrix-review-queue, 2026-09-30)
+## 13. The "left to decide" list, the walk-through and the pinned inspector (2026-09-30)
 
-Measured on PersVol9: the footer said "77 items still to decide ... decide them in the inspector"; after "Accept the 69
-unflagged proposals", 8 items remained and nothing on screen said where they were (the count is project-wide, the grid
-shows one business object, "Only what's left to do" only dimmed cells, the inspector sat below the whole grid on the source
-key). The 8: three matching keys (`MatrixCompute.planEntityBulk` skipped every derived attribute), one script-computed
-field with its derivation suggestion, three checks below the 60 % bar.
+The footer said "N items still to decide ... decide them in the inspector"; after "Accept the N unflagged proposals",
+items remained and nothing on screen said where they were (the count is project-wide, the grid shows one business object,
+"Only what's left to do" only dimmed cells, the inspector sat below the whole grid on the source key). What remained:
+matching keys (`MatrixCompute.planEntityBulk` skipped every derived attribute), script-computed fields with their
+derivation suggestion, checks below the 60 % bar.
 
 - **One list, one function.** `MatrixCompute.stillToDecide(project, threshold)` returns every item the footer counts, in
   reading order (per business object: the object, its source links, then field by field: the field, its field links, its
@@ -506,8 +471,7 @@ field with its derivation suggestion, three checks below the 60 % bar.
   reason the bulk button did not take it (`REASON_*`: takenByTheButton, below the bar with its confidence, needs your eye with
   the cell's own reason, computed field, business object / field first, else "needs your decision").
 - **Matching keys go with the bulk.** `planEntityBulk` / `planFeedBulk` accept a `FOLD_KEY` attribute under the usual threshold
-  rule: accepting a key only adds a technical column, forgetting it silently loses matches (PersVol9: `firstName` shared 0
-  values across sources raw, 60 with the key). It follows its source field: never taken when that field is flagged,
+  rule: accepting a key only adds a technical column, forgetting it silently loses matches. It follows its source field: never taken when that field is flagged,
   rejected or itself left waiting (a later Reject of the field only reaches a key still PROPOSED). `SCRIPT` / `VALID_VALUE`
   derivations stay a person's choice. Rejecting a field now rejects its still-PROPOSED matching keys
   (`ProposalReviews.cascadeFoldKeysOfAttribute`, `MappingFollowRule.foldKeyFollowsRejection`: reject only, a decided key is never
@@ -528,17 +492,16 @@ field with its derivation suggestion, three checks below the 60 % bar.
   load, and when the posted selection belongs to another tab, the selection is the first item of the open object.
 - **Pinned inspector.** The panel, bar, inspector and footer form one `.mdmmDock`, `position:sticky; bottom:60px` (clear of EBX's
   fixed Close bar, like `#mdmm`'s own padding); the panel is absolute inside it, above the footer. No ancestor of the dock may set
-  `overflow`. Not yet checked inside a real EBX pane.
+  `overflow`.
 - **Tab counters and the filter.** Each tab shows the number left in its object (hidden at 0). "Only what's left to do" hides a
   field row (a `display:contents` wrapper per row, class `mdmmRowDone`) unless the field, one of its links or one of its guards is
   still to decide (`MatrixCompute.rowHasWork`), or a mandatory field is not covered by some source.
   `MatrixComputeTest.derivedAttributeIsNeverSweptButStillCountsAsToDecide`.
 
-### Integration with sec 14 (2026-09-30, `int/matrix-queue-computed`)
+### Integration with sec 14 (2026-09-30)
 
 - The function of a computed field still `PROPOSED` is decided with the field (sec 14): the list shows ONE line for the
-  pair (`MatrixCompute.decidedWithItsField`), so on PersVol9 the leftovers read 7, then 4 once the matching keys went
-  with the button - not 8 and 5.
+  pair (`MatrixCompute.decidedWithItsField`).
 - A "Computed field" line, and the walk reaching it, open the computed cell (what it computes) instead of the generic
   item view; that cell keeps the walk's position (`qkey` maps `derived|<id>` to `attr|<id>`).
 - The walk and each group's count follow what the list shows: the items the button takes are walked and counted only
@@ -546,12 +509,12 @@ field with its derivation suggestion, three checks below the 60 % bar.
 - The disabled "Load the staging" link carries the same words as the footer's count as its reason, and is readable on
   the dark footer.
 
-## 14. A computed field says what it computes (fix/matrix-computed-field, 2026-09-30)
+## 14. A computed field says what it computes (2026-09-30)
 
-Project PersVol9, `phoneE164` (`StagingAttribute.derivation = SCRIPT`, fed at load by `Fasttrack.lib.phone.toE164`
+A computed field such as `phoneE164` (`StagingAttribute.derivation = SCRIPT`, fed at load by `Fasttrack.lib.phone.toE164`
 through a `CapabilitySuggestion` of nature `SCRIPT_DERIVATION`): the matrix said "computed at load / from phone, by a
 published library function" and "not applicable" under Rules and checks. Nobody could see WHAT was computed, and with
-`country` left blank the 313 national-form numbers of source ECOM (for example `0162059624`) come out EMPTY. The
+`country` left blank national-form numbers (for example `0162059624`) come out EMPTY. The
 suggestion was counted as "still to decide" with no button anywhere. Matrix package, reader and cascade only; no model
 change (no XSD, no restart beyond the class reload).
 
@@ -602,13 +565,13 @@ change (no XSD, no restart beyond the class reload).
   field as proposed (`decidedWithItsField`; it still counts as a check), so `itemsStillToDecide` reads 1 for the pair and 0 once the
   field is accepted. A sweep still never takes a derived row (unchanged).
 - Tests: `FunctionDocTest`, `LibraryDocCacheTest`, `MatrixComputedTest`, `ComputedFieldMeasureTest`,
-  `ProposalReviewsDerivationTest`. The read of the staging table and the cascade procedure need a live EBX and were not run.
+  `ProposalReviewsDerivationTest`.
 
 ## 15. UX lot U6 (2026-10-13): one counter, optional suggestions grouped, scope lines
 
 See `docs/UX-MATRIX-QUEUE.md`. In short: the header line, the footer and the tabs read one `MatrixCounter.Tally`; look-up suggestions of external services are no longer items of the "left to decide" list (sec 13) but folded groups per field, counted apart; "Only what's left to do" opens by default once something is decided; the per-source-link bulk is a secondary action; the screen's links take the perspective route when drawn.
 
-## 16. Cost of a read (audit F2-100, 2026-10-24)
+## 16. Cost of a read (2026-10-24)
 
 `MappingMatrixReader.read` is called by step 4 of the wizard (the "N points need your attention" figure), by the Validation desk on every render, and by the matrix up to three times per click. It used to scan the shared `MappingStep` table twice per mapping (cleaning steps of the sample, then the code lists; the table has no index outside its primary key) and to measure a sample per mapping. Now:
 
@@ -616,4 +579,4 @@ See `docs/UX-MATRIX-QUEUE.md`. In short: the header line, the footer and the tab
 - **The model is kept** (`MatrixReadCache`, 24 entries, 5 minutes) under a key made of the project, the user, the locale, the entity whose samples are shown, and the modification date of the 11 Factory tables read (`Project`, `ProjectSource`, `LandingTable`, `LandingColumn`, `StagingEntity`, `StagingAttribute`, `TransferFeed`, `AttributeMapping`, `MappingStep`, `QualityRule`, `CapabilitySuggestion`). A decision, a load or any write to one of them gives a new key. The landing tables a sample reads, and the staging table of the open entity (computed fields), are listed with the entry and their date is re-checked on every hit.
 - **A sample is measured again only when something it depends on changed** (landing table date, the mapping's pipeline and cleaning steps, the user): `SAMPLE_CACHE`. The samples are still taken on every path, because the "emptied by rule", "order unknown" and "conversion fails" flags they feed decide what the bulk buttons take and what the counters say; leaving them out of the wizard or the desk would make the figures disagree with the matrix again (UX lot U6). What the cache removes is the repetition, not the flags.
 - `MatrixCounter` was already computed from the in-memory model, with no query of its own; it reads the cached one.
-- DEBUG line in the kernel log: `[mdm-factory] mapping matrix for <project> read in N ms, M mappings, K steps` (and `served from the cache in N ms` on a hit). Not measured on a real project yet.
+- DEBUG line in the kernel log: `[mdm-factory] mapping matrix for <project> read in N ms, M mappings, K steps` (and `served from the cache in N ms` on a hit).

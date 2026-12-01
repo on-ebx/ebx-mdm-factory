@@ -142,7 +142,7 @@ public final class ReviewPageTest
 			&& html.contains("data-mdmf-filter-nature=\"" + ReviewLine.QUALITY + "\""));
 	}
 
-	/** Coordinator report, 2026-09-21: "Je ne vois pas les Ids des choses a revoir dans l'ecran" - every line now carries its short reference, with a tooltip naming the table and key. */
+	/** Report, 2026-09-21: the ids of the lines to review were not shown on the screen - every line now carries its short reference, with a tooltip naming the table and key. */
 	private static void everyLineShowsItsShortReferenceWithATooltip()
 	{
 		final List<ReviewLine> lines = new ArrayList<ReviewLine>();
@@ -168,7 +168,7 @@ public final class ReviewPageTest
 			html.contains("id=\"mdmfFilterReference\" name=\"mdmfFilterReference\" value=\"STEP-8\""));
 	}
 
-	/** Task brief: the Reference box is user input rendered back into the page - it must be escaped like every other value. */
+	/** The Reference box is user input rendered back into the page - it must be escaped like every other value. */
 	private static void referenceSearchBoxEscapesUserInput()
 	{
 		final String malicious = "\"><script>alert(1)</script>";
@@ -211,7 +211,7 @@ public final class ReviewPageTest
 		ReviewPageTest.check("reject button present", html.contains("data-mdmf-action=\"REJECT\" data-mdmf-nature=\"ATTRIBUTE\" data-mdmf-id=\"a1\""));
 	}
 
-	/** {@link DecisionActions#forStatus}: an ACCEPTED row still offers Reject (product owner: "the Accepted tag seems to be set, but I can still Accept them" - fixed). */
+	/** {@link DecisionActions#forStatus}: an ACCEPTED row still offers Reject (fixed: an Accepted row used to still offer Accept). */
 	private static void acceptedLineOffersOnlyReject()
 	{
 		final List<ReviewLine> lines = new ArrayList<ReviewLine>();
@@ -284,7 +284,7 @@ public final class ReviewPageTest
 
 	/**
 	 * A canonical (LLM) attribute has one AttributeMapping line per source it aligns: two lines for the same target attribute must not
-	 * read as duplicates - the element text of each must show its own source (coordinator review, 2026-09-20 staging pass).
+	 * read as duplicates - the element text of each must show its own source (2026-09-20 staging pass).
 	 */
 	private static void multipleMappingsOfOneAttributeShowDistinctSources()
 	{
@@ -298,7 +298,7 @@ public final class ReviewPageTest
 	}
 
 	/**
-	 * The review screen must not offer Accept/Reject on a technical-key line (coordinator review, 2026-09-20): it shows a "follows the
+	 * The review screen must not offer Accept/Reject on a technical-key line (2026-09-20): it shows a "follows the
 	 * entity" chip instead, whatever the row's own status - not only when {@code APPLIED} (the ordinary reason a line loses its buttons),
 	 * but also while still {@code PROPOSED} - exactly the {@code sourceSystem}/{@code sourceId} case that triggered this rule.
 	 */
@@ -397,7 +397,7 @@ public final class ReviewPageTest
 			!html.contains("mdmf-capability-explanation") && !html.contains("mdmf-capability-effect"));
 	}
 
-	/** Coordinator review, apply lot (2026-09-21): an APPLIED SCRIPT_CONSTRAINT line offers Measure again alongside Remove - the automatic measurement is bounded, this is the on-demand escape hatch. */
+	/** Review, apply lot (2026-09-21): an APPLIED SCRIPT_CONSTRAINT line offers Measure again alongside Remove - the automatic measurement is bounded, this is the on-demand escape hatch. */
 	private static void appliedScriptConstraintOffersMeasureAgain()
 	{
 		final List<ReviewLine> lines = new ArrayList<ReviewLine>();
@@ -511,9 +511,7 @@ public final class ReviewPageTest
 	 * fix-apply-ux (2026-09-21), item 5: the responsive-layout structural classes are present - review.css
 	 * pins {@code mdmf-col-decide} to the right edge of the horizontally-scrolling table and lets
 	 * {@code mdmf-col-wrap} (element/proposition) absorb the squeeze instead. This only checks the HTML
-	 * carries the right classes in the right places; the actual visual result (whether it truly stays
-	 * readable and reachable at the pane widths the product owner cares about) was never rendered by this
-	 * lot - see the module's own report.
+	 * carries the right classes in the right places.
 	 */
 	private static void decisionColumnAndWrapColumnsCarryTheirResponsiveClasses()
 	{
@@ -530,7 +528,7 @@ public final class ReviewPageTest
 	/**
 	 * fix-apply-ux (2026-09-21), item 5: inside the decision cell, the status badge is on its own row
 	 * (mdmf-decide-status-row) and the action buttons are in a separate wrapping row (mdmf-decide-actions) -
-	 * never mixed into a single flex line the way the previous round rendered them (the actual defect a live
+	 * never mixed into a single flex line the way the previous round rendered them (the actual defect a
 	 * screenshot showed: Accept clipped because nothing forced the badge onto its own line first).
 	 */
 	private static void decisionCellSplitsStatusAndActionsOnSeparateRows()
@@ -689,8 +687,8 @@ public final class ReviewPageTest
 	 * line is still treated like PROPOSED for the tree/evidence themselves (still shown, still counted as
 	 * "awaiting review" - {@link ReviewPage#matchLinesToReview}) and still carries its explicit "superseded -
 	 * waiting for a new proposal" note, but - like every OTHER status now - renders COLLAPSED by default (this
-	 * test used to assert the opposite, "open by default"; product report, the product owner: an expanded line pushed a
-	 * second one far enough down the page that he never noticed it). The one line here is also the only one
+	 * test used to assert the opposite, "open by default"; reported: an expanded line pushed a
+	 * second one far enough down the page that it went unnoticed). The one line here is also the only one
 	 * awaiting review, so its position chip reads "1 / 1".
 	 */
 	private static void supersededLineShowsTreeCollapsedWithSupersededNoteAndPositionChip()

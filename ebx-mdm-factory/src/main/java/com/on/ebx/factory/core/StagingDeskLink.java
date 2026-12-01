@@ -9,7 +9,7 @@ import java.util.Base64;
  * Builds the URL of the "Validation desk" screen (docs/STAGING-DESK.md), the fourth view of step 4 of the wizard next to the wizard card, the Mapping matrix
  * and the Feed designer. Same shape and the same reason as {@link MappingMatrixLink}: {@code ebx.ui.StagingDeskServiceDeclaration} is {@code OnTableView} on
  * {@code /root/Project}, so the project code and the optional business object to open on travel as {@code serviceParams} (the base64 of a small JSON object),
- * never as plain query parameters (CLAUDE.md &sect;9, "the ebx-ui routes drop plain URL parameters").
+ * never as plain query parameters (the ebx-ui routes drop plain URL parameters).
  */
 public final class StagingDeskLink
 {

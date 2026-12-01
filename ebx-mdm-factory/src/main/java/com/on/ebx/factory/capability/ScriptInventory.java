@@ -13,16 +13,16 @@ import com.fasterxml.jackson.databind.JsonNode;
  * com.on.ebx.factory.ebx.CapabilityLlmSuggester} needs to build a {@link CapabilityLlmPass.FunctionRef} list -
  * no EBX class anywhere in this file, the same convention {@code master.MatchPlanProfileReader} follows for
  * its own MCP server, so this parsing is unit-tested with hand-built JSON fixtures rather than a live MCP
- * call (task brief for this lot, 2026-09-21: never call a live EBX instance).
+ * call (2026-09-21: the tests never call a live EBX instance).
  * <p>
- * <b>{@code list_scripts}' shape was measured live on the instance, 2026-09-21</b> (see the task brief):
+ * <b>{@code list_scripts}' shape (2026-09-21)</b>:
  * {@code {"success":true,"data":{"items":[{"idePath","label","type","scriptTypeId","dataModel","isReadOnly",
  * "module","pathInModule","isPackaged","referencesDeclaration"}],"nextCursor","hasMore","limit"},
  * "echoedInputs":{...}}}. {@link #parseListScripts} reads exactly that shape. The root category's idePath is
- * verified literally {@code "library"} (coordinator capture, 2026-09-21): {@code
+ * literally {@code "library"}: {@code
  * ebx.CapabilityLlmSuggester} walks straight from there, no root probe needed any more.
  * <p>
- * <b>{@code get_script}'s real shape - captured live by the coordinator, 2026-09-21</b> (for {@code
+ * <b>{@code get_script}'s real shape (2026-09-21)</b> (for {@code
  * library/Fasttrack/lib/iban}, called with {@code {"scriptIdePath": "...", "includeSource": true}}):
  * {@code {"success":true,"data":{"idePath","name":"Fasttrack.lib.iban","scriptTypeId":"library","revisionId",
  * "isReadOnly","parameters":[],"documentation":[{"locale":"en-US","label":"<user_input>...</user_input>",
@@ -30,7 +30,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * core.string as str;\n..."},"echoedInputs":{...}}}. {@link #parseScript} reads exactly that shape:
  * <ul>
  * <li>the source is {@code data.source} only (an earlier revision of this class guessed several field names
- * - dropped, per the coordinator's own instruction, now that the real key is known);</li>
+ * - dropped now that the real key is known);</li>
  * <li>{@code data.name} (e.g. {@code Fasttrack.lib.iban}) is the IMPORT name a constraint would need
  * ({@code import Fasttrack.lib.iban as iban;}) - carried through as {@link ScriptDetails#importName} so a
  * later "apply" step has it, next to the idePath;</li>
@@ -41,20 +41,19 @@ import com.fasterxml.jackson.databind.JsonNode;
  * </ul>
  * <p>
  * <b>Exported functions are lines {@code export function name(p: type, ...): returnType} in the source</b>
- * (task brief) - {@link #parseExportedFunctions} finds every such line with a single, deliberately simple
+ * - {@link #parseExportedFunctions} finds every such line with a single, deliberately simple
  * regex (no nested-generic-aware parameter parsing: a parameter list containing a generic type with a comma
  * inside, e.g. {@code dict<string, string>}, would be split incorrectly - documented here as a known
- * limitation rather than attempted, since CLAUDE.md's own EBX Script notes say an exported PARAMETER is
+ * limitation rather than attempted, since in EBX Script an exported PARAMETER is
  * always a scalar {@code decimal}/{@code string}/{@code boolean}/{@code date}/{@code dt} in practice, never a
  * generic collection). A plain, non-exported {@code function ...} line is never matched (the regex requires
- * the {@code export} keyword), matching the coordinator's own capture ("Non-exported `function …` lines
- * exist too (ignore them)"). {@link #headerComment} recovers the header comment immediately above the
- * {@code export function} line - task brief: "the header comment is the real documentation", coordinator:
- * "Each export is preceded by a {@code /** ... *&#47;} block with {@code @param}/{@code @return}: capture it
- * as the function's doc" - supporting both a run of {@code //} line comments and a {@code /** ... *&#47;}
+ * the {@code export} keyword): non-exported functions are ignored. {@link #headerComment} recovers the header
+ * comment immediately above the {@code export function} line - the header comment is the real documentation
+ * (each export is preceded by a {@code /** ... *&#47;} block with {@code @param}/{@code @return}), captured
+ * as the function's doc - supporting both a run of {@code //} line comments and a {@code /** ... *&#47;}
  * block comment, stopping at the first blank or code line found scanning upward. Every piece of text this
  * class extracts from a script (source-derived doc, library-level documentation) is bounded ({@link
- * #MAX_DOC_LENGTH}) - coordinator, "bounded" - since it ends up, untrusted, inside the language-model prompt
+ * #MAX_DOC_LENGTH}) since it ends up, untrusted, inside the language-model prompt
  * ({@code CapabilityLlmPass}'s own class Javadoc: this text is DATA, never instructions, and never the whole
  * source file).
  */
@@ -161,7 +160,7 @@ public final class ScriptInventory
 		final JsonNode sourceNode = data.path("source");
 		final String source = sourceNode.isTextual() && !sourceNode.asText().trim().isEmpty() ? sourceNode.asText() : null;
 		final String sourceNote = source == null
-			? "get_script's response carried no non-blank string at 'data.source' (the real, captured field - coordinator, 2026-09-21): this script's functions cannot be inventoried."
+			? "get_script's response carried no non-blank string at 'data.source' (the real, captured field): this script's functions cannot be inventoried."
 			: null;
 		final String importName = data.path("name").asText(null);
 		final JsonNode documentation = ScriptInventory.preferredDocumentation(data.path("documentation"));
@@ -243,7 +242,7 @@ public final class ScriptInventory
 	 * {@code export function <name>(<params>): <returnType>}. Whitespace-tolerant; the return type is
 	 * everything up to (but not including) the first {@code {}/{@code ;}/end of line. Every return type is
 	 * accepted here - a library's own return-type CONVENTIONS (e.g. {@code json_object}) are not this class'
-	 * concern; {@code CapabilityLlmPass} no longer gates on it either (coordinator, 2026-09-21: "Accept any
+	 * concern; {@code CapabilityLlmPass} no longer gates on it either (2026-09-21: "Accept any
 	 * return type; store it").
 	 */
 	private static final Pattern EXPORT_FUNCTION = Pattern.compile("export\\s+function\\s+(\\w+)\\s*\\(([^)]*)\\)\\s*:\\s*([^{;\\r\\n]+)");

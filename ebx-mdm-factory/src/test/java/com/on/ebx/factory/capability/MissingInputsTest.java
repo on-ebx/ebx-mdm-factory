@@ -67,7 +67,7 @@ public final class MissingInputsTest
 		MissingInputsTest.check(groups.get(0).needs.size() == 2 && groups.get(0).suggestionIds().equals(Arrays.asList("695", "696")), "first group");
 		MissingInputsTest.check("addr".equals(groups.get(2).sentence) && groups.get(2).needs.size() == 2, "without a sentence the input name stands for it");
 		MissingInputsTest.check(MissingInputs.group(Collections.<MissingInputs.Need>emptyList()).isEmpty(), "nothing, no group");
-		// DemoBala: four sentences for one need are four sentence groups here - the desk (DeskInput#cards) makes ONE card per business object instead, no similarity test
+		// DemoDesk: four sentences for one need are four sentence groups here - the desk (DeskInput#cards) makes ONE card per business object instead, no similarity test
 		final List<MissingInputs.Need> four = Arrays.asList(new MissingInputs.Need("1", "EXTERNAL_SERVICE", "Adresse", "BAN", "q", "BAN requires the full address as one input"),
 			new MissingInputs.Need("2", "SCRIPT_CONSTRAINT", "Adresse", "address.geocode", "address", "The geocoding function needs the complete address as one value"),
 			new MissingInputs.Need("3", "EXTERNAL_SERVICE", "Adresse", "GoogleGeocoding", "address", "Google requires the full address"),

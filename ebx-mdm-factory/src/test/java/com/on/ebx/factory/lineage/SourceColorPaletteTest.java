@@ -14,7 +14,7 @@ public final class SourceColorPaletteTest
 		SourceColorPaletteTest.nullAndBlankAreStableToo();
 		SourceColorPaletteTest.fourRealSystemNamesAreDistinctInPractice();
 		SourceColorPaletteTest.ordinalStability_sameOrderAlwaysSameColours();
-		SourceColorPaletteTest.ordinalFirstFour_areTheCoordinatorsExactFour();
+		SourceColorPaletteTest.ordinalFirstFour_areTheExactFour();
 		SourceColorPaletteTest.ordinalWraps_neverThrowsPastTwelve();
 		SourceColorPaletteTest.isExtended_falseWithinPalette_trueBeyond();
 		SourceColorPaletteTest.thirteenSources_noTwoColorStylePairsEqual();
@@ -65,7 +65,7 @@ public final class SourceColorPaletteTest
 		SourceColorPaletteTest.check("the mockup's own four systems get four distinct colours", colors.size() == 4);
 	}
 
-	/** The primary strategy (coordinator review, 2026-09-22): given the SAME project order (position 0, 1, 2, ...), the colours never change - this is what "stable for a given system name within a project" actually rests on now, not a hash. */
+	/** The primary strategy (2026-09-22): given the SAME project order (position 0, 1, 2, ...), the colours never change - this is what "stable for a given system name within a project" actually rests on now, not a hash. */
 	private static void ordinalStability_sameOrderAlwaysSameColours()
 	{
 		final String[] project1 = { "ERP", "CRM", "SAP", "Salesforce" };
@@ -78,8 +78,8 @@ public final class SourceColorPaletteTest
 		SourceColorPaletteTest.check("two records agree position by position", project1.length == project2.length);
 	}
 
-	/** The coordinator's own explicit first four palette values, in order. */
-	private static void ordinalFirstFour_areTheCoordinatorsExactFour()
+	/** The explicit first four palette values, in order. */
+	private static void ordinalFirstFour_areTheExactFour()
 	{
 		SourceColorPaletteTest.check("position 0 is blue #2f6fd0", "#2f6fd0".equals(SourceColorPalette.colorForOrdinal(0)));
 		SourceColorPaletteTest.check("position 1 is teal #0e9384", "#0e9384".equals(SourceColorPalette.colorForOrdinal(1)));
@@ -105,7 +105,7 @@ public final class SourceColorPaletteTest
 		SourceColorPaletteTest.check("position 24 is extended too", SourceColorPalette.isExtended(24));
 	}
 
-	/** Coordinator review, 2026-09-22: 13 sources must never produce two identical (colour, style) pairs - the 13th system reuses position 0's colour, but with `isExtended` true (a dashed/hollow style), so the PAIR still differs from position 0's own (colour, solid). */
+	/** Review, 2026-09-22: 13 sources must never produce two identical (colour, style) pairs - the 13th system reuses position 0's colour, but with `isExtended` true (a dashed/hollow style), so the PAIR still differs from position 0's own (colour, solid). */
 	private static void thirteenSources_noTwoColorStylePairsEqual()
 	{
 		final Set<String> pairs = new HashSet<String>();

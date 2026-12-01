@@ -25,7 +25,7 @@ import com.on.ebx.factory.wizard.EngineMessageCodec;
  * source: see {@code ebx.LandingRun}'s own Javadoc for exactly when it runs), {@link #FLOW} (the connector
  * mapping), {@link #LOAD} (the data copy). Every cell starts {@link #TODO}. {@link #KEY} reaches {@link
  * #WAITING} directly ({@link #waiting}) when the table needs a person; {@link #FLOW}/{@link #LOAD} reach it
- * INDIRECTLY ({@link #waitingStage}, coordinator follow-up round 3, 2026-09-24) whenever they are blocked
+ * INDIRECTLY ({@link #waitingStage}, follow-up round 3, 2026-09-24) whenever they are blocked
  * behind a {@code WAITING} key (their own table's, or - {@link #LOAD} only, which is source-wide - a
  * sibling's) - {@link #SKIPPED} would be wrong there, since the stage WILL still run once the key resolves,
  * it is merely waiting its turn, not permanently skipped. Every {@code WAITING} cell, of any stage, leaves
@@ -435,7 +435,7 @@ public final class LandingRunProgress
 	}
 
 	/**
-	 * Coordinator follow-up round 3 (2026-09-24): a DOWNSTREAM stage ({@link #FLOW}/{@link #LOAD}) that
+	 * Follow-up round 3 (2026-09-24): a DOWNSTREAM stage ({@link #FLOW}/{@link #LOAD}) that
 	 * cannot run yet because it is blocked behind a {@link #WAITING} {@link #KEY} (its own table's, or - for
 	 * {@link #LOAD}, which is source-wide - a sibling table's) is ALSO {@link #WAITING}, never {@link
 	 * #SKIPPED}: {@link #SKIPPED} means "this stage will not run in this pass", which is false here - it

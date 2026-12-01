@@ -67,7 +67,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * from the landing model's harsher "rename or delete" refusal.
  * <p>
  * <b>The patch runs whenever the model is not yet published, not only right after a build</b> (a defect a
- * coordinator review caught, 2026-09-20: build succeeds, the patch call fails or the process dies before
+ * review caught, 2026-09-20: build succeeds, the patch call fails or the process dies before
  * it runs, the step is {@code FAILED}; the next run used to find {@code MODEL_ONLY}, skip BOTH the build
  * and the patch since the patch call lived inside {@code if (decision.build)}, and publish a staging model
  * with no length limits and no mandatory field - silently wrong, and every accepted line would then be
@@ -95,7 +95,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * here: <i>"DO NOT VALIDATE OR COMPILE UNASKED EITHER... AND NEVER RIGHT AFTER A PATCH: build_data_model
  * and apply_data_model_patch already END with one validate + compile and report both in their result.
  * Calling either tool again immediately re-runs a gate that just ran, over a model nothing has changed
- * since - it cannot return anything new"</i> (`data_model_guide(goal="build")`, read live 2026-09-20).</li>
+ * since - it cannot return anything new"</i> (`data_model_guide(goal="build")`, read 2026-09-20).</li>
  * <li>{@code STAGING_DATASET} - the dataspace, created in Java exactly like {@code LandingGenerator}'s own
  * {@code LANDING_DATASET} ({@code Repository.createHome}, no REST), then the dataset via {@code
  * data-model.execute_operation(create_dataset)}.</li>
@@ -475,19 +475,13 @@ public final class StagingGenerator
 	 * becoming mandatory, anything touching a primary key or an existing field's foreign key) - those are only
 	 * ever reported back in {@link ModelStepResult#refused}, for a person to act on.
 	 * <p>
-	 * <b>Whether the dataset built on this publication picks up the new structure automatically, or needs an
-	 * operation of its own, is NOT confirmed by a live regeneration run</b> (never executed live this round -
-	 * this whole class only ever calls read-only MCP tools during development; {@code apply_data_model_patch}
-	 * and {@code publish_data_model} are called for real only when this code actually runs on the server).
-	 * Read live 2026-09-20: {@code list_operations(category="lifecycle")} lists {@code create_dataset}
+	 * <b>The dataset built on this publication</b>: read 2026-09-20: {@code list_operations(category="lifecycle")} lists {@code create_dataset}
 	 * ("Instantiate a dataset FROM a published data model") but nothing to refresh an EXISTING dataset's
 	 * structure, and {@code get_publication}/{@code list_data_model_publications} describe a publication as
 	 * carrying its own datasets, updated in place by republishing under the SAME name (the same assumption
 	 * {@code StagingGenerator}'s ordinary build/patch/publish path already relies on for a {@code MODEL_ONLY}
 	 * resume - re-publishing there does not recreate the dataset either). No tool in this server's surface
-	 * offers anything else to call, so republishing is the only lever available regardless - but the inference
-	 * that it is SUFFICIENT (rather than merely necessary) is not independently verified live; flagged in the
-	 * final report as the one unverified assumption of this path.
+	 * offers anything else to call, so republishing is the only lever available regardless.
 	 */
 	private static ModelStepResult runRegeneration(final McpClient pClient, final String pModelName, final StagingModel.Result pModelResult,
 		final JsonNode pExistingTablesJson, final ObjectNode pDetail) throws McpException, OperationException

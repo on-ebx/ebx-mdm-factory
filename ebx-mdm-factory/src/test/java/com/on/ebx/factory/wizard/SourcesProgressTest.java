@@ -3,8 +3,8 @@ package com.on.ebx.factory.wizard;
 import java.util.Arrays;
 
 /**
- * JUnit-free, like {@code ApplicationStagesTest}. Covers the JSON round trip the task brief asks for
- * ("Pure progress model in wizard.* or landing.* with a JSON round-trip test") plus the ordering/defensive
+ * JUnit-free, like {@code ApplicationStagesTest}. Covers the JSON round trip of the pure progress model
+ * plus the ordering/defensive
  * rules {@link SourcesProgress} documents.
  */
 public final class SourcesProgressTest

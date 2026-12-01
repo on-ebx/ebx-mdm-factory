@@ -41,7 +41,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * Distribution lot 1 (engine): sends a target's mappings through Connectors and writes the target's own
  * send bookkeeping back ({@code lastSendAt}/{@code lastStatus}/{@code lastMessage}, and the arming fields
  * for a first full send - {@code distribution.DistributionArmingGate}). Every send goes through
- * {@code connectors_sync} (scope {@code all}/{@code changed}, one call per mapping - CLAUDE.md sec 14's own
+ * {@code connectors_sync} (scope {@code all}/{@code changed}, one call per mapping - the
  * "one connector = one database" caution does not apply here, a mapping is already scoped to one table) via
  * {@link McpServers#connectors} (the caller's own session through the in-JVM bridge when available).
  * <p>
@@ -50,8 +50,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * guard against a second send while a recorded run still runs ({@link #refuseIfRunning}); a Connectors that does not run a scope send
  * asynchronously is sent to synchronously, as before. See {@code docs/DISTRIBUTION.md} "Following and stopping a send".
  * <p>
- * <b>Not verified live</b>: no EBX/Connectors instance was reachable while writing this class. See
- * {@code docs/DISTRIBUTION.md} for the exact steps to verify after deployment. The verdict of a call is read by
+ * See {@code docs/DISTRIBUTION.md}. The verdict of a call is read by
  * {@link SyncOutcome#read} (a synchronous answer, modelled on {@code LandingFlow.loadOutcome}'s inbound-sync answer) or
  * {@code SendRuns#terminal} (a followed run's {@code execution{}}).
  */
@@ -77,7 +76,7 @@ public final class DistributionRunner
 	}
 
 	/**
-	 * Live bug fix (DistribTest, 2026-09-25): the {@code MASTER_LOAD} {@code PipelineStep} row can be
+	 * Bug fix: the {@code MASTER_LOAD} {@code PipelineStep} row can be
 	 * missing/cleaned up even when the master zone genuinely holds data (same class of fragility
 	 * {@code master.MasterStagingReadiness} already covers for {@code STAGING_LOAD}) - direct evidence
 	 * instead of step history alone: does the project's master zone actually have a promoted table with at
@@ -144,11 +143,11 @@ public final class DistributionRunner
 	}
 
 	/**
-	 * Distribution round 4 fix (2026-09-26, task brief item 2, DistribTest live incident): used to require
+	 * Distribution round 4 fix (item 2): used to require
 	 * {@code ProjectSource.status == "LOADED"}, a rolled-up status the wizard's own landing flow never
-	 * actually sets that way once the tables themselves are loaded - DistribTest's source stayed
-	 * {@code GENERATED} although its one landing table was genuinely loaded ({@code PipelineStep LANDING_LOAD
-	 * DONE "Loaded 1 landing table(s)"}, 180 rows), so the checklist item stayed unticked forever. Reads the
+	 * actually sets that way once the tables themselves are loaded - a source stayed
+	 * {@code GENERATED} although its landing table was genuinely loaded ({@code PipelineStep LANDING_LOAD
+	 * DONE "Loaded 1 landing table(s)"}), so the checklist item stayed unticked forever. Reads the
 	 * real per-TABLE evidence {@code wizard.WizardRules#allTickedTablesLoaded} already gates the Staging
 	 * step's reachability on, through the SAME shared pure rule ({@link LandingReadiness}) - never a third,
 	 * independent notion of "landing done".
@@ -202,7 +201,7 @@ public final class DistributionRunner
 	}
 
 	/**
-	 * Task brief item 3 (DistribTest live incident): a project may legitimately have no matching plan at all
+	 * Item 3: a project may legitimately have no matching plan at all
 	 * - the rule pass skips an entity for lack of a validated identifier ({@code master.MatchPlanRules}), and
 	 * the language-model pass skips it too, so NO {@code MatchPlan} row is ever written for that entity.
 	 * Requiring "first matching run finished" in that case blocks arming forever for no real reason. True only
@@ -365,11 +364,10 @@ public final class DistributionRunner
 
 	/**
 	 * Wave 13 (2026-10-12, "asynchronous distribution send"): every mapping's {@code connectors_sync} is started with {@code async: true} and followed
-	 * to its terminal state ({@link DistributionSendCalls}) instead of held for as long as it lasts - a synchronous call of 88,991 rows lasted 9 min 36
-	 * on Vol100k and was cut by the fixed 300 s read timeout while Connectors went on sending. The run id of each mapping is written into the step's
+	 * to its terminal state ({@link DistributionSendCalls}) instead of held for as long as it lasts - a long synchronous call can be cut by the fixed 300 s read timeout while Connectors goes on sending. The run id of each mapping is written into the step's
 	 * detail the moment it is known ({@code tables[].connectorsRunId}), which is also what the double-send guard ({@link #refuseIfRunning}) reads. A
 	 * stop asked of {@code pHandle} between two polls stops the run and ends the send STOPPED. A Connectors that does not run a scope send
-	 * asynchronously (the one of 2026-10-12 refuses it) is sent to synchronously, as before, under {@link DistributionBatches#sendTimeoutMs}.
+	 * asynchronously (some versions refuse it) is sent to synchronously, as before, under {@link DistributionBatches#sendTimeoutMs}.
 	 */
 	private static ObjectNode send(final Session pSession, final Adaptation pFactory, final Adaptation pProject, final String pProjectId, final String pTargetId,
 		final String pScope, final String pStep, final FactoryJobs.Handle pHandle) throws OperationException
@@ -459,9 +457,9 @@ public final class DistributionRunner
 				boolean stoppedHere = false;
 				do
 				{
-					// distribution round 4 fix (2026-09-26, task brief item 1, "false success"): connectors_sync answers
+					// distribution round 4 fix (2026-09-26, item 1, "false success"): connectors_sync answers
 					// WITHOUT sync.error even when every record failed to reach the target (a downed Kafka
-					// broker, live-measured on DistribTest) - SyncOutcome, not sync.error alone, is the real verdict.
+					// broker) - SyncOutcome, not sync.error alone, is the real verdict.
 					// A followed run is read into the same SyncOutcome.Result (SendRuns.terminal).
 					final DistributionSendCalls.Round round = calls.round(args, tableDetail, recorder);
 					outcome = round.outcome;

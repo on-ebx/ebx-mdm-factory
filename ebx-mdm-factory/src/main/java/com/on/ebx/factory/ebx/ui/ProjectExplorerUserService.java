@@ -58,8 +58,8 @@ public final class ProjectExplorerUserService implements UserService<TableViewEn
 
 	/**
 	 * The star: toggles the favorite of one card ({@link Favorites#toggle}) and answers its new state - ported
-	 * 2026-09-23 from ebx-connectors' own {@code ConnectorCatalogUserService#favoriteRequest}, at the product owner's
-	 * request that the project explorer be "consistent" with the connector explorer.
+	 * 2026-09-23 from ebx-connectors' own {@code ConnectorCatalogUserService#favoriteRequest}, so that the
+	 * project explorer is consistent with the connector explorer.
 	 */
 	private final UserServiceAjaxRequest favoriteRequest = new UserServiceAjaxRequest()
 	{
@@ -217,14 +217,14 @@ public final class ProjectExplorerUserService implements UserService<TableViewEn
 		pWriter.addJS_cr(ProjectExplorerPage.script(model));
 		// same rewrite as the connector explorer's own script (ConnectorCatalogUserService): ui/advanced/data/ is
 		// a perspective-agnostic browser, and the "Advanced view" link should stay inside whatever perspective this
-		// screen was opened from when there is one - CLAUDE.md's own note on this exact link family.
+		// screen was opened from when there is one.
 		// Server-paged (2026-10-11): the cards arrive after the page with each "query" answer, which the page's script
 		// announces with an "mdmxcards" event on its root - the rewrite runs again then (it is idempotent).
 		pWriter.addJS_cr("(function(){var m=/\\/ui\\/custom\\/([^\\/]+)\\//.exec(window.top.location.pathname);if(!m)return;"
 			+ "var o='/ui/advanced/data/',n='/ui/custom/'+m[1]+'/data/';"
 			+ "function rw(){document.querySelectorAll('a[href*=\"'+o+'\"]').forEach(function(a){a.setAttribute('href',a.getAttribute('href').split(o).join(n));});}"
 			+ "rw();var root=document.querySelector('.mdmc-explorer');if(root)root.addEventListener('mdmxcards',rw);})();");
-		// coordinator, 2026-09-23: Wizard/Cockpit open correctly inside the perspective, but their Close button
+		// 2026-09-23: Wizard/Cockpit open correctly inside the perspective, but their Close button
 		// otherwise lands on the native Project table - arm the three explorer links so that button can come
 		// back here instead (FactoryHtml#originReturnScript reads this token on the far side).
 		pWriter.addJS_cr(FactoryHtml.originCaptureScript(FactoryHtml.userId(pSession), ".mdmc-btn, .mdmx-newproject"));

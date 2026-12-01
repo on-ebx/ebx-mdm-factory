@@ -30,7 +30,7 @@ import com.on.ebx.factory.quality.Shapes;
  * {@code ebx.CodeTranscodingSuggester} runs it through {@code AgentRuntime} and writes the proposal as {@code MappingStep}
  * rows ({@code TRANSCODE_REFERENCE} with a {@link CodeMap} argument) a person reviews in the Mapping matrix.
  * <p>
- * <b>Suggestions are language-model first</b> (CLAUDE.md sec 15): nothing below reads an attribute or column name, a tag or a
+ * <b>Suggestions are language-model first</b>: nothing below reads an attribute or column name, a tag or a
  * vocabulary; the Java side only checks what the model answered, against the values.
  * <p>
  * <b>What the model receives follows the project's data-sharing level</b> ({@link KeyLlmPass.Sharing}, {@code ebx.LlmDataPolicy};

@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * Matching-live lot (2026-09-27, asked by the product owner on project ret): the last matching action of a project -
+ * Matching-live lot (2026-09-27, project ret): the last matching action of a project -
  * "Run matching" ({@code MATCHING_RUN}) or "Configure" ({@code MATCHING_CONFIGURE}) - as step 6's live panel
  * shows it, under the buttons, from the click to well after the end: queued, then one line per entity (running,
  * done, failed, with the entity step's own message). Read from what the run already writes - the parent {@code

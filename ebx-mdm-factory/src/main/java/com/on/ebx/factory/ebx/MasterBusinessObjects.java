@@ -13,7 +13,7 @@ import com.on.ebx.factory.master.MasterModel;
 
 /**
  * Declares, on the master DMA model and through the {@code data-model} MCP server, the Match and Merge business objects a relation-field plan needs
- * (lot W13, 2026-10-12, `docs/MATCHING.md` sect;33): for every promoted parent table that has promoted child tables, an inverse association per child
+ * (lot W13, `docs/MATCHING.md` sect;33): for every promoted parent table that has promoted child tables, an inverse association per child
  * on the PARENT table (a string host field named after the child, plus {@code set_association tableRefInverse} over the child's foreign key), the
  * {@code businessObjects} extension, ONE business object {@code <Parent>BO} with the parent as main table, and one relationship per child association.
  * The caller publishes right after (the same {@code publish_data_model} that carries the rest of the model) - nothing is published here.
@@ -21,7 +21,7 @@ import com.on.ebx.factory.master.MasterModel;
  * Idempotent: {@link BusinessObjectPlan#reconcile} decides, from what the model already holds, which of the writes are still to do; a second generation
  * writes nothing. A write the server refuses ends THAT declaration (a half-declared object would fail the publication) and is reported in the notes - the
  * master is still delivered, and the matching configurator then refuses a relation-field plan with the coded {@code missing.businessObject} instead of
- * guessing. Calls (names and argument shapes, measured on the scratch model W13BO):
+ * guessing. Calls (names and argument shapes):
  * <pre>
  * execute_query(data_model_name, operation=get_data_model_business_objects)                         read the objects
  * describe_table(data_model_name, table_path=/root/Parent)                                          read the parent's fields and associations

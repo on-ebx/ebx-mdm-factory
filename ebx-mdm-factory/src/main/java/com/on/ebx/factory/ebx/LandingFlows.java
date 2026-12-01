@@ -96,7 +96,7 @@ public final class LandingFlows
 	/**
 	 * Volume lot 7c (2026-09-28, "asynchronous landing load"): how long {@link #awaitLoad} sleeps between two
 	 * {@code connectors_run_get} calls while a table's {@code connectors_sync(async: true)} run is still
-	 * RUNNING - the task brief's own "N = 5 seconds". A plain constant, not a {@code Settings} field: no such
+	 * RUNNING - 5 seconds. A plain constant, not a {@code Settings} field: no such
 	 * field exists yet, and adding one is an XSD/restart change out of proportion for a sleep interval alone (the distribution send polls at the same
 	 * interval, wave 13: {@code DistributionSendCalls}) -
 	 * same reasoning docs/VOLUME.md "Lot 8a" task 4 documents for {@code DistributionDispatcher.DRAIN_BATCH_CAP}.
@@ -117,7 +117,7 @@ public final class LandingFlows
 	 * force a user to regenerate the landing model before they can even see that error. PROPOSED tables have
 	 * no EBX table yet and are always excluded.
 	 * <p>
-	 * FAILED is included too (volume-test bug, project PersVol, 2026-09-24): {@code LandingTable.STATUS}
+	 * FAILED is included too (volume-test bug): {@code LandingTable.STATUS}
 	 * only ever turns FAILED from {@link #writeFlowFailure} (this class) or the load-step write-back
 	 * ({@link #writeLoadOutcome}), and BOTH only ever run on a table already past {@link
 	 * #writeBackSuccess}-equivalent - i.e. one whose landing MODEL and dataset already exist ({@code
@@ -129,7 +129,7 @@ public final class LandingFlows
 	 * excluded. So a FAILED row here always means "the flow or the load failed, not the model/dataset" -
 	 * exactly the case a person re-running the flow step (after fixing whatever the flow failed on, e.g. a
 	 * connector transiently unreachable) needs to retry without first having to re-run the model/dataset step
-	 * as a workaround (as project PersVol had to before this fix - {@code landing/generate} answering
+	 * as a workaround (as was needed before this fix - {@code landing/generate} answering
 	 * {@code SKIPPED_ALREADY_DONE} on the model/dataset steps still put every table back to GENERATED as a
 	 * side effect of {@code writeBackSuccess} always re-running the per-table write-back loop).
 	 */
@@ -867,8 +867,7 @@ public final class LandingFlows
 				if (!LandingFlows.writeLoadOutcome(pSession, pFactory, table.id, loadId, recordedRows, outcome.ok, outcome.message,
 					ChangeColumnRule.columnToRecord(table.changeColumn, outcome.ok, outcome.watermark, outcome.rows)))
 				{
-					// the sync itself may have gone fine - it is the EBX write-back that failed (a bug the first
-					// time this was seen live: LAST_LOAD_ROWS is xs:decimal, and passing it a java.lang.Long threw
+					// the sync itself may have gone fine - it is the EBX write-back that failed (LAST_LOAD_ROWS is xs:decimal, and passing it a java.lang.Long threw
 					// inside the procedure, silently rolling back the whole row). Never let that read as DONE.
 					tableDetail.put("writeBackError", "Load ran (" + outcome.message + ") but recording the outcome on LandingTable " + table.id
 						+ " failed - see ebxLog/kernel.log for the underlying EBX error.");
@@ -950,7 +949,7 @@ public final class LandingFlows
 		// button reached this table's/source's load (see stoppedByHandle above); the caller (LandingRun
 		// .runLoadForSourceIfReady) reads it to phrase its own progress line, rather than a generic failure count.
 		out.put("status", stoppedByHandle ? "STOPPED" : failed == 0 ? "DONE" : "FAILED");
-		// live fix (2026-09-24, project Vague1, bug 7a): the caller (LandingRun.runLoadForSourceIfReady) used to
+		// Fix: the caller (LandingRun.runLoadForSourceIfReady) used to
 		// summarise a failure as a bare count ("1 of 1 table(s) failed.") with no readable reason at all - the
 		// per-table reason (error/transportError/writeBackError) was recorded in tableDetail all along, just
 		// never surfaced past this method. The first failing table's own message, short enough for the grid.
@@ -962,8 +961,7 @@ public final class LandingFlows
 	}
 
 	/**
-	 * The first per-table failure reason worth showing in a summary line (bug fixed live 2026-09-24, project
-	 * Vague1, bug 7a): {@code error}/{@code transportError}/{@code writeBackError} are the three fields a
+	 * The first per-table failure reason worth showing in a summary line (bug fix): {@code error}/{@code transportError}/{@code writeBackError} are the three fields a
 	 * table's own {@code tableDetail} can carry (see {@link #load}'s own try/catch above), read in that order
 	 * since {@code error}/{@code transportError} are the actual cause and {@code writeBackError} is a
 	 * secondary "recording the outcome also failed" note. Truncated ({@link TextLimits}) - this text ends up
@@ -1096,8 +1094,7 @@ public final class LandingFlows
 
 	/**
 	 * Success: the mapping id is recorded, the table's own status is left as it was (a flow does not by
-	 * itself change whether the table is generated/loaded/drifted). {@code pWarn} (read-recipe lot,
-	 * 2026-09-24) is non-null only when the flow was built by the legacy per-connector-type generator
+	 * itself change whether the table is generated/loaded/drifted). {@code pWarn} (read-recipe lot) is non-null only when the flow was built by the legacy per-connector-type generator
 	 * (no catalog recipe yet) - appended to the message so a person reading {@code LandingTable.message}
 	 * sees the same "re-scan the source" nudge {@link ReadRecipe#resolve} produced.
 	 */
@@ -1630,7 +1627,7 @@ public final class LandingFlows
 
 	/**
 	 * Records {@code execution.nextIndex} on the table's own {@code PipelineStep.detail} entry when known - not
-	 * used to resume automatically in this lot (deliberately, per the task brief), only so a later lot has
+	 * used to resume automatically in this lot (deliberately), only so a later lot has
 	 * somewhere to read it from without re-deriving it from {@code connectors_run_get} after the fact.
 	 */
 	private static void recordNextIndex(final ObjectNode pTableDetail, final JsonNode pExecution)

@@ -10,7 +10,7 @@ package com.on.ebx.factory.wizard;
  * text tag ({@link Labels#createdTag}) - the fill and the tag are what carry the fact, on their own, no
  * icon;</li>
  * <li>a box that only receives a copy is neutral with a text tag (Consolidation's hub: {@link
- * Labels#copyTag}, "Copie consolidée / lecture seule" - a business term the product owner asked for
+ * Labels#copyTag}, "Copie consolidée / lecture seule" - a business term kept
  * verbatim, not a generic "Copy");</li>
  * <li>the registry's hub is an outline (plus its own small "two keys" mark) tagged {@link
  * Labels#keysOnlyTag};</li>
@@ -19,15 +19,14 @@ package com.on.ebx.factory.wizard;
  * Labels#sourceApp1}/{@link Labels#sourceApp2}) so they read as two applications, not two identical
  * rectangles.</li>
  * </ul>
- * <b>2026-09-21 revision (product owner, zoomed screenshot of the "Création" boxes): "I do not
- * understand the stroke at the very top."</b> That first version drew a free-floating pencil stroke
+ * <b>2026-09-21 revision (zoomed screenshot of the "Création" boxes): the stroke at the very top
+ * was not understood.</b> That first version drew a free-floating pencil stroke
  * above the box, touching nothing - unreadable at card size and unexplained. The fix was NOT to redraw a
  * better pencil: a badge-plus-glyph version was built (a small full-opacity circle wholly inside the box
  * with a white pencil glyph on top - body, triangular tip, eraser cap, all three parts a pencil needs to
- * read as one) and measured in a real browser both blown up in isolation (where it clearly read as a
- * pencil) AND at the diagram's true rendered size inside a real card (~270px wide, the width the product
- * owner actually sees) - at that true size it read as an unidentifiable small dot, not a pencil, failing
- * the very test it was built to pass. So the icon was dropped entirely, per the product owner's own
+ * read as one): at the diagram's true rendered size inside a real card (~270px wide, the width a reader
+ * actually sees) it read as an unidentifiable small dot, not a pencil, failing
+ * the test it was built to pass. So the icon was dropped entirely, per the
  * stated rule ("if a person would not say pencil within a second, drop the icon and keep fill + tag
  * only"): the accent fill and the {@link Labels#createdTag} text tag already carry the fact on their
  * own, and no other mark on these diagrams (the registry's two rings, the dashed federated-read path,
@@ -37,8 +36,8 @@ package com.on.ebx.factory.wizard;
  * Arrows follow {@link WizardRules.Flow} (visible filled-triangle arrowheads, never a hairline marker):
  * {@code IN_ONLY} draws one sources-&gt;hub arrow, {@code OUT_ONLY} one hub-&gt;sources arrow (Centralisation:
  * sources are subscribers, there is deliberately no arrow INTO the hub), {@code BOTH} draws TWO distinct
- * arrows rather than one double-headed line (Coexistence, per the product owner: "two distinct arrows, not
- * a double-headed hairline"). Every style except the registry also gets a plain hub-&gt;consumers arrow.
+ * arrows rather than one double-headed line (Coexistence: two distinct arrows, not
+ * a double-headed hairline). Every style except the registry also gets a plain hub-&gt;consumers arrow.
  * <p>
  * The registry ({@link WizardRules.GoldenRecord#NONE}) is the one case that does not fit that generic
  * hub-&gt;consumers arrow at all - consumers get no data straight from the hub, only keys - so it is drawn
@@ -148,7 +147,7 @@ final class WizardStyleDiagram
 		// ---- sources column: two boxes, one PER APPLICATION (own tiny caption each, so they read as two
 		// applications and not two anonymous rectangles), a shared tag, one column caption. No icon: the
 		// accent fill + the "Création" tag are what carry the fact - see the class Javadoc for the badge+
-		// pencil version that was built, measured in a real browser at true card size, and dropped because it
+		// pencil version that was built and dropped because it
 		// read as an unidentifiable dot rather than a pencil (2026-09-21).
 		final int sourcesCx = WizardStyleDiagram.SOURCES_X + WizardStyleDiagram.SOURCES_W / 2;
 		final int sourceBox1Y = WizardStyleDiagram.BOX_TOP;
@@ -247,7 +246,7 @@ final class WizardStyleDiagram
 	/**
 	 * A small centred label naming the application a source box represents ("App 1"/"App 2", or the real
 	 * system codes where the caller knows them) - so the two stacked source boxes read as two distinct
-	 * APPLICATIONS at a glance, not two anonymous rectangles (product owner, 2026-09-21, zoomed screenshot
+	 * APPLICATIONS at a glance, not two anonymous rectangles (2026-09-21, zoomed screenshot
 	 * review). No icon sits next to it - see the class Javadoc for the badge+pencil version that was tried
 	 * and dropped, so this label is centred in the box rather than left of a right-side icon.
 	 */

@@ -36,7 +36,7 @@ public final class DistributionMappingRules
 	private static final String[] ALWAYS_KEPT = { "id", "sourceSystem", "sourceId" };
 	/** Bookkeeping fields every master table carries, never sent to a consumer. */
 	private static final String[] BOOKKEEPING = { "_loadId", "_receivedAt" };
-	/** MAME technical fields (CLAUDE.md sec 8) a table may carry once Match and Merge is activated on it - never sent as plain fields (the crosswalk rule covers {@code goldenId} through {@code golden(...)} instead). */
+	/** MAME technical fields a table may carry once Match and Merge is activated on it - never sent as plain fields (the crosswalk rule covers {@code goldenId} through {@code golden(...)} instead). */
 	private static final String[] MAME_TECHNICAL = { "GoldenId", "GroupId", "HasSuspects", "AutoCreated", "FunctionalId" };
 
 	/**

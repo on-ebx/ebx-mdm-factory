@@ -4,7 +4,7 @@
 READ ONLY: Data Services GET (master table, its child table, the metadataset's Suspected table, the stored MatchPlan). Credentials come from the environment
 (EBX_USER, EBX_PASSWORD), never from a file or an argument. Python 3 standard library only.
 
-  EBX_USER=... EBX_PASSWORD=... python3 tools/matching/pair_audit.py --dataspace E2EMASTER20261018014728_Master --table Personne --child Adresse --child-ref personneRef \
+  EBX_USER=... EBX_PASSWORD=... python3 tools/matching/pair_audit.py --dataspace <project code>_Master --table Personne --child Adresse --child-ref personneRef \
       --truth <dir written by gen_b2c.py>/truth_b2c.json --plan 74 [--rule]
 
 What it prints

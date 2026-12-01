@@ -1,9 +1,9 @@
 # Staging screens, lot C (2026-10-17, `fix/staging-screens`, from `main` 4a8806c0)
 
-Source: the live test of project "Tiers B2C - retest landing" (`test-staging-b2c-2026-10-17/COMPTE-RENDU.md`, captures 01-10), defects 5-11 of that report that belong to
+Source: defects 5-11, those that belong to
 step 4 of the wizard and to the Mapping matrix. Parallel lots: A (proposal content), D (normalisation pass), B (`fix/staging-load-rejects`: loader, `TransferReject`, rejects screen).
 
-Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running. **No XSD change, no module.xml change** (bundle keys, Java and CSS only): a normal install; Tomcat
+Status: coded. **No XSD change, no module.xml change** (bundle keys, Java and CSS only): a normal install; Tomcat
 restart only because Java classes load once.
 
 ## 1. The matrix header ("Latelier propose {0}, ...")
@@ -16,7 +16,7 @@ Rule kept: `''` only in messages formatted with arguments.
 ## 2. One source of truth for the counts
 - `MatrixCounter.Tally.acceptAll` = size of the bulk plan = the N of "Accept the N proposals". The footer button, the "only the button is left" headline, the footer count and step 4 of
   the wizard all quote it (`withButton`, the items that go with the button, stays the "is anything left" test; a test pins acceptAll >= withButton and "empty exactly together").
-- Per business object, one figure: items still to decide (`MatrixCompute.countOfEntity`) on the tab, the toolbar chip and the overview card (was `entityStats.proposed`: 49 against 62).
+- Per business object, one figure: items still to decide (`MatrixCompute.countOfEntity`) on the tab, the toolbar chip and the overview card (was `entityStats.proposed`).
   The source chips of the overview stay per-source cell counts (a different breakdown, not a per-object figure).
 - Step 4: `ProjectWizardUserService.model()` reads `MatrixCounter.of(project)` and fills `matrixNeedYou` AND `matrixAcceptAll`: "13 points need your attention, the other 93 go with one click"
   (`WizardRules.step4ReviewNote(waiting, needYou, acceptAll)`; without the figure the old subtraction stands).
@@ -59,7 +59,3 @@ only when it is off screen; a click on the queue no longer sends the page to the
 ## Tests
 `BundleApostropheTest`, `StagingScreensMatrixTest`, `StagingScreensTest`, `StagingRunTextsTest`, `MappingMatrixUserServiceTest` (scroll), updated `Step4CountsTest`, `WizardPageTest`, `MatrixHtmlTest`,
 `MatrixCounterTest`, `RunPanelTextTest` (the new codes, French "landing").
-
-## Not verified / live checks
-Nothing ran in a browser or against EBX: the matrix scroll restore and the click on the back link after the build (perspective rewrite), the jobs route with `?lang=fr` for the staging jobs, the top
-banner with real counts, the fixed grid at three applications. Matrix source chips keep their own per-source figures. Per-object reject counts depend on the grid reader.

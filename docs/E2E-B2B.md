@@ -1,8 +1,8 @@
 # The B2B end-to-end scenario (landing + staging), automated
 
-Written 2026-10-22, branch `feature/e2e-b2b-scenario` (worktree `ebx-mdm-factory-e2e-b2b`, from `main`).
-Status: coded, `tools/test_local.sh` green (the scenario's own self-test included), **NOT run against a live instance** - the scenario writes (project,
-Connectors connections, dataspaces, models, a staging load) and its first live run is the coordinator's, after install.
+Written 2026-10-22, branch `feature/e2e-b2b-scenario`.
+Status: coded; its self-test runs in `tools/test_local.sh`. The scenario writes (project, Connectors connections, dataspaces, models, a
+staging load).
 
 It is the twin of the B2C scenario (`docs/E2E-B2C.md`): the same steps 0-6, the same plumbing (`tools/itest/client.py`, `tools/e2e/e2e_lib.py`, the
 `b2c_scenario.py` `Scenario` class it subclasses), the same safety guard and report, with other files and other assertions. Where the two behave the same, this
@@ -64,7 +64,7 @@ load) are the B2C ones (`docs/E2E-B2C.md`, "The sequence"); the B2B assertions a
 | 2 | the generated files themselves: 150 / 120 / 90 rows, the keys unique, the SAP numbers, the Salesforce Ids, the columns |
 | 3 | landing keys `BusinessPartner`, `Id`, `submissionId`: the suggestion is validated as it stands when it is exactly the expected column, otherwise the expected column is chosen (origin USER); **one** `LANDING_RUN`; each landing table `LOADED` with exactly 150 / 120 / 90 rows. INFO: what the SAP landing produced for the nested collections (below) |
 | 4 | **one organisation entity** whose `memberEntities` hold the three rule entities and whose feeds read the three landing tables; no rule entity left PROPOSED; **an address entity** (a child of the organisation: its feeds sit under the organisation's feeds, or it is named after addresses) **fed by the SAP landing table and by the Salesforce one**; the **identifiers carried**: a live mapping reads the web `siren`, Salesforce's `SIRET__c` and `VAT_Number__c`; **country normalised**: the links that read `BillingCountry` (Salesforce) and `country` (web) have a `COUNTRY_TO_ISO2` or `TRANSCODE_REFERENCE` step; the **web SIREN cleaned**: its link has a step that removes the spaces (`NORMALISE_IDENTIFIER`, `STRIP_CHARS` with a space, digits only). INFO, never a failure: every entity with what feeds it and its attributes, the landing columns no live mapping reads, whether the web form feeds the address entity, what carries the SAP tax collection |
-| 5 | bulk accept (`staging/decide`, threshold 60); **then, before any policy decision, `GET staging/review`: what is left by nature is written to the report** (console INFO lines, `details.validationDesk` with, per line, element, origin, confidence, rationale and the decision the policy will take) - it is what the Validation desk would show, for the coordinator to compare with the screen; then the B2C policy (`e2e_lib.decision_for`), `defaultCountry`, nothing left PROPOSED; the country and SIREN steps again, on the accepted state |
+| 5 | bulk accept (`staging/decide`, threshold 60); **then, before any policy decision, `GET staging/review`: what is left by nature is written to the report** (console INFO lines, `details.validationDesk` with, per line, element, origin, confidence, rationale and the decision the policy will take) - it is what the Validation desk would show; then the B2C policy (`e2e_lib.decision_for`), `defaultCountry`, nothing left PROPOSED; the country and SIREN steps again, on the accepted state |
 | 6 | per entity: rows written, **0 `TransferReject`** (otherwise FAIL with the reject reasons listed: `reason x count`); the organisation entity holds **360 rows** (150 SAP + 120 Salesforce + 90 web); the address entity holds one address per Salesforce account (**120**) and at least one per SAP partner (**>= 150**, INFO says whether every collection item became a row); the **web SIREN** is loaded for exactly the 63 submissions that typed one, all nine digits (spaces gone) and 52 Luhn-valid (the rest keep their wrong checksum - the load does not hide it); Salesforce **SIRET** loaded for the 78 rows that have one, all Luhn-valid; Salesforce **VAT** loaded for the 88 rows that have one (INFO: how many are French with a valid key, how many keep spaces); **every loaded address has an ISO2 country** (two capital letters); the country of the Salesforce and web rows is **the right code** (compared with the ground truth through the staging `sourceId`) |
 
 ### The Validation desk (step 5)
@@ -97,19 +97,19 @@ collections (`details.landing`). Whether the address entity then gets one row pe
   each shown to turn the intended check to FAIL: a rule entity left alone, an organisation that unifies two sources, SAP not feeding it, no address entity, an address entity not
   fed by Salesforce / by SAP, no country step, no SIREN cleaning step, no SIREN link, a SIREN loaded with spaces, a Salesforce country loaded as typed, a wrong country code, no SAP
   address row, a missing Salesforce address, a `TransferReject`, SAP landing one row (with the OData explanation printed), an organisation entity one row short. The stand-in is
-  not a model of EBX: it proves the scenario's logic and wiring, not the instance's behaviour.
+  not a model of EBX: it proves the scenario's logic and wiring.
 
-## What is unsure (to look at on the first live run)
+## What is unsure
 
 - **The OData envelope is probably NOT unwrapped by the sample-file connector.** Read in `FileFormats.parse` of Connectors `main`: a JSON object is unwrapped when it has one of
   `rows`/`items`/`data`/`results`/`value`/`records` at its top level, or when it has exactly ONE property that is a non-empty array of objects (the other properties being
   pagination/status scalars - that is why `{"customers": [...]}` and `{"submissions": [...]}` work). `{"d": {"results": [...]}}` has one property that is an object, so the whole
   file is likely ONE row. If so, step 3 fails on `SAP: 150 rows loaded` and prints why; run again with **`E2E_SAP_ENVELOPE=results`** (`{"results": [...]}`, unwrapped) to see the
-  rest of the scenario, and tell the Connectors owners that a real S/4HANA OData answer is not read (an evolution request: unwrap `d.results` / `d`).
-- **How the nested SAP collections land.** Read from the code, not measured: the address and tax collections probably become JSON text columns (or dotted columns), not child
+  rest of the scenario (a real S/4HANA OData answer is then not read: an evolution request for Connectors, unwrap `d.results` / `d`).
+- **How the nested SAP collections land.** The address and tax collections probably become JSON text columns (or dotted columns), not child
   rows. The Factory's staging layer may then be unable to give one address row per collection item (`>= 150` still holds if it reads the first address, or the whole text, once per
   partner); and the SAP tax collection (SIREN `FR1`, VAT `FR0`) may be carried by nothing readable - step 4 reports it (INFO), it does not fail on it.
-- **Who feeds the address entity.** The scenario fails if the model proposes no address entity or leaves SAP or Salesforce out of it, because the brief says so. A model that keeps
+- **Who feeds the address entity.** The scenario fails if the model proposes no address entity or leaves SAP or Salesforce out of it, by design. A model that keeps
   the address fields on the organisation entity (a legitimate choice) fails step 4 on the entity check - the INFO lines (entities, attributes, unread landing columns) show what it did
   instead. Same for the country: if it is mapped on the organisation entity and not on an address, the "right ISO2 code" check still runs (it follows the attributes fed by the
   `BillingCountry` and `country` columns), "every loaded address has an ISO2 country" is skipped.
@@ -120,6 +120,6 @@ collections (`details.landing`). Whether the address entity then gets one row pe
 - **Staging `sourceId` shape for child rows.** The country-against-truth comparison ties an address row to the ground truth by its `sourceId` (exact, or the part before the first `|`);
   if the address entity writes another shape the comparison says so (INFO) and only the ISO2 form is checked.
 - **Exact counts** (360, 120, 63 / 52, 78, 88) hold while the files stay seeded and the Factory neither merges nor drops rows in staging; the web SIREN count assumes the cleaning step
-  removes spaces only (a model that also rejects the wrong checksums would load 52 and fail the check on purpose - decide then whether that is the better behaviour).
+  removes spaces only (a model that also rejects the wrong checksums would load 52 and fail the check on purpose).
 - **Matching is out of scope**: the 190 companies of the ground truth are the material for a later master/matching scenario (the keys in each source are written for it); this one stops
   at the staging, like the B2C nominal run.

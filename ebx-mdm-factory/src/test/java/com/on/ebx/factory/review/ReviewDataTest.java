@@ -96,7 +96,7 @@ public final class ReviewDataTest
 
 	/**
 	 * A technical-key (primaryKey) line is never a bulk-accept candidate, however high its confidence: it has no decision of its own
-	 * (coordinator review, 2026-09-20) - "accept everything above N%" must skip it, not silently count it as accepted.
+	 * (2026-09-20) - "accept everything above N%" must skip it, not silently count it as accepted.
 	 */
 	/** Lot M7 (2026-10-18): an entity whose attributes have no live mapping (none, or REJECTED only) is never swept in by a threshold, nor are its attributes; a fed entity is. */
 	private static void bulkAcceptCandidatesSkipAnEntityNoSourceColumnFeeds()

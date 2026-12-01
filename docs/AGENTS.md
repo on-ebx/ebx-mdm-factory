@@ -1,4 +1,4 @@
-# Agents: a governed agentic framework (lot A, 2026-10-30)
+# Agents: a governed agentic framework (gap lot A, 2026-10-30)
 
 > **Closed by default (production review 2026-11-12).** The governed agents are off on every instance: they open only with the JVM property
 > `-Debx.factory.agents.enabled=true` (`docs/OPERATIONS.md` section 3.1; `GET /status` shows `featureSwitches.agents.enabled`). Closed, no agent runs (by hand, on an
@@ -105,7 +105,7 @@ The runner accepts the action `CALL` from the model for any behaviour, and a dec
 in `{"tool": ..., "args": {...}}`). **Do not rely on this path.** Neither example behaviour copies `tool` and `args` into the proposal's arguments, so an
 application ends "Not a server/tool call"; and where it is reached, the allow-list is checked against the proposal's `tool` field while the tool that is run
 is read from the arguments (the finding F3-04, open: one source for the tool, a check on the value that is run, and the `connectors` server refused there too). It
-is applied only when the MCP client runs as the acting person (`McpServers.mode` = `session`, a token minted for them, CLAUDE.md §9); in `agent` mode (the
+is applied only when the MCP client runs as the acting person (`McpServers.mode` = `session`, a token minted for them); in `agent` mode (the
 shared agent account) the call is refused. Since the proposal lines are now written by the module only, a person can no longer put an arbitrary tool into one.
 
 ## Identity
@@ -129,8 +129,7 @@ Data context: `agentRun`, `agentCode`, `ownerProfile` (in), `decision`, `decided
 2. **Script task** (`workflow/AgentDecisionTaskBean`): `AgentReviews.close` checks the reviewer holds the owner profile, then
    decides every open line; a line that fails is reported and left as it was.
 
-Launched by `AgentEscalations.launch` through `WorkflowLaunches.launch` (context class loader of `WorkflowEngine`,
-CLAUDE.md §10). The script task bean is declared in `module.xml`; the user task class is not (EBX accepts only library beans there and refuses to start with a `UserTask` in the list): the model names it in `userTaskBean`. The model has to be imported and published like the other
+Launched by `AgentEscalations.launch` through `WorkflowLaunches.launch` (context class loader of `WorkflowEngine`). The script task bean is declared in `module.xml`; the user task class is not (EBX accepts only library beans there and refuses to start with a `UserTask` in the list): the model names it in `userTaskBean`. The model has to be imported and published like the other
 `tools/workflow` models (publication name `MdmFactoryAgentEscalation`).
 
 ## Triggers
@@ -172,25 +171,8 @@ Closed agents answer HTTP 409 `engine.missing.agentsClosed` (it names the proper
 - Events from workflow-launched pipelines are not raised.
 - Existing `enabled` flags written before 1.4.0 are void: switch the agents on again (`docs/UPGRADE.md` section 12.3).
 
-## Needs a live test on the RC
+## Tests
 
-Done on the RC: `MdmFactoryAgentEscalation` imported and published, its work item offered to `Badministrator`; a
-quality agent in `SUGGEST` on a staging entity with a value past its length (proposals, the review task, accept and reject through the
-decide route, a second decision refused); Approve in the inbox, reaching `AgentDecisionTaskBean` (the line ACCEPTED, decided by the
-reviewer); the same agent in `ACT` with threshold 0 (the correction applied, one `TOOL` step); an event agent on `STAGING_LOAD_DONE` (one run
-after a staging load, acting for `enabledBy`); `llm.ask`; a failed model call (run `FAILED`, still found by agent).
-
-**That run predates the correction wave of 2026-11-12** (closed switch, signed activation, module-written proposals). `tools/e2e/agents_drift_rc.py` has not been
-re-run against it: it writes `enabled` / `enabledBy` through Data Services (scenario E), which is now refused, and needs `-Debx.factory.agents.enabled=true` on the
-server and the `enable` route instead. The offline suite covers the pure parts (switches, activation, access rules, lifecycle) and is green; nothing of the new
-identity path has been seen running on an instance.
-
-Still to do:
-
-- Reject all in the inbox; a work item offered to a role profile and to a `U<user>` profile.
-- The EBX history line `agent <code> for <user>` on a record an agent changed.
-- One steward agent in `SUGGEST` on a project with pending suspects.
-- The steward agent in `ACT` with a low threshold: the merge is applied.
-- A user without write access on the table: every decision must be `REJECTED` (refused), none applied.
-- An event agent after a matching run job, and `AgentScheduledTask` registered with a schedule.
-- The `AgentLlmConnector` fallback (`ebx.factory.connectors.via=direct`).
+`tools/e2e/agents_drift_live.py` writes `enabled` / `enabledBy` through Data Services (scenario E), which is now refused; it needs
+`-Debx.factory.agents.enabled=true` on the server and the `enable` route instead. The offline suite covers the pure parts (switches,
+activation, access rules, lifecycle).

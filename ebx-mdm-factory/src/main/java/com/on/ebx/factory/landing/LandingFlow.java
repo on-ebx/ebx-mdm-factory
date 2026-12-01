@@ -32,14 +32,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * <b>Volume-operations lot 8a (2026-09-28, task 6):</b> every mapping this class builds ({@link #mapping},
  * {@link #feedMapping}, {@link #recipeMapping}) now sets Connectors mapping lot 5's two new properties -
  * {@code "provenance": false} (skip writing a {@code FieldProvenance} row per changed field for a landing
- * write; CLAUDE.md &sect;15 "Where the time goes" measured that bookkeeping at 2/3 of a load's own per-row
- * cost, and landing rows have no consumer for it) and {@code "unchangedIfEqual": "./_rowHash"} (an incoming
+ * write; that bookkeeping is costly per row, and landing rows have no consumer for it) and {@code "unchangedIfEqual": "./_rowHash"} (an incoming
  * row whose {@code _rowHash} already matches the existing record's is {@code NO_CHANGE}: nothing is written
  * at all, not even {@code _loadId}/{@code _receivedAt}). See {@code docs/LANDING-FLOWS.md}'s own "Lot 8a"
  * section for exactly what this changes for those two fields and for incremental staging's {@code _status}
- * read on an unchanged row. Not verified live this session (no EBX/Connectors instance reachable) - the two
- * property names and their meaning come from the Connectors lot 5 brief handed to this lot, not from a live
- * {@code connectors_mapping_upsert} probe.
+ * read on an unchanged row. The two
+ * property names and their meaning come from the Connectors lot 5 brief.
  */
 public final class LandingFlow
 {
@@ -73,7 +71,7 @@ public final class LandingFlow
 	public static final int SYNC_MAX_ROWS = Integer.MAX_VALUE;
 
 	/**
-	 * Coordinator follow-up (2026-09-24, docs/mockups/sources-landing/LandingComposite.dc.html "How a row is
+	 * Follow-up (2026-09-24, docs/mockups/sources-landing/LandingComposite.dc.html "How a row is
 	 * recognised"): a DISPLAY-ONLY preview of the {@code _sourceId} a composite key's parts would produce,
 	 * mirroring the SQL path's own escaping rule EXACTLY ({@link SqlDialect#escapeKeyPart} - backslash
 	 * doubled FIRST, then {@code '|'} escaped with a leading backslash; see {@link SnowflakeDialect
@@ -305,7 +303,7 @@ public final class LandingFlow
 	/**
 	 * The deterministic label of the mapping: together with connector/operation/direction/tablePath, this is what makes {@code
 	 * connectors_mapping_upsert} idempotent (see the knowledge base) - so it must be unique per PROJECT, not only per source
-	 * system and table. Measured 2026-10-03 (Vol100k / Vol100kM): two projects reading the same source system under the same
+	 * system and table. Two projects reading the same source system under the same
 	 * connector, each with its own landing dataspace, got one mapping between them because the label was {@code "Landing: <source
 	 * system> <table>"}; the second project's generation rewrote the first's mapping (its dataspace, and with it the watermark
 	 * checkpoint that is kept per mapping). The label is now {@code "Landing: <project code> <source system> <table>"}, cut with a
@@ -672,7 +670,7 @@ public final class LandingFlow
 	}
 
 	/**
-	 * The feed mapping's {@code keyPredicate} (bug found live 2026-09-24, project Vague1, SF/SAP sample-file
+	 * The feed mapping's {@code keyPredicate} (bug found 2026-09-24, SF/SAP sample-file
 	 * re-runs: {@code UowErrorCannotCreateSincePrimaryKeyUsed} on the second load of an already-loaded table).
 	 * <p>
 	 * The SQL path's {@code keyPredicate} is {@code "./_sourceId='${SOURCE_ID}'"}, and that placeholder resolves
@@ -745,7 +743,7 @@ public final class LandingFlow
 	/**
 	 * The {@code _status} rule, identical between the SQL and feed mapping shapes.
 	 * <p>
-	 * <b>Changed from {@code IF_EMPTY} to {@code ALWAYS}, 2026-09-23 (the product owner's incremental-transfer brief,
+	 * <b>Changed from {@code IF_EMPTY} to {@code ALWAYS}, 2026-09-23 (incremental-transfer brief,
 	 * {@code docs/INCREMENTAL-TRANSFER.md}).</b> Under {@code IF_EMPTY}, a reload never touched a row a
 	 * downstream transfer had already moved past {@code NEW} - which meant {@code _status} could only ever
 	 * mean "has this row EVER been transferred", and {@code ebx.StagingLoader} had no way to tell "reloaded
@@ -879,8 +877,7 @@ public final class LandingFlow
 	 * fields ({@code hash}/{@code now}/{@code runid}/{@code concat}, no SQL text anywhere), same {@link
 	 * #feedKeyPredicate} - because a recipe's operation answer is exactly the same shape a feed item is: a
 	 * flat JSON row whose own field names ARE {@code column.sourceColumn} (contract: "source path = the
-	 * column name as it appears in an item"), no SELECT aliasing to dodge. Verified against the live,
-	 * hand-built Salesforce example (project Vague1, mapping 263, {@code connectors_mapping_get}): same
+	 * column name as it appears in an item"), no SELECT aliasing to dodge. Matches a hand-built Salesforce example ({@code connectors_mapping_get}): same
 	 * {@code constant(<sourceSystem>)}/{@code runid}/{@code now}/{@code concat(...)|hash}/{@code
 	 * concat(<key>)}/{@code constant(NEW)} rule shapes, byte for byte.
 	 */

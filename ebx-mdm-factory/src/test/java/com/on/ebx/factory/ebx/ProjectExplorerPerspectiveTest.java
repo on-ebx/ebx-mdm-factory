@@ -10,7 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * {@link PerspectiveCompletion} itself (their own test classes already cover that).
  * <p>
  * 2026-09-23, contextual-return lot: the plain "Projects" table item (no {@code serviceKey}, xpath
- * {@code /root/Project}) is now REMOVED from the packaged JSON entirely, at the coordinator's own request -
+ * {@code /root/Project}) is now REMOVED from the packaged JSON entirely -
  * "Project explorer" replaces it rather than merely outranking it as the default. See {@code
  * docs/PROJECT-EXPLORER.md} for what this change does, and does not, do to an already-installed perspective
  * ({@code PerspectiveCompletion} only ever adds a missing item; it never removes one, so this edit has zero

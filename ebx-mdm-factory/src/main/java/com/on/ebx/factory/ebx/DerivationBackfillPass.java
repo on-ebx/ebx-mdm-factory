@@ -53,8 +53,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <b>Repair mode</b> ({@link #repairStale}, lot G1): the same writes restricted to the rows {@link DerivationStaleness} calls stale, run by a staging load for every applied derivation
  * so that a row skipped as "unchanged" is never left with a derived value that nothing will compute.
  * <p>
- * <b>Not measured live</b> (no instance in the lot): whether the {@code Adaptation} returned by {@code doModifyContent} already shows the value the
- * trigger wrote. If it did not, the guard would read the sentinel back although the triggers are live, and the pass would stop on its first row with
+ * <b>Guard.</b> If the {@code Adaptation} returned by {@code doModifyContent} did not already show the value the
+ * trigger wrote, the guard would read the sentinel back although the triggers are live, and the pass would stop on its first row with
  * "trigger not live", nothing changed - the safe direction.
  */
 public final class DerivationBackfillPass

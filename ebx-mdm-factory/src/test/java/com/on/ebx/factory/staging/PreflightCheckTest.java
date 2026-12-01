@@ -119,7 +119,7 @@ public final class PreflightCheckTest
 
 	private static File dir()
 	{
-		return new File(System.getProperty("mdmf.b2cDir", "test-landing-b2c-2026-10-17/fichiers"));
+		return new File(System.getProperty("mdmf.b2cDir", ""));
 	}
 
 	private static boolean haveFiles()
@@ -162,7 +162,7 @@ public final class PreflightCheckTest
 
 	// ------------------------------------------------------------------------------------------------------- the cases
 
-	/** The defect of the live test: ONE accepted isodate() link on dd/MM/yyyy = 140 refused rows. The check says 140, names the format, and proposes the fix. */
+	/** The defect: ONE accepted isodate() link on dd/MM/yyyy = 140 refused rows. The check says 140, names the format, and proposes the fix. */
 	private static void theMeasuredDefectOnTheRealLoyaltyFile() throws Exception
 	{
 		if (!PreflightCheckTest.haveFiles())
@@ -375,7 +375,7 @@ public final class PreflightCheckTest
 		check("not-checked links are counted, not listed", report.linksNotChecked == 1 && report.linksChecked == 0 && report.findings.isEmpty() && report.clean());
 	}
 
-	/** Lot M7 (2026-10-18, E2EMASTER20261017235630): an accepted entity no accepted mapping feeds (ContactEmail) is a warning of the report - counted, never blocking, kept through JSON. */
+	/** Lot M7 (2026-10-18): an accepted entity no accepted mapping feeds (ContactEmail) is a warning of the report - counted, never blocking, kept through JSON. */
 	private static void anEntityNoMappingFeedsIsAWarningNeverBlocking()
 	{
 		final PreflightFinding finding = PreflightCheck.noFeed("ContactEmail");
@@ -408,7 +408,7 @@ public final class PreflightCheckTest
 	}
 
 	/**
-	 * Lot M15 (2026-10-18, E2EMASTER20261018090711): Client.mobile was fed by ECOM and LOYALTY, never by STORES, whose phone column (234 of 234 rows) was left unmapped:
+	 * Lot M15 (2026-10-18): Client.mobile was fed by ECOM and LOYALTY, never by STORES, whose phone column (234 of 234 rows) was left unmapped:
 	 * nothing said so. A WARNING (never blocking) names the attribute, the sources that feed it, the source that does not and its filled column - from the measured
 	 * profile of the values, no name read - and nothing is said for a column of another kind, an empty one, an attribute no other source feeds, or a source that feeds the
 	 * attribute through another table.

@@ -28,7 +28,7 @@ import java.util.List;
  * refused, whatever its current status ({@link #canDecide(String, boolean)}) - it follows its entity's own
  * decision instead, cascaded elsewhere ({@code ProposalReviews.decide}, {@code StagingSuggester}'s
  * backfill for a row already on the instance; see {@code com.on.ebx.factory.staging.TechnicalKeyRule},
- * added after a coordinator review, 2026-09-20, of a live refusal: "nobody thinks of accepting sourceSystem
+ * added after a review, 2026-09-20, of a live refusal: "nobody thinks of accepting sourceSystem
  * and sourceId, and they should not have to").</li>
  * </ul>
  */
@@ -201,7 +201,7 @@ public final class ReviewRules
 	}
 
 	/**
-	 * A contradiction the reviewer must see, never something this rule blocks on (coordinator review,
+	 * A contradiction the reviewer must see, never something this rule blocks on (review,
 	 * 2026-09-20): an attribute {@code ACCEPTED} or {@code APPLIED} whose every EXISTING mapping is {@code
 	 * REJECTED} - or that has no mapping at all - has nothing left to feed it: a real EBX field with an
 	 * accepted decision behind it, but no data path into it. Null (no warning) when the attribute is not
@@ -312,7 +312,7 @@ public final class ReviewRules
 	 * (or, lot M5, {@code SCRIPT_DERIVATION}) row moved to {@link ReviewLine#ACCEPTED} (never {@code REJECTED}, and never a row this decision did
 	 * NOT itself move - the EBX-bound {@code ProposalReviewUserService.confirmBulk} only ever calls this
 	 * for a row whose {@code ProposalReviews.decideRef} just succeeded, this round, never for one accepted
-	 * earlier). Product owner's own decision: acceptance applies directly, the same rule a single-row
+	 * earlier). Decision: acceptance applies directly, the same rule a single-row
 	 * accept click already follows ({@code ProposalReviewUserService.decideOne}/{@code applyOne}) - kept
 	 * here, pure, so the collection rule itself is unit-tested without EBX.
 	 */

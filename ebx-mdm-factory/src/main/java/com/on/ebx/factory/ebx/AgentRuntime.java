@@ -35,7 +35,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 /**
  * Builds and runs an {@link AgentLoop} for the factory: reads {@code FactorySettings} (which connector, the
  * step/token budgets), loads the {@code llm} connector of ebx-connectors as data (never as a Java
- * dependency - see the knowledge base's "couplage par la donnée" rule), builds the matching {@link
+ * dependency: the modules are coupled through data), builds the matching {@link
  * LlmClient}, and runs the loop with whatever {@link ToolSet} the caller built (local tools only, an MCP
  * {@link ToolSet}, or both - this class does not know or care which phase it is serving). Every run is
  * traced: one {@code AgentRun} row created before the loop starts (status {@code RUNNING}) and updated once
@@ -57,7 +57,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@link AgentRoute#resolve} decides the way (contract chat, run as {@code pSession}, or the direct fallback of {@link AgentLlmConnector#load}), refuses up front a connection
  * whose {@code maxTokens} is below what a pass needs, and logs once which way is taken; see {@link AgentRoute} and {@code docs/CONNECTORS-COUPLING.md}.
  * <p>
- * <b>429/503 retry, 2026-09-25</b> (project {@code PersVol2}): {@link #run} retries a whole {@code
+ * <b>429/503 retry</b>: {@link #run} retries a whole {@code
  * AgentLoop.run(...)} call when it ends {@code FAILED} on a transient LLM failure, and {@link #testLlm}
  * retries its own direct {@code LlmClient.send} call the same way - see {@link LlmRetryPolicy}'s own
  * Javadoc for the policy (429/503 only, the provider's own stated delay when it states one, at most 4
@@ -104,7 +104,7 @@ public final class AgentRuntime
 		public final String apiKey;
 		/** The {@code openai.maxTokensParam} property, or null for {@link LlmClient#DEFAULT_OPENAI_MAX_TOKENS_PARAM}. */
 		public final String openAiMaxTokensParam;
-		/** The {@code openai.reasoningEffort} property ({@code reasoning_effort} of OpenAI-shaped requests), or null/blank = not sent (2026-09-26). */
+		/** The {@code openai.reasoningEffort} property ({@code reasoning_effort} of OpenAI-shaped requests), or null/blank = not sent. */
 		public final String openAiReasoningEffort;
 		/** The {@code azure.apiVersion} property, or null for a built-in default. */
 		public final String azureApiVersion;
@@ -359,8 +359,7 @@ public final class AgentRuntime
 		 * {@code FactorySettings.maxAgentSteps}) counts against, and what a {@code "step budget of N exceeded"}
 		 * {@link #detail} refers to. {@code AgentLoop} lets several tool calls share ONE turn (see its own
 		 * Javadoc) - a caller reporting cost to a person should show this figure, not {@link #toolCalls}, next
-		 * to that budget (coordinator review round 3, 2026-09-21: a real run's expensive path was hard to see
-		 * because nothing separated "how many round trips" from "how many tool calls").
+		 * to that budget (nothing else separates "how many round trips" from "how many tool calls").
 		 */
 		public final int steps;
 		public final int inputTokens;
@@ -502,7 +501,7 @@ public final class AgentRuntime
 		final AgentLoop loop = new AgentLoop(new ConversationCompactor.Chat(client), pTools, new AgentLoop.Budget(maxSteps, maxTotalTokens, AgentRuntime.WALL_CLOCK_BUDGET_MS), listener);
 		AgentLoop.Result result = AgentRuntime.runLoop(pSession, pFactory, runId, loop, pSystemPrompt, pUserTask);
 
-		// 429/503 retry, 2026-09-25 (project PersVol2) - see LlmRetryPolicy's own Javadoc for why a WHOLE fresh
+		// 429/503 retry - see LlmRetryPolicy's own Javadoc for why a WHOLE fresh
 		// run, not a single internal call, is the retry unit this library's shape leaves available: AgentLoop
 		// caught the LlmException itself and already gave up (result.status == FAILED, result.detail carries
 		// the "HTTP <status> ..." message) by the time control returns here.

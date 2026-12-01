@@ -43,8 +43,8 @@ import com.on.ebx.factory.quality.ChildKeysDerivation;
  * Session#createdEntities()}/{@link Session#createdFeeds()} as real {@code StagingEntity}/{@code
  * StagingAttribute}/{@code TransferFeed}/{@code AttributeMapping} rows (origin {@code LLM}).
  * <p>
- * <b>Two-stage inventory</b> (the lesson of {@code capability.CapabilityLlmPass}'s own "coordinator,
- * 2026-09-21, blocking" incident: a real run with the whole catalogue dumped into every prompt built a
+ * <b>Two-stage inventory</b> (the lesson of {@code capability.CapabilityLlmPass}'s own
+ * "2026-09-21, blocking" incident: a real run with the whole catalogue dumped into every prompt built a
  * ~30k-token first request, refused outright by the provider's own per-minute limit): {@link #userPrompt}
  * inlines every landing table's full column detail only while the rendered text stays under {@link
  * #INVENTORY_CHAR_BUDGET} (roughly {@link #INVENTORY_TOKEN_BUDGET} tokens); past that, it falls back to a
@@ -81,7 +81,7 @@ public final class StagingLlmPass
 	/** {@code TransferFeed.variant}: an upper-case role name, 40 characters at most (the XSD's own maxLength). */
 	static final Pattern VARIANT_PATTERN = Pattern.compile("[A-Z][A-Z0-9_]{0,39}");
 	/**
-	 * A landing table some feed reads may still hold filled columns no rule reads (PersVol4 volume test, 2026-09-26: the
+	 * A landing table some feed reads may still hold filled columns no rule reads (the
 	 * CRM contact's OTHER_* address, 457 of 1194 rows, was left out while its MAILING_* twin was fed). The follow-up
 	 * turn asks about them only when at least one is filled in this share of rows, in percent - below it, the column is
 	 * only reported.
@@ -90,7 +90,7 @@ public final class StagingLlmPass
 
 	/**
 	 * Evaluates a proposed rule on the landing column's REAL values, in Java - the values never reach the model
-	 * (PersVol3 volume test, 2026-09-25: the model copied the value shape "99" into {@code regex(^99\s(.*))} and
+	 * (the model copied the value shape "99" into {@code regex(^99\s(.*))} and
 	 * emptied the street of 2 436 addresses; nothing checked a rule against the data before it was recorded).
 	 * Implemented by {@code ebx.StagingLlmSuggester}; a session without a probe (tests, a run with no readable
 	 * landing) simply skips the check.
@@ -116,7 +116,7 @@ public final class StagingLlmPass
 
 	/**
 	 * What {@link RuleProbe#probe} measured: filled input values tried, how many came out empty, the shapes on each side
-	 * (never a value), and - since the lossy-map fix (PersVol4, 2026-09-26) - how many DISTINCT values went in and came
+	 * (never a value), and - since the lossy-map fix - how many DISTINCT values went in and came
 	 * out, how many of them were folded onto a shared output by unrelated inputs, and how many fell through a
 	 * {@code map(...)} without being listed. Counts only: the values stay in Java.
 	 */
@@ -137,7 +137,7 @@ public final class StagingLlmPass
 		/**
 		 * Distinct inputs whose output is a PART of them ({@link StagingLlmPass#isExtraction}: a word, a year) - never
 		 * counted in {@link #foldedInputs}: extracting a part of a value loses nothing of what the rule is meant to keep
-		 * (PersVol5, 2026-09-26: a first name taken out of full names sharing it was refused as a fold).
+		 * (a first name taken out of full names sharing it was refused as a fold).
 		 */
 		public final int extractedInputs;
 		/** Filled inputs on which the pipeline THREW (an invalid pattern, a malformed step) - also counted in {@link #emptied}. */
@@ -146,8 +146,8 @@ public final class StagingLlmPass
 		public final String failure;
 		/**
 		 * The case layout of the sampled INPUT values ({@link TokenCase}: where the all-upper-case tokens sit), or null
-		 * when not measured (PersVol7, 2026-09-28: a full-name column written in two orders, the capitals marking one
-		 * token in 30% of rows and none in the others, was split by position and 312 duplicates were missed).
+		 * when not measured (for example a full-name column written in two orders, the capitals marking one
+		 * token in 30% of rows and none in the others, which a split by position gets wrong).
 		 */
 		public final TokenCase inputTokenCase;
 		/** Same measurement on the non-empty OUTPUT values of the rule, or null. */
@@ -164,7 +164,7 @@ public final class StagingLlmPass
 		public final String positionDetail;
 		/**
 		 * Each filled sampled input -> what the rule made of it (trimmed; null when emptied or failed). Stays in Java:
-		 * {@link Session} compares it with the outputs of another rule on the SAME column (PersVol8, 2026-09-28: one
+		 * {@link Session} compares it with the outputs of another rule on the SAME column (one
 		 * regex proposed for two attributes fed both the same token) - see {@link StagingLlmPass#identicalRefusal}.
 		 * Never rendered, never sent to the model.
 		 */
@@ -248,7 +248,7 @@ public final class StagingLlmPass
 		/**
 		 * Same, with {@code pFailures.get(i)} the message of the exception the pipeline threw on {@code pInputs.get(i)}
 		 * (null when it ran): such a value counts as emptied AND failed, so the refusal can say the pipeline is invalid
-		 * rather than blame the value shapes (PersVol5: {@code regex(^\p{L}+)(0)} threw on every value and the model,
+		 * rather than blame the value shapes ({@code regex(^\p{L}+)(0)} threw on every value and the model,
 		 * told about shapes, retried the same syntax three times).
 		 */
 		public static ProbeResult of(final List<String> pInputs, final List<String> pOutputs, final List<String> pFailures, final int pUnlisted,
@@ -313,7 +313,7 @@ public final class StagingLlmPass
 					folded++;
 				}
 			}
-			// PersVol7 (2026-09-28): where the capitals sit in the inputs, in the outputs, and which token position the
+			// where the capitals sit in the inputs, in the outputs, and which token position the
 			// rule read from each input layout - what orderRefusal decides on
 			final TokenCase inputCase = TokenCase.of(pInputs);
 			final TokenCase outputCase = TokenCase.of(pOutputs);
@@ -374,10 +374,10 @@ public final class StagingLlmPass
 
 	/**
 	 * Why a rule must not be recorded because it reads a token by its POSITION from a column whose values follow two
-	 * case layouts, or null (PersVol7 volume test, 2026-09-28: {@code ECOM.CUSTOMER.FULL_NAME} held {@code Oliver Weber}
+	 * case layouts, or null ({@code ECOM.CUSTOMER.FULL_NAME} held {@code Oliver Weber}
 	 * in 70% of rows and {@code ROUSSEAU Stephane} - one token in capitals, first - in 30%; the model wrote one
 	 * {@code regex} per attribute taking the first, then the last token of every value; the probe saw nothing emptied
-	 * or folded, and the two attributes of 263 rows were crossed, 39 emptied, 312 true duplicates missed because
+	 * or folded, and the two attributes of the affected rows were crossed or emptied, true duplicates missed because
 	 * their name keys never matched). Refused when: the sampled inputs follow {@link TokenCase#twoLayouts two layouts};
 	 * every layout that is a population of the sample had its output read from the SAME token position
 	 * ({@link ProbeResult#positionByLayout}, {@code FIRST} everywhere or {@code LAST} everywhere). A rule that reads a
@@ -452,10 +452,9 @@ public final class StagingLlmPass
 
 	/**
 	 * Why a rule must not be recorded because it gives ANOTHER attribute of the same feed the same output as a rule
-	 * already proposed on the same landing column, or null (PersVol8 volume test, 2026-09-28, agent run 195:
-	 * {@code ECOM.CUSTOMER.FULL_NAME} was proposed with ONE regex - the capitals-else-last form of sec 17 - for BOTH
+	 * already proposed on the same landing column, or null ({@code ECOM.CUSTOMER.FULL_NAME} was proposed with ONE regex - the capitals-else-last form of sec 17 - for BOTH
 	 * {@code firstName} and {@code lastName}, so both received the last name on every row; each rule was order-aware,
-	 * so {@link #orderRefusal} never fired, and nothing compared two rules with each other. Same run, {@code
+	 * so {@link #orderRefusal} never fired, and nothing compared two rules with each other. Another case, {@code
 	 * CRM.CONTACT.MAILING_STREET}: {@code regex(^\d+,?\s*(.*)$)}, its comma unquoted, returned the house number, the
 	 * same value as the {@code houseNumber} rule - now caught before probing by {@link #unquotedCommaRefusal}, and
 	 * here as well should another form of it get through). Refused when the two probes share their filled inputs and
@@ -487,8 +486,8 @@ public final class StagingLlmPass
 	 * outside parentheses, takes the text between a step's first {@code (} and its LAST {@code )} as its arguments,
 	 * and splits them on every comma outside single quotes (a {@code '} toggles the quoted state, nothing escapes
 	 * it); {@code regex} then compiles the FIRST argument and reads the SECOND as the group number. So
-	 * {@code regex(^\d+,?\s*(.*)$)} compiles {@code ^\d+} and the rule returns the house number - what the live run
-	 * did on {@code CRM.CONTACT.MAILING_STREET} (PersVol8, 2026-09-28), accepted by the probe as an extraction. The
+	 * {@code regex(^\d+,?\s*(.*)$)} compiles {@code ^\d+} and the rule returns the house number - what happened
+	 * on {@code CRM.CONTACT.MAILING_STREET}, accepted by the probe as an extraction. The
 	 * split is mirrored here, not reimplemented: {@code regex(pattern)} and {@code regex(pattern,n)} with an integer
 	 * {@code n} pass; any other comma - a {@code {1,3}} quantifier, a {@code [a,b]} class, an alternative written with
 	 * a comma - is named by its 1-based position in the pipeline. A comma inside quotes never counts, so
@@ -580,7 +579,7 @@ public final class StagingLlmPass
 		}
 		if (pResult.failed * 2 >= pResult.filled)
 		{
-			// PersVol5 (2026-09-26): regex(^\p{L}+)(0) threw on every value; the shapes hint below made the model retry the
+			// regex(^\p{L}+)(0) threw on every value; the shapes hint below made the model retry the
 			// same syntax until the circuit breaker stopped the run. Say what failed instead.
 			return "tried on the real values of '" + pLandingColumn + "' (never shown to you), pipeline '" + pPipeline + "' is INVALID: it fails on "
 				+ pResult.failed + " of " + pResult.filled + " filled values with: " + pResult.failure + ". Syntax: steps are separated by '|', "
@@ -657,9 +656,9 @@ public final class StagingLlmPass
 	public static final String MAP_SENTINEL = "zzunlisted7f3zz";
 
 	/**
-	 * Why a rule must not be recorded because it LOSES information, or null (PersVol4 volume test, 2026-09-26: the ERP
+	 * Why a rule must not be recorded because it LOSES information, or null (the ERP
 	 * country held 8 ISO codes and the model wrote {@code map(FR=France;DE=Germany;*=Other)}; nothing was emptied, so
-	 * {@link #probeRefusal} let it through, and 750 of 2 217 addresses lost their country). Two cases:
+	 * {@link #probeRefusal} let it through, and addresses lost their country). Two cases:
 	 * <ul>
 	 * <li>a {@code map(...)} a sampled value is not listed in. Connectors' {@code map} (case-insensitive, trimmed key)
 	 * NEVER keeps an unmatched value: it becomes the {@code *=} default, or null without one - so a partial map is lossy
@@ -672,7 +671,7 @@ public final class StagingLlmPass
 	 * punctuation, order), or at most two unrelated forms of one value (code + label). A bucket that receives three or
 	 * more unrelated values ({@code DE}, {@code IT}, {@code ES} -> {@code Other}; a first letter taken out of city names)
 	 * has thrown distinct values away. An input whose output is a PART of it ({@link #isExtraction}: a first name out of
-	 * a full name, a year out of a date) never counts (PersVol5, 2026-09-26: many full names share a first name, and the
+	 * a full name, a year out of a date) never counts (many full names share a first name, and the
 	 * first-name extraction was refused until the ECOM source was left out of the staging).</li>
 	 * </ul>
 	 */
@@ -909,8 +908,8 @@ public final class StagingLlmPass
 
 	/**
 	 * The Connectors mapping engine's own registered step names ({@code core.Transformations}, README of
-	 * {@code ~/Dev/wt/ebx-connectors-mapping-jar/ebx-connectors}, "Mapping engine jar" table, read 2026-09-23),
-	 * minus the ones that make no sense from this pass (task brief): {@code fk}/{@code lookup}/{@code golden}/
+	 * the Connectors module, "Mapping engine jar" table, read 2026-09-23),
+	 * minus the ones that make no sense from this pass: {@code fk}/{@code lookup}/{@code golden}/
 	 * {@code mdmstate} all resolve against a live EBX table at RUN time, which nothing about a PROPOSAL should
 	 * ever depend on; {@code runid}/{@code now}/{@code hash} produce a value with no relation at all to the
 	 * source column they would be "mapping" - none of the seven belong in a pipeline this pass proposes.
@@ -1074,7 +1073,7 @@ public final class StagingLlmPass
 	 * Fixed: no project data is ever interpolated here (that all goes into {@link #userPrompt}), including the
 	 * transformation catalogue itself - it never changes across projects, so it is rendered once, here, rather
 	 * than repeated in every {@link #userPrompt}. Two illustrative examples are spelled out, deliberately from
-	 * two different business domains (task brief, "never one") - persons/addresses and products/variants -
+	 * two different business domains (never one) - persons/addresses and products/variants -
 	 * neither ever a real project's data, both fixed text reviewed once.
 	 */
 	public static String systemPrompt()
@@ -1202,7 +1201,7 @@ public final class StagingLlmPass
 
 	/**
 	 * Fix/staging-proposal-quality (2026-10-17, item 3): the system prompt plus the language the person works in. Labels and rationales were written
-	 * in English on a French project (TiersB2CRetestLanding: "Customer", "storeCode", every justification); technical names stay English
+	 * in English on a French project ("Customer", "storeCode", every justification); technical names stay English
 	 * identifiers. English (or an unknown locale) reads exactly as {@link #systemPrompt()} - nothing is added.
 	 */
 	public static String systemPrompt(final java.util.Locale pLocale)
@@ -1554,8 +1553,7 @@ public final class StagingLlmPass
 	/**
 	 * What the model reads about a column's token case, appended to its description: {@code , token case: first token all
 	 * upper case in ...} when most values hold several tokens, then, when {@link TokenCase#orderUnknown} (multi-token
-	 * values whose casing does not tell the parts apart), {@code , ORDER UNKNOWN: <evidence>} - the Vol100kN gap of
-	 * 2026-10-12 (see {@link PartOrder}): a full-name column written in both orders with no marker, which the model
+	 * values whose casing does not tell the parts apart), {@code , ORDER UNKNOWN: <evidence>} - see {@link PartOrder}: a full-name column written in both orders with no marker, which the model
 	 * split with a casing regex proposed for another source. Empty when there is nothing to say.
 	 */
 	static String tokenCaseText(final StagingRules.LandingColumnInfo pColumn)
@@ -1589,7 +1587,7 @@ public final class StagingLlmPass
 
 	/**
 	 * Whether a column's {@link TokenCase} is worth a mention to the model: measured, and most of its values hold several
-	 * tokens (a code or a single word has no layout). PersVol7 (2026-09-28): the model saw the top three shapes of a full
+	 * tokens (a code or a single word has no layout). Otherwise the model sees the top three shapes of a full
 	 * name column, which vary with the name lengths, and never the 30% of values with a leading token in capitals.
 	 */
 	static boolean showsTokenCase(final StagingRules.LandingColumnInfo pColumn)
@@ -2617,7 +2615,7 @@ public final class StagingLlmPass
 
 		/**
 		 * What the run decided on every column whose values follow two case layouts ({@link TokenCase#twoLayouts}) - the
-		 * run outcome carries them (PersVol7, 2026-09-28): {@code order-aware rule} (a different token position per
+		 * run outcome carries them: {@code order-aware rule} (a different token position per
 		 * layout), {@code kept whole} (no extraction: the values are compared whole), or {@code order-blind rule kept
 		 * after one refusal} (the model insisted; the attributes of one layout may be crossed).
 		 */
@@ -2627,7 +2625,7 @@ public final class StagingLlmPass
 		}
 
 		/**
-		 * PersVol8 (2026-09-28): every rule kept, after its one refusal, although it gives another attribute of the same
+		 * Every rule kept, after its one refusal, although it gives another attribute of the same
 		 * feed the same output as another rule on the same column - {@code Personne.lastName <- ECOM.CUSTOMER.FULL_NAME
 		 * regex(...): same output as firstName in 48 of 50 values, kept after one refusal}. For the outcome.
 		 */
@@ -2739,8 +2737,8 @@ public final class StagingLlmPass
 		 * The landing tables no feed of a TARGET entity reads (this run's or an earlier run's) and no note mentions -
 		 * what {@link #finalizeEntities()} reports as {@link #tablesWithoutFeedOrNote()}, computed here without
 		 * finalizing so {@code StagingLlmSuggester} can give the model one more turn on them before the run is written.
-		 * PersVol volume test, 2026-09-24: the model ended without a word on ECOM.CUSTOMER (a full name in one column,
-		 * one address line), the gap was only logged, and 799 customers would never have met their CRM/ERP twins.
+		 * When the model ended without a word on a table (a full name in one column,
+		 * one address line), the gap was only logged, and customers would never have met their CRM/ERP twins.
 		 */
 		/** What this run proposed so far, one line per entity (attributes with types) and per feed (its address) - the context a follow-up turn starts from. */
 		public String summaryOfThisRun()
@@ -2873,7 +2871,7 @@ public final class StagingLlmPass
 
 		/**
 		 * Lot M15 (2026-10-18): the filled landing columns that fed a per-table (rule) entity this run's canonical entity takes over and that NO live entity reads
-		 * - a column mapped only to a SUPERSEDED entity is read by nobody (the load never reads a superseded entity). Measured on E2EMASTER20261018090711: the
+		 * - a column mapped only to a SUPERSEDED entity is read by nobody (the load never reads a superseded entity). Example: the
 		 * unification into {@code Client} superseded {@code MagasinsVentes...}, and STORES.TELEPHONE (234 of 234 tickets) was mapped only to that one: {@code
 		 * Client.mobile} stayed empty for every STORES row and the matching plan had no phone key for the source.
 		 * <p>
@@ -3325,7 +3323,7 @@ public final class StagingLlmPass
 				return this.refuse(Session.TOOL_ENTITY, key,
 					"'parentLinkAttribute' (" + parentLinkAttribute + ") must be one of this entity's own attributes, declared in this same call.");
 			}
-			// 2026-09-26 (docs/TARGET-MAPPING.md sec 14, PersVol4): a child reaches its parent through ONE attribute,
+			// 2026-09-26 (docs/TARGET-MAPPING.md sec 14): a child reaches its parent through ONE attribute,
 			// parentLinkAttribute, whose foreign key field (parentLinkField, e.g. personneRef) the engine fills for every
 			// feed - a key-linked ROOT feed maps the parent's key onto parentLinkAttribute itself. A second attribute
 			// carrying the parent's key would be filled by that root feed only and read as "unfilled" elsewhere.
@@ -3636,7 +3634,7 @@ public final class StagingLlmPass
 			// the pair (entity, landingTable) IS this feed's own address ({@link CreatedFeed#feedKey}, also how a
 			// LATER feed of this run may name it as its own parentFeed) - so it doubles as the uniqueness key too:
 			// at most one feed per pair, whatever its parent (a documented simplification of the design's own
-			// (entity, landingTable, parentFeed) triple, never exercised by a real feed tree: a SECOND feed on the
+			// (entity, landingTable, parentFeed) triple: a SECOND feed on the
 			// exact same pair, under a DIFFERENT parent, has no legitimate use here and would make parentFeed
 			// references from a later child ambiguous anyway).
 			final String feedKey = StagingLlmPass.feedKey(entityName, landingTableKey, variant);
@@ -3786,21 +3784,21 @@ public final class StagingLlmPass
 						return this.refuse(Session.TOOL_FEED, key, "pipeline '" + pipeline + "' names '" + badStep
 							+ "', which is not in the given transformation catalogue (it may be one of the excluded, EBX-lookup-only names).");
 					}
-					// PersVol2 volume test (2026-09-25): regex(^[A-Za-z]+) cut every accented or compound name of a web shop
+					// regex(^[A-Za-z]+) cut every accented or compound name of a web shop
 					if (StagingLlmPass.ASCII_LETTER_CLASS.matcher(pipeline).find())
 					{
 						return this.refuse(Session.TOOL_FEED, key, "pipeline '" + pipeline + "' matches letters with an ASCII class such as [A-Za-z]: "
 							+ "accented, apostrophe or hyphenated names would be cut. Use \\p{L} for a letter (\\p{Lu} upper case), rule (5).");
 					}
-					// PersVol8 (2026-09-28): regex(^\d+,?\s*(.*)$) - the comma cuts the pattern and the street rule returned the
+					// regex(^\d+,?\s*(.*)$) - the comma cuts the pattern and the street rule returned the
 					// house number; the probe read it as an extraction. Structural, so checked before any value is touched.
 					final String comma = StagingLlmPass.unquotedCommaRefusal(pipeline);
 					if (comma != null)
 					{
 						return this.refuse(Session.TOOL_FEED, key, comma);
 					}
-					// lot M8b (2026-10-04, Vol1m): a case change in front of a regex that reads letter case made the pattern return the first token
-					// as the last name on 153,937 rows. Structural, so checked before any value is touched.
+					// lot M8b (2026-10-04): a case change in front of a regex that reads letter case made the pattern return the first token
+					// as the last name on the affected rows. Structural, so checked before any value is touched.
 					final String caseOrder = CaseOrderRule.pipelineRefusal(pipeline);
 					if (caseOrder != null)
 					{
@@ -3808,8 +3806,7 @@ public final class StagingLlmPass
 					}
 				}
 				// staging feed-conversion lot E (2026-10-17): a rule that does not convert the column to its typed target is CORRECTED from the
-				// column's measured value profile, or recorded FLAGGED - never a reason to refuse the whole feed (TiersB2CRetestStaging, loyalty
-				// date_naissance written dd/MM/yyyy mapped with date(yyyy-MM-dd): the refusal made the model drop the source)
+				// column's measured value profile, or recorded FLAGGED - never a reason to refuse the whole feed (date_naissance written dd/MM/yyyy mapped with date(yyyy-MM-dd): the refusal made the model drop the source)
 				final TypedOutcome typed = this.typedOutcome(entity, attributeName, table, landingTableKey, landingColumn, pipeline);
 				final String rulePipeline = typed != null && typed.correctedPipeline != null ? typed.correctedPipeline : pipeline;
 				if (typed == null || !typed.flagged)
@@ -4232,7 +4229,7 @@ public final class StagingLlmPass
 						outputShapes = column.shapes;
 						if (StagingLlmPass.showsTokenCase(column) && column.tokenCase.twoLayouts())
 						{
-							// PersVol7 (2026-09-28): a two-layout column mapped whole is a decision worth the outcome
+							// a two-layout column mapped whole is a decision worth the outcome
 							this.pendingOrderDecisions.add(ruleName + ": kept whole (" + column.tokenCase.render() + ")");
 						}
 					}
@@ -4246,13 +4243,13 @@ public final class StagingLlmPass
 				{
 					return refusal;
 				}
-				// PersVol4 volume test (2026-09-26): map(FR=France;DE=Germany;*=Other) emptied nothing but lost 750 countries
+				// map(FR=France;DE=Germany;*=Other) emptied nothing but lost countries
 				final String lossy = StagingLlmPass.lossyRefusal(pLandingColumn, pPipeline, result);
 				if (lossy != null)
 				{
 					return lossy;
 				}
-				// PersVol7 volume test (2026-09-28): a first/last-token regex on a column written in two orders crossed the
+				// a first/last-token regex on a column written in two orders crossed the
 				// attributes of 30% of the rows - refused ONCE with the numbers; kept, and recorded, if the model insists
 				final String order = StagingLlmPass.orderRefusal(pLandingColumn, pPipeline, result);
 				if (order != null)
@@ -4266,7 +4263,7 @@ public final class StagingLlmPass
 				}
 				else if (result != null && PartOrder.splitsUnknownOrder(result.inputTokenCase, result.outputByInput))
 				{
-					// Vol100kN (2026-10-12): a casing split of a multi-token column whose casing does not tell the parts apart
+					// 2026-10-12: a casing split of a multi-token column whose casing does not tell the parts apart
 					// (LOYALTY.MEMBER.FULL_NAME) took the last token as the first one on every row written the other way round -
 					// not refused (the model may split with a stated assumption), but recorded where the order decisions are
 					this.pendingOrderDecisions.add(PartOrder.decision(ruleName, pPipeline, result.inputTokenCase, result.outputByInput));
@@ -4277,7 +4274,7 @@ public final class StagingLlmPass
 					this.pendingOrderDecisions.add(ruleName + " " + pPipeline + (extraction ? ": order-aware rule (" : ": kept whole (")
 						+ result.inputTokenCase.render() + "; " + result.positionDetail + ")");
 				}
-				// PersVol8 volume test (2026-09-28): the same order-aware regex proposed for two attributes gave both the last
+				// the same order-aware regex proposed for two attributes gave both the last
 				// name - compared with the first probed rule of this call on the same column; refused ONCE per attribute
 				final Object[] earlier = this.probedInCall.get(pLandingColumn);
 				if (earlier == null)
@@ -4319,10 +4316,10 @@ public final class StagingLlmPass
 		}
 
 		/**
-		 * Rule (6) made visible (PersVol2/PersVol3, 2026-09-25: the ERP fed the country as an ISO code, CRM and web shop as
+		 * Rule (6) made visible (the ERP fed the country as an ISO code, CRM and web shop as
 		 * a country name, twice, although the prompt asked for one form): when the SAME attribute receives code-like
 		 * values from one source and words from another, the recorded feed's answer says so. A note, never a refusal -
-		 * which form to keep is the model's call (map(...) on one side). Since PersVol4 (2026-09-26, the note was read as
+		 * which form to keep is the model's call (map(...) on one side). Since 2026-09-26 (the note was read as
 		 * "map the two biggest codes and send the rest to *=Other"), it asks for a COMPLETE map or no harmonisation at all,
 		 * and {@link StagingLlmPass#lossyRefusal} refuses a partial one.
 		 */
@@ -4462,7 +4459,7 @@ public final class StagingLlmPass
 
 		/**
 		 * Why a rule cannot copy a TEXT column into a DATE/TIMESTAMP attribute as is, or null: EBX refuses a value such as
-		 * {@code 19790907} in a date field, so every such row would be rejected at load (PersVol volume test, 2026-09-24: the
+		 * {@code 19790907} in a date field, so every such row would be rejected at load (the
 		 * ERP birth date, text {@code yyyyMMdd}, was mapped with the type-driven TRIM). The pipeline must parse it -
 		 * {@code date(...)}, {@code isodate} or {@code isodatetime}. Silent when the attribute's type is not known here (an
 		 * attribute of an entity adopted from an earlier run).

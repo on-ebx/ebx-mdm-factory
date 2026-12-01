@@ -101,7 +101,7 @@ public final class ConnectorsBridge
 		});
 	}
 
-	/** Module stop: the pool goes away with the class loader (a started thread would pin it, CLAUDE.md sec 10). */
+	/** Module stop: the pool goes away with the class loader (a started thread would pin it). */
 	public static synchronized void stop()
 	{
 		if (ConnectorsBridge.pool != null)

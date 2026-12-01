@@ -39,12 +39,11 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * #STEP}) whose {@code detail} holds a {@code staging.RunProgress} JSON the wizard's "while running" screen
  * polls. Since lot C1 (2026-09-24) the run is a job of {@link FactoryJobQueue} (kind {@link #STEP}, resource STAGING).
  * <p>
- * <b>Why background, not a synchronous chain in one postback (task brief question):</b> {@code
+ * <b>Why background, not a synchronous chain in one postback:</b> {@code
  * StagingGenerator.generate} and {@code StagingLoader.load} both already run with the CALLER's own session
  * (no MCP agent-account call at all for the load itself), but {@code generate} DOES make several MCP calls
  * to the {@code data-model} server (build the model - one build, no rehearsal since wave 2 lot V2-C - then
- * publish it, then create the dataset) - the same family of calls {@code LandingGenerator}'s own model step
- * measured at 80-100 seconds per source (CLAUDE.md &sect;15, "Where the time goes in Generate the landing").
+ * publish it, then create the dataset) - the same family of calls {@code LandingGenerator}'s own model step makes.
  * A project with several accepted business objects can therefore comfortably clear the board's own "about
  * two minutes" estimate (see {@code ebx.MasterBuildRun}'s sibling Javadoc for the same reasoning on step 5) -
  * well past what a single HTTP postback should hold open. Chaining it synchronously was only ever an option
@@ -331,11 +330,11 @@ public final class StagingLoadRun
 				loadOk = true;
 			}
 
-			// live bug fix (coordinator, 2026-09-24): runStage already swallows every exception into a FAILED
+			// bug fix (2026-09-24): runStage already swallows every exception into a FAILED
 			// stage (by design - "one stage's own bug must never take the rest of the run down with it"), but
 			// this method used to then unconditionally report the PARENT step "Staging build finished." with
 			// success=true regardless of what runStage actually returned - so a run whose LOAD stage crashed
-			// (a MalformedXPathPredicateException from StagingLoader.readMappings, seen live on Vague1) still
+			// (a MalformedXPathPredicateException from StagingLoader.readMappings) still
 			// read as a clean, successful finish, with no failure recorded anywhere the wizard could show. The
 			// parent step now reports FAILED, with a plain-language reason naming which stage(s) did not
 			// complete, whenever either stage did not finish successfully.

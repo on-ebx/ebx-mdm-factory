@@ -18,10 +18,9 @@ import com.orchestranetworks.service.Session;
  * Adaptation.createQuery}/{@code Query<Tuple>}/{@code QueryResult<Tuple>}, every identifier checked against
  * {@link CrossSystemMeasures#isQuotable} before being concatenated into SQL text, ANY failure - a refused
  * statement, a transport error, the FK column turning out to need a dotted target-key path instead of a bare
- * scalar reference in a {@code GROUP BY} - returns "not measured" rather than throwing or guessing). <b>Never
- * run live</b> (no {@code match-merge}/EBX write access in the session that wrote this class; built by direct
+ * scalar reference in a {@code GROUP BY} - returns "not measured" rather than throwing or guessing). Built by direct
  * analogy to {@link CrossSystemMeasures#sharedCount}'s own live-verified statement shape, GROUP BY substituted
- * for HAVING). If a real run ever finds the FK column needs its target key dotted on (CLAUDE.md &sect;2, "a
+ * for HAVING. Should the FK column need its target key dotted on (EBX SQL: "a
  * foreign-key column in SQL is a record, not a scalar"), only the two SQL strings below need to change.
  */
 final class RelationRowCountMeasures

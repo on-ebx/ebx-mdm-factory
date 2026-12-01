@@ -95,7 +95,7 @@ public final class RecordLineageTest
 
 	// --------------------------------------------------------------------------------------------------- deriveState
 
-	/** The task brief's own example combination: GOLDEN + isolated + at least one pending suspect -> GOLDEN_WITH_SUSPECTS. */
+	/** Example combination: GOLDEN + isolated + at least one pending suspect -> GOLDEN_WITH_SUSPECTS. */
 	private static void deriveState_goldenIsolatedWithSuspects_isGoldenWithSuspects()
 	{
 		final RecordLineage.GroupInfo group = new RecordLineage.GroupInfo("1", "Group 1", 1, Collections.<RecordLineage.GroupMember>emptyList(),
@@ -283,7 +283,7 @@ public final class RecordLineageTest
 
 	/**
 	 * Two systems disagreeing on a field's casing ONLY ("Paris" vs "PARIS") must NOT be flagged as differing -
-	 * product-owner decision, 2026-09-22, coordinator review, fixing a reported false disagreement (live
+	 * decided 2026-09-22, fixing a reported false disagreement (live
 	 * record Companies_Master/Master//root/Company id 108, "BANK OF CHINA"/"Bank of China": a single-source
 	 * record showed a "differs"-shaped DIFF badge with the value struck through purely from case, read by the
 	 * user as "why is this value rejected?"). {@code differs} is now judged on the FOLDED comparable value
@@ -322,7 +322,7 @@ public final class RecordLineageTest
 
 	/**
 	 * {@code equivalentToGolden}: true only for a case/accent/whitespace-only difference from the golden
-	 * value, covering all three fold dimensions separately (product-owner decision, 2026-09-22).
+	 * value, covering all three fold dimensions separately (decided 2026-09-22).
 	 */
 	private static void equivalentToGolden_caseAccentAndWhitespaceOnlyDifferences()
 	{
@@ -445,7 +445,7 @@ public final class RecordLineageTest
 		RecordLineageTest.check("the missing side has a null staging value", json.get("fields").get(0).get("contributions").get(1).get("stagingValue").isNull());
 	}
 
-	/** A composite staging key containing the '|' separator is carried through unmodified - never re-split or reinterpreted (CLAUDE.md sec 9). */
+	/** A composite staging key containing the '|' separator is carried through unmodified - never re-split or reinterpreted. */
 	private static void compositeKeyContainingPipe_carriedThroughUnmodified()
 	{
 		final String pipeKey = "CRM|001N9Jkq|extra";
@@ -676,7 +676,7 @@ public final class RecordLineageTest
 
 	/**
 	 * A field with exactly ONE contribution trivially "matches" the golden value (there is no other candidate
-	 * it could have come from) - coordinator review, 2026-09-22, live record Company 183 (BPCE, ERP only):
+	 * it could have come from) - review, 2026-09-22:
 	 * every one of six fields showed "retained (deduced)", which is technically true and tells the reader
 	 * nothing. The deduction must only ever fire once a field has more than one contribution to choose among.
 	 */
@@ -805,7 +805,7 @@ public final class RecordLineageTest
 		RecordLineageTest.check("algorithm code passed through verbatim, not translated", "ebx-addon-mame@fuzzyFullText".equals(planFieldsNode.get(0).get("algorithm").asText()));
 	}
 
-	/** Three suspects, as the task brief's own fixture requirement names ("anchor + 3") - every one present, in order, each with its own chips. */
+	/** Three suspects (anchor + 3) - every one present, in order, each with its own chips. */
 	private static void comparison_threeSuspects_allPresent()
 	{
 		final List<SuspectFieldSet> suspects = Arrays.asList(SuspectFieldSet.of("141", RecordLineageTest.fields("name", "Acme")),
@@ -819,7 +819,7 @@ public final class RecordLineageTest
 		RecordLineageTest.check("third DIFF", "DIFF".equals(suspectsNode.get(2).get("fields").get("name").get("chip").asText()));
 	}
 
-	/** {@code SourceChain#cleaningStepKinds} (fix, 2026-09-22, task brief item D) is null unless a caller sets it (a plain contributing source never does) - carried through {@code sources[]}/{@code suspectSources[]} verbatim when present. */
+	/** {@code SourceChain#cleaningStepKinds} (fix, 2026-09-22, item D) is null unless a caller sets it (a plain contributing source never does) - carried through {@code sources[]}/{@code suspectSources[]} verbatim when present. */
 	private static void cleaningStepKinds_nullForPlainSource_carriedForSuspectWhenSet()
 	{
 		final SourceChain plain = RecordLineageTest.chain("1", true, "ERP", "SUP-1", "ERP|SUP-1");

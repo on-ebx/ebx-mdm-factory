@@ -133,7 +133,7 @@ public final class StagingModelTest
 		StagingModelTest.check("keep is there, stillProposed/rejected are not", names.contains("keep") && !names.contains("stillProposed") && !names.contains("rejected"));
 	}
 
-	/** The exact message shape the coordinator asked for: names the entity, says how many (non-key) attributes are still waiting for review. */
+	/** The exact message shape: names the entity, says how many (non-key) attributes are still waiting for review. */
 	private static void entityWithOnlyTheTechnicalKeyIsSkipped()
 	{
 		final StagingModel.EntityInfo empty = StagingModelTest.entity("Empty", "ACCEPTED", Arrays.asList(StagingModelTest.technical("sourceSystem", 40),
@@ -176,7 +176,7 @@ public final class StagingModelTest
 	}
 
 	/**
-	 * The overlap the coordinator asked for (2026-09-20): a canonical entity ({@code Company}, unifying {@code Supplier} and {@code
+	 * The overlap case (2026-09-20): a canonical entity ({@code Company}, unifying {@code Supplier} and {@code
 	 * Account}) and one of its members ({@code Supplier}) both accepted independently - {@link StagingModel} must NOT silently decide
 	 * that the member's table is unnecessary: both tables are generated, and a note tells a person to decide which one feeds the master.
 	 */

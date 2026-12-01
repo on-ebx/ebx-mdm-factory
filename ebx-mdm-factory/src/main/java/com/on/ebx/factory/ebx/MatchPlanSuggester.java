@@ -54,7 +54,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * reference attribute as a supporting clustering field, never a decision-making field - see that class' own
  * Javadoc), and <b>a reference it is fed must already be RESOLVED the same way a real foreign key would be</b>
  * - {@link #toRuleEntity} calls {@code masterModel.resolveReference(...)} on every accepted {@code
- * referenceEntity} before handing it to {@link MatchPlanRules.AttributeInfo} (coordinator review, 2026-09-21,
+ * referenceEntity} before handing it to {@link MatchPlanRules.AttributeInfo} (review, 2026-09-21,
  * after a real run showed {@code Contact} wrongly NOT recognised as a child by the LLM pass' own copy of this
  * check - see {@code ebx.MatchPlanLlmSuggester}'s own Javadoc for the full story): {@code Contact.accountId}
  * references {@code Account}, itself a member of {@code Company} - MatchPlanRules must see {@code Company}
@@ -87,7 +87,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * route has never required a master zone to exist, and must not start failing just because this guard was
  * added. Both live SQL statements are {@code ebx.CrossSystemMeasures#sharedCount}/{@code
  * #perSystemFilledCounts} - a single package-private helper shared with {@code MatchPlanLlmSuggester}
- * (coordinator review, 2026-09-21, second pass: "do not create a third private copy of the SQL"). An
+ * (review, 2026-09-21, second pass: no third private copy of the SQL). An
  * earlier revision of this class kept its own duplicate of both methods, on the (then-correct) belief that
  * touching {@code MatchPlanLlmSuggester.java} was off-limits because of a concurrent, unrelated change on
  * that file - lifted the same day once that other branch merged; the duplicate is gone.
@@ -322,7 +322,7 @@ public final class MatchPlanSuggester
 		final List<MatchPlanRules.AttributeInfo> attributes = new ArrayList<MatchPlanRules.AttributeInfo>();
 		// Matching-key contract (2026-09-22): a source attribute's own derived key (StagingAttribute.derivation
 		// FOLD_KEY, derivedFrom pointing back at it) lets the deterministic route compare/cluster via the key too -
-		// see master.MatchPlanRules' own Javadoc. Guarded per CLAUDE.md sec 9 - see readMatchKeyByName's own Javadoc.
+		// see master.MatchPlanRules' own Javadoc. Guarded - see readMatchKeyByName's own Javadoc.
 		final Map<String, String> matchKeyByName = MatchPlanSuggester.readMatchKeyByName(pFactory, pEntityId);
 		final RequestResult rows = pFactory.getTable(FactoryPaths.STAGING_ATTRIBUTE).createRequestResult("./entity=" + CatalogReader.quote(pEntityId));
 		try
@@ -336,7 +336,7 @@ public final class MatchPlanSuggester
 				final String attributeId = row.getOccurrencePrimaryKey().format();
 				final String referenceEntityId = row.getString(FactoryPaths.StagingAttribute.REFERENCE_ENTITY);
 				final String rawReferenceEntityName = referenceEntityId == null ? null : MatchPlanSuggester.entityName(pFactory, referenceEntityId);
-				// resolved through MasterModel.Result.resolveReference (coordinator review, 2026-09-21) - a reference to a MEMBER
+				// resolved through MasterModel.Result.resolveReference (review, 2026-09-21) - a reference to a MEMBER
 				// entity (Contact.accountId -> Account, where Account is a member of the canonical Company) must name the
 				// canonical entity here, not the raw, never-promoted member name, or MatchPlanRules.childOf's skip reason
 				// names an entity that was never actually proposed for matching in the first place
@@ -356,14 +356,14 @@ public final class MatchPlanSuggester
 	/**
 	 * Source attribute name -> the name of its own derived matching key ({@code StagingAttribute.derivation} =
 	 * {@code FOLD_KEY}, {@code derivedFrom} pointing back at the source) - 2026-09-22 contract, implemented on the
-	 * model side by a separate agent (`feature/match-key-attribute`). Guarded per CLAUDE.md sec 9:
+	 * model side on `feature/match-key-attribute`. Guarded:
 	 * {@code Adaptation.get}/{@code getString} throws on a path the table does not define, so every read here goes
 	 * through {@link #safeString} (this class' own guarded read, same pattern {@code ebx.CatalogReader}'s own
 	 * private {@code text} helper uses), which answers null on a schema that does not carry these fields yet - this
 	 * method then simply returns an empty map, treating every attribute as "not derived", so this class compiles
 	 * and behaves correctly on a model built before the other branch merges.
 	 * <p>
-	 * <b>Coordinator review, 2026-09-22: only an ACCEPTED-or-APPLIED derived (key) row counts as an existing
+	 * <b>Review, 2026-09-22: only an ACCEPTED-or-APPLIED derived (key) row counts as an existing
 	 * key.</b> The key attribute row is a staging proposal like any other, with its own {@code
 	 * StagingAttribute.status} ({@link FactoryPaths.StagingAttribute#STATUS}, read through {@link
 	 * TechnicalKeyRule#isAcceptedLike} - the same "ACCEPTED or APPLIED" test this class already applies to every
@@ -407,7 +407,7 @@ public final class MatchPlanSuggester
 		return out;
 	}
 
-	/** {@code Adaptation.get}/{@code getString} throws on a path the table does not define (CLAUDE.md sec 9) - guarded read for {@code derivedFrom}/{@code derivation}. */
+	/** {@code Adaptation.get}/{@code getString} throws on a path the table does not define - guarded read for {@code derivedFrom}/{@code derivation}. */
 	private static String safeString(final Adaptation pRow, final String pPath)
 	{
 		final Path path = Path.parse(pPath);

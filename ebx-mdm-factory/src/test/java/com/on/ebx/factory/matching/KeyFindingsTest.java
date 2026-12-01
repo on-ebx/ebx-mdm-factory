@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
  * JUnit-free: run the main, a failure throws. Lot M3 ({@code docs/MATCHING.md} &sect;56): {@link KeyFindings} on the REAL plan the language model proposed for the B2C
- * master scenario (project E2EMASTER20261017212252, MatchPlan 55: e-mail key, then names, then address keys - not one MATCH leaf, no phone) with the measured facts of the
+ * master scenario (MatchPlan 55: e-mail key, then names, then address keys - not one MATCH leaf, no phone) with the measured facts of the
  * 534 records. The plan finds 341 of the 565 true pairs: every ticket without an e-mail (103 of 234) is out of reach of both of its candidate keys.
  */
 public final class KeyFindingsTest

@@ -20,7 +20,7 @@ import java.util.Properties;
  * {@code src/main/resources}. {@link #version()} reads it back once, at class load, and every caller
  * appends {@code ?v=<that value>} instead of the old fixed {@code ?v=1} - a real code/CSS change always
  * means a re-run of {@code build.sh} (a webapp redeploy needs a Tomcat restart anyway to pick up a class
- * change, CLAUDE.md &sect;9/&sect;10), which always writes a new, different {@code build=...} value, which
+ * change), which always writes a new, different {@code build=...} value, which
  * always changes every stylesheet URL, which always forces the browser to re-fetch.
  * <p>
  * <b>Eclipse-only rebuild (F5, no {@code build.sh} run)</b>: {@code build.properties} sits directly under
@@ -35,7 +35,7 @@ import java.util.Properties;
  * file at all, and a restart reloads this class, producing a new fallback value each time). The one
  * workflow this fallback does NOT catch: editing {@code review.css} directly and expecting the browser to
  * see it without any Tomcat restart at all - the CSS itself lives under {@code src/main/webapp/www/...}
- * (plain {@code docBase}, served live, no restart needed for a CSS-only edit - CLAUDE.md &sect;9's own
+ * (plain {@code docBase}, served live, no restart needed for a CSS-only edit - the
  * {@code reloadable}/{@code PostResources} notes are about CLASS reloading, not static file serving), so
  * its own timestamp never changes independently of a class reload. A developer relying on THAT specific
  * workflow should still hard-refresh once, or simply run {@code build.sh} (which touches nothing else).

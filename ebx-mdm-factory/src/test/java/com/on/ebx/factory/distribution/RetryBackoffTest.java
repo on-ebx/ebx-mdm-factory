@@ -35,7 +35,7 @@ public final class RetryBackoffTest
 	}
 
 	/**
-	 * Round 5 (2026-09-26, task brief item 3, DistribTest live incident): the original 1-hour cap left a row
+	 * Round 5 (2026-09-26): the original 1-hour cap left a row
 	 * at attempt 7 waiting roughly 33 minutes for its next try - too long for a target that is often back
 	 * within a couple of minutes. The cap is now 5 minutes (300s), reached well before {@code MAX_ATTEMPTS}.
 	 */

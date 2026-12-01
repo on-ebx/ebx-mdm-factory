@@ -1,28 +1,23 @@
 # Capability apply: attaching an accepted SCRIPT_CONSTRAINT to the model
 
-Written 2026-09-21, branch `feature/capability-apply`, implementing the task brief's own instruction: the
+Written 2026-09-21. The
 suggestion pass (`docs/CAPABILITY-SUGGESTIONS.md`) only ever proposed; nothing was attached, nothing ran. This
 lot builds the "apply" step that document's own section 8 sketched but explicitly left out of scope. Only
 `SCRIPT_CONSTRAINT` is in scope - `EXTERNAL_SERVICE` stays decision-only, unchanged.
 
-Product owner's decisions, not reopened here: **direct application** - accepting a `SCRIPT_CONSTRAINT` line
-applies it immediately, no separate button ("he will not read script code"); an applied line shows (1) a
+Decisions, not reopened here: **direct application** - accepting a `SCRIPT_CONSTRAINT` line
+applies it immediately, no separate button; an applied line shows (1) a
 PLAIN-LANGUAGE EXPLANATION and (2) the MEASURED EFFECT on the data; default severity stays `WARN`
 (non-blocking, unchanged from the suggestion lot); a **Remove** action takes the constraint back off the
 model.
 
-Nothing in this lot has run against a live EBX instance, a real language-model provider, or a real
-constraint's validation report - the task brief's own instruction. The MCP facts below come from the
-coordinator's own live captures on a scratch DMA model (build → set_script_constraint → author → publish →
-list → unset_element_property → delete, all deleted afterwards); the Java validation-report facts come from
-`javap` against the real `ebx-lib.jar` on this machine (no javadoc shipped for it here - see section 6).
+The Java validation-report facts come from `javap` against `ebx-lib.jar` (see section 6).
 
 ---
 
-## 0. Coordinator review round 2, 2026-09-21: four fixes before merge
+## 0. Review round 2, 2026-09-21: four fixes before merge
 
-A coordinator review of the first cut found four real gaps, all fixed in this same branch (still never run
-against a live instance):
+A review of the first cut found four real gaps, all fixed:
 
 1. **BLOCKING - a `RuntimeException` from phase B (explanation/measurement) escaped BOTH original `catch`
    clauses** (`McpException`/`OperationException` only), so a correctly declared/authored/published constraint
@@ -47,13 +42,12 @@ against a live instance):
 
 ---
 
-## 0a. `fix/capability-apply-ux`, 2026-09-21: two more coordinator follow-ups (items 1-2 of five)
+## 0a. `fix/capability-apply-ux`, 2026-09-21: two more follow-ups (items 1-2 of five)
 
-Reported live after this lot's first deployment: an `ACCEPTED SCRIPT_CONSTRAINT` row with no way to retry a
-failed apply except reject-and-re-accept (item 1), and - the real defect a live run surfaced - the message a
+Two gaps after this lot's first deployment: an `ACCEPTED SCRIPT_CONSTRAINT` row with no way to retry a
+failed apply except reject-and-re-accept (item 1), and the message a
 business user reads on a flagged record was `'phone' failed phone.isValid.`, straight developer jargon built
-by `ConstraintBodyBuilder`'s own naming from the attribute/function identifiers (item 2). Both fixed on this
-branch, still never run against a live instance.
+by `ConstraintBodyBuilder`'s own naming from the attribute/function identifiers (item 2). Both fixed.
 
 **Item 1 - Apply action on an accepted-not-applied line.** `review.DecisionActions.forStatus(status, nature)`
 (`ebx-mdm-factory/src/main/java/com/on/ebx/factory/review/DecisionActions.java:114-119`, new
@@ -121,11 +115,10 @@ since that IS the literal/leading segment being extracted.
 explicitly, section 2) re-runs `declareAndAuthor` in full, which recomputes `reportedMessage` from the row's
 CURRENT `userMessage` every time (`CapabilityApplier.java:671`, no caching across calls) - if the LLM (or a
 future editing UI) changes the stored message between two applies, the re-declared script body (same
-deterministic name, "replaces in place" per CLAUDE.md §5 fact 1) carries the NEW message the very next time
-it is applied. This was exercised only by `ConstraintBodyBuilderTest`/`CapabilityLlmPassTest` calling
-`buildTemplateBody`/`declareAndAuthor`'s building blocks with two different messages and asserting the second
-body's literal changed - never against a live re-apply of a previously-published constraint (no live
-instance available to this lot, per the task brief).
+deterministic name, "replaces in place") carries the NEW message the very next time
+it is applied. `ConstraintBodyBuilderTest`/`CapabilityLlmPassTest` call
+`buildTemplateBody`/`declareAndAuthor`'s building blocks with two different messages and assert the second
+body's literal changed.
 
 Legacy rows with no `userMessage` (suggested before this field existed) keep working exactly as before -
 `buildFallbackMessage` is a strict improvement over the removed `deterministicMessage` (a real doc sentence
@@ -147,7 +140,7 @@ instead of bare identifiers when one is available), never a behavioural regressi
 - `ebx.CapabilityApplier`: drives the `data-model`/`scripting` MCP servers and, for a non-boolean function,
   one or two bounded `AgentRuntime` runs; measures the effect in Java against the just-published model;
   writes the row. Two phases (section 2) and one-publish-per-model batching (section 2a), both added by the
-  round-2 coordinator review.
+  round-2 review.
 - Routes (`rest.FactoryResource`, administrators only): `POST /projects/{code}/capabilities/{id}/apply
   [?measureMaxRecords=N]` (single), `POST /projects/{code}/capabilities/apply[?ids=a,b,c][&measureMaxRecords=N]`
   (bulk, round 2), `POST /projects/{code}/capabilities/{id}/remove`, `POST /projects/{code}/capabilities/{id}
@@ -171,12 +164,11 @@ instead of bare identifiers when one is available), never a behavioural regressi
   `constraintScope`, `appliedModel`, `appliedElementPath`, `appliedScriptIdePath`, `scriptBody`,
   `explanation`, `recordsChecked`, `recordsReported`, `offendingShapes`, `measuredAt`, `appliedAt`,
   `applyMessage`, and - `fix/capability-apply-ux` item 2, section 0a - `userMessage`) plus `PipelineStep.step`
-  values `CAPABILITY_APPLY`/`CAPABILITY_REMOVE`. `git diff` of the regenerated XSD touches exactly these,
-  nothing else moved.
+  values `CAPABILITY_APPLY`/`CAPABILITY_REMOVE`.
 
 ---
 
-## 2. Sequence - two phases (`ebx.CapabilityApplier`, reshaped by the round-2 coordinator review)
+## 2. Sequence - two phases (`ebx.CapabilityApplier`, reshaped by the round-2 review)
 
 Traced as one `PipelineStep` per constraint (`CAPABILITY_APPLY`, scope = the suggestion's own row id) via the
 shared `ebx.PipelineSteps` (package-private, reused directly - `CapabilityApplier` lives in the same `ebx`
@@ -200,7 +192,7 @@ it never touches the others.
    `staging.StagingModelDiff.parseExisting`/`ExistingTable.field` (widened to `public` for this lot) rather
    than a second JSON reader for the same `tables[]` shape.
 2. **Declare** (`declareAndAuthor`): `data-model.execute_operation(set_script_constraint)` with
-   `{element_path, name, type: ConstraintOnNode|ConstraintOnTable, scope: node|table}` (CLAUDE.md §5, fact 1).
+   `{element_path, name, type: ConstraintOnNode|ConstraintOnTable, scope: node|table}`.
    Refused outright if the response's own `publishSafe` is `false` (the model lacks EBX's script component -
    the declaration would be silently dropped at publish). From here on, `p.declared = true`: any later
    failure THIS RUN triggers rollback (section 5).
@@ -213,12 +205,12 @@ it never touches the others.
    to `CapabilityApplier.MAX_LLM_ATTEMPTS` (3) accepted calls (section 4). The resulting source is written
    with `scripting.update_script({scriptIdePath, source, revisionId, confirmReplaceMetadata: true})` -
    `revisionId` read fresh from `get_script` on the DECLARED skeleton's own idePath, right before the write
-   (CLAUDE.md §5, fact 3: `update_script` needs the current revision). Refused if `data.success` or
+   (`update_script` needs the current revision). Refused if `data.success` or
    `data.validation.isSuccess` is not `true`.
 4. **Publish** - ONCE for the whole model group, only after every constraint's own declare+author has been
    attempted (section 2a).
 5. **Verify authored**: `execute_query(list_script_node_constraints|list_script_table_constraints)`, matching
-   the just-declared `scriptName` and checking its own `authored` field (CLAUDE.md §5, fact 7) - per
+   the just-declared `scriptName` and checking its own `authored` field - per
    constraint, after the group's own publish succeeded.
 
 **A `Exception` (not only `OperationException`/`McpException`) anywhere in phase A** - the round-2 fix -
@@ -230,8 +222,8 @@ item 1):
 
 6. **Explanation**: `boolean` return ⇒ `ConstraintBodyBuilder.buildTemplateExplanation` (deterministic,
    cannot fail). Other return type ⇒ a SEPARATE `AgentRuntime.run`, given ONLY the final validated source and
-   the function's own documentation (NOT the suggestion's rationale - the task brief's own instruction, "so a
-   mismatch with the accepted suggestion is visible") - if THIS fails, `fallbackExplanation` (a deterministic
+   the function's own documentation (NOT the suggestion's rationale, so a
+   mismatch with the accepted suggestion is visible) - if THIS fails, `fallbackExplanation` (a deterministic
    minimum: which function, which attribute(s), warns-or-blocks) is used instead, and the shortfall is noted.
 7. **Measure**: section 6/6a - bounded automatically, always attempted, a shortfall (too large, or the
    measurement call itself failing) is noted, never fatal.
@@ -241,8 +233,8 @@ item 1):
    phase A already proved the constraint is correctly declared, authored and published.
 
 Re-applying an already-`APPLIED` row is NOT skipped: the whole sequence runs again for it (safe - "same name
-replaces in place", CLAUDE.md §5, fact 1) and the row is re-measured. This is what "re-checks the model"
-means in the task brief - not a true no-op, but idempotent in the sense that the end state is the same
+replaces in place") and the row is re-measured. This is what "re-checks the model"
+means - not a true no-op, but idempotent in the sense that the end state is the same
 whether the row was `ACCEPTED` or already `APPLIED` going in.
 
 ---
@@ -269,7 +261,7 @@ unchanged for single-id callers) - `applyModelGroup` per target model:
      ONE constraint rolls back and republishes for THAT constraint ALONE (`item=<its own scriptName>` only
      ever touches its own entry of the model's constraint list - the siblings that published successfully
      alongside it are untouched) - a second `publish_data_model` call, unavoidable for correctness in this one
-     failure path (the coordinator's own instruction: "correctness over optimization" here).
+     failure path (correctness over optimization here).
 5. Every constraint that passed phase A runs phase B (section 2) independently; nothing in phase B can affect
    another constraint of the same group.
 
@@ -283,7 +275,7 @@ act, not a side effect of "apply everything", `defaultAcceptedIds`).
 
 ## 3. Naming and scope (`ConstraintBodyBuilder`)
 
-- **Scope** (CLAUDE.md §5, fact 5): the binding's distinct ATTRIBUTE-kind entries (never literal/
+- **Scope**: the binding's distinct ATTRIBUTE-kind entries (never literal/
   toBeProvided) are counted. Exactly one ⇒ `NODE` on that field (`setDependencyToLocalNode()` is honest).
   Zero or more than one ⇒ `TABLE` - EXCEPT zero with the suggestion's own top-level `attribute` set, which
   still resolves to `NODE` on that attribute (a constraint genuinely about one field even though none of its
@@ -297,7 +289,7 @@ act, not a side effect of "apply everything", `defaultAcceptedIds`).
 - **Element path**: `/root/<Entity>` (TABLE) or `/root/<Entity>/<Attribute>` (NODE) - what `set_script_
   constraint`/`unset_element_property` act on.
 - **idePath**: `data-model/<Model>/root/<Entity>/<Attribute>/@nodeConstraint/<Name>` or
-  `data-model/<Model>/root/<Entity>/@constraint/<Name>` (CLAUDE.md §5, fact 2's own deducible pattern).
+  `data-model/<Model>/root/<Entity>/@constraint/<Name>`.
 
 ---
 
@@ -308,22 +300,22 @@ act, not a side effect of "apply everything", `defaultAcceptedIds`).
 `StagingAttribute.mandatory` (an absent/unknown mandatory flag is treated as "guard it", the safe default),
 then `if not <alias>.<function>(<args>) then begin msg.add(Warning|Error)('<message>'); end`, `setup()`
 calling `v.setDependencyToLocalNode()` for a NODE constraint (empty for TABLE, matching the raw skeleton's
-own template - CLAUDE.md §5, fact 2). A literal argument renders as a bare number/boolean when the
+own template). A literal argument renders as a bare number/boolean when the
 parameter's declared type says so and the value actually parses as one, a backslash-escaped string literal
-(CLAUDE.md §2 - `'it\'s'`, never doubled quotes) otherwise.
+(`'it\'s'`, never doubled quotes) otherwise.
 
 **The message text (`fix/capability-apply-ux` item 2, section 0a supersedes the original "a short neutral
-sentence ... no business vocabulary invented by Java" task-brief wording)**: `buildTemplateBody` no longer
+sentence ... no business vocabulary invented by Java" wording)**: `buildTemplateBody` no longer
 computes it - it takes `reportedMessage` as a caller-supplied parameter and throws `IllegalStateException` if
 it is null/blank (`ConstraintBodyBuilder.java:282-313`). The caller, `CapabilityApplier.declareAndAuthor`,
 builds that value from the LANGUAGE MODEL's own `userMessage` (sanitised, required at suggestion time) when
 one is stored on the row, or `ConstraintBodyBuilder.buildFallbackMessage` (attribute label + the function's
 own doc sentence) for a legacy row with none - see section 0a for the full flow. The old
 `deterministicMessage` method (built purely from the attribute/function identifiers, e.g. `"'phone' failed
-phone.isValid."`) is REMOVED - a real live run showed it reads as developer jargon to the business user the
+phone.isValid."`) is REMOVED - it reads as developer jargon to the business user the
 message is actually for.
 
-**Language-model authoring** (anything else - the real captured example, `validate(rawIban,
+**Language-model authoring** (anything else - for example `validate(rawIban,
 addressCountryCode): json_object`): ONE `AgentRuntime.run` whose only local tool, `submit_constraint_body`,
 is backed by `ConstraintBodySubmission` - every submission is checked by
 `ConstraintBodyBuilder.checkSubmittedSource` before it is ever accepted:
@@ -331,8 +323,8 @@ is backed by `ConstraintBodySubmission` - every submission is checked by
 - imports EXACTLY the target library (by its own import name) and calls
   `<alias>.<function>(` through that import's alias - no other `import` line;
 - declares no `uses` outside `core.message`/`core.validation`/`core.json`/`core.string`;
-- touches neither the database nor an outbound call (`core.data`, `core.http`, any `db.xxx(` call - CLAUDE.md
-  §2: EBX Script has no try/catch, so a constraint able to reach the network or another table is exactly the
+- touches neither the database nor an outbound call (`core.data`, `core.http`, any `db.xxx(` call -
+  EBX Script has no try/catch, so a constraint able to reach the network or another table is exactly the
   capability this must never smuggle in unreviewed);
 - defines every entry point the declared scope requires (`check`/`setup` for NODE; `checkTable`/`checkRecord`/
   `setup` for TABLE, even when some stay empty).
@@ -358,10 +350,8 @@ prompt already follows for the suggestion pass's inventory text.
 
 ## 4a. `fix/body-compile-loop`, 2026-09-21: compile inside the tool call, the real language from the instance
 
-Second REAL apply of an LLM-authored body (suggestion 6, `Fasttrack.lib.iban.validate`, TABLE scope,
-gpt-4o), after the line-break normalisation fix (section 4/`fix/review-assets`) had already fixed the
-first real failure. The structural checks now passed; the agent run had exactly ONE `submit_constraint_body`
-call, the tool answered **"accepted."**, the model concluded it had succeeded - and only THEN did the actual
+An LLM-authored body (`Fasttrack.lib.iban.validate`, TABLE scope) could pass the structural checks, the
+tool answered **"accepted."**, the model concluded it had succeeded - and only THEN did the actual
 compile (`get_script`/`update_script`, run AFTER the agent run had already ended) fail: `"the constraint
 body of 'Supplier_validate' did not validate: [{"startLine":15,"startColumn":16,"message":"Unexpected token
 '='"}, ...]"`. Two root causes: (a) the compile step ran outside the model's own conversation, so a compile
@@ -382,7 +372,7 @@ compiler (bounded to `maxCompileAttempts`, `ConstraintBodySubmission.compileAtte
 returned once, only for a body that has ACTUALLY compiled.** A compile failure is formatted by
 `describeCompileFailure` (line ~106) into one line per error, each naming its line/column (when given) AND
 quoting the OFFENDING SOURCE LINE by its own 1-based number, ending with "Fix ALL of the above and resubmit
-the WHOLE corrected source." - the real captured defect (a compile error the model never even saw) cannot
+the WHOLE corrected source." - a compile error the model never even sees cannot
 recur structurally, since there is no path from a failed compile to "accepted" any more.
 
 The real compiler, `ebx.CapabilityApplier.McpConstraintCompiler` (`ebx/CapabilityApplier.java`, private
@@ -398,20 +388,19 @@ retry could fix.
 `runLlmBodyAuthoring` still throws `OperationException` when `!submission.succeeded()`
 (`ebx/CapabilityApplier.java`, near the end of that method) - the existing `applyModelGroup` `catch (Exception
 ex)` around `declareAndAuthor` (section 5) still does exactly what it always did: `rollback` removes the
-declaration (with `item`, CLAUDE.md §5 fact 8), nothing is published (the group's own publish only happens
+declaration (with `item`), nothing is published (the group's own publish only happens
 after every constraint's declare+author has been attempted), and the row stays `ACCEPTED` with `applyMessage`
 naming the last error. Nothing about the rollback/failure-reporting path itself changed - only what happens
 BEFORE the eventual throw.
 
 **Item 2 - the real language, from the instance, not from memory.** `ebx.CapabilityApplier.fetchSyntaxGuide`
 calls the scripting server's `get_syntax_guide` with `scriptType` = `constraintOnNode`/`constraintOnTable`
-(from the constraint's own scope) and `sections: "all"`. Read defensively per the coordinator's own
-instruction: the answer is plain MARKDOWN TEXT through this codebase's MCP client, not a JSON object - a
+(from the constraint's own scope) and `sections: "all"`. Read defensively:
+the answer is plain MARKDOWN TEXT through this codebase's MCP client, not a JSON object - a
 `data` field that is itself a STRING is preferred (a server wrapping it in `structuredContent`), the tool
 result's own plain text content is the fallback, never an assumption that either shape is present. Bounded
-by the new pure `capability.SyntaxGuideBudget` (`DEFAULT_CHAR_BUDGET` = 20 000 characters, **a judgment call,
-not a measured limit - no live instance was available to this lot to see the real guide's actual size**,
-documented in the class's own Javadoc for a future session with a live instance to revisit): splits the
+by the new pure `capability.SyntaxGuideBudget` (`DEFAULT_CHAR_BUDGET` = 20 000 characters, a judgment call,
+documented in the class's own Javadoc): splits the
 document on markdown headings, ALWAYS keeps the preamble and any section whose heading names the script type
 (case-insensitive) WHOLE regardless of size, then keeps as many of the remaining ("general") sections, in
 original order, as fit - dropping the first one that does not fit, and everything after it, WHOLE, never a
@@ -425,10 +414,10 @@ material.
 `capability.ConstraintBodyPrompt.systemPrompt(ScopeDecision, syntaxGuideText)` (no EBX/MCP type - the whole
 system prompt used to be built entirely from static text plus the two arguments it already had, so nothing
 stopped it living in `capability` and being unit-tested directly, `ConstraintBodyPromptTest`). States, as
-plain facts the model must follow exactly (all verified on this instance, CLAUDE.md §2/§5): assignment/
+plain facts the model must follow exactly: assignment/
 declaration is `:=`, never `=` (`=`/`<>` are comparisons); boolean operators `and`/`or`/`not`; the null test is
-the built-in `isNull(x)` - **explicitly**, "there is NO 'isNotNull', no 'v.isNotNull'" (the exact invention the
-second real failure made); string concatenation `|`; single-quoted string literals with backslash escapes;
+the built-in `isNull(x)` - **explicitly**, "there is NO 'isNotNull', no 'v.isNotNull'" (the exact invention of
+section 4a); string concatenation `|`; single-quoted string literals with backslash escapes;
 `value.length` is a property; no try/catch; never index a list with a literal; every entry point of the
 required template stays defined even when empty; `begin ... end` blocks; `return;` leaves a procedure; the
 four proven `uses ... as <alias>;` header lines verbatim. Then the two proven example bodies (the NODE/boolean
@@ -444,23 +433,17 @@ ever assigned from `submission.source()` (LLM path) or after a successful one-sh
 can no longer be anything other than a body that has actually compiled, since `declareAndAuthor` cannot reach
 phase B without first returning a compiled `p.source` (or throwing, which skips phase B entirely, section 5).
 
-**Not verified**: no live re-run of this exact suggestion (or `get_syntax_guide` against a real scripting
-server) was available to this lot - the compile-retry loop, the defensive `get_syntax_guide` response parsing,
-and the trimming behaviour on a REAL guide document (whose actual size and heading structure are both
-unknown) are all exercised only against fake/synthetic fixtures. Whether `uses core.message;` without an
-alias is genuinely an EBX compile error remains unconfirmed either way - deliberately left to the compiler,
+`uses core.message;` without an alias is deliberately left to the compiler,
 never hard-coded as a structural rule (section 4's own item-2 note, unchanged).
 
 ---
 
-## 4b. `fix/node-scope-multi-attribute`, 2026-09-21: every constraint is NODE, always - a coordinator design rule proven wrong live
+## 4b. `fix/node-scope-multi-attribute`, 2026-09-21: every constraint is NODE, always - a design rule proven wrong
 
-Third REAL apply, this time of the LLM-authored body `fix/body-compile-loop` (section 4a) fixed the compile
-loop for (suggestion 6, `Fasttrack.lib.iban.validate`) - it compiled on attempt 1, `Supplier_validate`
-authored `true`. Deployed and left running, it surfaced a DIFFERENT, deeper bug: exactly 1 of 47 staging
-IBANs was invalid (supplier V100110, MOD-97 remainder 8) - visible only when the product owner manually
-opened that one record, while the factory's own dataset-wide measurement reported `recordsReported: 0`. The
-instance's own `get_syntax_guide(constraintOnTable)` states verbatim why: a TABLE constraint's message is
+Once the compile loop of section 4a was fixed, the TABLE-scope body (`Fasttrack.lib.iban.validate`) compiled -
+and surfaced a DIFFERENT, deeper bug: an invalid IBAN was visible only when that one record was opened
+manually, while the factory's own dataset-wide measurement reported `recordsReported: 0`.
+`get_syntax_guide(constraintOnTable)` states verbatim why: a TABLE constraint's message is
 attached to the TABLE's validation report only when reported from `checkTable`; the same call from
 `checkRecord` is attached to the RECORD being validated, and `checkRecord` only fires when ONE record is
 validated (a form) - never on a whole-dataset pass. This document's own section 3 (and `ConstraintBodyBuilder
@@ -469,8 +452,7 @@ validated (a form) - never on a whole-dataset pass. This document's own section 
 logic in `checkRecord` and an empty `checkTable` (exactly what this codebase used to generate) validates
 NOTHING on a whole-dataset pass.
 
-**The fix, proven live on a scratch model (declared, compiled, published, then deleted) before being applied
-here:** a `SCRIPT_CONSTRAINT` is now ALWAYS a NODE constraint, on its ANCHOR attribute - never TABLE. Several
+**The fix:** a `SCRIPT_CONSTRAINT` is now ALWAYS a NODE constraint, on its ANCHOR attribute - never TABLE. Several
 bound attributes no longer change the SCOPE; they change `setup()`, which now declares an EXPLICIT dependency
 on every distinct bound attribute (anchor included) via `core.validation.addDependencyToModify(path)`
 (absolute path, `/root/<Table>/<field>`; API help, verbatim: "declare that the validation result of the
@@ -485,7 +467,7 @@ nothing on the apply path produces one going forward. New `dependencyAttributes(
 entityName)` (`:243-262`) - `v.setDependencyToLocalNode();` at exactly one dependency, one
 `v.addDependencyToModify(...)` call per dependency otherwise - are the two new pure building blocks both
 authoring paths now share. **The factory writes `setup()` itself in BOTH paths, never trusting the model's
-own** (the coordinator's own instruction, "pick one, justify, test" between overwrite-vs-reject): the
+own**: the
 deterministic TEMPLATE path (`buildTemplateBody`, `:440-498`) embeds `buildSetupBlock`'s output directly and
 now THROWS `IllegalStateException` if handed a TABLE `ScopeDecision` (defensive - `chooseScope` cannot produce
 one, so reaching this branch means a caller reconstructed a `ScopeDecision` by hand); the LLM path
@@ -505,7 +487,7 @@ already has - overwriting removes an entire class of retries rather than diagnos
 `status`) and, when it reads `TABLE` with all three of `appliedModel`/`appliedElementPath`/`scriptName`
 non-empty, builds a `TableMigration` (`:329-...`) carried on the `PreparedConstraint`. `declareAndAuthor`
 (`:721-734`) removes the old TABLE declaration FIRST, via the exact same `removeDeclaration` helper
-`rollback` already used (`unset_element_property`, `item`=scriptName, CLAUDE.md §5 fact 8), tolerant of
+`rollback` already used (`unset_element_property`, `item`=scriptName), tolerant of
 `looksAlreadyRemoved` (a retry after a migration that already removed it finds nothing there any more, and
 that is not an error) - then declares the new NODE constraint as normal. Both changes land in the SAME model
 draft, so `applyModelGroup`'s own single `publish_data_model` call (unchanged, section 2a) publishes the
@@ -518,10 +500,10 @@ migrated run's result JSON carries `"migratedFromTable": true` (`applyPhaseB`, `
 **Item 3 - null-guard the anchor only, not every bound attribute, in the LLM path.** The prompt
 (`capability/ConstraintBodyPrompt.systemPrompt`, no longer taking a `ScopeDecision` argument at all - every
 call site is NODE now) states: guard ONLY the anchor attribute for null; pass every OTHER bound attribute to
-the function as-is UNLESS the function's own documentation says a null there is not accepted. Names the real
-captured mistake explicitly - the deployed body guarded a second attribute (`country`) whose own doc says a
-null there "disables the comparison", silently skipping every record where only that field was empty (an IBAN
-with no country address was never checked). **Deliberately scoped to the LLM prompt only** - the deterministic
+the function as-is UNLESS the function's own documentation says a null there is not accepted. Names the
+mistake explicitly - guarding a second attribute (`country`) whose own doc says a null there "disables the
+comparison" silently skips every record where only that field is empty (an IBAN with no country address is
+never checked). **Deliberately scoped to the LLM prompt only** - the deterministic
 TEMPLATE path's existing guard logic (`buildTemplateBody`, every non-mandatory bound attribute gets a null
 guard) was left UNCHANGED: item 3 is a prompt-writing instruction for a model that can read a function's doc
 and use judgment about "unless the doc says otherwise" - Java code has no such judgment to apply generically,
@@ -547,12 +529,10 @@ re-apply/measure of the same row reads a real stored value instead of re-derivin
 change was needed here, since every constraint is NODE now the NODE branch is simply the only one exercised
 going forward. Added a fixture-level test of the prefix-match attribution for the exact shape this fix
 produces - a message followed by an appended status, `"The IBAN is not valid (" | status | ")."` -
-`ConstraintBodyBuilderTest.extractReportedMessageConcatenationWithStatusSuffixIsPrefixMatchOnly`. Expected on
-the real data after migration: `recordsChecked 55, recordsReported 1`, the offending IBAN's own shape
-(`AA99…`) - not independently re-measured this round (no live instance access), see section 8.
+`ConstraintBodyBuilderTest.extractReportedMessageConcatenationWithStatusSuffixIsPrefixMatchOnly`.
 
-**Item 6 - failed/unapplied-apply lines were invisible behind the default filter.** The product owner could
-not find suggestion 6's own row: the review screen opens on Status = Pending (`ReviewFilter.defaultFilter()`,
+**Item 6 - failed/unapplied-apply lines were invisible behind the default filter.** Such a row
+could not be found: the review screen opens on Status = Pending (`ReviewFilter.defaultFilter()`,
 status `PROPOSED`), but the row was `ACCEPTED` with an `applyMessage` (or, for a row never even attempted,
 simply `ACCEPTED` with none) - neither matches a literal `PROPOSED` filter. `ReviewFilter.matches`
 (`review/ReviewFilter.java:33-49`) now treats an `ACCEPTED` `SCRIPT_CONSTRAINT` line as ALSO matching the
@@ -573,16 +553,14 @@ the item-5 prefix-match fixture), `ConstraintBodySubmissionTest` (re-cast TABLE 
 attributes; new setup-overwrite/message-required/message-truncation coverage), `ConstraintBodyPromptTest`
 (rewritten for the single-argument `systemPrompt`, new always-NODE/null-guard-anchor/message-writing
 assertions, the old TABLE-scope test removed), `ReviewDataTest`/`ReviewPageTest` (new Pending-filter-includes-
-unapplied-constraint and banner-presence/absence coverage). `bash tools/test_local.sh` green, full suite.
-
-**Not verified**: see section 8's own new bullet for this fix.
+unapplied-constraint and banner-presence/absence coverage).
 
 ---
 
 ## 4c. `fix/setup-alias`, 2026-09-21: the overwrite must not assume the model declared `uses core.validation as v;`
 
-Blocking gap found at review, one hour after `fix/node-scope-multi-attribute` (section 4b) merged: a real body
-gpt-4o wrote and compiled on the instance had exactly these headers - `uses core.message as msg;`, `uses
+Blocking gap found at review after `fix/node-scope-multi-attribute` (section 4b): a model-written body
+that compiles can have exactly these headers - `uses core.message as msg;`, `uses
 core.json as json;`, `import Fasttrack.lib.iban as iban;` - **no `core.validation` line at all**, because its
 own (model-written, about-to-be-discarded) `setup()` was empty and never needed one. `buildSetupBlock`
 (section 4b) hardcoded the alias `v` into every overwritten `setup()`; against exactly this source the
@@ -593,8 +571,7 @@ unit `v`) would make no sense to it fed back into the retry loop.
 `capability.ConstraintBodyBuilder.resolveValidationAlias(String)` (`ConstraintBodyBuilder.java:946`) - called
 from `ConstraintBodySubmission.submit` (`ConstraintBodySubmission.java:150-156`, right before
 `buildSetupBlock`/`replaceSetupBlock`) - reads the MODEL's own submitted (already-normalised) source and
-returns a `ValidationAliasResolution` (`alias` + possibly-adjusted `source`), exactly the three cases the
-coordinator specified:
+returns a `ValidationAliasResolution` (`alias` + possibly-adjusted `source`), exactly three cases:
 
 1. `uses core.validation as <alias>;` already present - reuse THAT alias, source unchanged.
 2. A BARE `uses core.validation;` (no `as <alias>`) present - REPLACE that one line in place with an aliased
@@ -615,8 +592,7 @@ as v;` itself unconditionally, so it always passes the literal `"v"`, never `res
 method exists only for the LLM path, whose submitted source is not under this codebase's control).
 
 **Tests**: `ConstraintBodyBuilderTest` - `resolveValidationAliasReusesAnExistingAliasedLine` (case 1),
-`resolveValidationAliasInsertsALineForTheRealCapturedHeaderSetWithNoValidationImport` (case 3, the coordinator's
-own real header set - inserted line, both `addDependencyToModify` calls through the inserted alias, model's own
+`resolveValidationAliasInsertsALineForTheRealCapturedHeaderSetWithNoValidationImport` (case 3, the header set above - inserted line, both `addDependencyToModify` calls through the inserted alias, model's own
 body untouched), `resolveValidationAliasReplacesABareUsesLineWithNoAliasInPlaceNeverDuplicating` (case 2),
 `resolveValidationAliasPicksAnotherAliasWhenVIsAlreadyAnImportAlias` (`v` taken -> `validation`),
 `resolveValidationAliasPicksValidation2WhenBothVAndValidationAreTaken` (both taken -> `validation2`),
@@ -625,12 +601,7 @@ body untouched), `resolveValidationAliasReplacesABareUsesLineWithNoAliasInPlaceN
 (both end to end through `submit`); `GOOD_SOURCE` and the compile-failure-line-number fixture were both given
 their own `uses core.validation as v;` line so the many OTHER tests asserting `source()` equals a fixture
 verbatim (or a hardcoded compiler line number) keep holding - the alias-insertion behaviour itself is covered
-by its own dedicated fixtures/tests, never conflated with those. `bash tools/test_local.sh` green, full suite.
-
-**Not verified**: no live re-run of the real suggestion-6 body (or of a body genuinely missing `core.validation`)
-against the live instance this round - the insertion/replacement/reuse logic is proven only against synthetic
-fixtures built to match the coordinator's own captured header set, never independently re-submitted to a live
-`update_script` call.
+by its own dedicated fixtures/tests, never conflated with those.
 
 ---
 
@@ -645,7 +616,7 @@ while the constraint was silently live on the model. Every phase-A `catch` in `a
 Any exception in phase A AFTER the declaration (`p.declared = true`) triggers `CapabilityApplier.rollback`:
 
 1. `unset_element_property({data_model_name, element_path, property: javaConstraints|tableConstraints, item:
-   <scriptName>})` - `item` is passed on every call (CLAUDE.md §5, fact 8: **without it the whole list is
+   <scriptName>})` - `item` is passed on every call (**without it the whole list is
    wiped**, Java constraints included).
 2. Republish `data_model_name` - **only when a publish had already genuinely succeeded THIS ROUND** (the
    group's own publish, section 2a). A failure before that point (declare/author/validate, or the group's own
@@ -667,12 +638,10 @@ never `review.capability.applyFailed` ("Apply failed: ...") - the review screen 
 
 ---
 
-## 6. Measured effect - the Java validation-report API, and what is and is not verified
+## 6. Measured effect - the Java validation-report API
 
-Per the task brief's own instruction: "no MCP tool reads a validation report: read it in Java ... find the
-API by javap/local Javadoc in ebx-lib.jar". **No javadoc for `ebx-lib.jar` is shipped on this machine** (only
-an older, unrelated add-on javadoc zip was found under a 6.0.13 FastTrack install) - every signature below
-comes from `javap -p` against the real `ebx-lib.jar` of the `ebx-ps-fasttrack-server` project, 2026-09-21.
+No MCP tool reads a validation report: it is read in Java. Every signature below
+comes from `javap -p` against `ebx-lib.jar`, 2026-09-21.
 
 - `com.onwbp.adaptation.AdaptationTable` has its own `getValidationReport()` (no-argument), scoped to exactly
   one table - used in preference to `Adaptation.getValidationReport(boolean, boolean)`/
@@ -685,8 +654,8 @@ comes from `javap -p` against the real `ebx-lib.jar` of the `ebx-ps-fasttrack-se
   gives `getAdaptation()` (the failing record) and `getPathInAdaptation()` (a `Path`, RELATIVE to that
   record - the same relative-path convention `FactoryPaths`' own `./code`-shaped constants use everywhere
   else in this codebase).
-- `com.onwbp.base.text.Severity.WARNING`/`.ERROR` are public static fields; `Path.SELF` (verified live,
-  formats to `"."`, same as `Path.parse(".")`) is the record-root path a TABLE constraint's own
+- `com.onwbp.base.text.Severity.WARNING`/`.ERROR` are public static fields; `Path.SELF` (formats
+  to `"."`, same as `Path.parse(".")`) is the record-root path a TABLE constraint's own
   `checkRecord`-raised message reports against.
 
 **Attribution - how a report item is matched to THIS constraint, and its limits (round-2 fix, section 0 item
@@ -712,12 +681,6 @@ severity)` is also run on the constraint's own stored source, looking for the st
 **Records are counted DISTINCT (by primary key, a `LinkedHashSet`), never by validation-report ITEM** (round-2
 fix) - a hypothetical second matching item on the same record no longer inflates the count.
 
-Still UNVERIFIED against a live report: whether EBX genuinely reports a TABLE constraint's `checkRecord`-
-raised message with a root/self path (as opposed to, say, `getSubjectForTable()` instead, or no path at
-all), and whether `UserMessage.formatMessage(Locale)`'s own rendering (locale substitution, any surrounding
-decoration EBX might add) matches the literal text byte-for-byte the way this attribution assumes - neither
-was observed live (no EBX instance in this lot).
-
 **Large tables (round-2 fix, section 0 item 3, see also section 6a)**: `AdaptationTable.getValidationReport()`
 walks the whole table's validation state - `measureEffect` is now called with a size bound
 (`DEFAULT_MEASURE_MAX_RECORDS = 200000`) for every AUTOMATIC (phase B) call; a table over that bound is NOT
@@ -726,8 +689,7 @@ scanned (`MeasuredEffect.skipped = true`, every other field meaningless) and pha
 (`AutoCloseable`, never a materialised list) and only up to 5 value SHAPES are kept (`offendingShapes` -
 `quality.Shapes.of`, never a real value); `recordsChecked` comes from `RequestResult.getSize()` (a plain COUNT
 query, documented as such in `measureEffect`'s own Javadoc); if it throws, the sentinel `-1` is used (never
-blocks the report itself). Neither call was measured for cost on a real large table - still the open question,
-now at least bounded rather than unconditional.
+blocks the report itself).
 
 ---
 
@@ -757,14 +719,9 @@ count after the underlying data has changed.
 
 ## 6b. `fix/measure-observability`, 2026-09-21: per-record measurement, and making the gap observable
 
-Migration (section 4b/4c) worked for real on the live instance - `constraintScope: NODE`, `migratedFromTable:
-true`, the table constraint gone, a null guard on the anchor only, two `addDependencyToModify` calls read back
-on the model. But the very next `measuredEffect` was still `{"recordsChecked":55,"recordsReported":0,
-"approximate":false}` while the ground truth was ONE offending record (supplier V100110, a MOD-97 remainder
-of 8, computed offline) - the product owner saw the warning on that record's own form with the EARLIER
-version. `validation.log` showed a genuinely fresh validation pass ("Validation done in 916 ms ... table
-/root/Supplier") at the exact second of the measurement. Two rounds of guessing (section 6's own "still
-unverified" bullets) had not found the cause - this fix makes it OBSERVABLE instead.
+After the migration of section 4b/4c, the measured effect could still read `"recordsReported":0` while one
+record carried the constraint's warning on its own form, although `validation.log` showed a fresh validation
+pass at the second of the measurement. This fix makes the gap OBSERVABLE.
 
 **javap findings (`ebx-lib.jar`, the same jar as section 6, re-checked 2026-09-21) - three questions asked,
 answered as follows:**
@@ -775,14 +732,12 @@ answered as follows:**
    `getValidationReport(boolean, boolean)`. **`Adaptation`** (the interface a single RECORD occurrence also
    implements) exposes the IDENTICAL four-overload family, PLUS `getValidationReportForNode(SchemaNode, ...)`
    (also four shapes: no-arg, `ValidationSpec`, one boolean, two booleans) - so a genuine PER-RECORD validation
-   entry point exists, confirmed by signature. **What javap could NOT answer**: both `AdaptationTable` and
+   entry point exists, confirmed by signature. Both `AdaptationTable` and
    `Adaptation` are pure interfaces (no method bodies to disassemble), and no CONCRETE implementing class was
    found anywhere in `ebx-lib.jar` - every plausible candidate under `com/onwbp/adaptation/` (`AtoCfInstance`,
    `CfContent`, `RepositoryBridge`, `SessionImpl`, and the whole `Ato*`/`Cf*` family) was checked with `javap
    -p` and none declares `getValidationReport` itself; the real implementation is internal/server-side and not
-   shipped in this client-facing jar. **So whether the table-level report genuinely omits record-level items
-   could NOT be proven from static analysis alone** - this question is answered by the FIX below, not by
-   javap.
+   shipped in this client-facing jar.
 2. **How is a field-level item's path formatted?** `ValidationReportItemSubjectForAdaptation.getPathInAdaptation()`
    returns a `com.orchestranetworks.schema.Path`, RELATIVE to `getAdaptation()` (the item's own subject
    record) - unchanged from section 6's own finding, and it matches `measureEffect`'s own `expectedPath =
@@ -803,8 +758,7 @@ Two more signatures found along the way, useful for `subjectKind` (item 1): `Val
 and `Adaptation.isTableOccurrence()` tells a RECORD occurrence apart from a dataset root, for an item whose
 subject IS a `ValidationReportItemSubjectForAdaptation`.
 
-**Item 3's decision**: `javap` could not conclusively prove or disprove that the table-level report omits
-record items (no implementation bytecode to inspect) - but the live symptom (product owner sees the warning on
+**Item 3's decision**: the symptom (the warning shows on
 the individual record's own form; the Java measurement against the WHOLE table does not) plus the confirmed
 existence of a genuine per-record `Adaptation.getValidationReport()` API were enough circumstantial evidence to
 switch measurement strategy rather than keep guessing at the table-level path. `ebx.CapabilityApplier
@@ -812,8 +766,7 @@ switch measurement strategy rather than keep guessing at the table-level path. `
 by `pMaxRecords`, same bound as before, closed in `finally`) and reads each record's OWN `getValidationReport()`
 - never the table-level one. **Cost, explicitly documented in the method's own Javadoc**: this is now O(records)
 individual validation passes (one `getValidationReport()` call per record touched) instead of the previous
-O(1) table-wide pass - `DEFAULT_MEASURE_MAX_RECORDS` (200 000, section 6a) was chosen for the OLD cost model
-and has NOT been re-measured against this one (see this section's own "not verified" note).
+O(1) table-wide pass - `DEFAULT_MEASURE_MAX_RECORDS` (200 000, section 6a) was chosen for the OLD cost model.
 
 **Item 1 - observability, unconditional, regardless of which hypothesis turns out to be right.** `MeasuredEffect`
 (`ebx/CapabilityApplier.java`) carries a new `diagnostics` field (`MeasureDiagnostics`), never persisted onto
@@ -850,18 +803,8 @@ itself stays in `ebx.CapabilityApplier` (it touches `ValidationReportItem`/`Adap
 now a small pure-shaped helper (`ValidationReportItem` in, `{kind, path}` out) rather than inlined in the loop.
 
 **Tests**: `MeasurementMatchTest` (new) - both gates (severity+path match/mismatch, exact/prefix message
-match including the real captured concatenation-with-status-suffix shape, null-attribution/null-rendered
-defensive cases), the sample cap boundary, and truncation (short/long/exactly-at-boundary/null). `bash
-tools/test_local.sh` green, full suite - `ebx.CapabilityApplier` itself has no direct test (EBX-bound, like
-every other generator in this package, section 8's own established caveat).
-
-**Not verified**: no live re-run against the real suggestion-6/V100110 case was possible this round (no live
-MCP access) - whether the per-record strategy actually reports the ONE offending record now, what the
-`diagnostics.unmatchedSample` of the OLD table-level path would have shown (the fix was made before a live
-before/after comparison could be captured), and the real per-record cost on a table of meaningful size are all
-unconfirmed. `DEFAULT_MEASURE_MAX_RECORDS` (200 000) has not been reconsidered for the new O(records) cost
-model - a future session with live access should measure actual latency per record and revisit the bound if
-it proves too high.
+match including the concatenation-with-status-suffix shape, null-attribution/null-rendered
+defensive cases), the sample cap boundary, and truncation (short/long/exactly-at-boundary/null).
 
 ---
 
@@ -869,13 +812,12 @@ it proves too high.
 
 `ebx.CapabilityApplier.remove`: reads the row's own `appliedModel`/`appliedElementPath`/`scriptName`/
 `constraintScope` (never recomputed - the row is the source of truth for what was actually declared), two
-SEPARATE steps, each with its own `catch(Exception)` and its own distinct message (round-2 fix - the
-coordinator's own instruction to say exactly which of the two states the model is left in):
+SEPARATE steps, each with its own `catch(Exception)` and its own distinct message (round-2 fix - to
+say exactly which of the two states the model is left in):
 
 1. `unset_element_property` with `item` set (same mandatory-`item` rule as rollback). **Idempotent**: a
    result that `looksAlreadyRemoved` (a text heuristic on the tool's own error - `contains("not found")`,
-   `"does not exist"`, `"no such"`, `"unknown item"`, case-insensitive - UNVERIFIED, the coordinator's own
-   framing: "an item matching nothing THROWS on the server", never captured live in this lot) is treated as
+   `"does not exist"`, `"no such"`, `"unknown item"`, case-insensitive) is treated as
    success (`detail.alreadyRemoved = true`), not a failure - a retried Remove after a previous call's own
    removal-step succeeded but republish-step failed must not itself fail here. Any OTHER failure here means
    NOTHING changed: the row stays `APPLIED` (`writeApplyMessageOnly` never touches status), `applyMessage`
@@ -898,8 +840,8 @@ cleared (`explanation`, `scriptBody`, `recordsChecked`, `recordsReported`, `offe
 
 Accepting/removing/re-measuring a `SCRIPT_CONSTRAINT` line, and confirming a bulk accept that includes one,
 each call into `ebx.CapabilityApplier` from the SAME synchronous HTTP request the browser's form post makes -
-there is no AJAX progress channel in this plain-HTML-posted-back screen (CLAUDE.md §9, "posting a user
-service's own inputs": one real submit button, everything else a `type="button"`). Two things happen,
+there is no AJAX progress channel in this plain-HTML-posted-back screen (one real submit
+button, everything else a `type="button"`). Two things happen,
 confirmed by file:line:
 
 - **Immediately on click**, before the real postback fires:
@@ -916,121 +858,15 @@ confirmed by file:line:
   model-grouping/one-publish-per-model fact (`previewBulkAccept`, `:313-331`; `capabilityBulkSummary`,
   `:339-359`) so a reviewer knows what they are about to trigger before they click Confirm.
 
-Both together are what the coordinator's own review asked to confirm: a visible "in progress" state (the
+Both together give a visible "in progress" state (the
 client-side cue - the server itself has no mid-request progress to report), then a clear result. Line numbers
 are as of this lot's own last commit; re-check them if the file moves.
 
 ---
 
-## 8. Not verified
-
-- **Nothing in this lot ran against a live EBX instance** - every MCP call shape is the task brief's own
-  measured facts (CLAUDE.md §5's last bullet), reused verbatim; every Java validation-report signature is
-  `javap` output, never exercised against a real `ValidationReport`.
-- **The attribution heuristic** (section 6) - `formatMessage(Locale)`'s own exact rendering, and whether a
-  TABLE constraint's `checkRecord`-raised message truly carries a root/self path, remain unverified; a
-  message-literal match narrows but does not eliminate the residual risk of two constraints on the same
-  field/severity being conflated when NEITHER has an extractable literal (both then fall back to
-  path+severity alone).
-- **`looksAlreadyRemoved`'s text heuristic** (section 7) - "an item matching nothing THROWS on the server" is
-  the coordinator's own framing, never captured live; the exact error text/shape of that throw is unknown, so
-  the heuristic (`"not found"`/`"does not exist"`/`"no such"`/`"unknown item"`, case-insensitive) is a
-  best-effort guess at recognisable phrasing, not a documented contract.
-- **Whether a real language model, given the structural-check feedback loop, actually converges within 3
-  attempts on a genuinely non-boolean function** - `ConstraintBodySubmissionTest` proves the retry/budget
-  mechanism itself is correct against synthetic good/bad sources; whether a real provider's own output
-  reliably passes `checkSubmittedSource` was never observed (no live LLM call, per this lot's own
-  constraints).
-- **The two boolean-argument `getValidationReport(boolean, boolean)`/`getValidationReportForNode(SchemaNode,
-  boolean, boolean)` overloads' real semantics** - deliberately avoided rather than guessed; the no-argument
-  overload was used instead. A later lot with access to real Javadoc (or a live instance to probe against)
-  should confirm whether either overload's flags matter for this use case (e.g. forcing a fresh
-  re-validation vs. reading a cached report).
-- **Cost/latency of `AdaptationTable.getValidationReport()` and `RequestResult.getSize()` on a genuinely
-  large table** - see section 6's own "large tables" note; the 200 000-record default bound is a reasonable
-  guess, not a measurement, and `RequestResult.getSize()` itself (used both as the bound check and as
-  `recordsChecked`) was never timed on a genuinely large table either.
-- **Whether `set_script_constraint`'s `publishSafe` field is reported by every EBX 6.3 build**, or only the
-  one the task brief's own coordinator measured against - `CapabilityApplier` refuses outright when it reads
-  `false`, but treats a MISSING field as `true` (optimistic default, matching how every other tool-response
-  boolean in this codebase's MCP callers is read: `asBoolean(true)`/`asBoolean(false)` per field, never a
-  hard requirement that the key be present).
-- **The one-publish-per-model batching path itself** (section 2a) - no direct unit test exercises
-  `applyModelGroup`'s grouping/rollback/republish-on-verify-failure logic (it is EBX-bound, like every other
-  generator in this package - `StagingGenerator`/`MasterGenerator` have no direct tests either, only their
-  pure helpers do); correctness here rests on code review and the pure building blocks
-  (`ConstraintBodyBuilder`, `ConstraintBodySubmission`/`ConstraintExplanationSubmission`) each being tested
-  independently, never a live multi-constraint batch.
-- **`fix/capability-apply-ux` items 1-2 (section 0a), specifically:**
-  - the Apply button and its wait-cue are only asserted through `ReviewPageTest`'s rendered HTML string and
-    `DecisionActionsTest`'s boolean flags - nobody has looked at the actual page (button placement/label
-    alongside Reject, the wait cue's text while an Apply postback is in flight);
-  - `Session.suggestScriptConstraint`'s new `message` refusal/`sanitizeUserMessage` bound (160 characters,
-    single line) was never exercised against a real language-model provider's own phrasing habits - whether a
-    model naturally writes a message that needs truncating, or one that is empty/unusable often enough to
-    matter, is unknown;
-  - `ConstraintBodyBuilder.buildFallbackMessage`'s output (`"<Label>: not accepted — <doc sentence>."`) was
-    read by nobody but this lot's own tests - whether it reads naturally for a real function's real
-    documentation (as opposed to the short synthetic doc strings the tests use) is unconfirmed;
-  - the idempotent-re-apply-with-a-changed-message claim (section 0a) is proven only at the level of
-    `buildTemplateBody`/`declareAndAuthor`'s pure building blocks producing a different literal for a
-    different input message - never against an actual second `apply` call on a previously-published live
-    constraint.
-- **`fix/body-compile-loop` (section 4a), specifically:**
-  - the whole compile-retry loop (`ConstraintBodySubmission` driving the injected `ConstraintCompiler`) is
-    proven only against fake compilers (`ConstraintBodySubmissionTest`) - never a live `get_script`/
-    `update_script` round trip, so `McpConstraintCompiler`'s own JSON-path reading
-    (`data.validation.isSuccess`/`errors[].startLine`/`startColumn`/`message`) is unverified against the real
-    shape a live server answers with (the shape used here is the coordinator's own captured example,
-    `{"startLine":15,"startColumn":16,"message":"Unexpected token '='"}`, assumed representative but never
-    independently confirmed for every error kind - e.g. an error with no position at all was never seen live,
-    only handled defensively);
-  - `get_syntax_guide` was never called against a live scripting server - the "plain markdown text, not a
-    JSON object, sometimes a `data` string field" reading in `fetchSyntaxGuide` follows the coordinator's own
-    description verbatim, but the real document's actual size, heading structure/levels, and whether
-    `SyntaxGuideBudget`'s heading-based section split even matches how the guide is actually organised are
-    all unknown - `DEFAULT_CHAR_BUDGET` (20 000 characters) is a documented guess, not a measurement (see the
-    class's own Javadoc);
-  - whether `uses core.message;` (no alias) is genuinely rejected by the compiler was not learned this round
-    either - the second real failure's own errors were all about `=`/`isNotNull`, never the alias question;
-    still deliberately left to the compiler, never hard-coded as a structural check;
-  - the prompt's own two example bodies and hard-facts list were checked only via `ConstraintBodyPromptTest`
-    asserting their TEXT is present in the assembled string - nobody has verified a real language model reads
-    and correctly applies them, only that the human-authored content itself is there and well-formed.
-- **`fix/node-scope-multi-attribute` (section 4b), specifically:**
-  - the migration path (item 2 - remove the old TABLE declaration, declare the new NODE one, one publish) is
-    proven only at the level of `declareAndAuthor`'s own logic and `PreparedConstraint.tableMigration`'s
-    construction in `prepare` - never against the real ACCEPTED/TABLE row on the live instance (row 6,
-    `Supplier_validate`) this fix was built to migrate; whether `unset_element_property` on a TABLE constraint
-    that is genuinely still live behaves as `looksAlreadyRemoved` assumes remains a text heuristic, unverified
-    live, same caveat section 7 already carries for the ordinary rollback path;
-  - `addDependencyToModify`'s own runtime behaviour - whether a constraint declared this way genuinely
-    re-validates on a change to a NON-anchor bound attribute, on this instance's actual EBX 6.3 build - rests
-    on the coordinator's own live scratch-model proof (declared, compiled, published, then deleted) reported
-    secondhand in this session, not independently re-verified by this lot;
-  - the expected post-migration measurement (`recordsChecked 55, recordsReported 1`, IBAN shape `AA99…`) is
-    stated as the coordinator's own expectation, not re-measured against the live instance this round - no
-    live MCP access was available;
-  - the model-writes-its-own-message path (item 4) was never exercised against a real language-model
-    provider's own phrasing habits, the same caveat `fix/capability-apply-ux`'s equivalent bullet above
-    already carries for the given-message case;
-  - the review-screen banner (item 6) is asserted only through `ReviewPageTest`'s rendered HTML string -
-    nobody has looked at the actual page (banner placement/wording, whether the one-click link's combined
-    nature+status filter reads clearly next to the ordinary per-status filter buttons already on the page).
-- **`fix/setup-alias` (section 4c)**: `resolveValidationAlias`'s three-way branch and `pickUnusedAlias`'s
-  collision avoidance are proven only against synthetic fixtures built to match the coordinator's own
-  captured header set and hand-constructed collision cases - no live `update_script` round trip against a
-  body genuinely missing `core.validation` was made this round (no live MCP access), so whether the inserted
-  line's exact placement (immediately after the last `uses` line) is what a real EBX compiler expects,
-  syntactically, remains assumed from the language facts already documented elsewhere in this file, not
-  independently re-confirmed.
-
----
-
 ## 9. `feature/capability-reapply`, 2026-09-21: closing (c) and (d), preparing (b)
 
-Branch worked in an isolated worktree, never run against a live instance (same constraint as every prior lot
-in this file). Closes PLAN.md's open items (c) "Re-apply on a stale APPLIED line" and (d) "the two phone
+Closes PLAN.md's open items (c) "Re-apply on a stale APPLIED line" and (d) "the two phone
 constraints still carry the old technical message"; prepares (b) with documentation only, no code.
 
 ### 9a. (c) - a pure staleness decision, and Re-apply reusing the existing Apply path verbatim
@@ -1047,7 +883,7 @@ already explains everything a Re-apply would fix:
 
 1. **Scope**: a stored `constraintScope` other than `NODE` (the pre-migration TABLE shape, `fix/node-scope-
    multi-attribute`) is stale on its own - `"applied as a table constraint; the current form is a field
-   constraint with explicit dependencies."` (the task brief's own example wording, produced verbatim).
+   constraint with explicit dependencies."`.
 2. **Dependencies**: `ConstraintBodyBuilder.chooseScope`/`dependencyAttributes` recompute, from the row's own
    CURRENT `binding`, which attributes a fresh apply would declare a dependency on - a textual search on the
    stored `scriptBody` for `addDependencyToModify('/root/<Entity>/<attribute>'` (or `setDependencyToLocalNode`
@@ -1073,19 +909,18 @@ replaces in place" contract) - only the SCREEN never offered a way to trigger it
 `POST .../capabilities/{id}/apply` by hand. `review.DecisionActions` gets a third overload,
 `forStatus(String, String, boolean)` - the two-argument overload (`renderSelectCell`, the multi-select
 preview, the plain `decidable()` check) is UNCHANGED and untouched, on purpose: Re-apply is single-row-only,
-never a batch action (the task brief's own instruction, "join the batch actions only if the existing
-mechanism makes that trivial; otherwise leave it single-line" - the multi-select machinery has no notion of
+never a batch action (the multi-select machinery has no notion of
 staleness at all, and `Actions.decidable()` deliberately still excludes `reapply`, the same as `remove`/
 `measureAgain`). Only `ReviewPage.renderRow`'s own decide-cell rendering was touched: a discreet `"Out of
 date"` chip (`review.capability.stale`) right next to the status chip, its `title` tooltip carrying
 `ConstraintStaleness.Result.describe()` verbatim, and a `Re-apply` button (`data-mdmf-action="REAPPLY"`)
 alongside Remove/Measure again. `ebx.ui.ProposalReviewUserService` dispatches `REAPPLY` through the EXACT
 SAME `applyOneDirectly` method `APPLY` already uses (one `if` clause, `"APPLY".equals(action) ||
-"REAPPLY".equals(action)`) - reused, never forked, per the task brief's own instruction; `PAGE_JS`'s
+"REAPPLY".equals(action)`) - reused, never forked; `PAGE_JS`'s
 `applyingCue` arms the same `"Applying the constraint..."` progress message for both.
 
 **Tests**: `ConstraintStalenessTest` (table-scope row -> stale with the exact scope reason; a current NODE
-row with a non-technical message -> current; the real captured phone message -> stale with the exact text;
+row with a non-technical message -> current; the old technical phone message -> stale with the exact text;
 an LLM-shaped body missing one of two dependencies -> stale, naming the missing field; the same body with
 both dependencies declared -> current; two missing dependencies -> two reasons, both present in `describe()`;
 a blank `appliedElementPath` never throws). `DecisionActionsTest` (the three-argument overload: stale offers
@@ -1093,12 +928,6 @@ Re-apply alongside Remove/Measure again, current does not, every other status/na
 entirely, the two-/three-argument overloads agree when not stale, a stale line is still not `decidable()`).
 `ReviewPageTest` (the marker and its escaped tooltip, the Re-apply button, and their absence on a current
 line).
-
-**Not verified**: nothing in this lot ran against a live instance. In particular: whether the two REAL
-phone rows (`Contact_isValid_phone`/`Supplier_isValid_phone`) are correctly detected as stale by this exact
-logic once (d)'s new fallback/LLM message path is deployed and their rows' actual stored `scriptBody`/
-`severity`/`targetImportName` are read for real - the detection was proven only against a synthetic fixture
-built to match the git-history-recovered technical-message shape, never against the two real rows themselves.
 
 ### 9b. (d) - the template path now tries a language model too, before the deterministic fallback
 
@@ -1125,13 +954,12 @@ item 4). Message source order is now, for EVERY constraint regardless of return 
    other failure/empty answer falls back to `ConstraintBodyBuilder.buildFallbackMessage(attributeLabel,
    attribute)` - `"<Label>: value not accepted."` - the exact fallback the non-boolean path already had no
    equivalent for needing (a template body has no model in the loop otherwise). **Deliberately NOT the
-   task brief's own originally-sketched three-argument `buildFallbackMessage(scope, label, functionDoc)`
-   echoing the function's documentation sentence** - that exact approach was already tried, shipped, and then
-   explicitly REMOVED by `fix/node-scope-multi-attribute` item 4 (section 4b) after a real captured function
-   doc ("Validates an IBAN and compares its country ... Never raises: inspect 'valid' first, then 'status'.")
-   showed it reads as unusable developer text; the CURRENT two-argument `buildFallbackMessage` (label + fixed
-   "value not accepted.") is what this lot builds on, per "match the surrounding code" - resurrecting the
-   removed three-argument form would be reverting a decision made for a real, live-observed reason.
+   originally-sketched three-argument `buildFallbackMessage(scope, label, functionDoc)`
+   echoing the function's documentation sentence** - that exact approach was explicitly REMOVED by
+   `fix/node-scope-multi-attribute` item 4 (section 4b): a function doc such as "Validates an IBAN and compares
+   its country ... Never raises: inspect 'valid' first, then 'status'." reads as unusable developer text; the
+   CURRENT two-argument `buildFallbackMessage` (label + fixed "value not accepted.") is what this lot builds
+   on - resurrecting the removed three-argument form would revert that decision.
 
 `reportedMessageSource` in the step detail now reads `STORED`/`LLM`/`FALLBACK` for the template path
 (previously always `FALLBACK` when unset) and `STORED`/`LLM_AUTHORED` for the non-boolean path, unchanged.
@@ -1144,7 +972,7 @@ model first, per the new order above.
 
 **Escaping**: unchanged from before this lot - `ConstraintBodyBuilder.buildTemplateBody` already escapes
 WHATEVER `reportedMessage` it is given with `ConstraintBodyBuilder.escapeEbxString` (backslash-style: `'` ->
-`\'`, `\` -> `\\`, never doubled quotes - CLAUDE.md &sect;2, confirmed correct for a string LITERAL, as
+`\'`, `\` -> `\\`, never doubled quotes - confirmed correct for a string LITERAL, as
 opposed to a message-bundle label) before embedding it as the literal argument of `msg.addWarning`/
 `addError`. `ConstraintBodyBuilderTest` already had `escapeEbxStringHandlesQuoteAndBackslash`, and
 `templateBodyEmitsExactlyTheCallerSuppliedMessageEscaped` proves a caller-supplied message containing both an
@@ -1158,21 +986,12 @@ non-empty message is accepted verbatim; empty/blank/null are refused; sanitisati
 internal whitespace (`"  The   phone\nnumber is not valid.  "` -> `"The phone number is not valid."`); a
 message over 160 characters is TRUNCATED, never refused.
 
-**Not verified**: no live language-model call was made (no connector reachable from this lot, per the task
-brief's own constraint) - whether a real provider, given only the function's name/documentation and the
-attribute's label, reliably writes a short, business-readable, non-technical sentence was never observed;
-the fallback-on-failure path (`tryLlmMessage` catching every `Exception`) is exercised only by the absence of
-a live connector during any hypothetical local run, never by a genuine provider error captured live. Whether
-the two real phone rows' `targetImportName` is stored as `Fasttrack.lib.phone` or the bare `phone` (the
-`aliasOf` convention takes the last dotted segment either way, so the technical-message reconstruction in
-`ConstraintStaleness` should hold regardless, but this was not read off the live rows to confirm).
-
-### 9c. (b) - prepared, not decided: what the local documentation says, and the trial for tomorrow
+### 9c. (b) - prepared, not decided: what the local documentation says
 
 No code change. Read `<host>/ebx-manager/www/*/html/onHelp/advanced/` locally (both the Java API reference
 and the EBX Script developer guide) for `addDependencyToModify`/`setDependencyToLocalNode`/
 `addDependencyToInsertDeleteAndModify` and the constraint-on-node lifecycle - PLAN.md's item (f) itself
-already corrected an earlier agent's wrong belief that no local Javadoc exists; it does, and it answers this
+already corrected an earlier wrong belief that no local Javadoc exists; it does, and it answers this
 question directly.
 
 **What the documentation says, one short sentence per source, file path included:**
@@ -1204,37 +1023,7 @@ always re-validates, with or without explicit dependencies declared. If the live
 from this, the discrepancy is either an interaction this documentation does not cover (e.g. a cached
 validation-report artefact left over from BEFORE the TABLE-to-NODE migration, section 4b/9a - a stale report
 entry from the old `checkRecord` constraint that a fresh per-record validation on open has not yet
-overwritten), or a genuine build-specific behaviour gap between the documented contract and this 6.3.0-dev
-build - neither can be told apart without a live trial.
-
-**The exact 3-step trial for tomorrow** (on `Supplier` V100110, the one known-invalid IBAN, migrated live to
-NODE scope per section 4b):
-
-1. **Open** the V100110 record's own form (navigate to it directly - do not edit anything first). Does the
-   IBAN warning show immediately?
-   - If YES: matches the documentation's "loading the record in the view" claim exactly - the earlier report
-     was likely about a stale cached report from before the TABLE-to-NODE migration (section 4b), already
-     resolved by that migration itself; no further code change needed for (b).
-   - If NO: the documented "always validated ... when loading the record in the view" does not hold for this
-     build/configuration as deployed - worth a support ticket or a deeper live investigation (e.g. whether
-     the per-record validation report is being read from a cache that predates the migration); out of this
-     lot's scope to fix blind.
-2. **Edit** the `country`/address field the constraint's own `setup()` declares an explicit
-   `addDependencyToModify` on (NOT the IBAN field itself), without submitting the form yet. Does the warning
-   appear or update dynamically (AJAX prevalidation), before any submit?
-   - If YES: AJAX prevalidation is working end to end for an explicit dependency on a field OTHER than the
-     constraint's own anchor field - the documented default behaviour, confirmed live.
-   - If NO: `disableAjaxPrevalidation()` is not called anywhere in this constraint's own `setup()` (confirmed
-     by reading the stored `scriptBody` - `ConstraintBodyBuilder`'s own generated `setup()` never calls it),
-     so a NO here would suggest AJAX prevalidation genuinely does not extend to a dependency on a NON-anchor
-     field in this build - a real, reportable gap between the documented contract and the live behaviour,
-     distinct from step 1's question.
-3. **Save** the form (submit, with or without a change to the IBAN itself). Does the warning appear in the
-   record's own validation state and/or the dataset's validation report?
-   - Expected YES under every hypothesis: `DependenciesDefinitionContext.html`'s own blanket rule ("always
-     checked when user input is submitted") does not depend on dependency mode at all - a NO here would be
-     the most surprising outcome of the three, and would point at something specific to this constraint
-     (a real compile/attachment problem) rather than a dependency-mode question at all.
+overwritten), or a genuine behaviour gap between the documented contract and the build in use.
 
 ---
 

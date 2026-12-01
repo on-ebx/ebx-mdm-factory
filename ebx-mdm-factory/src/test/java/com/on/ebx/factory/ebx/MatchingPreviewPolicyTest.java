@@ -16,12 +16,10 @@ import com.on.ebx.factory.master.RelationTierStripperTest;
  * JUnit-free: run the main, a failure throws. Covers the PURE pieces of {@link MatchingPreviewPolicy} - the
  * ones that need only a hand-built {@code get_matching_config} JSON fixture, no live {@code Session}/{@code
  * McpClient} (this codebase never constructs a real one in a test - see {@code MatchingConfiguratorTest}'s
- * own class Javadoc for the same discipline). {@link MatchingPreviewPolicy#ensure}/{@link
- * MatchingPreviewPolicy#remove} themselves are NOT exercised here (they need a live add-on) - the module's
- * own final report lists that as a residual risk, same as every other write path in this package.
+ * own class Javadoc for the same discipline).
  * <p>
- * {@link MatchingPreviewPolicy#buildApplyConfigArgs} pins the {@code apply_matching_config} argument shape the
- * coordinator corrected 2026-09-22 22:10 from the LIVE tool signature - {@code config} NESTED, never {@code
+ * {@link MatchingPreviewPolicy#buildApplyConfigArgs} pins the {@code apply_matching_config} argument shape,
+ * corrected 2026-09-22 22:10 from the LIVE tool signature - {@code config} NESTED, never {@code
  * matchingPolicies}/{@code mergePolicies} as bare top-level arguments (an earlier revision of this class sent
  * the flat shape, guessed by analogy with {@code generate_matching_policy} - wrong; see {@link
  * MatchingPreviewPolicy}'s own class Javadoc for the corrected contract in full).
@@ -42,8 +40,7 @@ import com.on.ebx.factory.master.RelationTierStripperTest;
  * nothing actually written. {@link MatchingPreviewPolicy#ensureFresh} now mirrors {@code
  * MatchingConfigurator.configureOne}'s {@code GENERATE_FRESH} case exactly (generate without the link, generate
  * the merge policy, {@code patch_matching_config}'s {@code set_merge_policy_link}, each required to succeed) and
- * reads back {@code get_matching_config} before declaring success - {@link MatchingPreviewPolicy#ensure}/{@link
- * MatchingPreviewPolicy#remove} themselves still need a live add-on and are not exercised here.
+ * reads back {@code get_matching_config} before declaring success.
  */
 public final class MatchingPreviewPolicyTest
 {
@@ -171,7 +168,7 @@ public final class MatchingPreviewPolicyTest
 	// ------------------------------------------------------------------------------------------ buildApplyConfigArgs
 
 	/**
-	 * The exact live shape (coordinator, 2026-09-22 22:10): {@code table} and a NESTED {@code config} object
+	 * The exact live shape (2026-09-22 22:10): {@code table} and a NESTED {@code config} object
 	 * carrying {@code matchingPolicies}/{@code mergePolicies} - never those two as bare top-level arguments,
 	 * and no {@code dataModel} key at all when none is given (the tool's own {@code businessObject} is never
 	 * sent by this class either way, so it is not asserted absent here - simply never written).
@@ -203,7 +200,7 @@ public final class MatchingPreviewPolicyTest
 	// ------------------------------------------------------------------------------------------ applyPreviewSafetyOverrides
 
 	/**
-	 * Live refusal, 2026-09-22 22:45 (the product owner, real Company table): {@code simulateMatch} refused an {@code
+	 * Live refusal, 2026-09-22 22:45 (real Company table): {@code simulateMatch} refused an {@code
 	 * active: false} preview outright ("invalid state - matching paused or policy inactive"). The fix keeps the
 	 * preview harmless through its EXECUTION MODES instead - both forced to {@code 0} (MANUAL, `javap` on the
 	 * add-on's {@code MatchingPolicy$ExecutionMode}) - while leaving {@code active} at whatever the caller
@@ -278,8 +275,8 @@ public final class MatchingPreviewPolicyTest
 	}
 
 	/**
-	 * The EXACT failure shape measured live, 2026-09-23 12:38: {@code generate_matching_policy} answered a soft
-	 * miss and never wrote anything, so a matching-policy-only (or, as measured, neither) read-back must not be
+	 * The EXACT failure shape: {@code generate_matching_policy} answered a soft
+	 * miss and never wrote anything, so a matching-policy-only (or neither) read-back must not be
 	 * mistaken for success just because the tool calls themselves did not transport-fail.
 	 */
 	private static void previewPolicyPresent_matchingOnly_false() throws Exception

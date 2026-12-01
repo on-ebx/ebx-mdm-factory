@@ -28,7 +28,7 @@ import com.on.ebx.agent.LocalTool;
  * counter-example in {@code docs/MATCHING.md}'s dated findings-table row), at least one tier), the repeated-refusal
  * circuit breaker, and idempotence
  * against a decided/{@code USER}-origin plan - the same structure {@code StagingLlmPassTest} already
- * established for the sibling staging pass. (Coordinator review, 2026-09-21: this pass no longer hardcodes
+ * established for the sibling staging pass. (Review, 2026-09-21: this pass no longer hardcodes
  * its own algorithm list or a fuzzy-text/STRING compatibility guard - both removed; see class Javadoc.)
  */
 public final class MatchPlanLlmPassTest
@@ -147,7 +147,7 @@ public final class MatchPlanLlmPassTest
 		// relation-fields lot (2026-09-26, docs/MATCHING.md dated entry): a decision-tree field read through a
 		// child entity ("via").
 		MatchPlanLlmPassTest.relationField_acceptedInSuspectedNode_writtenWithViaAndDataType();
-		// 2026-09-26, coordinator review of ef72fc9: a relation field is no longer refused outright in a
+		// 2026-09-26, review of ef72fc9: a relation field is no longer refused outright in a
 		// MATCH-terminal node - "parent identity similar AND an exact, precise child key in common -> MATCH" is
 		// the business need's own first case. Replaced by a parent-confirmation-node-style shape rule.
 		MatchPlanLlmPassTest.relationMatchNode_acceptedInCanonicalShape();
@@ -191,7 +191,7 @@ public final class MatchPlanLlmPassTest
 		MatchPlanLlmPassTest.relationWeights_carriedFromTheSupersededPlan();
 		MatchPlanLlmPassTest.relationWeights_modelEntryWinsOverCarriedOne();
 		MatchPlanLlmPassTest.sameStructure_relationWeightsChange_isADifferentPlan();
-		// 2026-10-12, per-path cross-system rule (docs/MATCHING.md sec 4.2.3, measured on Vol100kN)
+		// 2026-10-12, per-path cross-system rule (docs/MATCHING.md sec 4.2.3)
 		MatchPlanLlmPassTest.emptyInOneSystem_otherPathCovers_acceptedWithTheWarning();
 		MatchPlanLlmPassTest.emptyInOneSystem_onlyPathNeedsIt_stillRefused();
 		MatchPlanLlmPassTest.emptyInOneSystem_averageNodeNeedsItsWeight_refused();
@@ -246,7 +246,7 @@ public final class MatchPlanLlmPassTest
 	}
 
 	/**
-	 * The canonical, legal shape (2026-09-26, coordinator review; onFalse updated 2026-09-27, lot R9,
+	 * The canonical, legal shape (2026-09-26, review; onFalse updated 2026-09-27, lot R9,
 	 * docs/MATCHING.md sect;40 - {@code RELATION_NODE_OUTCOMES_MUST_DIFFER} now refuses the earlier onFalse
 	 * SUSPECTED variant, since it collapses to the same outcome as onTrue MATCH once auto-merge downgrades MATCH):
 	 * N1 (AVERAGE, lastName fuzzy, threshold 90) is the identity node, its onFalse NOT_MATCHED and its onTrue N2 -
@@ -929,7 +929,7 @@ public final class MatchPlanLlmPassTest
 			r.isError && r.text.contains("legalForm") && r.text.contains("CRM") && r.text.contains("CRM 0 filled"));
 	}
 
-	/** `city` as a clustering field, low but non-zero cross-system share (the brief's own example numbers) - accepted, with a note in the stored rationale. */
+	/** `city` as a clustering field, low but non-zero cross-system share - accepted, with a note in the stored rationale. */
 	private static void clusteringFieldGetsLowShareNoteWithoutRefusal() throws Exception
 	{
 		final List<MatchPlanLlmPass.AttributeInfo> attributes = new ArrayList<MatchPlanLlmPass.AttributeInfo>();
@@ -968,7 +968,7 @@ public final class MatchPlanLlmPassTest
 		final MatchPlanLlmPass.CreatedPlan plan = session.createdPlans().get(0);
 		MatchPlanLlmPassTest.check("the evidence carries the exact measured numbers from the brief's own example",
 			plan.rationale.contains("city: 3 value(s) shared across systems out of 47 distinct"));
-		MatchPlanLlmPassTest.check("the evidence ALSO carries the per-system fill breakdown (coordinator review, item 5, both routes)",
+		MatchPlanLlmPassTest.check("the evidence ALSO carries the per-system fill breakdown (item 5, both routes)",
 			plan.rationale.contains("ERP 55 filled") && plan.rationale.contains("CRM 52 filled"));
 
 		// review-match-plan lot (2026-09-22): 'city' is recorded TWICE while walking this plan - once as the
@@ -1290,14 +1290,14 @@ public final class MatchPlanLlmPassTest
 
 	// ------------------------------------------------------------------------------------------------- role derivation
 
-	/** Coordinator review, 2026-09-21: "all mappings on key columns -> SOURCE_KEY". */
+	/** Review, 2026-09-21: "all mappings on key columns -> SOURCE_KEY". */
 	private static void deriveRole_allMappingsOnSourceKeyColumns_isSourceKey()
 	{
 		final String role = MatchPlanLlmPass.deriveRole(false, Arrays.asList(Boolean.TRUE, Boolean.TRUE));
 		MatchPlanLlmPassTest.check("every accepted mapping on a source-key column -> SOURCE_KEY", MatchPlanLlmPass.AttributeInfo.ROLE_SOURCE_KEY.equals(role));
 	}
 
-	/** Coordinator review, 2026-09-21: "one mapping on a non-key column -> BUSINESS" - a canonical attribute unifying a source's key with another source's ordinary column is not a source key overall. */
+	/** Review, 2026-09-21: "one mapping on a non-key column -> BUSINESS" - a canonical attribute unifying a source's key with another source's ordinary column is not a source key overall. */
 	private static void deriveRole_oneMappingNotOnSourceKeyColumn_isBusiness()
 	{
 		final String role = MatchPlanLlmPass.deriveRole(false, Arrays.asList(Boolean.TRUE, Boolean.FALSE));
@@ -1323,7 +1323,7 @@ public final class MatchPlanLlmPassTest
 	// ----------------------------------------------------------------------------------------------------- new guards
 
 	/**
-	 * Coordinator review, 2026-09-21, second finding: a real run proposed a useless EXACT tier on a
+	 * Review, 2026-09-21, second finding: a real run proposed a useless EXACT tier on a
 	 * per-source record key (unique within its own source by construction, so it trivially passed the OLD
 	 * near-unique guard, yet can never match cross-system - or even within one system). SOURCE_KEY is refused
 	 * in ANY tier (not just MATCH) and as a clustering field.
@@ -1360,7 +1360,7 @@ public final class MatchPlanLlmPassTest
 	}
 
 	/**
-	 * Coordinator review, 2026-09-21: "if the field has NO repeated value at all (distinct = filled), refuse
+	 * Review, 2026-09-21: "if the field has NO repeated value at all (distinct = filled), refuse
 	 * the tier". A 100%-distinct-among-filled BUSINESS field (not a SOURCE_KEY - e.g. a generated document
 	 * number unique for a structural reason other than being a per-source key) cannot produce a match today
 	 * either, and must be refused with a distinct message from the SOURCE_KEY guard, suggesting a
@@ -1385,7 +1385,7 @@ public final class MatchPlanLlmPassTest
 	}
 
 	/**
-	 * Coordinator review, 2026-09-21: the root cause of the whole finding - a field only 44% filled but 98%
+	 * Review, 2026-09-21: the root cause of the whole finding - a field only 44% filled but 98%
 	 * distinct AMONG ITS FILLED VALUES used to read as ~43% distinct over the total row count (divided by
 	 * every row, filled or not) and was wrongly refused as "not near-unique enough". Measured over filled
 	 * rows only, it correctly passes.
@@ -1411,13 +1411,13 @@ public final class MatchPlanLlmPassTest
 
 	/**
 	 * "Put the two counts in the stored rationale/evidence of an accepted tier" - distinct-among-filled count
-	 * and cross-system-shared count. Coordinator review, 2026-09-21 (blocking change before merge): the
+	 * and cross-system-shared count. Review, 2026-09-21 (blocking change before merge): the
 	 * cross-system count is no longer precomputed on {@link MatchPlanLlmPass.AttributeInfo} - it is measured
 	 * lazily, through {@link MatchPlanLlmPass.CrossSystemUsageLookup}, only for a field the model actually
 	 * proposes in a MATCH tier. This test proves BOTH that {@link MatchPlanLlmPass.Session} calls the lookup
 	 * with the right (entity, field) and that a null answer degrades to "not measured" rather than a crash -
 	 * a fake, in-memory lookup stands in for the real live-SQL one ({@code
-	 * ebx.MatchPlanLlmSuggester#crossSystemSharedCount}, untested here, EBX-bound).
+	 * ebx.MatchPlanLlmSuggester#crossSystemSharedCount}, EBX-bound).
 	 */
 	private static void crossSystemEvidenceIsRecordedOnAnAcceptedExactTier()
 	{
@@ -1460,7 +1460,7 @@ public final class MatchPlanLlmPassTest
 	}
 
 	/**
-	 * Coordinator review, 2026-09-21, blocking change before merge: the whole point of moving the cross-system
+	 * Review, 2026-09-21, blocking change before merge: the whole point of moving the cross-system
 	 * measurement behind {@link MatchPlanLlmPass.CrossSystemUsageLookup} is that it is called ONLY for a field
 	 * the model has ALREADY proposed in a {@code MATCH}-terminal tier AND that has ALREADY passed the
 	 * near-unique/never-repeats structural checks - never for a fuzzy {@code SUSPECTED}-tier field, never for
@@ -1518,7 +1518,7 @@ public final class MatchPlanLlmPassTest
 	 * {@link MatchPlanLlmPass.AttributeInfo} has exactly two {@code String}-typed fields that can ever carry
 	 * an individual record's value ({@code mostFrequentValue}/{@code mostFrequentToken}) - every other field
 	 * is a name/type/provenance label or a numeric aggregate. Reflection, not a fixture: this holds however
-	 * {@code ebx.MatchPlanLlmSuggester} (untested here, EBX-bound) happens to populate these objects. The
+	 * {@code ebx.MatchPlanLlmSuggester} (EBX-bound) happens to populate these objects. The
 	 * gating itself ({@code shareValues}) is proven separately by {@link #shareValuesGatesTheActualValue()}.
 	 */
 	private static void noUngatedValueChannelExists() throws Exception
@@ -1543,7 +1543,7 @@ public final class MatchPlanLlmPassTest
 		// 2026-09-22, "child entities matched too": childOfParent/childOfAttribute are structural NAMES (an entity's
 		// own name, an attribute's own name) - exactly the same kind of metadata "name"/"label" already were, never
 		// a real record value - added to the exception list rather than treated as a new value-carrying channel.
-		// 2026-09-22 18:20, coordinator fix (corrected 21:36 the same day, run 29 - see
+		// 2026-09-22 18:20, fix (corrected 21:36 the same day, run 29 - see
 		// MatchPlanLlmSuggester#entityIdentityKeyField's own Javadoc): identityKeyField is the SAME kind of
 		// structural name (this entity's own matching key, e.g. "nameKey" - never a clustering/blocking field) -
 		// never a record's own value either.
@@ -1596,7 +1596,7 @@ public final class MatchPlanLlmPassTest
 			system.contains("cityKey") && system.contains("designationKey"));
 		MatchPlanLlmPassTest.check("system prompt writes no algorithm-selection recipe of its own (delegates to the fed guide text)",
 			!system.toLowerCase(Locale.ROOT).contains("jarowinkler") && !system.toLowerCase(Locale.ROOT).contains("levenshtein"));
-		// coordinator, 2026-09-21, round 3: a real DONE run answered entirely in prose and recorded nothing
+		// 2026-09-21, round 3: a real DONE run answered entirely in prose and recorded nothing
 		MatchPlanLlmPassTest.check("says a plain text answer records nothing and every outcome must be a tool call",
 			system.toLowerCase(Locale.ROOT).contains("records nothing") && system.toLowerCase(Locale.ROOT).contains("must go through one of the"));
 		MatchPlanLlmPassTest.check("tells the model to finish with a single note tool call, never plain prose",
@@ -2262,7 +2262,7 @@ public final class MatchPlanLlmPassTest
 	 * real. Ordered so the DEEPER node ('N1') is listed first in the wire array: {@code
 	 * checkParentConfirmationNodeShape} walks {@code Plan.nodes} in that order, so N1 is evaluated (and refused,
 	 * naming N0) before N0's own malformed onTrue (pointing at a node, not MATCH) would otherwise be reached -
-	 * this is what makes the scenario the task brief flags as "(if constructible)" actually constructible.
+	 * this is what makes the scenario constructible.
 	 */
 	private static void parentConfirmationNode_refusedWhenNodeAboveHasOnlyReferenceFields()
 	{
@@ -2320,9 +2320,9 @@ public final class MatchPlanLlmPassTest
 			!plan.rationale.contains("distinct value(s) among filled rows"));
 	}
 
-	// ------------------------------------------- 2026-10-12, add-on build 6.3.0.5-RC3: a decision-tree field has its OWN null-handling enum ([MATCH, NOT_MATCH])
+	// ------------------------------------------- 2026-10-12: a decision-tree field has its OWN null-handling enum ([MATCH, NOT_MATCH])
 
-	/** The vocabulary of the add-on build 6.3.0.5-RC3: tree fields {@code MATCH, NOT_MATCH}, matching-policy fields {@code DO_NOTHING, NOT_MATCH, MATCH}. */
+	/** The vocabulary of the add-on: tree fields {@code MATCH, NOT_MATCH}, matching-policy fields {@code DO_NOTHING, NOT_MATCH, MATCH}. */
 	private static MatchPlanLlmPass.AllowedVocabulary rc3Vocabulary()
 	{
 		return new MatchPlanLlmPass.AllowedVocabulary(
@@ -2347,7 +2347,7 @@ public final class MatchPlanLlmPassTest
 		+ "\"clusteringFields\":[],\"rationale\":\"same email is the anchor; same parent confirms it.\",\"confidence\":75}";
 
 	/**
-	 * The measured Vol100kM case: with the RC3 tree enum the pass must not refuse its OWN forced DO_NOTHING on the parent-confirmation field (the stored plan
+	 * The case: with the tree enum the pass must not refuse its OWN forced DO_NOTHING on the parent-confirmation field (the stored plan
 	 * keeps the "abstain" meaning; MatchingPolicyTranslator translates it when the policy is written), and an omitted null handling must not fall back to the
 	 * first value of the narrower list (MATCH!) but to NOT_MATCH.
 	 */
@@ -2428,8 +2428,8 @@ public final class MatchPlanLlmPassTest
 	/**
 	 * The system prompt explains the REFERENCE/child-entity contract as a dedicated parent confirmation node
 	 * (never a lower-weight field inside the identity AVERAGE tier), gives the concrete 75% counter-example for
-	 * why, and reassures a single-source-system project it is not held against it - this is the prompt-fragment
-	 * test the task brief asks for (point 1's own requirement).
+	 * why, and reassures a single-source-system project it is not held against it - the prompt-fragment
+	 * test of point 1.
 	 */
 	private static void systemPromptExplainsReferenceFieldAndSingleSourceReassurance()
 	{
@@ -2594,7 +2594,7 @@ public final class MatchPlanLlmPassTest
 	 * source {@code 99(10)} - three different dominant shapes, so an exact comparison can structurally never match
 	 * across them. Refused, naming both the field and the disagreeing systems.
 	 */
-	/** Coordinator review, 2026-09-25: two e-mail columns whose most frequent values merely differ in length are not a format conflict. */
+	/** Review, 2026-09-25: two e-mail columns whose most frequent values merely differ in length are not a format conflict. */
 	private static void shapeSignature_ignoresLengthKeepsFormat()
 	{
 		MatchPlanLlmPassTest.check("e-mails of different lengths share one signature",
@@ -2793,7 +2793,7 @@ public final class MatchPlanLlmPassTest
 		MatchPlanLlmPassTest.check("accepted: every counting field's oneNullValueHandling is NOT_MATCH: " + r.text, !r.isError);
 	}
 
-	// lot R14 (2026-09-28, CLAUDE.md &sect;15 "single-field ALL_FIELDS null exemption too broad", live project
+	// lot R14 (2026-09-28, "single-field ALL_FIELDS null exemption too broad", live project
 	// ret): a SINGLE-field ALL_FIELDS node is now "counting" too, unless its one field is REFERENCE-role or a
 	// relation ("via") field - R13 exempted every single-field node regardless, which let an ordinary identifier
 	// (no role at all) with a merely-missing value through as if it had matched.

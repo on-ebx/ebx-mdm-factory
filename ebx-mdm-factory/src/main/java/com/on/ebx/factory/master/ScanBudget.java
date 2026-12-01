@@ -27,10 +27,10 @@ public final class ScanBudget
 	public static final String GOLDEN_REFRESH_PROPERTY = "mdm.factory.goldenRefresh.maxIndexedRows";
 
 	/**
-	 * 15,000,000 rows (lot IDX, 2026-10-12; was 5,000,000). The indexes are compact since that lot (docs/VOLUME.md "Lot IDX - compact indexes", measured on synthetic keys): about
+	 * 15,000,000 rows (lot IDX, 2026-10-12; was 5,000,000). The indexes are compact since that lot (docs/VOLUME.md "Lot IDX - compact indexes"): about
 	 * 30 bytes a row for {@code Xref}, 38 for the master digests and for a staging table, 31 for a merged record, against 155 / 131 / 139 / 88 before. The worst entity at
 	 * the bound (all three master indexes full, plus its parent's {@code Xref} index kept for the foreign keys) is about 1.9 GB - what 5,000,000 rows weighed with the
-	 * {@code HashMap}s - so the bound grew by the measured gain of 3 (not 4: the three indexes can coexist with the add-on's own caches), leaving a margin of more than 4 on the
+	 * {@code HashMap}s - so the bound grew by a factor of 3 (not 4: the three indexes can coexist with the add-on's own caches), leaving a margin of more than 4 on the
 	 * 8 GB heap of the FastTrack server. Raise it per instance only after reading {@code indexBytes} in a step detail on that data.
 	 */
 	public static final long DEFAULT_MAX_INDEXED_ROWS = 15000000L;

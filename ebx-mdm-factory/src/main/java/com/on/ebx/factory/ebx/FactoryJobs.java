@@ -121,9 +121,9 @@ public final class FactoryJobs
 		 * pushes {@link #deadline} to {@code now + maxMillis} - called from {@link #cancelled()}, so EVERY existing
 		 * check-in point in this module (every {@code *Run}/{@code *Configurator} body already calls {@code
 		 * pHandle.cancelled()} "between stages", per this class' own original class Javadoc) counts as progress with
-		 * no other file needing to change. Before this lot a legitimate multi-hour load (CLAUDE.md's own "EBX tient
-		 * le volume" - a large batch genuinely takes hours, not minutes) was killed by {@code jobMaxMinutes} (default
-		 * 120) measured from job START regardless of how much real work it was still doing; now only a job that
+		 * no other file needing to change. Before this lot a legitimate multi-hour load (a large batch genuinely
+		 * takes hours, not minutes) was killed by {@code jobMaxMinutes} (default
+		 * 120), counted from job START regardless of how much real work it was still doing; now only a job that
 		 * checks in ZERO times for a full {@code jobMaxMinutes} window - hung, deadlocked, or a genuine infinite loop
 		 * with no check-in at all - is ever stopped. A no-op when {@link #maxMillis} is 0 (no limit configured).
 		 */

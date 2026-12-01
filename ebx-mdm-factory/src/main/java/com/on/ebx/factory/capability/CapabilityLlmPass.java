@@ -19,8 +19,8 @@ import com.on.ebx.agent.ToolSet;
 import com.on.ebx.factory.core.PromptData;
 
 /**
- * The language-model proposer of two capability families the product owner asked for (task brief,
- * 2026-09-21): <b>SCRIPT_CONSTRAINT</b> - positioning an EXISTING, already-published EBX Script library
+ * The language-model proposer of two capability families
+ * (2026-09-21): <b>SCRIPT_CONSTRAINT</b> - positioning an EXISTING, already-published EBX Script library
  * function on the model (staging or master zone), run by EBX's own validation engine at each validation;
  * and <b>EXTERNAL_SERVICE</b> - advice that an EXISTING connector operation (verification, enrichment,
  * geocoding, screening...) could be interesting for a given entity/attribute. Same discipline as {@code
@@ -38,11 +38,11 @@ import com.on.ebx.factory.core.PromptData;
  * EBX runtime at all - see the test. {@code com.on.ebx.factory.ebx.CapabilityLlmSuggester} is the only place
  * that touches EBX/MCP: it builds the two COMPACT catalogues over MCP ONCE per route call (never per
  * entity), reads one accepted entity's attributes and existing suggestions, builds a {@link Session}, runs
- * it through {@code ebx.AgentRuntime} - ONE agent run per accepted entity (task brief) - and, only then,
+ * it through {@code ebx.AgentRuntime} - ONE agent run per accepted entity - and, only then,
  * writes {@link Session#proposedScriptConstraints()}/{@link Session#proposedServices()} as real {@code
  * CapabilitySuggestion} rows (origin {@code LLM}).
  * <p>
- * <b>Two-stage inventory (coordinator, 2026-09-21, blocking): a real run with 321 functions + 38 operations
+ * <b>Two-stage inventory (2026-09-21, blocking): a catalogue of a few hundred functions and operations
  * dumped into every prompt built a ~30k-token first request, refused outright by the provider's own
  * per-minute limit (HTTP 429) - and would have been paid again, in full, on every turn.</b> {@link
  * #userPrompt} now renders a COMPACT catalogue only - one line per {@link LibrarySummary} (import name,
@@ -61,7 +61,7 @@ import com.on.ebx.factory.core.PromptData;
  * (above); the library/function or connector/operation genuinely exists; each parameter of a script function
  * is either bound to a real accepted attribute of THIS entity (with a compatible data type - string/string,
  * numeric/decimal, date/date...; an unparsed/unknown parameter type is never a blocker) or left to a
- * documented LITERAL constant (coordinator, 2026-09-21: real library functions such as {@code
+ * documented LITERAL constant (2026-09-21: real library functions such as {@code
  * validate(rawIban, addressCountryCode)} may need a parameter no attribute maps to, e.g. a blank scope) -
  * every parameter must be one or the other, arity checked; a script constraint's zone is valid ({@code
  * MASTER} only for a promoted entity - {@link EntityInfo#promoted}, computed by the caller from the SAME
@@ -71,14 +71,14 @@ import com.on.ebx.factory.core.PromptData;
  * empty, any binding of real attributes is accepted); a kind already proposed for the same (entity/
  * attribute, library+function, or connector+operation) is answered informationally, never re-proposed, and
  * a decided or {@code USER}-origin row is never touched (handed to {@link Session} as {@link
- * ExistingSuggestion}s at construction). <b>A function's own return type is never gated</b> (coordinator,
- * 2026-09-21: an earlier revision refused anything but {@code boolean}/{@code string}, which would have
+ * ExistingSuggestion}s at construction). <b>A function's own return type is never gated</b>
+ * (2026-09-21: an earlier revision refused anything but {@code boolean}/{@code string}, which would have
  * refused a real library's own documented entry point, {@code validate(...): json_object} - the return type
  * is stored for a later, out-of-scope "apply" step to judge, never checked here).
  * <p>
  * <b>A connector whose configuration is invalid is never an error - it stays suggestable, marked NOT
- * CONFIGURED with the real reason</b> (coordinator, 2026-09-21: "that is precisely what a person needs to
- * know: 'Melissa could verify phones, but no API key is set'"). {@link ConnectorDescriber#describe} never
+ * CONFIGURED with the real reason</b> (2026-09-21: a person needs to know that a connector could verify a
+ * value but has no API key set). {@link ConnectorDescriber#describe} never
  * throws for this ordinary case; the reason text becomes the written suggestion's own readiness detail.
  * <p>
  * <b>Circuit breaker after 3 refusals of the same kind</b> ({@link Session#refuse}), same mechanism as
@@ -87,12 +87,12 @@ import com.on.ebx.factory.core.PromptData;
  * proposal.
  * <p>
  * <b>Inventory/detail text (function/service descriptions, doc comments) is UNTRUSTED DATA, never
- * instructions</b> (coordinator, 2026-09-21): {@link #systemPrompt()} says so explicitly, and {@link
+ * instructions</b> (2026-09-21): {@link #systemPrompt()} says so explicitly, and {@link
  * #userPrompt} fences the compact catalogue inside a clearly delimited data section, bounded in length
  * upstream ({@code ScriptInventory}/{@code ebx.CapabilityLlmSuggester}) - never a whole source file, only
  * signatures plus the doc block and the library's own documentation.
  * <p>
- * <b>Service-choice lot (product owner, 2026-09-21): every EXTERNAL_SERVICE suggestion must be ANCHORED to a
+ * <b>Service-choice lot (2026-09-21): every EXTERNAL_SERVICE suggestion must be ANCHORED to a
  * real accepted attribute, and readiness/pricing decide the ORDER, never a Java judgment of cost.</b> A real
  * run proposed VIES (a VAT-number check) on an entity with no attribute even loosely related to one, with an
  * empty binding and a rationale the model itself disbelieved - {@link Session#suggestExternalService} now
@@ -100,7 +100,7 @@ import com.on.ebx.factory.core.PromptData;
  * (arity is otherwise free: an operation with no known required input still needs at least one attribute
  * named under ANY input label). When {@code attribute} is given and {@code binding} is empty, the binding is
  * auto-filled under the operation's own single required input (or a generic {@code value} key) rather than
- * refusing an otherwise well-anchored suggestion - noted on the record. The product owner's own question
+ * refusing an otherwise well-anchored suggestion - noted on the record. The question
  * ("why suggest a paid connector when a free one exists?") is answered entirely in the PROMPT ({@link
  * #systemPrompt()}: prefer {@code READY} over {@code NOT_CONFIGURED}, then {@code FREE} before {@code
  * FREEMIUM} before {@code PAID}, {@code UNKNOWN} neither preferred nor penalised) - {@link ConnectorSummary}/
@@ -110,18 +110,18 @@ import com.on.ebx.factory.core.PromptData;
  * naming the preferred connector). {@code severity} is never stored for {@code EXTERNAL_SERVICE} any more (it
  * used to read {@code WARN} by a schema default that meant nothing for advice that is never attached or run).
  * <p>
- * <b>Coverage lot (coordinator, 2026-09-21): a required input may be left {@code toBeProvided} instead of
+ * <b>Coverage lot (2026-09-21): a required input may be left {@code toBeProvided} instead of
  * force-bound to the nearest wrong attribute, and a run's own attribute coverage is made visible, never
- * enforced.</b> A real run bound GLEIF's {@code registrationAuthority} to {@code legalForm} - wrong - purely
+ * enforced.</b> The model bound GLEIF's {@code registrationAuthority} to {@code legalForm} - wrong - purely
  * because the old guard offered no third way to satisfy a required input; every binding entry (script
  * parameter or service input) may now be an attribute name, {@code {"literal":"value"}}, or {@code
  * {"toBeProvided":"why no attribute fits"}} - a suggestion with any {@code toBeProvided} entry has its
- * confidence capped ({@link #TO_BE_PROVIDED_CONFIDENCE_CAP}), never blocked. The SAME real run also spent its
+ * confidence capped ({@link #TO_BE_PROVIDED_CONFIDENCE_CAP}), never blocked. The same pass also spent its
  * whole 8-call detail budget on 2 groups and silently never looked at the rest (address, {@code GLEIF.lei},
  * email/BIC-like attributes) - {@link Session#MAX_DETAIL_CALLS} is raised to 24 (its own Javadoc has the
  * sizing reasoning), every detail result now tells the model its remaining budget, {@link #systemPrompt()}/
  * {@link #userPrompt} now instruct the model to GROUP the entity's attributes by nature in its own words
- * FIRST (never in Java - "the factory cannot know what an address is") and consider every group before
+ * FIRST (never in Java: the factory cannot know what an address is) and consider every group before
  * concluding, and {@link Session#attributesWithoutSuggestionOrNote()} reports (informational only, mirroring
  * {@code quality.QualityLlmPass.Session#columnsWithoutProposalOrNote}) which accepted attributes this run
  * covered by neither a suggestion nor a note. A target already {@code REJECTED} by a reviewer is now told to
@@ -146,7 +146,7 @@ public final class CapabilityLlmPass
 	private static final int CATALOGUE_SENTENCE_MAX_LENGTH = 160;
 
 	/**
-	 * Coverage lot (coordinator, 2026-09-21): a suggestion with at least one {@code toBeProvided} binding entry
+	 * Coverage lot (2026-09-21): a suggestion with at least one {@code toBeProvided} binding entry
 	 * has its stored confidence capped at this value, whatever the model itself claims - it admittedly leaves
 	 * part of its own wiring incomplete (an input a person must still supply), so it is never presented as more
 	 * than "worth a look". Picked as the midpoint of the 0-100 scale: high enough that a genuinely strong
@@ -192,7 +192,7 @@ public final class CapabilityLlmPass
 	{
 		final Map<String, List<String>> out = new LinkedHashMap<String, List<String>>();
 		out.put("STRING", java.util.Arrays.asList("string"));
-		// CLAUDE.md sec 2: an exported EBX Script parameter is always 'decimal', never 'int', however integral -
+		// EBX Script: an exported parameter is always 'decimal', never 'int', however integral -
 		// so a staging INTEGER attribute is compatible with a 'decimal' parameter, not with a (nonexistent) 'int' one.
 		out.put("INTEGER", java.util.Arrays.asList("decimal"));
 		out.put("DECIMAL", java.util.Arrays.asList("decimal"));
@@ -299,7 +299,7 @@ public final class CapabilityLlmPass
 		+ "},\"required\":[\"connectorId\",\"operation\",\"binding\",\"rationale\",\"confidence\"]}");
 
 	/**
-	 * Coverage lot (coordinator, 2026-09-21): two forms, same reasoning {@code quality.QualityLlmPass}'s own
+	 * Coverage lot (2026-09-21): two forms, same reasoning {@code quality.QualityLlmPass}'s own
 	 * {@code NOTE_SCHEMA} documents (batching several notes into ONE call is far cheaper than one call per
 	 * group, since every turn resends the whole conversation). The PREFERRED {@code notes} array carries an
 	 * optional {@code group} (the model's OWN grouping label, e.g. {@code "address"} - the factory never
@@ -485,10 +485,10 @@ public final class CapabilityLlmPass
 	public static final class FunctionRef
 	{
 		public final String libraryIdePath;
-		/** {@code data.name} of {@code get_script}, e.g. {@code Fasttrack.lib.iban} - the IMPORT name a constraint's body would need ({@code import Fasttrack.lib.iban as iban;}), carried through for a later "apply" step (coordinator, 2026-09-21). May be null when {@code get_script} did not report one. */
+		/** {@code data.name} of {@code get_script}, e.g. {@code Fasttrack.lib.iban} - the IMPORT name a constraint's body would need ({@code import Fasttrack.lib.iban as iban;}), carried through for a later "apply" step (2026-09-21). May be null when {@code get_script} did not report one. */
 		public final String libraryImportName;
 		public final String libraryLabel;
-		/** The library's own documentation (tag-stripped, bounded) - task brief: "the library documentation" reaches the model; only its first sentence is shown in the compact catalogue ({@link LibrarySummary}), the full text only via {@link Session#getLibraryFunctions}. */
+		/** The library's own documentation (tag-stripped, bounded) - the library documentation reaches the model; only its first sentence is shown in the compact catalogue ({@link LibrarySummary}), the full text only via {@link Session#getLibraryFunctions}. */
 		public final String libraryDescription;
 		public final String functionName;
 		public final List<ParamRef> parameters;
@@ -536,7 +536,7 @@ public final class CapabilityLlmPass
 
 	/**
 	 * One line of the compact catalogue's connector section - built ONCE per route call directly from {@code
-	 * connectors_list} (coordinator, 2026-09-21: the source of truth for enumeration; {@code
+	 * connectors_list} (2026-09-21: the source of truth for enumeration; {@code
 	 * connectors_describe} is never called to build this, only lazily from {@link Session#getServiceDetails}).
 	 * {@link #coarseReady}/{@link #coarseReadinessDetail} are the {@code connectors_list}-based heuristic
 	 * (secretsSet/authType) shown before any live check - {@link Session#getServiceDetails} refines this with
@@ -578,7 +578,7 @@ public final class CapabilityLlmPass
 	/**
 	 * The seam through which ONE live {@code connectors_describe(connector)} call can reach a run - injected
 	 * by the caller ({@code ebx.CapabilityLlmSuggester}), invoked only when the model calls {@link
-	 * Session#getServiceDetails} for that connector (LAZY - coordinator, 2026-09-21). Never throws for the
+	 * Session#getServiceDetails} for that connector (LAZY, 2026-09-21). Never throws for the
 	 * ordinary "this connector's configuration is invalid" case (no secret, no base URL...) - that is data
 	 * for the model/person, not a failure, so it comes back as a {@link DescribeOutcome} with {@code
 	 * configured=false} and the real reason text. A genuine transport/protocol problem may still throw; the
@@ -727,7 +727,7 @@ public final class CapabilityLlmPass
 		}
 	}
 
-	/** One accepted staging entity - the unit of ONE agent run (task brief: one run per accepted entity). */
+	/** One accepted staging entity - the unit of ONE agent run (one run per accepted entity). */
 	public static final class EntityInfo
 	{
 		public final String name;
@@ -780,7 +780,7 @@ public final class CapabilityLlmPass
 
 	/**
 	 * Renders one entity's prompt: its accepted attributes (name, type, length), whether it reaches the
-	 * master zone, the COMPACT capability catalogue (never the full detail - coordinator, 2026-09-21), and
+	 * master zone, the COMPACT capability catalogue (never the full detail, 2026-09-21), and
 	 * what is already proposed - never a real data value (this pass only ever sees structural metadata,
 	 * unlike {@code quality.QualityLlmPass} which also profiles column contents).
 	 */
@@ -931,7 +931,7 @@ public final class CapabilityLlmPass
 		public final String attribute;
 		public final String zone;
 		public final String libraryIdePath;
-		/** {@code FunctionRef.libraryImportName} of the matched function - never chosen by the model, looked up from the inventory (coordinator, 2026-09-21: "the later apply step needs it"). */
+		/** {@code FunctionRef.libraryImportName} of the matched function - never chosen by the model, looked up from the inventory (2026-09-21: "the later apply step needs it"). */
 		public final String libraryImportName;
 		public final String functionName;
 		/** {@code {"paramName":"attributeName", ...}} or {@code {"paramName":{"literal":"value"}, ...}}, the source of truth for what an "apply" step would wire - see class Javadoc. */
@@ -1077,18 +1077,17 @@ public final class CapabilityLlmPass
 		private static final String TOOL_DERIVATION = "suggest_script_derivation";
 		private static final int REFUSAL_STOP_THRESHOLD = 3;
 		/**
-		 * Coverage lot (coordinator, 2026-09-21): raised from 8 to 24 - the real `Supplier` run spent its whole
+		 * Coverage lot (2026-09-21): raised from 8 to 24 - a pass on a `Supplier` entity spent its whole
 		 * 8-call budget on 2 libraries + 2 connectors and stopped, leaving the address group, `GLEIF.lei` and
 		 * anything email/BIC-like never even looked at. 24 fits a 25-attribute entity grouped into roughly 8-10
-		 * groups (the real run's own `Supplier` shape) at ~2-3 detail calls per group (one library, one or two
+		 * groups (that `Supplier` entity's shape) at ~2-3 detail calls per group (one library, one or two
 		 * candidate connectors) - generous without being unbounded. Every detail RESULT is small in practice
 		 * (a library's signatures or a connector's operations, a few hundred to ~1000 characters each in this
 		 * codebase's own fixtures - see {@code CapabilityLlmPassTest}), so the WORST CASE added to the
 		 * conversation by using the full budget is roughly 24 x 1000 = ~24 000 characters (~6 000 estimated
 		 * tokens) by the time every call has been made - well under {@code
 		 * ebx.CapabilityLlmSuggester.DEFAULT_MAX_PROMPT_CHARS} (60 000), though that guard only checks the FIRST
-		 * request; a run that uses the full budget across many turns could still grow past it by a LATER turn -
-		 * see {@code docs/CAPABILITY-SUGGESTIONS.md} "not verified" for this residual risk. Every call is still
+		 * request; a run that uses the full budget across many turns could still grow past it by a LATER turn. Every call is still
 		 * counted whether it succeeds or is refused (same discipline as {@code quality.QualityLlmPass}'s own
 		 * {@code measure} budget), and each detail-tool result now tells the model its own remaining budget
 		 * ({@link #remainingDetailCalls()}) so it can pace itself rather than discover the cap by hitting it.
@@ -1173,7 +1172,7 @@ public final class CapabilityLlmPass
 		}
 
 		/**
-		 * Coverage lot (coordinator, 2026-09-21): every accepted attribute of this entity that is covered by
+		 * Coverage lot (2026-09-21): every accepted attribute of this entity that is covered by
 		 * NEITHER a new {@code suggest_*} call THIS run NOR a {@code note} entry's own {@code attributes[]} THIS
 		 * run - the gap the factory reports so a run that spends its whole detail budget on two groups and stops
 		 * (the real {@code Supplier} run: address/`GLEIF.lei`/email/BIC-like attributes never even looked at) is
@@ -1368,7 +1367,7 @@ public final class CapabilityLlmPass
 			if (outcome == null)
 			{
 				outcome = Session.describeSafely(this.describer, connectorId);
-				// a connector with an invalid configuration is not an error (coordinator, 2026-09-21): falls back to the
+				// a connector with an invalid configuration is not an error (2026-09-21): falls back to the
 				// coarse operation list from the catalogue (name known, kind/description/inputs not) so the model can
 				// still suggest it - "Melissa could verify phones, but no API key is set"
 				if (!outcome.configured && outcome.operations.isEmpty() && !summary.operationNames.isEmpty())
@@ -1468,8 +1467,8 @@ public final class CapabilityLlmPass
 				return this.refuse(key, "no function '" + functionName + "' in library '" + libraryIdePath
 					+ "': use one of the function names get_library_functions returned for it.");
 			}
-			// lot G2 (2026-10-17): a boolean verdict or a json_object report only (coordinator, 2026-09-21: json_object is a real entry point, so it
-			// stays). A function that returns a plain value COMPUTES - measured: sortedKeyOf, a name key, was positioned as a check.
+			// lot G2 (2026-10-17): a boolean verdict or a json_object report only (2026-09-21: json_object is a real entry point, so it
+			// stays). A function that returns a plain value COMPUTES - sortedKeyOf, a name key, was positioned as a check.
 			final String returnRefusal = ConstraintSanity.returnTypeRefusal(functionName, function.returnType);
 			if (returnRefusal != null)
 			{
@@ -1614,7 +1613,7 @@ public final class CapabilityLlmPass
 			}
 			// lot P1 (2026-10-04): a toBeProvided entry is accepted again. fix/match-key-confidence (2026-09-26) had refused it
 			// here because ebx.DerivationApplier refuses to APPLY one - but the tool contract then forced a blank literal on a
-			// parameter the model could not settle (measured on Vol1m: toE164(value, '') left 68,905 of 92,175 numbers empty).
+			// parameter the model could not settle (toE164(value, '') left most numbers empty).
 			// Accepting the attribute and applying its computation are two moments: the block stays at apply time.
 			final List<String> unsettled = ConstraintBodyBuilder.toBeProvidedParameters(ConstraintBodyBuilder.parseBinding(binding.json));
 			final List<String> boundAttributes = ConstraintBodyBuilder.attributeBoundNames(ConstraintBodyBuilder.parseBinding(binding.json));
@@ -1638,7 +1637,7 @@ public final class CapabilityLlmPass
 
 			// lot P1: NO TO_BE_PROVIDED_CONFIDENCE_CAP on a derivation. Accepting the new attribute and applying its computation are
 			// two different moments; capping it would drop a key attribute out of the one-click accept and of the matching plan (the
-			// PersVol4 regression described in capability.DerivationEvidence) - the block is at apply time (DerivationApplier.prepare).
+			// regression described in capability.DerivationEvidence) - the block is at apply time (DerivationApplier.prepare).
 			final int confidence = Session.confidenceOf(pArguments);
 			final boolean crossSystemKey = pArguments.path("crossSystemKey").asBoolean(false);
 			final String rawLabel = Session.textOf(pArguments, "newAttributeLabel");
@@ -1685,8 +1684,8 @@ public final class CapabilityLlmPass
 		}
 
 		/**
-		 * Lot E (2026-10-17, coordinator addition (b)): why a derivation must not bind a parameter to a BLANK literal, or null. Measured live: {@code
-		 * toE164WithDefault} bound with {@code defaultCountry = ""} left all 394 phone numbers empty, on the grounds that "all profiled numbers
+		 * Lot E (2026-10-17, addition (b)): why a derivation must not bind a parameter to a BLANK literal, or null. {@code
+		 * toE164WithDefault} bound with {@code defaultCountry = ""} left the phone numbers empty, on the grounds that "all profiled numbers
 		 * include a leading plus" - false for the sources that write them in national format. Deterministic and generic: it fires only when an
 		 * attribute the derivation reads is phone-like with national-format rows ({@link AttributeInfo#needsDefaultCountry}, measured across
 		 * every source), and the answer lists the three honest ways out.
@@ -1774,7 +1773,7 @@ public final class CapabilityLlmPass
 
 			final String attributeName = attribute == null || attribute.trim().isEmpty() ? null : attribute.trim();
 			final JsonNode bindingNode = pArguments.path("binding");
-			// coverage lot (coordinator, 2026-09-21, item 1): each input resolves to one of three shapes - a real
+			// coverage lot (2026-09-21, item 1): each input resolves to one of three shapes - a real
 			// attribute link, a documented literal, or an explicit "a person must still supply this" declaration.
 			// The real GLEIF capture forced a wrong attribute (legalForm) onto registrationAuthority because the
 			// old guard offered no other way to satisfy a required input - toBeProvided is that other way.
@@ -1813,7 +1812,7 @@ public final class CapabilityLlmPass
 				bindingOrder.add(inputName);
 			}
 
-			// service-choice lot (coordinator, 2026-09-21): a suggestion naming NEITHER 'attribute' NOR any real
+			// service-choice lot (2026-09-21): a suggestion naming NEITHER 'attribute' NOR any real
 			// attribute LINK in 'binding' is unanchored - a literal/toBeProvided entry does not anchor by itself,
 			// so this check only ever looks at attributeBindings, never the other two maps.
 			if (attributeBindings.isEmpty() && attributeName == null)
@@ -1824,8 +1823,8 @@ public final class CapabilityLlmPass
 			}
 			// 'attribute' given, 'binding' empty: the factory fills it in rather than refusing a suggestion that is
 			// otherwise perfectly anchored - under the operation's own single required input when there is exactly
-			// one, else under a generic 'value' key. Noted on the stored row's own rationale (task brief: "and says
-			// so in the stored row").
+			// one, else under a generic 'value' key. Noted on the stored row's own rationale, which says
+			// so.
 			String autoFillNote = null;
 			if (bindingOrder.isEmpty() && attributeName != null)
 			{
@@ -1980,7 +1979,7 @@ public final class CapabilityLlmPass
 		/**
 		 * Arity (every parameter bound exactly once, no extra entries) + each entry resolves to one of three
 		 * shapes: a real accepted attribute (existence + type compatibility checked), a documented literal
-		 * constant ({@code {"literal":"value"}} - coordinator, 2026-09-21: a real function such as {@code
+		 * constant ({@code {"literal":"value"}} - 2026-09-21: a real function such as {@code
 		 * validate(rawIban, addressCountryCode)} can have a parameter no attribute maps to), or - coverage lot,
 		 * 2026-09-21 - an explicit {@code {"toBeProvided":"why no attribute fits"}} declaration for a parameter a
 		 * person must still wire up later (never force a wrong attribute onto it just to satisfy arity).
@@ -2121,7 +2120,7 @@ public final class CapabilityLlmPass
 			return node.toString();
 		}
 
-		/** "already suggested" wording, REJECTED-aware (coverage lot, coordinator, 2026-09-21, item 3: "same rule as the quality pass") - a rejected target gets an explicit "do not repropose" message rather than the generic "nothing to do" one, so the model does not keep retrying a person's own decision. */
+		/** "already suggested" wording, REJECTED-aware (coverage lot, 2026-09-21, item 3: "same rule as the quality pass") - a rejected target gets an explicit "do not repropose" message rather than the generic "nothing to do" one, so the model does not keep retrying a person's own decision. */
 		private static String alreadyDecidedMessage(final String pTarget, final String pEntityName, final String pStatus)
 		{
 			if ("REJECTED".equals(pStatus))

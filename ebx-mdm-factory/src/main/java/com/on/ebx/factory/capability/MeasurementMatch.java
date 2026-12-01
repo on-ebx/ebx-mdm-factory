@@ -8,8 +8,8 @@ package com.on.ebx.factory.capability;
  * other class in this package already follows. No EBX class anywhere in this file; {@code
  * ebx.CapabilityApplier} is the only caller.
  * <p>
- * Built after a real apply/migration measured {@code recordsChecked: 55, recordsReported: 0} against a live
- * instance whose ground truth was ONE offending record, with no way to see why - {@link #onExpectedPath} and
+ * Built after an apply/migration reported {@code recordsReported: 0} for a constraint whose ground truth
+ * was ONE offending record, with no way to see why - {@link #onExpectedPath} and
  * {@link #messageMatches} are exactly the two gates a real item had to pass (and evidently did not) to be
  * counted; a diagnostic sample of the items that FAILED one of these gates ({@code
  * ebx.CapabilityApplier.UnmatchedSample}) is what makes the next such gap observable instead of guessed at.
@@ -32,7 +32,7 @@ public final class MeasurementMatch
 	 * comparison does not carry that assumption - see {@link #normalizePath} - and never throws: a null
 	 * {@code pSubjectPath} or {@code pExpectedPath} is simply not a match.
 	 * <p>
-	 * Measured 2026-09-21 against a real {@code recordsChecked: 55, recordsReported: 0} run: EBX formats a
+	 * EBX formats a
 	 * RECORD subject's path ({@code ValidationReportItemSubjectForAdaptation.getPathInAdaptation().format()})
 	 * as {@code /iban}, not {@code ./iban} - while {@code ebx.CapabilityApplier.measureEffect} built {@code
 	 * expectedPath} as {@code Path.parse("./" + attribute).format()} = {@code ./iban}. Strict {@code equals}
@@ -54,7 +54,7 @@ public final class MeasurementMatch
 	 * Puts a record-relative path into one canonical shape so {@link #onExpectedPath} can compare a path
 	 * built by {@code ebx.CapabilityApplier} ({@code Path.parse("./" + attribute).format()}, e.g. {@code
 	 * ./iban}) against a path EBX itself hands back on a validation-report item's subject ({@code
-	 * ValidationReportItemSubjectForAdaptation.getPathInAdaptation().format()}, measured 2026-09-21 to be
+	 * ValidationReportItemSubjectForAdaptation.getPathInAdaptation().format()}, which is
 	 * {@code /iban} for that same field - no leading {@code .}). A single leading {@code "./"} or {@code "/"}
 	 * is stripped (a bare {@code "iban"}, which nothing in this codebase produces today but which {@code
 	 * Path.parse} itself would normalize to {@code ./iban}, is left as-is and so already matches). Everything
@@ -63,8 +63,7 @@ public final class MeasurementMatch
 	 * "/root/Supplier/iban"} normalizes to {@code "root/Supplier/iban"}, also not {@code "iban"}: this is
 	 * exact-path equality after stripping one leading marker, never a suffix/contains match.
 	 * <p>
-	 * "The record itself" - {@code Path.SELF.format()} (measured 2026-09-21, via a throwaway {@code
-	 * com.orchestranetworks.schema.Path} call against {@code ebx-lib.jar}, to be {@code "."}, not {@code ""})
+	 * "The record itself" - {@code Path.SELF.format()} (which is {@code "."}, not {@code ""})
 	 * - and an empty or root-only path ({@code ""}, {@code "/"}) all normalize to the same empty string, so
 	 * they compare equal to each other; none of them ever equals a normalized field path, since a field path
 	 * always has at least one remaining character after the leading marker is stripped.

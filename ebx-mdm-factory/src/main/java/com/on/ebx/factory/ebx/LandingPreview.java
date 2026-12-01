@@ -24,7 +24,7 @@ import com.orchestranetworks.service.Session;
 
 /**
  * A small live sample of one landing table's source object, fetched on demand for the wizard's step 3
- * "Preview" button (task brief): for a file-based connector (sample-file/SFTP/S3/GCS/Azure Blob), the
+ * "Preview" button: for a file-based connector (sample-file/SFTP/S3/GCS/Azure Blob), the
  * catalog only ever holds a schema scan ({@code LandingColumn} rows from {@link LandingPlanner}) - those
  * connector types declare {@code catalog} but never {@code profile}/{@code sample}, so no
  * {@code ColumnSample}/{@code ProfileSnapshot} row exists anywhere to read real values from. The only way
@@ -52,7 +52,7 @@ public final class LandingPreview
 {
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	/** Small on purpose (task brief: "3-5 real rows, enough to eyeball") - never a bulk read. */
+	/** Small on purpose (3-5 real rows, enough to eyeball) - never a bulk read. */
 	public static final int DEFAULT_MAX = 5;
 
 	private LandingPreview()

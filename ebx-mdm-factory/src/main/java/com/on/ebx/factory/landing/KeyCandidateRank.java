@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * Landing test fixes (2026-10-17, defect 5): how likely a column is to be the identity of a row, for the key chooser.
- * Seen live on a store-sales file: {@code NUM_TICKET}, {@code DATE_ACHAT} and {@code MONTANT_TTC} were all unique on 25 rows
+ * On a store-sales file {@code NUM_TICKET}, {@code DATE_ACHAT} and {@code MONTANT_TTC} were all unique on 25 rows
  * and the chooser opened on the date. A sample cannot tell an identifier from a timestamp that happens not to repeat, the
  * shape of the name and of the values can: identifier-like names (id, num, number, code, key, ref, ticket, card...) on
  * text-like columns first, dates, timestamps and amounts last and never preselected. Pure: no EBX class.

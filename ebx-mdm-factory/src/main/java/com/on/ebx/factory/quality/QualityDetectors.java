@@ -6,14 +6,14 @@ import java.util.List;
  * Vocabulary and EXECUTOR for {@code QualityRule} (validation - see {@link Detectors} for the cleanup-step
  * counterpart, {@code MappingStep}). Pure: no EBX class.
  * <p>
- * <b>Domain-heuristics removal (2026-09-21, product owner review):</b> every family that decided WHICH check
+ * <b>Domain-heuristics removal (2026-09-21, review):</b> every family that decided WHICH check
  * to run from a column NAME is gone - {@code identifierTypeOf} (a column literally named {@code SIREN}/
  * {@code SIRET}/{@code IBAN}/{@code LEI} got a check digit proposed for it), the BIC shape check (name-hinted
  * on "bic"), and the country/currency {@code REFERENCE} proposal (name-hinted on "country"/"currency"). Those
  * only ever made sense for party/company data.
  * <p>
  * <b>{@code UNIQUE} - the last kind this class itself still proposed - moved to the language model too
- * (coordinator review, 2026-09-21): "&gt;= 90% distinct" fires on any free-text column at all (a product
+ * (review, 2026-09-21): "&gt;= 90% distinct" fires on any free-text column at all (a product
  * description, a person's name) - whether uniqueness is EXPECTED on a given column is business knowledge, not
  * a statistic a Java rule can infer from shape alone.</b> This class therefore proposes NOTHING on its own any
  * more: {@link #RULE_PROPOSABLE_KINDS} is empty, so a {@code RULE}-origin, still-{@code PROPOSED} {@code
@@ -57,7 +57,7 @@ public final class QualityDetectors
 		QualityDetectors.LEGACY_SIRET, QualityDetectors.LEGACY_IBAN, QualityDetectors.LEGACY_LEI));
 	/**
 	 * Generic algorithm names only - what a PROPOSER (the language model's {@code measure}/{@code
-	 * propose_quality_rule} tools) may ever pick from. Coordinator review round 3, 2026-09-21: a real run
+	 * propose_quality_rule} tools) may ever pick from. Review round 3, 2026-09-21: a real run
 	 * proposed {@code CHECK_DIGIT(SIREN)} - the model picked a legacy name straight out of {@link
 	 * #CHECK_DIGIT_ALGORITHMS}, because that was the only list {@code QualityLlmPass} ever offered it, and
 	 * {@code SIREN} sat right there next to the generic names. A legacy name is an EXECUTION-time compatibility

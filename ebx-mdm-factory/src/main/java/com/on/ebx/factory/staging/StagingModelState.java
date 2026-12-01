@@ -28,10 +28,10 @@ import java.util.Set;
  * of losing data) keeps its ORIGINAL, narrower, out-of-scope-for-round-4 behaviour below: tables match ->
  * patch and publish; tables differ -> refuse outright, the same non-destructive "regeneration is not
  * supported yet" wording as before ({@code StagingGenerator}'s regeneration path is for an
- * already-published model specifically, per the coordinator's round-4 brief - a half-built, unpublished
+ * already-published model specifically, per the round-4 brief - a half-built, unpublished
  * model with drifted tables is simplest handled by a person, not this pass).
  * <p>
- * A second thing, added after a coordinator review of the first version (2026-09-20): {@link
+ * A second thing, added after a review of the first version (2026-09-20): {@link
  * Decision#patch} is its own field, not folded into {@link Decision#build}. A resumed run that finds
  * {@code MODEL_ONLY} (the model was built by an earlier, partial run, but never published - the run died,
  * or the publish call itself failed) must still apply the facets {@code build_data_model} cannot carry

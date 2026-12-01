@@ -12,8 +12,8 @@ import com.on.ebx.factory.staging.NoteTexts;
  * counts, capped by the caller) plus what is known about the column - never from a live database call (that
  * lives in {@code ebx.QualitySuggester}). Pure: no EBX class.
  * <p>
- * <b>Domain-heuristics removal (2026-09-21, product owner review): every family that decided from a column
- * NAME or a catalog TAG vocabulary is gone.</b> The product owner's verdict on the first cut of this lot -
+ * <b>Domain-heuristics removal (2026-09-21, review): every family that decided from a column
+ * NAME or a catalog TAG vocabulary is gone.</b> The verdict on the first cut of this lot -
  * column names containing {@code siren}/{@code siret}/{@code iban}/{@code country}/{@code currency}, "looks
  * like a legal form", identifier tag hints - was that it is "of little interest": those heuristics only ever
  * work for party/company data, and the factory must work for ANY master-data domain (products, materials,
@@ -44,7 +44,7 @@ import com.on.ebx.factory.staging.NoteTexts;
  * as an empty-ish token, say).
  * <p>
  * <b>A real value is never stored as an example unless its OWN KIND makes it reference vocabulary by
- * nature</b> - safe BY CONSTRUCTION, not by a guess (coordinator review, 2026-09-20, of an earlier cut of
+ * nature</b> - safe BY CONSTRUCTION, not by a guess (review, 2026-09-20, of an earlier cut of
  * this lot). {@link #REAL_VALUE_KINDS} is the whole allow-list: only {@code EMPTY_TO_NULL} (and only the
  * MATCHED SENTINEL TOKEN itself, e.g. {@code "N/A"} - drawn from a small fixed list, {@link #EMPTY_SENTINELS}
  * or the step's own argument, never the surrounding real data). {@code TRIM}/{@code COLLAPSE_SPACES} store a
@@ -64,7 +64,7 @@ public final class Detectors
 	 * <p>
 	 * <b>{@link CleaningSteps#STRIP_ACCENTS}/{@link CleaningSteps#UPPER} were listed here from 2026-09-21 to
 	 * 2026-09-22</b> ({@link CrossSystemFold}, a sibling RULE-origin detector, used to write that exact pair as
-	 * a {@code MappingStep}) and are REMOVED as of the 2026-09-22 product-owner decision: {@link
+	 * a {@code MappingStep}) and are REMOVED as of the 2026-09-22 decision: {@link
 	 * CrossSystemFold} no longer proposes any {@code MappingStep} at all, only a derived {@code
 	 * StagingAttribute} (see its own Javadoc for why - the old pair REWROTE the display attribute's stored
 	 * value, a real data-quality loss). Removing them here is deliberate, not an oversight: any {@code
@@ -82,7 +82,7 @@ public final class Detectors
 		.unmodifiableList(java.util.Arrays.asList("N/A", "NA", "-", "?", "NULL", "NONE", "UNKNOWN", "N.C.", "N.D."));
 	/** The only {@code MappingStep.kind} whose examples may show a real value - see the class Javadoc. {@code TRIM}/{@code COLLAPSE_SPACES} are always {@link Shapes shaped}. */
 	private static final java.util.Set<String> REAL_VALUE_KINDS = Collections.singleton(CleaningSteps.EMPTY_TO_NULL);
-	/** Confidence ceiling for any proposal whose evidence is a SAMPLE, not the whole column (coordinator review, 2026-09-21) - a mechanical 100 is not warranted when up to {@code exactDistinctCount - valuesRead} distinct values were never even looked at. */
+	/** Confidence ceiling for any proposal whose evidence is a SAMPLE, not the whole column (review, 2026-09-21) - a mechanical 100 is not warranted when up to {@code exactDistinctCount - valuesRead} distinct values were never even looked at. */
 	private static final int SAMPLED_MAX_CONFIDENCE = 80;
 
 	private Detectors()
@@ -184,7 +184,7 @@ public final class Detectors
 	 * @param pValues distinct values of the column, with row counts - a SAMPLE, capped by the caller ({@code
 	 * ebx.QualitySuggester.DEFAULT_MAX_DISTINCT_VALUES}), most-frequent-first.
 	 * @param pExactDistinctCount the column's TRUE distinct-value count, read by EXACT SQL ({@code
-	 * ebx.QualitySuggester#exactAggregates}) - never derived from {@code pValues} (coordinator review,
+	 * ebx.QualitySuggester#exactAggregates}) - never derived from {@code pValues} (review,
 	 * 2026-09-21: a count/ratio computed on the capped sample is simply wrong at volume). {@code pValues} is
 	 * flagged SAMPLED when {@code pExactDistinctCount > pValues.size()} - every proposal's rationale then says
 	 * so explicitly and its confidence is capped at {@link #SAMPLED_MAX_CONFIDENCE}. A negative value means

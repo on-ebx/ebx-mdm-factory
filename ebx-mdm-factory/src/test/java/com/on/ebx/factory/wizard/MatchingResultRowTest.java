@@ -6,7 +6,7 @@ import com.on.ebx.factory.matching.MatchStats;
 
 /**
  * JUnit-free: run the main, a failure throws. UX lot U1 (2026-10-13): the row of the "last matching run" table in one sentence, scope in its own column,
- * raw text and volume warning kept apart. The messages are the ones measured on project UxCrmSf.
+ * raw text and volume warning kept apart.
  */
 public final class MatchingResultRowTest
 {

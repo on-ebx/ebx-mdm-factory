@@ -15,7 +15,7 @@ public final class LandingKeyRules
 	 * Whether {@code ebx.LandingRun#reconcileWithActualTableState} may settle the KEY cell of a table that is built ({@code GENERATED}) from the mere existence of key
 	 * columns. It may NOT when the cell is {@link LandingRunProgress#WAITING}: the run put the table there because nobody had confirmed its key, and key columns on a
 	 * built table are often only the proposal a planning job stored (origin RULE, 60 %). Settling it "confirmed" hid the key chooser while FLOW and LOAD, still
-	 * waiting for the key, were never resumed - the run closed with tables not loaded (project TiersB2CRetestStaging, 2026-10-17). A waiting key is settled by a person
+	 * waiting for the key, were never resumed - the run closed with tables not loaded (2026-10-17). A waiting key is settled by a person
 	 * through the chooser ({@code applyKeyAndResume}), which also resumes the run; resuming from a status poll would apply an unconfirmed key and write from a read path,
 	 * so reconciliation leaves the cell alone.
 	 *

@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * Deduced-scan lot (2026-09-24): the read-recipe-contract.md JSON shape, section 1 - {@code
+ * Deduced-scan lot (2026-09-24): the read-recipe contract's JSON shape - {@code
  * {"connector":"...","operation":"...","inputs":{...},"itemsPath":"..."}} - built once here so the catalog
  * writer ({@code ebx.DeducedScanCatalogWriter}) and any future reader (a landing generator turning it into a
  * Connectors feed mapping) agree byte for byte on the shape. Field names are FIXED by the contract - never

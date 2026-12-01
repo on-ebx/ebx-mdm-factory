@@ -139,13 +139,13 @@ import com.orchestranetworks.userservice.UserServiceValidateContext;
  * The "Assistant de projet" wizard (PLAN.md screen 1; mockup screen 2, 7 steps): guided path over the
  * same {@code Project}/{@code ProjectSource}/{@code LandingTable}/{@code LandingColumn}/
  * {@code LandingRelation}/{@code StagingEntity}/{@code StagingAttribute}/{@code AttributeMapping} rows the
- * tables already hold - never a separate state (task brief). Launched from the {@code Project} table view
+ * tables already hold - never a separate state. Launched from the {@code Project} table view
  * ("New project (wizard)"), or on a selected {@code Project} record to resume it.
  * <p>
  * Same posted-form technique as {@link ProposalReviewUserService} (one real hidden submit button, every
  * other control a {@code type="button"} with {@code data-mdmf-*} attributes read by the page's own
  * script, {@code wizard.js}) combined with {@code ProductWizardPage}'s "every step rendered, one shown"
- * layout: since {@code setupObjectContext} runs fresh on every single HTTP request (CLAUDE.md §9), every
+ * layout: since {@code setupObjectContext} runs fresh on every single HTTP request, every
  * piece of state that must survive a postback (which step is open, the in-progress "add a source" form,
  * the bulk-accept threshold) is read back from the posted hidden fields at the top of {@link #handle},
  * never assumed to still be sitting on a Java field from a previous request - the same rule
@@ -163,7 +163,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	/** Quality-block-bulk lot (2026-09-23): the natures the "Accept/Reject all quality proposals of this entity" buttons sweep. */
 	private static final Set<String> QUALITY_BLOCK_NATURES = new HashSet<String>(java.util.Arrays.asList(ReviewLine.MAPPING_STEP, ReviewLine.QUALITY));
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test): the "N proposal(s) waiting for review" header
+	 * Bug fix (2026-09-25): the "N proposal(s) waiting for review" header
 	 * ({@code WizardPage#renderWaitingForReviewHeader}) named cleaning steps among what was waiting but gave
 	 * no control to decide them from there - the per-entity bulk-accept/the project-wide one are both behind
 	 * the "Advanced" disclosure, several scrolls away. Project-wide, {@code MAPPING_STEP} only (never the
@@ -249,7 +249,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * Delivery lot 2 ({@code docs/DELIVERY.md} sec 6.2): true when the wizard was reached with no project
 	 * selected (a "New project (wizard)" toolbar launch, {@link #projectLocked} false) and this instance's
 	 * {@code FactorySettings.role} is {@code TARGET}. The toolbar button itself cannot be hidden per role (a
-	 * static XML entry, CLAUDE.md sec 8's own "a referenced toolbar" note), so this shows the refusal instead
+	 * static XML entry), so this shows the refusal instead
 	 * of the step-1 form - {@link WizardData#saveProject} refuses the same way server-side regardless, which
 	 * is the real gate; this is presentation only.
 	 */
@@ -315,8 +315,8 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		}
 		// project explorer lot (2026-09-23): a card's "Wizard" link (FactoryLinks#wizardUrl) carries a
 		// "project" launch parameter instead of an actual record selection - resolve it by PRIMARY KEY
-		// (computePrimaryKey, never a string-built key - CLAUDE.md's own warning) rather than the XPath-predicate
-		// lookup ProposalReviews.findProjectByCode uses, per the task brief for this lot. Tried only ONCE per
+		// (computePrimaryKey, never a string-built key) rather than the XPath-predicate
+		// lookup ProposalReviews.findProjectByCode uses. Tried only ONCE per
 		// service instance (the same "already initialised on an earlier round trip" guard
 		// RecordLineageUserService#setupObjectContext uses for its own launch parameter): setupObjectContext runs
 		// again on every postback of this same dialog (class Javadoc), where there is no record selection either,
@@ -325,7 +325,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		if (!this.urlProjectChecked)
 		{
 			this.urlProjectChecked = true;
-			// fix/wizard-live-wave1 (2026-09-24, live bug item 2): an optional "step" launch parameter, read the
+			// fix/wizard-live-wave1 (2026-09-24, bug item 2): an optional "step" launch parameter, read the
 			// SAME one-time way as "project" - MappingMatrixLink/FeedDesignerLink's own "Back to the wizard" link
 			// (FactoryLinks#wizardUrl(String,String,String,int)) sets it to WizardRules.STEP_STAGING so Close on
 			// either screen re-opens the wizard back where the person left it, not step 1. Reachability is still
@@ -369,7 +369,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	/** Guards {@link #setupObjectContext}'s one-time read of the {@code project} launch parameter - see its own comment. */
 	boolean urlProjectChecked;
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live bug item 11): true once {@link #handle} has processed a real form
+	 * fix/wizard-live-wave1 (2026-09-24, bug item 11): true once {@link #handle} has processed a real form
 	 * submit - see {@link #model()}'s own comment on why {@link #buildSummary} needs this to decide when it is
 	 * safe to skip the extra step-7 reads.
 	 */
@@ -488,7 +488,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		String changeColumn = "";
 		String changeKind = "";
 		String catalogSourceId = "";
-		/** source-onboarding lot (2026-09-23): the connection picked in step 2's "Create a catalog source" combobox - {@code Posted.onboardConnector} per the task brief, mirrors {@code catalogSourceId}'s own convention. */
+		/** source-onboarding lot (2026-09-23): the connection picked in step 2's "Create a catalog source" combobox - {@code Posted.onboardConnector}, mirrors {@code catalogSourceId}'s own convention. */
 		String onboardConnector = "";
 		/** sample-files lot (2026-09-23): the raw JSON text of the hidden {@code mdmfSampleFiles} textarea - {@code wizard.js} fills it right before submit, {@code SampleSourceImporter.parseFileInputs} parses it tolerantly. */
 		String sampleFilesRaw = "";
@@ -502,7 +502,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		 */
 		boolean includeBelowThreshold;
 		/**
-		 * Volume-guards lot (2026-09-28, task item 2): the "Recompute every row" checkbox next to step 4's build
+		 * Volume-guards lot (2026-09-28): the "Recompute every row" checkbox next to step 4's build
 		 * button(s) - {@code mdmfStagingScopeAll}, a plain checkbox posted directly with the shared wizard form
 		 * (unlike {@link #includeBelowThreshold}, no {@code wizard.js} sync is needed: this is one project-wide
 		 * checkbox, not one per row, so it posts with whichever action button is clicked, same as {@code
@@ -546,7 +546,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		 */
 		String distRetireMode = "";
 		boolean distRetireUndoneMerges;
-		/** Round 6 (task brief item C): the 7b "Table -&gt; topic" rows - {@code mdmfDistTopicTable}/{@code mdmfDistTopicValue}, zipped by posted index (see {@code #handle}'s own parsing). Empty for any connector that does not render these rows (every non-Kafka connector today), which {@code #saveDistributionTarget} reads as "leave tableDestinations untouched". */
+		/** Round 6: the 7b "Table -&gt; topic" rows - {@code mdmfDistTopicTable}/{@code mdmfDistTopicValue}, zipped by posted index (see {@code #handle}'s own parsing). Empty for any connector that does not render these rows (every non-Kafka connector today), which {@code #saveDistributionTarget} reads as "leave tableDestinations untouched". */
 		final Map<String, String> distTableDestinations = new LinkedHashMap<String, String>();
 		String productName = "";
 		String productCode = "";
@@ -557,7 +557,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		String productRefresh = "ON_DEMAND";
 		boolean productListing;
 		final Map<String, Boolean> productTableIncluded = new HashMap<String, Boolean>();
-		/** Coordinator review (2026-09-24): the "+ Add assets from the catalogue" combo's own picked asset id - {@code DISTRIBUTION_PRODUCT_ADD_ASSET}. */
+		/** Review (2026-09-24): the "+ Add assets from the catalogue" combo's own picked asset id - {@code DISTRIBUTION_PRODUCT_ADD_ASSET}. */
 		String productAddAssetId = "";
 	}
 
@@ -655,7 +655,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			}
 		}
 		posted.productAddAssetId = ProjectWizardUserService.paramRaw(pContext, "mdmfProductAddAssetId"); // a catalog asset key (audit D-07), kept as posted
-		// round 6 (task brief item C): the 7b "Table -> topic" rows - one mdmfDistTopicTable/mdmfDistTopicValue
+		// round 6: the 7b "Table -> topic" rows - one mdmfDistTopicTable/mdmfDistTopicValue
 		// pair per master table, posted in the SAME order they were rendered (WizardPage#renderDistributionTableDestinations) -
 		// zipped by index rather than a single delimited field, the same posted-array shape mdmfProductTableChecked
 		// already uses above.
@@ -688,13 +688,13 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	String pickedCatalogSourceId = "";
 	final List<String> pickedCatalogSourceSchemas = new ArrayList<String>();
 	/**
-	 * source-onboarding lot (2026-09-23; revised after coordinator review the same day): step 2's "Create a
-	 * catalog source" panel - kept on this instance across postbacks (task brief), refreshed ONLY by the
+	 * source-onboarding lot (2026-09-23; revised after review the same day): step 2's "Create a
+	 * catalog source" panel - kept on this instance across postbacks, refreshed ONLY by the
 	 * seven {@code SOURCE_ONBOARD_*} actions below, never on an unrelated postback: both
 	 * {@code ebx.SourceOnboarder#facts} and {@code #connections} are live MCP round trips, and every other
 	 * wizard action (accepting a staging line, saving the project...) would otherwise pay for one of them on
 	 * every single click. {@code model()} only ever COPIES these fields - it must never call
-	 * {@code SourceOnboarder} itself (that was the coordinator's own review finding: a plain render used to
+	 * {@code SourceOnboarder} itself (that was the review finding: a plain render used to
 	 * call {@code connections()} unconditionally).
 	 */
 	boolean onboardOpen;
@@ -718,13 +718,13 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * connectors_describe} round trip, {@link SourceOnboarder#facts} - the first time this field is non-empty AND
 	 * the job is no longer live, then clears it: see {@link #handle}'s own {@code JOBS_POLL} branch. Persists
 	 * across postbacks exactly like {@link #onboardOpen}/{@link #onboardConnectorId} (this service instance is
-	 * NOT rebuilt on every request - only its FORM fields reset that way, see CLAUDE.md &sect;9 and this class's
+	 * NOT rebuilt on every request - only its FORM fields reset that way, see this class's
 	 * own Javadoc).
 	 */
 	String onboardPendingKind = "";
 	/** sample-files lot (2026-09-23): the last {@code SOURCE_FILES_IMPORT} report, one row per file - cleared on the next unrelated postback, same instance-state convention as every {@code onboard*} field above. */
 	final List<SampleFileRules.ReportRow> sampleFilesReport = new ArrayList<SampleFileRules.ReportRow>();
-	/** Set when {@code SOURCE_FILES_IMPORT} posted an empty/unparsable {@code mdmfSampleFiles} - task brief's own "server guard". Null otherwise. */
+	/** Set when {@code SOURCE_FILES_IMPORT} posted an empty/unparsable {@code mdmfSampleFiles} - the "server guard". Null otherwise. */
 	String sampleFilesError;
 	/**
 	 * Wave 11 (audit F-42): step 4 folds its business-object cards beyond {@link WizardPage#ENTITY_FOLD_THRESHOLD}; these are what a person opened, folded again and
@@ -763,7 +763,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	/** "Change the key..." panel (already-loaded table, {@code ebx.LandingKeyChange}) - which table it is open for, and the last result message. */
 	String landingKeyChangeTableId = "";
 	String landingKeyChangeMessage;
-	/** Coordinator follow-up (2026-09-24): the done view's "Why isn't one column enough?" fold - which table it is open for, and its fresh evidence-only study (no language model - {@code KeyStudy.study(..., false)}). */
+	/** Review follow-up (2026-09-24): the done view's "Why isn't one column enough?" fold - which table it is open for, and its fresh evidence-only study (no language model - {@code KeyStudy.study(..., false)}). */
 	String landingCompositeDetailTableId = "";
 	KeyStudyReport landingCompositeDetail;
 	/**
@@ -777,8 +777,8 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	/**
 	 * wizard-matching-results lot (2026-09-24): what the last postback left selected in the "Matching results"
 	 * block - re-injected into the hidden fields ({@code WizardPage.Model#matchResultsSelectedTab}/
-	 * {@code matchResultsSelectedPairId}) so a decision's own repaint keeps the same tab/pair open (task item
-	 * 7), same "plain instance state across one postback" convention as {@link #lastActedMatchRowId}.
+	 * {@code matchResultsSelectedPairId}) so a decision's own repaint keeps the same tab/pair open,
+	 * same "plain instance state across one postback" convention as {@link #lastActedMatchRowId}.
 	 */
 	String matchResultsSelectedTab = "";
 	String matchResultsSelectedPairId = "";
@@ -794,7 +794,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 */
 	WizardPage.StepResetView stepReset;
 	/**
-	 * Volume-operations lot 8b (2026-09-28, task 3): {@link StepResetRun#STEP} while a job of it is queued/
+	 * Volume-operations lot 8b (2026-09-28): {@link StepResetRun#STEP} while a job of it is queued/
 	 * running for this project - empty otherwise. Same convention as {@code onboardPendingKind} above: {@code
 	 * STEP_RESET_CONFIRM} sets it right after enqueuing (the postback returns before the reset has actually
 	 * run); {@code JOBS_POLL} re-reads {@link StepResetRun#status} fresh the first time it sees the job is no
@@ -812,7 +812,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	// id, or "NEW", = its 7b setup panel is showing instead.
 	String distOpenTargetId = "";
 	/**
-	 * Live bug fix (2026-09-25, DistribTest, task brief item 4): 7a now offers "Set up" straight from a
+	 * Bug fix (2026-09-25): 7a now offers "Set up" straight from a
 	 * connection row that has no target yet (not just a generic "+ Add a connection" with an empty picker) -
 	 * the connector that button names ({@code data-mdmf-connector} on it, read into {@code mdmfDistNewConnector}
 	 * by wizard.js) is carried here so {@link #buildDistribution} can preselect it on the freshly-opened NEW
@@ -826,7 +826,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	String distError;
 
 	/**
-	 * Coordinator review (2026-09-24): the data product panel's own draft, persisted across postbacks so
+	 * Review (2026-09-24): the data product panel's own draft, persisted across postbacks so
 	 * unticking a table, changing a child's nest mode, or adding a catalogue asset survives a re-render
 	 * (previously every render re-defaulted the whole draft - the exact "contract preview must follow these
 	 * choices" bug the review flagged). Seeded once from {@code DataProductPublication.detect}'s own
@@ -983,7 +983,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			}
 			if ("STEP_VIEW".equals(action))
 			{
-				// live bug fix (2026-09-25, DistribTest): the rail's own step 7/8 buttons (WizardPage#renderSteps)
+				// bug fix (2026-09-25): the rail's own step 7/8 buttons (WizardPage#renderSteps)
 				// submit this real, otherwise-harmless action instead of the plain client-side GOTO_STEP, purely
 				// to force a round trip - this.currentStep already reflects the posted step (set above, before
 				// this if-chain), so simply falling through to the normal render lets model()'s own "only when
@@ -1086,7 +1086,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 				this.removeQueuedSource(posted);
 				return;
 			}
-			// source-onboarding lot (2026-09-23; revised after coordinator review the same day): the "Create a
+			// source-onboarding lot (2026-09-23; revised after review the same day): the "Create a
 			// catalog source" panel's own seven actions - see each method's own Javadoc.
 			// UX lot U2 (2026-10-13): the single "Add an application" list - opening it loads the connections (like SOURCE_ONBOARD_OPEN, never on a plain
 			// render), picking a row registers/scans/plans through the same job as "Do everything" without touching the step-by-step panel's own state
@@ -1256,11 +1256,11 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			}
 			if ("LANDING_RUN_POLL".equals(action))
 			{
-				// live bug fix (coordinator, 2026-09-24, bug 4): a poll is not the action that produced these
+				// bug fix (2026-09-24, bug 4): a poll is not the action that produced these
 				// notices - this.notice ("The landing run has started.", set once by startLandingRun) and
 				// landingKeyAppliedMessage ("Key saved.", set once by applyLandingKey) are plain instance fields
 				// that live for as long as this service instance is open (setupObjectContext does not rebuild
-				// it on every request - only the FORM fields reset that way, see CLAUDE.md 9), so with nothing
+				// it on every request - only the FORM fields reset that way), so with nothing
 				// here clearing them they kept re-rendering on every single 5s reload, for as long as the run
 				// kept polling - "for minutes", per the live report. Cleared here so each notice shows exactly
 				// once, on the response of the action that actually produced it.
@@ -1298,7 +1298,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 				this.changeLandingKey(posted.tableId, posted.keyColumns);
 				return;
 			}
-			// coordinator follow-up (2026-09-24): the done view's "Why isn't one column enough?" fold - a fresh,
+			// follow-up (2026-09-24): the done view's "Why isn't one column enough?" fold - a fresh,
 			// evidence-only study (no language model), never applied - see WizardPage.renderLandingCompositeFold.
 			if ("LANDING_KEY_COMPOSITE_DETAIL".equals(action))
 			{
@@ -1429,7 +1429,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 						this.onboardRefreshDiagnosis();
 					}
 				}
-				// volume-operations lot 8b (2026-09-28, task 3): same idiom - the step-reset job's own postback
+				// volume-operations lot 8b (2026-09-28): same idiom - the step-reset job's own postback
 				// returned before StepResetter.resetHoldingProject had actually run; re-read its result fresh,
 				// exactly once, the first poll after it is no longer QUEUED/RUNNING.
 				if (!this.stepResetPendingKind.isEmpty() && !this.stepResetRunRunning())
@@ -1472,7 +1472,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 				this.bulkStaging(false, new WizardSnapshot.BulkFilter(ProjectWizardUserService.param(pContext, "mdmfId"), ProjectWizardUserService.QUALITY_BLOCK_NATURES, posted.includeBelowThreshold));
 				return;
 			}
-			// live bug fix (2026-09-25, PersVol2 volume test): see CLEANING_STEP_NATURES' own Javadoc - a
+			// bug fix (2026-09-25): see CLEANING_STEP_NATURES' own Javadoc - a
 			// project-wide, always-reachable way to accept cleaning steps, right next to the header that
 			// names them as waiting.
 			if ("STAGING_BULK_ACCEPT_STEPS".equals(action))
@@ -1653,7 +1653,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			if ("DISTRIBUTION_TARGET_OPEN".equals(action))
 			{
 				this.distOpenTargetId = ProjectWizardUserService.param(pContext, "mdmfId");
-				// live bug fix (2026-09-25, task brief item 4): only meaningful for a NEW target opened straight
+				// bug fix (2026-09-25): only meaningful for a NEW target opened straight
 				// from an unconfigured connection's own "Set up" button - see the field's own Javadoc.
 				this.distOpenNewConnector = "NEW".equals(this.distOpenTargetId) ? ProjectWizardUserService.param(pContext, "mdmfDistNewConnector") : "";
 				this.distError = null;
@@ -1740,7 +1740,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 				return;
 			}
 			// automatic-intake wizard lot (2026-10-05): the Summary's "Automatic intake" screens - see handleIntake. Every posted value is read here, in the event
-			// callback (CLAUDE.md section 9: setupObjectContext runs AFTER it, so nothing it re-reads may overwrite what an action decided).
+			// callback (setupObjectContext runs AFTER it, so nothing it re-reads may overwrite what an action decided).
 			if (action.startsWith("INTAKE_"))
 			{
 				this.handleIntake(action, pContext);
@@ -1856,7 +1856,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			this.problems.add(new WizardRules.Problem(WizardRules.STEP_SOURCES, "catalogSourceId", "wizard.error.catalogSourceRequired"));
 			return;
 		}
-		// bug fixed live 2026-09-24 (project Vague1): this used to always read pickedCatalogSourceSchemas.get(0)
+		// bug fix 2026-09-24: this used to always read pickedCatalogSourceSchemas.get(0)
 		// - EVERY schema of the picked catalog source, in whatever order WizardData.schemasOf returns them, not
 		// the schema(s) the person actually ticked - so the suggested code came from an arbitrary, unrelated
 		// schema (here "DATA_PRODUCTS") instead of the ticked "CRM_SOURCE". this.sourceDraft.schemas is the
@@ -1870,10 +1870,10 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		}
 		if (this.sourceDraft.sourceSystem.isEmpty())
 		{
-			// UX lot U2 (2026-10-13): a code is ALWAYS proposed. Measured live: a source with no schema (Salesforce) left the field
+			// UX lot U2 (2026-10-13): a code is ALWAYS proposed. A source with no schema (Salesforce) left the field
 			// empty and the person had to invent one. ApplicationCodes falls back on the catalog source's label, the connection's
 			// label, the connection id (a URL-like label only as a last resort), de-duplicated against the project's codes - and a
-			// specific schema name still wins (ERP_SOURCE / CRM_SOURCE of one catalog source, volume-test bug of 2026-09-24).
+			// specific schema name still wins (ERP_SOURCE / CRM_SOURCE of one catalog source, bug of 2026-09-24).
 			String catalogLabel = "";
 			for (final WizardSnapshot.CatalogSourceInfo catalogSource : snapshot.catalogSources)
 			{
@@ -2182,8 +2182,8 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 
 	/**
 	 * {@code SOURCE_ONBOARD_OPEN}: the panel's own title button - the ONLY places {@code
-	 * ebx.SourceOnboarder#connections} is ever called are this method and {@link #onboardRefresh} (coordinator
-	 * review, 2026-09-23: a plain render must never pay for a live {@code connectors_list} round trip).
+	 * ebx.SourceOnboarder#connections} is ever called are this method and {@link #onboardRefresh} (review,
+	 * 2026-09-23: a plain render must never pay for a live {@code connectors_list} round trip).
 	 */
 	private void onboardOpenPanel()
 	{
@@ -2227,7 +2227,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		this.onboardRefreshDiagnosis();
 	}
 
-	/** {@code SOURCE_ONBOARD_REFRESH}: re-reads the connection list AND the currently picked connection's facts/diagnosis - the checklist's own "Refresh" button, so a connection created meanwhile in Connectors shows up too (coordinator review, 2026-09-23). */
+	/** {@code SOURCE_ONBOARD_REFRESH}: re-reads the connection list AND the currently picked connection's facts/diagnosis - the checklist's own "Refresh" button, so a connection created meanwhile in Connectors shows up too (review, 2026-09-23). */
 	private void onboardRefresh(final Posted pPosted)
 	{
 		this.onboardRefreshConnections();
@@ -2267,7 +2267,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		return false;
 	}
 
-	/** Volume-operations lot 8b (2026-09-28, task 3): whether a {@link #stepResetPendingKind} job is still QUEUED or RUNNING for this project - same pattern as {@link #onboardStepStillPending}. */
+	/** Volume-operations lot 8b (2026-09-28): whether a {@link #stepResetPendingKind} job is still QUEUED or RUNNING for this project - same pattern as {@link #onboardStepStillPending}. */
 	private boolean stepResetRunRunning()
 	{
 		if (this.projectId == null || this.projectId.isEmpty())
@@ -2356,11 +2356,11 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 
 	/**
 	 * {@code SOURCE_ONBOARD_USE}: the onboarded source is ready ({@code Diagnosis.ready}) - reuses
-	 * {@link #pickCatalogSource}'s own logic (task brief) to pre-pick it in the "add an application" form
+	 * {@link #pickCatalogSource}'s own logic to pre-pick it in the "add an application" form
 	 * exactly as if it had come from the catalog-source combobox, then surfaces the "now in the catalog"
 	 * notice, and closes the panel via {@link #onboardClosePanel} (also resetting {@link #onboardOpen}, per
-	 * the coordinator review). {@code wizard.js} scrolls to the add form instead of the top of the page (its
-	 * own {@code SOURCE_ONBOARD_USE} override) - never {@code window.scrollTo} (CLAUDE.md &sect;15).
+	 * the review). {@code wizard.js} scrolls to the add form instead of the top of the page (its
+	 * own {@code SOURCE_ONBOARD_USE} override) - never {@code window.scrollTo}.
 	 */
 	private void onboardUse()
 	{
@@ -2368,7 +2368,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		{
 			return;
 		}
-		// UX lot U2 (2026-10-13): measured live, "Use this source" on a system that was already an application of the project showed the add
+		// UX lot U2 (2026-10-13): "Use this source" on a system that was already an application of the project showed the add
 		// form again - a second application for the same system could be created. The panel does not offer it any more (see
 		// WizardPage#renderOnboardNextAction); a stale click is answered here too.
 		final String[] existing = WizardData.applicationOfCatalogSource(this.factory, this.projectId, this.onboardDiagnosis.pickSourceId);
@@ -2465,10 +2465,9 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * sample-files lot (2026-09-23): {@code SOURCE_FILES_IMPORT} - the "Sources from sample files" panel's one
 	 * submit. Administrators only (the button is already disabled otherwise - same defence in depth as every
 	 * other write action here). {@code pPosted.sampleFilesRaw} empty/unparsable while the action fired at all
-	 * is the task brief's own "server guard": {@code wizard.js} only ever clicks this button after filling the
+	 * is the "server guard": {@code wizard.js} only ever clicks this button after filling the
 	 * hidden textarea with at least one file, so an empty parse here means the textarea's content did not reach
-	 * the server - most likely the POST was too large for the connector's own size limit (CLAUDE.md's own
-	 * "measured facts" note: no reliable way to read that limit from inside EBX, so the notice can only name
+	 * the server - most likely the POST was too large for the connector's own size limit (there is no reliable way to read that limit from inside EBX, so the notice can only name
 	 * this class's own conservative cap, not Tomcat's real one).
 	 */
 	private void sourceFilesImport(final Posted pPosted) throws OperationException
@@ -3099,7 +3098,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * Relation/entity/attribute/mapping (step 4) and, since the inline-reviews lot (2026-09-23),
 	 * MAPPING_STEP/QUALITY/SCRIPT_CONSTRAINT (step 4) and MATCH (step 6, including "No matching for this
 	 * entity" with its comment) decisions all reuse {@link ProposalReviews#decide}: the one decision path,
-	 * never a second implementation (task brief). {@code mdmfComment} is only ever meaningful for a MATCH
+	 * never a second implementation. {@code mdmfComment} is only ever meaningful for a MATCH
 	 * "No matching for this entity" - {@code ProposalReviews.decide} itself only writes it for exactly that
 	 * nature/target combination, so reading it unconditionally here is harmless for every other line, same
 	 * as {@code ProposalReviewUserService.decideOne}.
@@ -3144,7 +3143,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			this.notice = Messages.get(ProjectWizardUserService.class, this.locale, "wizard.notice.acceptedWithRules", Integer.valueOf(result.rulesFollowed));
 			return;
 		}
-		// apply-visibility lot (2026-09-23, coordinator finding on project Personnes): accepting a
+		// apply-visibility lot (2026-09-23, finding on project Personnes): accepting a
 		// SCRIPT_CONSTRAINT whose zone's model does not exist yet used to attempt the apply anyway and fail
 		// with the exact same applyMessage every time ("model 'Personnes_Master' does not exist yet") - the
 		// accept decision itself is still recorded, but the apply attempt is skipped and the notice says so
@@ -3157,7 +3156,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			if (WizardRules.capabilityApplyGate(snapshot, zone).enabled)
 			{
 				// apply lot equivalent (ProposalReviewUserService.decideOne): accepting a SCRIPT_CONSTRAINT
-				// applies it directly - the product owner's own decision, no separate button. An apply failure
+				// applies it directly - a deliberate decision, no separate button. An apply failure
 				// never undoes the accept decision itself (ProposalReviews.decide already committed it) -
 				// ebx.CapabilityApplier leaves the row ACCEPTED with its own applyMessage, surfaced as a warning.
 				// audit F-34: the apply (an LLM-drafted script for a derivation, a model publication, a measure over the table) is queued -
@@ -3301,7 +3300,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * {@code QUALITY_SET_SEVERITY}: {@code QualityRule.severity} lot (2026-09-23, coordinator finding on
+	 * {@code QUALITY_SET_SEVERITY}: {@code QualityRule.severity} lot (2026-09-23, finding on
 	 * project Personnes) - wizard-only, the Proposal review screen is deliberately untouched.
 	 */
 	private void setQualitySeverity(final UserServiceEventContext pContext) throws OperationException
@@ -3313,7 +3312,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * {@code CAPABILITY_SET_ASIDE}: staging-still-to-decide lot (2026-09-27, project ret) - wizard-only.
+	 * {@code CAPABILITY_SET_ASIDE}: staging-still-to-decide lot (2026-09-27) - wizard-only.
 	 * {@code mdmfId} is one suggestion id, or several comma-separated ("Set all N aside"); {@link
 	 * WizardData#setCapabilitiesAside} re-checks each row (this project, {@code EXTERNAL_SERVICE}, still {@code
 	 * PROPOSED}) and skips any other, so the count in the notice is what really moved.
@@ -3418,8 +3417,8 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * snapshot once the rules have written their entities). The rule pass is the model's INPUT, not an
 	 * alternative to it ({@code StagingLlmSuggester} reads the RULE entities and unifies them into canonical
 	 * ones, whose data comes straight from the landing tables), so with a model at hand the rule entities
-	 * were never the thing to decide on - the product owner, project Personnes: "a partir du moment ou un LLM est
-	 * configure, Propose the staging doit l'utiliser". The members the model absorbs are moved to
+	 * were never the thing to decide on (project Personnes: once a language model is configured,
+	 * Propose the staging must use it). The members the model absorbs are moved to
 	 * {@code SUPERSEDED} by {@code StagingLlmSuggester.supersedeMembers}, so only the canonical entities are
 	 * left to decide. A model failure after a successful rule pass is reported as a warning that says both.
 	 * <p>
@@ -3505,7 +3504,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * decision; a row the rules refuse (e.g. its entity was itself just rejected) is simply skipped, counted
 	 * in the notice, never silently dropped.
 	 * <p>
-	 * <b>Bulk-mapping-cascade lot (2026-09-23, coordinator finding on project Personnes):</b> this method's
+	 * <b>Bulk-mapping-cascade lot (2026-09-23, finding on project Personnes):</b> this method's
 	 * own Javadoc always promised "then the attributes' mappings" but the code stopped at attributes - a
 	 * mapping {@code ProposalReviews.decide}'s own {@code MappingFollowRule} cascade does not reach (a
 	 * person's own {@code USER} mapping, or one already decided by anyone before this attribute's own
@@ -3517,27 +3516,27 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * WizardData#reopenOrphanedMappings} (the dedicated "Re-open mappings" button) for that, deliberately kept
 	 * a separate, explicit action.
 	 * <p>
-	 * <b>Block-accept lot (2026-09-23, the product owner: "il faut pouvoir accepter tous les elements d'un bloc, pas
-	 * tous ceux de la page"):</b> {@code pFilter.entityId} restricts the whole sweep to one entity's own card -
+	 * <b>Block-accept lot (2026-09-23: accepting every element of one block, not every one of the
+	 * page):</b> {@code pFilter.entityId} restricts the whole sweep to one entity's own card -
 	 * itself, its attributes, their mappings, and the inline proposal lines grouped under it - null (the two
 	 * page-wide buttons, {@link WizardSnapshot.BulkFilter#wholeProject()}) sweeps every entity of the project,
 	 * unchanged. One method either way: the "Accept all of this entity" / "Reject all shown of this entity"
 	 * card buttons are not a second implementation, only a narrower call of this same one.
 	 * <p>
-	 * <b>Quality-block-bulk lot (2026-09-23, the product owner: "j'aurais aime un accept/reject all au niveau des
-	 * revues liees a la qualite"):</b> a non-null {@code pFilter.natures} restricts the sweep to the inline
+	 * <b>Quality-block-bulk lot (2026-09-23: an accept/reject all at the level of the
+	 * quality reviews):</b> a non-null {@code pFilter.natures} restricts the sweep to the inline
 	 * proposal lines of exactly those natures - the entity/attribute/mapping loop is skipped entirely (a
 	 * "quality-only" bulk never touches an entity's own accept/reject state).
 	 * <p>
-	 * <b>Threshold-left-out lot (2026-09-23, coordinator finding on project Personnes: "Quand je clique sur
-	 * Accept all, toutes les cleaning steps de Sample n'ont pas ete acceptees"):</b> a row below the threshold
+	 * <b>Threshold-left-out lot (2026-09-23, finding on project Personnes: after Accept all, not every
+	 * cleaning step of Sample had been accepted):</b> a row below the threshold
 	 * used to be silently dropped, with no trace in the notice. {@link WizardRules#bulkEligibility} now
 	 * classifies every row into decided / refused-by-a-rule / left-out-below-threshold, and the notice names
 	 * all three, with the lowest left-out confidence, whenever at least one row was left out -
 	 * {@link WizardSnapshot.BulkFilter#includeBelowThreshold} (the per-card checkbox) sweeps those rows in
 	 * instead, exactly like raising the threshold for this one card only.
 	 * <p>
-	 * <b>Apply-visibility lot (2026-09-23, coordinator finding on project Personnes):</b> a SCRIPT_CONSTRAINT
+	 * <b>Apply-visibility lot (2026-09-23, finding on project Personnes):</b> a SCRIPT_CONSTRAINT
 	 * row this sweep just accepted is queued for the apply only when {@link
 	 * WizardRules#capabilityApplyGate} finds its zone's model already generated - one whose zone is not ready
 	 * yet is left {@code ACCEPTED} with no apply attempt (which would only fail the same way every time), and
@@ -3570,7 +3569,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * Bulk-mapping-cascade lot (2026-09-23, coordinator finding on project Personnes): explicit, single-click
+	 * Bulk-mapping-cascade lot (2026-09-23, finding on project Personnes): explicit, single-click
 	 * un-blocking of an attribute a bulk reject/re-accept cycle left with no working mapping - see
 	 * {@link WizardData#reopenOrphanedMappings}'s own Javadoc for why this is a dedicated action rather than
 	 * folded silently into {@link #bulkStaging}.
@@ -3657,11 +3656,11 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 
 	/**
 	 * Lot C3 (2026-09-24): same idea as {@link #generateStagingModel}, restricted to {@link StagingLoadRun#LOAD} -
-	 * a real transfer over the whole project's landing tables, which the coordinator's own timing notes (this
+	 * a real transfer over the whole project's landing tables, which the timing notes (this
 	 * class's earlier Javadoc, before this lot) already called out as comfortably minutes-long on a real project.
 	 * Administrators only, re-checked here.
 	 *
-	 * @param pScopeAll volume-guards lot (2026-09-28, task item 2): the posted "Recompute every row" checkbox
+	 * @param pScopeAll volume-guards lot (2026-09-28): the posted "Recompute every row" checkbox
 	 *            ({@code mdmfStagingScopeAll}) - {@code false} (the default, unchecked) runs the ordinary
 	 *            incremental transfer; {@code true} forces a full re-transform of every landing row. See
 	 *            {@code StagingLoadRun#start(Session, Adaptation, String, java.util.List, boolean)}'s own Javadoc.
@@ -3933,8 +3932,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 
 	/**
 	 * One suspect-pair decision from the "Matching results" queue - re-checks the administrator role server
-	 * side (the buttons already render disabled otherwise - task brief: "re-check server side, show
-	 * refusals") and otherwise calls {@link RecordLineageReader#decideSuspect} exactly as {@code
+	 * side (the buttons already render disabled otherwise; a refusal is shown) and otherwise calls {@link RecordLineageReader#decideSuspect} exactly as {@code
 	 * RecordLineageUserService}'s own lineage screen does, never a second write path. Failures are surfaced
 	 * as {@link #matchDecisionError}, shown on the entity's own results block on the repaint.
 	 */
@@ -4087,7 +4085,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * "Merge the N pairs >= threshold" (task item 5) - re-reads the entity's CURRENT pending pairs fresh
+	 * "Merge the N pairs >= threshold" - re-reads the entity's CURRENT pending pairs fresh
 	 * (never trusts whatever the last render showed, which could be stale by the time this click lands),
 	 * decides each eligible one exactly like {@link #decideMatchPair} (same write path), and reports how many
 	 * succeeded/were refused. A single pair's failure never stops the rest.
@@ -4192,7 +4190,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * pre-check (the same ceremony {@link com.on.ebx.factory.project.StepResetPlan#validate} itself applies -
 	 * kept here too, synchronously, since {@link StepResetRun#start} no longer validates before enqueuing: a
 	 * mistyped project code would otherwise only surface after a full queue/run/poll round trip instead of at
-	 * once). Volume-operations lot 8b (2026-09-28, task 3): the actual reset now runs as a {@link StepResetRun}
+	 * once). Volume-operations lot 8b (2026-09-28): the actual reset now runs as a {@link StepResetRun}
 	 * job instead of {@link StepResetter#reset} directly - the panel switches to a "running" view at once
 	 * ({@link WizardPage.StepResetView#running}), and {@link #stepResetRunRunning()}/the {@code JOBS_POLL}
 	 * branch in {@link #handle} pick the "done" report back up from {@link StepResetRun#status} once the job
@@ -4241,7 +4239,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * Volume-operations lot 8b (2026-09-28, task 3): builds the panel's "done" (or refused) view from {@link
+	 * Volume-operations lot 8b (2026-09-28): builds the panel's "done" (or refused) view from {@link
 	 * StepResetRun#status} once the job {@link #stepResetPendingKind} was tracking is no longer live - called
 	 * only from the {@code JOBS_POLL} branch of {@link #handle}. {@code status=="DONE"} reads exactly the same
 	 * {@code detailJson} shape {@link #stepResetConfirm}'s old synchronous success branch used to read from
@@ -4610,8 +4608,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	/**
 	 * Wizard-summary lot (2026-09-24): "Check the delivery domain" -> the SAME read-only route {@code
 	 * DeliveryDomainReader}/{@code GET /projects/{code}/delivery/domain} already exposes (docs/DELIVERY.md),
-	 * called directly rather than through an HTTP loopback - never a new delivery engine, per the task
-	 * brief. Any authenticated user may call it (the REST route itself carries no extra permission check,
+	 * called directly rather than through an HTTP loopback - never a new delivery engine. Any authenticated user may call it (the REST route itself carries no extra permission check,
 	 * docs/DELIVERY.md sec 4) - this class still requires a saved project.
 	 */
 	private void checkDelivery() throws OperationException
@@ -4650,7 +4647,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * (staging load counters, pipeline-step durations, unresolved reject count - {@code CockpitData} does
 	 * not carry per-entity master volumes or step durations, and duplicating its own EBX plumbing risked a
 	 * merge conflict with the parallel step 6 lot touching the same package) and {@link GoldenRecordsReader}
-	 * (master row counts, golden/pending-suspect counts, golden-record fill rate - CLAUDE.md &sect;8). Null
+	 * (master row counts, golden/pending-suspect counts, golden-record fill rate). Null
 	 * ({@link WizardPage.Model#summary} stays null) when the project has not been saved yet.
 	 */
 	private void buildSummary(final WizardSnapshot pSnapshot, final WizardPage.Model pModel)
@@ -4769,7 +4766,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		in.stagingDataspace = pSnapshot.project.stagingDataspace;
 		in.stagingOpenUrl = stagingOpenUrl;
 
-		// ---- master / matching (GoldenRecordsReader - CLAUDE.md ss8)
+		// ---- master / matching (GoldenRecordsReader)
 		final com.on.ebx.factory.master.MasterModel.Result masterModel = ProjectWizardUserService.readMasterModel(this.factory, this.projectId);
 		final GoldenRecordsReader.Result golden = this.readGoldenRecords(pSnapshot, masterModel);
 		for (final String entityName : masterModel.builtEntities)
@@ -4905,7 +4902,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 				Messages.get(ProjectWizardUserService.class, this.locale, "wizard.intake.openPoint.paused.detail", com.on.ebx.factory.wizard.IntakeScreens.pauseReasonText(this.locale, intakeStatus.pauseReason)),
 				"", 0, "");
 		}
-		// coordinator review (2026-09-24): the "Distribute" card's own rows and a "<target> not armed" open
+		// review (2026-09-24): the "Distribute" card's own rows and a "<target> not armed" open
 		// point per REALTIME target still not ARMED - same best-effort read (ebx.DistributionReader.listTargets)
 		// buildDistribution already uses for step 7, reusing its own targetRow(JsonNode) mapper so the two
 		// screens never disagree on what a target looks like.
@@ -5031,7 +5028,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		return found;
 	}
 
-	/** {@code com.on.ebx.factory.master.MasterModel.buildFromStaging} on the project's own staging entities - shared by {@link #buildSummary} and {@link #buildDistribution} (coordinator review, 2026-09-24 - "do not duplicate the entity-spec assembly"). */
+	/** {@code com.on.ebx.factory.master.MasterModel.buildFromStaging} on the project's own staging entities - shared by {@link #buildSummary} and {@link #buildDistribution} (review, 2026-09-24 - "do not duplicate the entity-spec assembly"). */
 	private static com.on.ebx.factory.master.MasterModel.Result readMasterModel(final com.onwbp.adaptation.Adaptation pFactory, final String pProjectId)
 	{
 		final ProjectMasterEntities.Result masterEntities = ProjectMasterEntities.readEntities(pFactory, pProjectId);
@@ -5042,7 +5039,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * Builds the {@code GoldenRecordsReader.EntitySpec} list (one per built master entity, its own accepted-
 	 * like business attributes) and reads golden counts/fill rates in one call - the exact assembly {@code
 	 * buildSummary} always needed for step 8's completeness card, now shared with {@code buildDistribution}'s
-	 * "the master holds N golden records" sentence (coordinator review, 2026-09-24) so the two screens never
+	 * "the master holds N golden records" sentence (review, 2026-09-24) so the two screens never
 	 * duplicate this read or disagree on the count.
 	 */
 	private GoldenRecordsReader.Result readGoldenRecords(final WizardSnapshot pSnapshot, final com.on.ebx.factory.master.MasterModel.Result pMasterModel)
@@ -5130,7 +5127,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	 * Distribution-wizard lot (2026-09-24): the EBX-bound assembly point for step 7, same "only called when the
 	 * step is the one being shown" rule as {@link #buildSummary}. Reads {@code ebx.DistributionReader}/{@code
 	 * DistributionConnections}/{@code DistributionRunner}/{@code DistributionArmingGate} directly - no HTTP
-	 * loopback (SPEC-distribution.md/CLAUDE.md 9's own in-JVM rule). Every read here is best-effort: a failure
+	 * loopback (SPEC-distribution.md's own in-JVM rule). Every read here is best-effort: a failure
 	 * (a Connectors round trip that cannot reach the MCP bridge, most likely) sets {@code
 	 * WizardPage.Model.distribution.error} instead of taking down the rest of the wizard render.
 	 */
@@ -5143,7 +5140,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		final WizardPage.DistributionModel d = new WizardPage.DistributionModel();
 		d.notice = this.distNotice;
 		d.productPanelOpen = this.distProductPanelOpen;
-		// coordinator review (2026-09-24): "the master holds N golden records" now reuses the SAME entity-spec
+		// review (2026-09-24): "the master holds N golden records" now reuses the SAME entity-spec
 		// assembly/GoldenRecordsReader.read call buildSummary already needs for step 8's completeness card -
 		// readMasterModel/readGoldenRecords, factored out right above buildSummary - rather than a second,
 		// duplicate read. Best-effort: a project whose master was never built (masterModel.builtEntities empty)
@@ -5170,7 +5167,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 				d.masterTotalRows = total;
 				d.masterTableCount = masterModel.builtEntities.size();
 			}
-			// task brief item 4: every master field name, union across every built entity - Kafka key.field
+			// every master field name, union across every built entity - Kafka key.field
 			// warning below. The reserved fields every master table carries on its own are always present.
 			d.masterFieldNames.add("id");
 			d.masterFieldNames.add("sourceSystem");
@@ -5183,7 +5180,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			{
 				d.masterFieldNames.add(fk.fieldName);
 			}
-			// round 6 (task brief item C): one row per master table, for the 7b "Table -> topic" rows
+			// round 6: one row per master table, for the 7b "Table -> topic" rows
 			// (WizardPage#renderDistributionTableDestinations) - same builtEntities/tablePath this class' own
 			// DistributionConfigurator uses to iterate tables when Configure runs.
 			for (final String entityName : masterModel.builtEntities)
@@ -5245,7 +5242,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 					{
 						row.writeOperations.add(op.asText(""));
 					}
-					// task brief item 4: a Kafka-style connector-level destination (topic/key.field) - blank for an
+					// a Kafka-style connector-level destination (topic/key.field) - blank for an
 					// ordinary connector, see ebx.DistributionConnections' own Javadoc.
 					row.topic = connection.path("topic").asText("");
 					row.keyField = connection.path("keyField").asText("");
@@ -5282,7 +5279,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			if ("NEW".equals(this.distOpenTargetId))
 			{
 				d.openTarget = new WizardPage.DistributionTargetRow();
-				// live bug fix (2026-09-25, task brief item 4): preselect the connector the "Set up" button on
+				// bug fix (2026-09-25): preselect the connector the "Set up" button on
 				// that connection's own 7a row named, when it named one this project actually offers.
 				if (!this.distOpenNewConnector.isEmpty())
 				{
@@ -5434,7 +5431,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * Coordinator review (2026-09-24): {@code DISTRIBUTION_PRODUCT_OPEN}/{@code _ADD_ASSET}/{@code _CREATE}'s
+	 * Review (2026-09-24): {@code DISTRIBUTION_PRODUCT_OPEN}/{@code _ADD_ASSET}/{@code _CREATE}'s
 	 * own re-read - {@code detect} for the live candidate/warehouse facts, merged with the PERSISTED draft
 	 * ({@link #distProductDraft}, seeded once from {@code detect}'s own {@code defaultDraft} on first open,
 	 * never re-defaulted afterwards), then {@code plan} (no write) for the contract preview/problems/warnings.
@@ -5481,7 +5478,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			pD.product.refreshMode = this.distProductDraft.refreshMode;
 			pD.product.marketplaceListing = this.distProductDraft.marketplaceListing;
 
-			// coordinator review (2026-09-24): a first pass collects every candidate's own label, keyed by its
+			// review (2026-09-24): a first pass collects every candidate's own label, keyed by its
 			// candidate key, so a child row's own row (built in the second pass below) can name its parent
 			// ("Nested in <PARENT>") - ProductPlan.Candidate.parentKey is the OTHER candidate's key, never its
 			// label (distribution/product/ProductPlan.java, read there, not imported here).
@@ -5533,7 +5530,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * Coordinator review (2026-09-24): every table/asset key {@link #distProductDraft} already knows about
+	 * Review (2026-09-24): every table/asset key {@link #distProductDraft} already knows about
 	 * ({@link ProductDraftState#included}'s keys - seeded by {@link #buildDistributionProduct}, which always
 	 * runs before any action on this panel since {@code model()} calls it unconditionally once the panel is
 	 * open) gets its ticked state re-read from the posted checkbox set ({@code
@@ -5575,7 +5572,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * Coordinator review (2026-09-24): the JSON body {@code DataProductPublication.plan}/{@code .create} take,
+	 * Review (2026-09-24): the JSON body {@code DataProductPublication.plan}/{@code .create} take,
 	 * built from the PERSISTED draft ({@link #distProductDraft}) - {@code ProductPlan.plan}'s own contract
 	 * (read in that class, not imported here) means a table absent from {@code tables} is excluded by default,
 	 * so only INCLUDED, non-added-asset keys need an explicit entry; an added catalogue asset only needs its id
@@ -5665,7 +5662,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			body.put("retireMode", pPosted.distRetireMode);
 			body.put("retireUndoneMerges", pPosted.distRetireUndoneMerges);
 		}
-		// round 6 (task brief item C): only present at all when the 7b panel actually rendered "Table -> topic"
+		// round 6: only present at all when the 7b panel actually rendered "Table -> topic"
 		// rows (a Kafka connector) - DistributionReader.upsertTarget's own partial-field discipline then leaves
 		// a non-Kafka target's tableDestinations untouched instead of wiping it to "".
 		if (!pPosted.distTableDestinations.isEmpty())
@@ -6026,15 +6023,14 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		// built from FactoryLinks.cockpitUrl) is armed the same way, so the Cockpit's Close (which already runs
 		// originReturnScript) comes back to this wizard instead of the native Project table. Matched on the
 		// href rather than a class so no call site can be forgotten.
-		// Same day, measured live: the stored address must be built here (project + current step), EBX drops
+		// Same day: the stored address must be built here (project + current step), EBX drops
 		// serviceParams from the wizard's own address - see FactoryHtml#originCaptureScript(String, String, List).
 		pWriter.addJS_cr(FactoryHtml.originCaptureScript(FactoryHtml.userId(this.session), ".mdmf-feed-designer-link, .mdmf-feed-matrix-link, a[href*=\"service=FactoryCockpit\"], a[href*=\"service=TransferRejectReview\"]",
 			this.returnUrlsByStep()));
 		// source-onboarding lot (2026-09-23): the onboarding panel's two Connectors links (WizardPage's own
 		// CONNECTORS_TABLE_URL constant) - same rewrite ProjectExplorerUserService's own script applies to its
 		// Wizard/Cockpit links, so they stay inside whatever perspective this wizard itself was opened in
-		// instead of dropping into ebx-ui's perspective-agnostic browser (CLAUDE.md ss9's own note on this link
-		// family).
+		// instead of dropping into ebx-ui's perspective-agnostic browser.
 		pWriter.addJS_cr("(function(){var m=/\\/ui\\/custom\\/([^\\/]+)\\//.exec(window.top.location.pathname);if(!m)return;"
 			+ "var o='/ui/advanced/data/',n='/ui/custom/'+m[1]+'/data/';"
 			+ "document.querySelectorAll('a[href*=\"'+o+'\"]').forEach(function(a){a.setAttribute('href',a.getAttribute('href').split(o).join(n));});})();");
@@ -6340,8 +6336,8 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			// confirmation for as long as nobody has decided them, long after DeducedScanRun itself is DONE).
 			// Reuses snapshot.sources (every ProjectSource row of the project, already read above) rather than
 			// a second raw query - a deduced-scan candidate is, by construction, an application already added
-			// through the normal step-2 flow whose official scan found nothing (task brief: "a project source
-			// whose connection has no catalog operation" - the ProjectSource already exists at that point).
+			// through the normal step-2 flow whose official scan found nothing (a project source
+			// whose connection has no catalog operation - the ProjectSource already exists at that point).
 			if (catalogForPending != null)
 			{
 				for (final WizardSnapshot.SourceInfo pendingSource : snapshot.sources)
@@ -6368,7 +6364,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			// the paused-on-a-WAITING-table state (LandingRun.maybeCloseStep keeps the step RUNNING for exactly
 			// that reason), which is deliberate: the wizard keeps showing the grid/banner/Stop button until the
 			// run is truly over, not just until the executor happens to be idle.
-			// live bug fix (coordinator, 2026-09-24, bug 6): pass the session so status() can reconcile the
+			// bug fix (2026-09-24, bug 6): pass the session so status() can reconcile the
 			// progress grid against each table's own real LandingTable.status (a table built/loaded through the
 			// Advanced disclosure's "Generate the landing" button, in parallel, would otherwise never be
 			// reflected here) - see LandingRun.status's own updated Javadoc.
@@ -6471,7 +6467,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		model.sourceDraft = this.sourceDraft;
 		model.pickedCatalogSourceId = this.pickedCatalogSourceId;
 		model.pickedCatalogSourceSchemas.addAll(this.pickedCatalogSourceSchemas);
-		// source-onboarding lot (2026-09-23; revised after coordinator review the same day): every onboard*
+		// source-onboarding lot (2026-09-23; revised after review the same day): every onboard*
 		// field is plain instance state, copied here - model() must NEVER call SourceOnboarder itself
 		// (connections() is a live connectors_list MCP round trip; the earlier revision called it
 		// unconditionally on every render, which meant every wizard postback, on any step, paid for it - now
@@ -6539,9 +6535,8 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		// code. compareFieldNames = the entity's own non-technical, non-key attributes (StagingAttribute names
 		// double as master field names - master.MasterModel derives them 1:1), capped inside the builder.
 		// wave 2 (2026-09-30, lot V2-A): NOTHING is computed here any more. Volume-4 gated MatchingResultsBuilder.build with
-		// "this step is shown, or first render" - but every fresh navigation is a first render, so at 100 000 rows every step
-		// of the wizard waited 32-46 s on the whole-table aggregates and the add-on group reads behind this block (thread dumps:
-		// queryStateSourceCounts / queryMergedGroupsCount / queryBandSegments / MetadataServiceImpl.findRecordsInGroup). The
+		// "this step is shown, or first render" - but every fresh navigation is a first render, so every step
+		// of the wizard waited on the whole-table aggregates and the add-on group reads behind this block (queryStateSourceCounts / queryMergedGroupsCount / queryBandSegments / MetadataServiceImpl.findRecordsInGroup). The
 		// block is now computed when it can change (end of MatchingConfigurator.run for each entity, the MatchingResultsRun
 		// refresh job queued by a decision or by the "Refresh results" button), stored in the entity's latest MATCHING_RUN
 		// PipelineStep detail, and only READ here - it rides on the plan.runStep the snapshot already read, so it costs no extra
@@ -6612,12 +6607,12 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		// step-reset lot (2026-09-23): plain instance state, same convention as keyStudy/onboard*/previewTableId
 		// above - rebuilt only by STEP_RESET_PLAN/STEP_RESET_CONFIRM/STEP_RESET_CANCEL, never by a plain render.
 		model.stepReset = this.stepReset;
-		// volume-operations lot 8b (2026-09-28, task 3): fed into the jobs banner - see stepResetPendingKind's own Javadoc.
+		// volume-operations lot 8b (2026-09-28): fed into the jobs banner - see stepResetPendingKind's own Javadoc.
 		model.stepResetRunRunning = !this.stepResetPendingKind.isEmpty() && this.stepResetRunRunning();
 		// wizard-summary lot (2026-09-24): only computed when step 7 is actually the one being shown - every
 		// other step's postback (the overwhelming majority) never pays for the extra EBX reads/GoldenRecordsReader
 		// table scan this builds.
-		// fix/wizard-live-wave1 (2026-09-24, live bug item 11): that optimisation assumed step 7 would only ever
+		// fix/wizard-live-wave1 (2026-09-24, bug item 11): that optimisation assumed step 7 would only ever
 		// be "the one being shown" through a server round trip that posted mdmfStep=7 - but wizard.js switches
 		// steps PURELY CLIENT SIDE (WizardPage renders all 7 panels up front, hidden/shown by CSS, no round trip
 		// - see wizard.js's own "step switching" comment), and none of step 7's own controls posts back with
@@ -6631,8 +6626,8 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		// real data by the time the browser can jump there with no further trip to the server.
 		model.deliveryCheckSummary = this.deliveryCheckSummary;
 		// wave 2 (2026-09-30): no longer also on the first render - buildSummary reads the master tables (GoldenRecordsReader:
-		// record/golden counts and one fill-rate count per attribute, whole-table aggregates) and was part of the 32-46 s first
-		// render at 100 000 rows on EVERY step. Same deferral as the distribution step below: the panel is marked deferred, the rail's
+		// record/golden counts and one fill-rate count per attribute, whole-table aggregates) and made the first
+		// render of EVERY step slow. Same deferral as the distribution step below: the panel is marked deferred, the rail's
 		// own step 8 button posts STEP_VIEW, and wizard.js loadDeferredStep does the same for Back/Next and the goto-step links. The
 		// aggregates themselves are cached (GoldenRecordsCache), so a second view costs nothing until a load or a decision changes them.
 		final boolean centralisation = snapshot.project != null && WizardRules.CENTRALISATION.equals(snapshot.project.style);
@@ -6657,8 +6652,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 		// distribution-wizard lot (2026-09-24): only when this step is the one being shown.
 		// perf/wizard-distribution-lazy (2026-09-27): no longer also on the first render. buildDistribution lists
 		// every connection (connectors_list + one connectors_describe per connector) and runs a live "select 1"
-		// on the Snowflake connection: measured on PersVol6 (kernel.log 2026-09-27 00:24), it was ~10 s of an
-		// 11 s wizard opening, for a step most openings never show. Step 7 is instead marked deferred, and
+		// on the Snowflake connection, for a step most openings never show. Step 7 is instead marked deferred, and
 		// reached through a server round trip: the rail's own STEP_VIEW, or wizard.js when Back/Next or a
 		// goto-step link shows the placeholder (WizardPage.Model#distributionDeferred).
 		if (model.currentStep == WizardRules.STEP_DISTRIBUTION)
@@ -6717,7 +6711,7 @@ public final class ProjectWizardUserService implements UserService<TableViewEnti
 			+ ",measure:" + ProposalReviewUserService.jsString(Messages.get(ProjectWizardUserService.class, pLocale, "review.progress.measure"))
 			+ ",repropose:" + ProposalReviewUserService.jsString(Messages.get(ProjectWizardUserService.class, pLocale, "review.progress.repropose"))
 			+ ",simulate:" + ProposalReviewUserService.jsString(Messages.get(ProjectWizardUserService.class, pLocale, "wizard.progress.simulate"))
-			// source-onboarding lot (2026-09-23; revised after coordinator review the same day): OPEN/PICK/REFRESH
+			// source-onboarding lot (2026-09-23; revised after review the same day): OPEN/PICK/REFRESH
 			// read live Connectors state (connectors_list, and for PICK/REFRESH also connectors_describe/
 			// connectors_catalog_source), CATALOG/SCAN are real MCP writes - see wizard.js's own action-handler
 			// comment for which of the seven actions gets a toast at all (SOURCE_ONBOARD_USE/CLOSE do not: both

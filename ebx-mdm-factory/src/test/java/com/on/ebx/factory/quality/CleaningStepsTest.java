@@ -67,7 +67,7 @@ public final class CleaningStepsTest
 		final CleaningSteps.Result changed = CleaningSteps.applyStep(CleaningSteps.TRIM, null, "  Acme  ", null, null);
 		CleaningStepsTest.check("trims and reports changed", "Acme".equals(changed.value) && changed.changed);
 		final CleaningSteps.Result clean = CleaningSteps.applyStep(CleaningSteps.TRIM, null, "Acme", null, null);
-		CleaningStepsTest.check("already trimmed: not changed (the task's own zero-defect rule)", "Acme".equals(clean.value) && !clean.changed);
+		CleaningStepsTest.check("already trimmed: not changed (zero-defect rule)", "Acme".equals(clean.value) && !clean.changed);
 	}
 
 	private static void collapseSpaces()
@@ -117,7 +117,7 @@ public final class CleaningStepsTest
 	/**
 	 * PLAN.md 2026-09-21: CRM/ERP city spellings that only coincide once accents are stripped AND the case is
 	 * folded ({@link CleaningSteps#UPPER} separately) - {@code "Zürich"} -&gt; {@code "Zurich"}. Also covers the
-	 * task's own worked examples for the Latin letters {@code Normalizer}'s NFD form does not decompose ({@code
+	 * worked examples for the Latin letters {@code Normalizer}'s NFD form does not decompose ({@code
 	 * "Straße"}, {@code "Łódź"}) and the "leave everything else alone" rules: case is untouched, punctuation and
 	 * spacing are untouched, an already-ASCII value is a no-op, and a non-Latin script (Greek, Cyrillic) is left
 	 * completely unchanged since it carries no combining mark to strip - this is a diacritic stripper, never a
@@ -175,7 +175,7 @@ public final class CleaningStepsTest
 			"ACME CORP".equals(CleaningSteps.foldKey("Acme Corp")));
 	}
 
-	/** The real REGISTRATION_NO shapes docs/NORMALISATION.md sec 1.6 measured live: a Swiss UID with dots, a German number with a space, a French SIREN with inner spaces. */
+	/** The REGISTRATION_NO shapes of docs/NORMALISATION.md sec 1.6: a Swiss UID with dots, a German number with a space, a French SIREN with inner spaces. */
 	private static void normaliseIdentifierOnRealRegistrationNoShapes()
 	{
 		CleaningStepsTest.check("Swiss UID: CHE-106.831.974 -> CHE106831974",
@@ -198,7 +198,7 @@ public final class CleaningStepsTest
 	// ----------------------------------------------------------------------------------------------------- country
 
 	/**
-	 * The exact 16 distinct spellings measured live on ACCOUNT.BILLING_COUNTRY (docs/NORMALISATION.md sec 1.8),
+	 * The 16 distinct spellings of ACCOUNT.BILLING_COUNTRY (docs/NORMALISATION.md sec 1.8),
 	 * against a Country reference fixture shaped like the real Geographies/Country table (Alpha2Code/Alpha3Code/
 	 * Name/NameFR) - asserting which resolve WITHOUT any synonym, exactly reproducing the study's own tier split.
 	 */
@@ -330,7 +330,7 @@ public final class CleaningStepsTest
 
 	// ------------------------------------------------------------------------------------------------------ fixtures
 
-	/** A Country reference fixture shaped like the real Geographies/Country table read live 2026-09-20: Alpha2Code (the code), Name, NameFR, Alpha3Code as label fields. */
+	/** A Country reference fixture shaped like the real Geographies/Country table: Alpha2Code (the code), Name, NameFR, Alpha3Code as label fields. */
 	private static Map<String, Map<String, String>> countryTable()
 	{
 		final Map<String, List<String>> rows = new LinkedHashMap<String, List<String>>();

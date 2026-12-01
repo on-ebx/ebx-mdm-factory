@@ -3,7 +3,7 @@ package com.on.ebx.factory.distribution;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
- * Distribution round 4 fix (2026-09-26, live bug on DistribTest, task brief item 1 - "false success"):
+ * Distribution round 4 fix ("false success"):
  * {@code connectors_sync} answers WITHOUT a JSON-RPC/MCP tool error even when the actual publish failed - the
  * transport-level {@code McpClient.ToolResult#error} (the endpoint's own {@code isError}, read from
  * {@code data.has("error")} on the Connectors side - {@code ebx-connectors}'
@@ -16,13 +16,11 @@ import com.fasterxml.jackson.databind.JsonNode;
  * and the aggregate counters {@code ebx-connectors}' {@code ConnectorsTools#putOutcome} computes from them
  * ({@code ok}/{@code errors}/{@code failed}/{@code partial}/{@code skipped}/{@code noData}/{@code status}).
  * <p>
- * Measured live, 2026-09-26, DistribTest project, target {@code KafkaMdmDistribTest} (mapping 302, broker
- * down): {@code connectors_log_search} showed {@code status: ERROR, message: "Kafka publish to
- * mdm.distribtest.person failed: org.apache.kafka.common.errors.TimeoutException: Topic
- * mdm.distribtest.person not present in metadata after 10000 ms.", runId: R20260926-133426-0004} while the
- * {@code connectors_sync} MCP call that produced it answered a plain, non-error result - the Factory's own
- * {@code DistributionEvent} row for that same send read {@code status SENT, attempts 1, message null},
- * because {@code DistributionDispatcher}/{@code DistributionRunner} trusted {@code ToolResult.error} alone.
+ * For example, with a Kafka target whose broker is down, {@code connectors_log_search} shows {@code status: ERROR, message: "Kafka publish to
+ * <topic> failed: org.apache.kafka.common.errors.TimeoutException: Topic <topic> not present in metadata after 10000 ms."} while the
+ * {@code connectors_sync} MCP call that produced it answers a plain, non-error result - the Factory's own
+ * {@code DistributionEvent} row for that same send would read {@code status SENT, attempts 1, message null},
+ * if {@code DistributionDispatcher}/{@code DistributionRunner} trusted {@code ToolResult.error} alone.
  * <p>
  * This class is now the ONLY place allowed to decide whether a {@code connectors_sync} call actually
  * succeeded - both callers ({@code DistributionRunner#send}, one call per mapping/table of a full or changed
@@ -39,8 +37,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * {@code failed}/{@code partial}/{@code skipped}/{@code noData}/{@code status} fields through the SAME
  * {@code ConnectorsTools#putOutcome}, and both list per-record outcomes under {@code results[]}, each carrying
  * its own {@code status}/{@code message}/{@code errors[]} (read directly off {@code ebx-connectors}' source,
- * {@code ConnectorsTools.java} and {@code SyncResult.java}, 2026-09-26 - not a live capture of the JSON, since
- * this session was read-only against the instance; the shape is exact, not inferred).
+ * {@code ConnectorsTools.java} and {@code SyncResult.java}).
  */
 public final class SyncOutcome
 {

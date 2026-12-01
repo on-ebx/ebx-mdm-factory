@@ -8,8 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * The catalog's per-asset "read recipe" (read-recipe lot, 2026-09-24, {@code docs/read-recipe-contract.md}
- * section 1 of that lot's shared contract): how a landing table's flow should read ALL of the asset's rows,
+ * The catalog's per-asset "read recipe" (read-recipe lot, 2026-09-24): how a landing table's flow should read ALL of the asset's rows,
  * entirely decided by the connector that catalogued it (Salesforce's own SOQL query operation, a SQL
  * dialect's SELECT, a file connector's {@code read}, EBX's own record read) - the landing generator no
  * longer decides this per connector TYPE the way {@link LandingFlow#dialectFor}/{@code Table#fileFeed} used
@@ -112,7 +111,7 @@ public final class ReadRecipe
 	/**
 	 * What one landing table should do with the asset it was planned from - the pure decision behind the
 	 * contract's rule "an asset without a recipe (or with scanState != CONFIRMED) -> that table FAILS with a
-	 * clear message", refined by the coordinator's own preference (task brief): a MISSING recipe (an asset
+	 * clear message", refined: a MISSING recipe (an asset
 	 * scanned before {@code readRecipe} existed, or a legacy row) falls back to the old per-connector-type
 	 * generator ({@link LandingFlow#dialectFor}/{@code Table#fileFeed}) rather than failing outright, with a
 	 * WARN the caller records on the table - only a genuinely blocking state (a deduced table not yet

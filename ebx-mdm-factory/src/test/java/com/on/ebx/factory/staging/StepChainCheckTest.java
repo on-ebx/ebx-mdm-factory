@@ -9,7 +9,7 @@ import com.on.ebx.factory.quality.CleaningSteps;
 import com.on.ebx.factory.quality.Detectors;
 
 /**
- * JUnit-free: run the main, a failure throws. Lot E (2026-10-17, coordinator addition (a)): the whole chain of cleaning steps, on the raw values.
+ * JUnit-free: run the main, a failure throws. Lot E (2026-10-17, addition (a)): the whole chain of cleaning steps, on the raw values.
  */
 public final class StepChainCheckTest
 {
@@ -78,10 +78,10 @@ public final class StepChainCheckTest
 			CleaningSteps.UPPER, null), NormalisationProfilerTest.counts("N/A", 2, "abc", 1), CleaningSteps.Lookups.empty()).get(0).changedRows == 2L);
 	}
 
-	/** The real web mobile numbers of the B2C files: the live chain 110/112 is found, and its repair leaves a redundant step. */
+	/** The real web mobile numbers of the B2C files: the chain 110/112 is found, and its repair leaves a redundant step. */
 	private static void theLiveWebMobileNumbers() throws Exception
 	{
-		final File dir = new File(System.getProperty("mdmf.b2cDir", "test-landing-b2c-2026-10-17/fichiers"));
+		final File dir = new File(System.getProperty("mdmf.b2cDir", ""));
 		final File web = new File(dir, "ECOM_Clients.json");
 		if (!web.isFile())
 		{

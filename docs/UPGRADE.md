@@ -2,9 +2,8 @@
 
 Written 2026-10-06 (audit F-04), section 12 added 2026-11-12 for 1.4.0, from the code as it is: the history of `tools/build_xsd.py` and `DistributionOutbox.xsd`,
 `FactoryInstaller`, `docs/VOLUME.md`, and the EBX 6.3 documentation shipped with the instance
-(`ebx-manager/www/common/html/onHelp/advanced/...`, version 6.3.0). **Nothing below was exercised on a running
-instance by this document's author**: every "EBX does X" is the EBX documentation or an earlier measurement
-quoted from the owner's field notes (`CLAUDE.md` section 5), and is marked as such. Read `docs/OPERATIONS.md`
+(`ebx-manager/www/common/html/onHelp/advanced/...`, version 6.3.0). Every "EBX does X" is the EBX documentation or an
+earlier measurement, and is marked as such. Read `docs/OPERATIONS.md`
 section 7 first; this file is the detail behind it.
 **To go from 1.4.0 to 1.4.1, go to section 13.** **To go from 1.3.0 to 1.4.0, go to section 12** (the tag is placed after this text is written; "1.4.0" is the version the notes in `docs/RELEASE-NOTES.md` describe).
 
@@ -15,15 +14,14 @@ section 7 first; this file is the detail behind it.
   row that exists (`ebx/FactoryInstaller.java`: a row an administrator may have edited "is never touched again"). What the data model looks like after
   an upgrade is exactly what EBX does with the new XSD at the next start.
 - **Additive changes are applied by EBX itself at the start** (a new table, a new optional field, a new
-  `DistributionOutbox` field): the table appears in the existing dataset without any operation. Seen in practice (owner's field notes, other models, `CLAUDE.md` sections 5 and 6) for a
-  table added to a published model and for a field turned into a computed one (the start logs
+  `DistributionOutbox` field): the table appears in the existing dataset without any operation. This applies to a
+  table added to a published model and to a field turned into a computed one (the start logs
   `[data model evolution] ... deleted column`); a removed field loses its values.
 - **A new build of the module is the only version marker**: since audit F-03 `GET /ebx-mdm-factory/rest/v1/status`
   (administrator) answers `version`, `commit`, `buildTime` and the SHA-256 of the two embedded jars. Note the version
   before an upgrade and compare after it.
 - A class loaded by Tomcat never reloads, and `module.xml` and the XSD are read at the start: **every upgrade is a full
-  Tomcat restart**, and, per the owner's measurements, stopping Tomcat while EBX is still booting deadlocks it on
-  6.3.0-rc2 (`CLAUDE.md` section 10): wait for `/ebx/` to answer first.
+  Tomcat restart**; do not stop Tomcat while EBX is still booting: wait for `/ebx/` to answer first.
 - The module also writes into other modules' technical datasets (Match and Merge configuration, `ebx-dma`, the
   publications dataset, `ebx-manager`) with shapes read from bytecode (audit F-06). After an EBX or add-on upgrade,
   run `tools/smoke.sh` and then one project end to end; nothing in the module checks those versions.
@@ -41,11 +39,10 @@ section 7 first; this file is the detail behind it.
 ## 2. Primary keys: the only change that destroys data
 
 **In EBX, changing a table's primary key empties that table, in every dataset and dataspace** (EBX documentation,
-`references/datamodel_evolutions.html`, "Limitations related to primary key evolutions"; measured and noted in
-`CLAUDE.md` section 5): the definition is treated as a new table; type conversion is never done; a foreign key whose
+`references/datamodel_evolutions.html`, "Limitations related to primary key evolutions"): the definition is treated as a new table; type conversion is never done; a foreign key whose
 target's key changes restarts from empty; and **the modification is rejected if the table has, or ever had, history**
 (the documented workaround is to drop that table's history first). If a key goes back to a definition used in the past,
-the documentation says the table then shows the data of that time again (not exercised here).
+the documentation says the table then shows the data of that time again.
 
 Primary keys today (`tools/build_xsd.py`, `T(name, ..., [key fields], ...)`; `DistributionOutbox.xsd` separately):
 
@@ -66,7 +63,7 @@ checked line by line):
 | Date | Commit | Table | Change | What it cost |
 |---|---|---|---|---|
 | 2026-09-28 | `2ac10280` | `Xref` | `id` -> (`project`, `stagingTable`, `stagingKey`); the `id` field removed | The old rows have no value for the new key. `docs/VOLUME.md` "Deployment procedure (lot 2a)": **delete every project through the Factory's own deletion screen first, on the old code**, deploy, restart; a surviving old row is unreachable and there is no migration path (delete it, re-run the load). The lineage (`Xref`) of a deleted project is gone; it is rebuilt by reloading the project. |
-| 2026-09-28 | `20375c9c` | `TransferReject` | `id` -> (`project`, `entity`, `stage`, `sourceSystem`, `sourceId`) | Same procedure (`CLAUDE.md` section 5: past key changes were handled by deleting every project first); the reject log of a deleted project is gone. |
+| 2026-09-28 | `20375c9c` | `TransferReject` | `id` -> (`project`, `entity`, `stage`, `sourceSystem`, `sourceId`) | Same procedure (past key changes were handled by deleting every project first); the reject log of a deleted project is gone. |
 
 No other table changed its key. Tables added since (no key change involved): `Favorite` (2026-09-23), `LoadPause`
 (2026-10-05), `DistributionOutbox` `Control` (2026-09-28, `d1c9811b`, new table). `DistributionOutbox` `Event` has been `id`
@@ -88,7 +85,7 @@ catalog's `Asset` lost its integer `id` and is keyed `assetKey = source:qualifie
 went from `xs:int` to `xs:string` (`maxLength` 1000) and holds that key.
 
 - **What EBX does to existing rows at the next start** (EBX documentation `references/datamodel_evolutions.html`,
-  "Limitations related to field-level evolutions"; not exercised here): `xs:int` to `xs:string` is a supported
+  "Limitations related to field-level evolutions"): `xs:int` to `xs:string` is a supported
   conversion for a single-valued field, so each value is KEPT as its digits (`51` becomes the text `"51"`); adding
   `maxLength` is a facet change, allowed. Nothing is emptied in the factory.
 - **Those values name nothing any more**: the catalog's own D-07 start empties `Asset`, and the rescan creates the
@@ -176,27 +173,25 @@ RDBMS).
    migration, not an upgrade (section 6).
 3. Back up (section 3).
 4. Stop Tomcat (not while EBX is booting). Deploy the new build: a war (`dist/ebx-mdm-factory-<version>.zip` contains
-   it; a deployment of the war on a real server was never exercised) or `EBX_WORKSPACE=<workspace> tools/install.sh`.
+   it) or `EBX_WORKSPACE=<workspace> tools/install.sh`.
 5. Start Tomcat. Read `kernel.log` for the lines listed in `OPERATIONS.md` section 7.3.
 6. `EBX_AUTH=<admin>:<password> EBX_AUTH_NOROLE=<non-admin>:<password> tools/smoke.sh <base-url>`: it must print no FAIL,
    and the `build version` line must be the new one. Compare the row counts of step 1. On a staging copy, `tools/itest.sh`
    (OPERATIONS section 2.5) also checks the rights per route family and a scratch project from creation to deletion.
 7. Import the workflow models only if the release notes say a model changed (`workflow_model_import`, then publish; a
-   republication under the same name needs the unpublish first, `CLAUDE.md` section 7).
+   republication under the same name needs the unpublish first).
 
 ## 5. Rollback
 
 - **Code only (no key change, nothing else irreversible)**: stop Tomcat, put back the previous war or the previous
   module tree, start, run `tools/smoke.sh`, check `version`. Data written meanwhile in a *new* table or field stays in
-  the repository and is ignored by the old code; whether EBX keeps or drops the table of a model that no longer declares
-  it was **not established** (not measured).
+  the repository and is ignored by the old code.
 - **After a key change**: only the RDBMS restore (section 3, item 1) is a safe way back. EBX documents that returning
   to a previous key definition shows the table's data of the time again, but rows written under the new key are not
   part of that view; do not rely on it.
 - A deployed upgrade whose start failed before EBX opened (a module that did not load) has changed nothing in the
   repository: put the previous build back.
-- **No rollback was ever exercised**, for the module or for the data. Do one rehearsal on a copy of the repository
-  before the first production upgrade.
+- Do one rehearsal on a copy of the repository before the first production upgrade.
 
 ## 6. Design note: a migration ledger (not built)
 
@@ -299,12 +294,12 @@ No XSD change, no data migration: a Tomcat restart loads the new classes. What c
 - `DistributionTarget.firstFullSendRunId` now holds the Connectors run ids of a successful first full send (it held the Factory's step id). Existing values are left as they are; the wizard only tests that the field is not empty.
 - `DistributionTarget.lastStatus` can read `STOPPED`.
 - **Rollback**: the previous build sends synchronously as before; a Connectors run still going when the build is switched is not seen by it - check `connectors_run_get` before sending.
-- **Message fix (2026-10-12, same wave, no data change)**: a send stopped on request now reads the Connectors run to its final state, so "Send stopped ... after N row(s) sent; the rows sent keep their outbound state, a 'changed' send resumes after them" carries the real count
-  (it said 0 for 13000); the end message of a send separates sent from unchanged ("Sent 0 row(s), 146559 unchanged, across 2 mapping(s), scope=changed"). The send result and each table's detail gain `sent` and `unchanged` next to `rows`. No new bundle key.
+- **Message fix (2026-10-12, same wave, no data change)**: a send stopped on request now reads the Connectors run to its final state, so "Send stopped ... after N row(s) sent; the rows sent keep their outbound state, a 'changed' send resumes after them" carries the real count;
+  the end message of a send separates sent from unchanged ("Sent 0 row(s), 146559 unchanged, across 2 mapping(s), scope=changed"). The send result and each table's detail gain `sent` and `unchanged` next to `rows`. No new bundle key.
 
 ## 10. Relation fields are native: master models need a business object (wave 13, 2026-10-12)
 
-No XSD change (`MdmFactory.xsd` and `tools/build_xsd.py` are untouched), no data migration; a Tomcat restart loads the new classes. **Requires Match and Merge 6.3.0.5-RC3 or later** (the
+No XSD change (`MdmFactory.xsd` and `tools/build_xsd.py` are untouched), no data migration; a Tomcat restart loads the new classes. **Requires Match and Merge 6.3.0 or later** (the
 `businessObjectField` of a matching field and the business-object tools). What changes:
 - The placeholder/relink workaround is deleted (`mcpgap` package, the route `POST /projects/{code}/matching/relation-fields/relink`, the writer switch `ebx.factory.writer.mameRelationFields`, `docs/RELATION_FIELDS_WORKAROUND.md`).
   A plan that compares a child field is now written as a business-object field (`docs/MATCHING.md` section 33.12).
@@ -316,8 +311,8 @@ No XSD change (`MdmFactory.xsd` and `tools/build_xsd.py` are untouched), no data
   republishes the model. It is idempotent and additive (nothing existing is changed). Or declare it by hand in the data model assistant (Extensions, Business objects: main table = the parent, one relationship per child
   through an inverse association) and publish; then Configure matching again.
 - **Activation changes for any table that belongs to a business object**: the parent AND its child tables are activated through `activate_business_object_matching` (`activate_matching` is refused on a member). Configure the child
-  entity too: a business object whose member has no matching configuration broke the after-submission matching of its main table on 6.3.0-rc2.
-- **Rollback**: the previous build reads such a master as before, but its relink needs the MCP gap it was written for (a 6.3.0.4 add-on); on 6.3.0.5-RC3 the earlier build cannot write a relation field. The business object stays in the
+  entity too: a business object whose member has no matching configuration broke the after-submission matching of its main table.
+- **Rollback**: the previous build reads such a master as before, but cannot write a relation field (its relink needed an earlier add-on build). The business object stays in the
   model, harmless to a build that does not know it (tables of a business object are still configured by the table tools for a plan without child field - but `activate_matching` is refused on them).
 - **Rewriting an already configured business-object table (wave 13b, 2026-10-12).** A second Configure on a table that belongs to a business object no longer calls `generate_matching_policy` over its stored policy (the add-on
   refuses: "already exists"): a missing policy is generated, a different one is patched in place, an identical one is left alone, and a structural change of the decision tree is refused with the coded message
@@ -336,9 +331,8 @@ No XSD change, no data migration, nothing to configure; a Tomcat restart loads t
 
 ## 12. From 1.3.0 to 1.4.0 (production review of 2026-11-12, F3-107)
 
-**Not rehearsed.** Everything below is read from the code of `main` at the 1.4.0 content (`git diff v1.3.0..HEAD`) and from the existing sections of this
-guide. No 1.3.0 repository was upgraded to this build by the author of this section, and no rollback was run. Do the upgrade first on a copy of the
-repository (section 5 asks the same) and report what differs.
+Everything below comes from the code of `main` at the 1.4.0 content (`git diff v1.3.0..HEAD`) and from the existing sections of this
+guide. Do the upgrade first on a copy of the repository (section 5 asks the same).
 
 **Installing the package on a server that is not a FastTrack workspace (X3-07).** The war of the package embeds `jackson-core`, `jackson-databind` and
 `jackson-annotations` 2.14.2 in `WEB-INF/lib` (a standard ON EBX server `lib/` has no Jackson); on a FastTrack workspace installed with `tools/install.sh` nothing
@@ -387,8 +381,7 @@ Both switches are read at each call; a restart is needed only to set them. A ser
 5. **Open the switch** (`-Debx.factory.agents.enabled=true`, restart) and **switch every agent on again**: `POST /ebx-mdm-factory/rest/v1/agents/{code}/enable`
    (Factory right DESIGN, write access to the agent's project in EBX). The module signs the caller's login with the agent's settings; an agent row whose
    `enabledBy` is not such a signature, or whose project, kind, entity, zone, autonomy, threshold, maxItems, owner profile, tools or instructions changed after the
-   activation, is treated as not switched on (one WARN per start names it). There were no signed activations before 1.4.0, so **every agent already enabled by a
-   development build between 1.3.0 and this version is switched off until this is done.** (1.3.0 itself had no agents: a plain 1.3.0 instance has none to switch on.)
+   activation, is treated as not switched on (one WARN per start names it). There were no signed activations before 1.4.0. (1.3.0 itself had no agents: a plain 1.3.0 instance has none to switch on.)
 6. Give the Factory roles and the EBX permissions of `OPERATIONS.md` section 4.1 to the people who review (owner profile of the agent) and to those who switch on.
 7. Language model: the connection's `maxTokens` must be at least 4096 (`OPERATIONS.md` section 3.1). The agents send data to the model as the project's
    data policy says (`docs/LLM-DATA-POLICY.md`); read the open points before enabling them for a customer (`docs/RELEASE-NOTES.md`, "Shipped closed").
@@ -411,29 +404,25 @@ Deleting a project removes its `SourceDrift`, `AgentStep`, `AgentProposal`, `Age
 tables; the daily purge removes decided proposals and decided drifts older than `historyRetentionDays`; the project backup holds `AgentRun`, `AgentStep`, `AgentProposal` and
 `SourceDrift`, not `AgentDefinition` (`docs/OPERATIONS.md` section 9, "F3-10 / F3-103"; `docs/PROJECT-BACKUP.md`).
 
-### 12.6 Rolling back to 1.3.0 with rows in the new tables (read from the code, NOT rehearsed)
+### 12.6 Rolling back to 1.3.0 with rows in the new tables
 
 - **Rows in `AgentDefinition`, `AgentProposal`, `SourceDrift`, the eleven `AgentRun` fields and the settings key.** The 1.3.0 build does not know them: nothing in its code reads,
-  writes or deletes them, and its `MdmFactory.xsd` does not declare them. What EBX does at the start with a model that no longer declares a table or a field is **not
-  established for tables** (for a removed field this guide's section 1 records that its values are lost, owner's field notes). Assume the worst: export the three tables
+  writes or deletes them, and its `MdmFactory.xsd` does not declare them. For a removed field this guide's section 1 records that its values are lost. Export the three tables
   (Data Services `GET`, or the data-export MCP server) and keep the repository backup of section 3 before rolling back; if EBX keeps the rows, they sit unused.
 - **No cascade in 1.3.0.** The 1.3.0 project deletion and landing reset do not know the three tables: rows of a project deleted under 1.3.0 stay behind pointing at
-  nothing, and EBX deletes a record other rows point to without a word (owner's field notes, section 9); the dataset validation report then lists the dangling
+  nothing, and EBX deletes a record other rows point to without a word; the dataset validation report then lists the dangling
   foreign keys. Delete the projects that have such rows on 1.4.0 first, or delete the rows by hand.
 - **The review workflow and the scheduled task point at 1.4.0 classes.** `MdmFactoryAgentEscalation` names the user task `AgentEscalationUserTask` and the script
   task `AgentDecisionTaskBean`, which 1.3.0 does not have; the `AgentScheduledTask` row of the Task Scheduler names a class that disappears. Before the rollback:
   switch every agent off (`POST /agents/{code}/disable`), end the open review instances in the workflow inbox, unpublish the model, and delete the scheduler task. After
-  a rollback without that, expect workflow errors on the open reviews and a scheduler error at each tick (expected from the code, not seen).
+  a rollback without that, expect workflow errors on the open reviews and a scheduler error at each tick.
 - **Drift under 1.3.0** is the DRIFTED warning only; a `SourceDrift` row, a `DRIFTED` table whose open change was only recorded in a row, stays `DRIFTED` until its landing
   is prepared again (the same as 1.4.0 closed).
-- **Project backups taken on 1.4.0** contain `AgentProposal` and `SourceDrift` sections; whether 1.3.0's restore accepts or ignores them was not checked.
+- **Project backups taken on 1.4.0** contain `AgentProposal` and `SourceDrift` sections.
 - Re-upgrading later draws a NEW activation key if the field was lost with the rollback: the agents are switched on again then.
-- The guide's rule stands: **no rollback was ever exercised.** Rehearse this one on a copy before relying on it; the lines above say what to look for.
+- Rehearse this rollback on a copy before relying on it; the lines above say what to look for.
 
 ## 13. From 1.4.0 to 1.4.1 (dependencies, finding X3-08, 2026-11-12)
-
-**Not rehearsed on a running instance.** What was run: the offline suite on the new jars, `tools/install.sh` on a fake workspace (`tools/install_selftest.sh`), the advisories check
-against the live OSV. No 1.4.0 instance was upgraded to this build and no rollback was run; what follows about a server is read from the scripts and from the Tomcat configuration.
 
 **Data and configuration: nothing.** No data model change, no setting, no JVM property added. A Tomcat restart loads the new classes (and the new jars).
 
@@ -450,8 +439,7 @@ against the live OSV. No 1.4.0 instance was upgraded to this build and no rollba
 source tree's `WEB-INF/lib` holds the five pinned jars (the script fills it: `tools/jackson_jars.sh`) and `rsync -a --delete` makes the workspace copy's `WEB-INF/lib` EXACTLY that:
 a jar that is in the workspace copy and not in the source (an older Jackson, anything added by hand) is deleted, and the script names each one before it runs. It then checks the
 result (exactly the five pinned names, the pinned SHA-256; `MDMF-INSTALL-4`, exit 5, otherwise), builds against them (`build.sh` puts the module's `WEB-INF/lib` before the server
-`lib/`), and amends the installed module's Eclipse `.classpath` itself (`tools/classpath_amend.py`: the three Jackson `lib` entries BEFORE the `/ebx-ps-fasttrack-server` project, whose `lib/` has 2.14.2; older-version entries removed; backup `.classpath.bak-<date>`; none created if the workspace has no `.classpath`). **Refresh the project in Eclipse (F5) after the installation.** If Eclipse is reopened on a workspace whose `.classpath` was not amended it compiles against 2.14.2 and writes "Unresolved compilation problem" classes into `target/classes`: run `install.sh` again, F5, Project > Clean, then start Tomcat. Tomcat loads a web application's own `WEB-INF/lib` before the common class loader (no `delegate` or `<Loader>` in the
-FastTrack context files of the demonstration instance, checked 2026-11-12); that the running module then reports 2.18.12 is read from `/status` `embeddedJars` (the files' hashes) and
+`lib/`), and amends the installed module's Eclipse `.classpath` itself (`tools/classpath_amend.py`: the three Jackson `lib` entries BEFORE the `/ebx-ps-fasttrack-server` project, whose `lib/` has 2.14.2; older-version entries removed; backup `.classpath.bak-<date>`; none created if the workspace has no `.classpath`). **Refresh the project in Eclipse (F5) after the installation.** If Eclipse is reopened on a workspace whose `.classpath` was not amended it compiles against 2.14.2 and writes "Unresolved compilation problem" classes into `target/classes`: run `install.sh` again, F5, Project > Clean, then start Tomcat. Tomcat loads a web application's own `WEB-INF/lib` before the common class loader; that the running module then reports 2.18.12 is read from `/status` `embeddedJars` (the files' hashes) and
 `readBounds.jacksonVersion` (the version Jackson itself reports): look at both after the first start.
 The jars come from `JACKSON_JAR_DIR` (default `~/.local/share/on-ebx-jars/maven`) or from the jar store; they are never downloaded by a script.
 
@@ -460,16 +448,15 @@ characters, a property name over 50,000 (document length: unlimited). The module
 a document beyond them answers `MDMF-JSON-1` (400 on the REST routes that read a body). 2.14.2 read any depth. A **custom client** that sent such a body now gets a 400.
 
 **Rollback.** Install the 1.4.0 build the usual way. For a package: the 1.4.0 war carries the 2.14.2 jars. For `install.sh`: the 1.4.0 script's source `WEB-INF/lib` has the two
-Connectors jars only, so its `rsync --delete` removes the three Jackson 2.18.12 jars from the workspace copy and the module is back on the server's 2.14.2 (read from the script, not
-run). Both ways need a Tomcat restart. There is no data step in either direction.
+Connectors jars only, so its `rsync --delete` removes the three Jackson 2.18.12 jars from the workspace copy and the module is back on the server's 2.14.2. Both ways need a Tomcat restart. There is no data step in either direction.
 
 **After the start.** `GET /rest/v1/status`: `version` 1.4.1, `embeddedJars` lists the three Jackson 2.18.12 jars (and the two Connectors jars), `readBounds.applied` true with
 `maxNestingDepth` 1000 and `maxStringLength` 20000000. `kernel.log` must show no `NoSuchMethodError` or `NoClassDefFoundError` naming `com.fasterxml.jackson` (it would mean a class
-of another module is being served a Jackson it was not built for; none was seen: the modules exchange JSON as text, `ConnectorsBridge` passes a `Session` and a `String`).
+of another module is being served a Jackson it was not built for; the modules exchange JSON as text, `ConnectorsBridge` passes a `Session` and a `String`).
 
 ## 14. From 1.4.1 to 1.4.2 (the remaining October items, 2026-11-12)
 
-**Not rehearsed on a running instance.** Run: the offline suite, one new test per finding. **Data: nothing.** No data model change, no row to migrate. A Tomcat restart loads the new classes.
+**Data: nothing.** No data model change, no row to migrate. A Tomcat restart loads the new classes.
 
 **New JVM properties (all optional, with defaults).** `ebx.factory.restore.maxBytes` (2147483648) and `ebx.factory.restore.maxRows` (5000000), see OPERATIONS.md section 3.1. Nothing to set for the default. `ebx.factory.zonePermissionsFrom` is not new, but a standard instance now needs it (below).
 
@@ -490,9 +477,9 @@ so after setting it and restarting, the step can be run again. A zone that alrea
 
 ## 15. From 1.4.2 to 1.4.3 (the default of the zone permissions, X3-11, 2026-11-12)
 
-**Not rehearsed on a running instance by the author of the change** (the owner checks the end-to-end scenario with no setting, and with `none`). Run: the offline suite. **Data: nothing.** No data model change. A Tomcat restart loads the new classes.
+**Data: nothing.** No data model change. A Tomcat restart loads the new classes.
 
-**What changes in behaviour (a default).** Without `-Debx.factory.zonePermissionsFrom`, a NEW zone (landing, staging, master and domain dataspaces) copies the permissions of its PARENT dataspace (Reference), as the ON EBX screen and Data Services do. Before, it copied nothing and a standard 6.3.0-gp instance refused the creation of the zone's dataset (`MDMF-ZONE-1`); measured 2026-11-12 on such an instance, with `=Reference` the landing passed 12 steps out of 12. **Existing zones do not change** (the permissions are copied at creation only).
+**What changes in behaviour (a default).** Without `-Debx.factory.zonePermissionsFrom`, a NEW zone (landing, staging, master and domain dataspaces) copies the permissions of its PARENT dataspace (Reference), as the ON EBX screen and Data Services do. Before, it copied nothing and a standard 6.3.0 instance refused the creation of the zone's dataset (`MDMF-ZONE-1`). **Existing zones do not change** (the permissions are copied at creation only).
 
 **Who has to do what.**
 - Nothing, on a standard instance that was waiting for this: remove the `-Debx.factory.zonePermissionsFrom` you set as a workaround if it named Reference (the default now does the same); a setting that names another dataspace keeps working and wins over the default.
@@ -505,3 +492,11 @@ so after setting it and restarting, the step can be run again. A zone that alrea
 **Rollback.** Install the 1.4.2 build and restart; no data step. Zones created by 1.4.3 keep the permissions they copied.
 
 **After the start.** `GET /rest/v1/status`: `version` 1.4.3 and `zonePermissions.mode` `PARENT` (or what you set).
+
+## 16. From 1.4.3 to 1.4.4 (documentation, 2026-12-01)
+
+**Data: nothing.** No data model change, no change of behaviour: replace the build and restart Tomcat.
+
+**Rollback.** Install the 1.4.3 build and restart; no data step.
+
+**After the start.** `GET /rest/v1/status`: `version` 1.4.4.

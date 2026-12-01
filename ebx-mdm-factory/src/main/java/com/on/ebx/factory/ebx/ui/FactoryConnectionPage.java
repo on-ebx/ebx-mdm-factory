@@ -11,8 +11,7 @@ import java.util.Locale;
  * only, language model connector), one line per MCP server after a test, and the reminder that what the
  * agent account may do in EBX is what the factory may do.
  * <p>
- * Two deliberate departures from the static mockup, both explained in the module's final report rather than
- * hidden here: (1) the mockup's "Exemple d'échec" panel is pedagogical illustration for the mockup review
+ * Two deliberate departures from the static mockup: (1) the mockup's "Exemple d'échec" panel is pedagogical illustration for the mockup review
  * and is not reproduced with fabricated data on the live screen — a real failure shows through the same
  * result line, using {@link com.on.ebx.factory.ebx.McpServers#test}'s own message; (2) no "last tested at"
  * timestamp is persisted across page loads — the result list shown is always the one just computed by the

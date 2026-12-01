@@ -37,7 +37,7 @@ public final class LandingTableHintTest
 		LandingTableHintTest.check("all done", !LandingTableHint.wasReset(steps));
 	}
 
-	// the live bug itself, reproduced: project A / ProjectSource 9 - all four LANDING_* steps read RESET,
+	// the bug itself, reproduced: ProjectSource 9 - all four LANDING_* steps read RESET,
 	// with no LandingTable row left.
 	private static void everyStepResetIsAReset()
 	{

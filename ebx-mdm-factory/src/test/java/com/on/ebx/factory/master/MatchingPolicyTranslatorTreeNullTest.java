@@ -11,8 +11,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * JUnit-free, like every other test of this module: run the main, a failure throws.
  * <p>
- * 2026-10-12, add-on build 6.3.0.5-RC3 (of 2026-10-10): a decision-tree field no longer accepts {@code DO_NOTHING}
- * ({@code INVALID_PARAMS "Invalid null-value handling on a decision-tree field: DO_NOTHING"}, measured live on Vol100kM). The stored plan keeps
+ * 2026-10-12, add-on: a decision-tree field no longer accepts {@code DO_NOTHING}
+ * ({@code INVALID_PARAMS "Invalid null-value handling on a decision-tree field: DO_NOTHING"}). The stored plan keeps
  * {@code DO_NOTHING} (parent confirmation, "not required" in an average); {@link MatchingPolicyTranslator#translateTreeNullHandling} turns it into
  * {@code NOT_MATCH} in the payload only, and says so.
  */

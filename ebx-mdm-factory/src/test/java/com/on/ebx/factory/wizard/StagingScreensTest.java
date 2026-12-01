@@ -45,7 +45,7 @@ public final class StagingScreensTest
 		return model;
 	}
 
-	/** Everything decided, the four connector look-ups of the ret fixture still PROPOSED. */
+	/** Everything decided, the four connector look-ups of the fixture still PROPOSED. */
 	private static WizardSnapshot onlyLookupsLeft()
 	{
 		final WizardSnapshot snapshot = WizardRulesTest.retSnapshot();
@@ -55,7 +55,7 @@ public final class StagingScreensTest
 		return snapshot;
 	}
 
-	/** Measured live (Tiers B2C): the 3 suggestions left after the whole review kept "Build and load" hidden behind "Review the proposal". */
+	/** The 3 suggestions left after the whole review kept "Build and load" hidden behind "Review the proposal". */
 	private static void optionalSuggestionsNeverBlockTheBuild()
 	{
 		final WizardSnapshot snapshot = StagingScreensTest.onlyLookupsLeft();

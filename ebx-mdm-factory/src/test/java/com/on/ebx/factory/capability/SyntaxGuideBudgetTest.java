@@ -47,7 +47,7 @@ public final class SyntaxGuideBudgetTest
 
 	/**
 	 * fix/body-compile-loop (2026-09-21), item 2: "if the general part is too long keep the type-specific
-	 * part whole and trim the general part by sections" (the coordinator's own instruction) - the
+	 * part whole and trim the general part by sections" - the
 	 * constraintOnNode section here is, on its own, already bigger than the whole budget, and must still
 	 * come back entirely intact.
 	 */

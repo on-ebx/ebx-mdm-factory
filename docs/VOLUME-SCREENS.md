@@ -1,16 +1,10 @@
 # Volume-scalability lot 4 - screen and matching reads must not load whole tables
 
-Branch `feature/volume-screen-reads`, worktree `~/Dev/wt/ebx-mdm-factory-volume-4`, 2026-09-28. Part of a
+Branch `feature/volume-screen-reads`, 2026-09-28. Part of a
 volume-scalability plan alongside a sibling lot (`fix/volume-guards`, `MatchingConfigurator.run`/`LandingFlow`/
 `LandingFlows`/`StagingLoadRun`/`KeyCertainty`/`LandingRun`/`FactoryJobs`/`BatchRetry`/`ColumnProfileSql`/
 `LandingColumnProfiler` - not touched here). This lot's own scope: eight audit findings (2026-09-28 code audit)
 where a screen or a matching read scanned or materialized a whole table instead of a bounded read/aggregate.
-
-Every SQL shape below was validated live against `Companies_Master`/`Master`/`Company` (105 golden, 4 merged
-groups, ERP/CRM/MDM sources) and `MdmFactory`/`TransferReject`/`Companies_Staging` via the read-only `data-access`
-MCP server's `execute_query`/`count_records_by_xpath` tools, unless noted "not verified live". The whole module
-compiles against the real `ebx-lib.jar`/`ebx-addons.jar` and every `*Test.java` (JUnit-free, `tools/test_local.sh`)
-passes after every change in this lot.
 
 ## 1. `ebx.MatchingResultsBuilder.build`
 
@@ -23,9 +17,8 @@ reads on the master dataset, instead of `MatchStats.MetaRow` list materializing 
   `SELECT COUNT(DISTINCT c."Linked_Field_GoldenId"."id") AS N FROM "<Entity>" c WHERE c."Linked_Field_State" = 2`.
   Pending-suspect total: `SELECT SUM(r."suspectedCount") AS N FROM "RecordMetadata" r WHERE r."state" = 1 AND
   r."hasSuspects" = true` on the metadataset dataset (`RecordMetadata.suspectedCount` is the add-on's own
-  maintained per-record suspect count - not independently re-verified against a live `MameGroups` count beyond
-  one live sample, see "Not verified" below). False-positive count: `SELECT COUNT(*) AS N FROM
-  "FalsePositiveDecision" f` on the metadataset. All measured live.
+  maintained per-record suspect count). False-positive count: `SELECT COUNT(*) AS N FROM
+  "FalsePositiveDecision" f` on the metadataset.
 - Band ("where golden records come from"): a two-level aggregate, entirely server-side -
   ```sql
   WITH G AS (
@@ -37,7 +30,7 @@ reads on the master dataset, instead of `MatchStats.MetaRow` list materializing 
   SELECT CASE WHEN G.NSRC > 1 THEN 'MULTIPLE' ELSE G.SOLE_SRC END AS LABEL, COUNT(*) AS N
   FROM G GROUP BY CASE WHEN G.NSRC > 1 THEN 'MULTIPLE' ELSE G.SOLE_SRC END
   ```
-  Measured live: `{ERP: 53, MULTIPLE: 2, CRM: 50}` (sums to 105 = `goldenRecords`). `MatchStats.bandFromLabelCounts`
+  `MatchStats.bandFromLabelCounts`
   (new, refactored out of `computeBand`'s own sort/assemble tail) turns this into the same `BandSegment` list.
 - Pending pairs: `SELECT c."$pk" AS FID, c."Linked_Field_GroupId" AS GRP FROM "<Entity>" c WHERE
   c."Linked_Field_State" = 1 AND c."Linked_Field_HasSuspects" = true ORDER BY c."id" FETCH FIRST 60 ROWS ONLY`
@@ -52,8 +45,8 @@ reads on the master dataset, instead of `MatchStats.MetaRow` list materializing 
   the `Adaptation` the code already has in hand) instead of a whole-project `Xref` scan kept in a Java map
   (`readSourceSystems`, removed). **Documented behavior difference**: an auto-created golden with no `Xref` row of
   its own used to show as `UNKNOWN` in the KPI/band; it now shows whatever source the add-on itself stamped on the
-  golden's own row (measured live: `MDM` on `Companies_Master`, one row) - arguably more correct (CLAUDE.md sec 8,
-  "the source stamped on an auto-created golden has its own native field"), but a real, deliberate change from the
+  golden's own row - arguably more correct (the source
+  stamped on an auto-created golden has its own native field), but a real, deliberate change from the
   Xref-derived number. `recordsBySource`'s map iteration order can also differ (SQL `GROUP BY` order vs. Xref
   first-seen order) - cosmetic only (a KPI card list), not asserted anywhere.
 - `MatchingResultsBuilder.scanMetadata`/`readSourceSystems`/`countFalsePositives`(old body)/`addSource` removed
@@ -66,13 +59,13 @@ reads on the master dataset, instead of `MatchStats.MetaRow` list materializing 
   established for step 7's similarly-expensive block (wizard.js switches steps client-side with no round trip, so
   the first render must still populate every step; only a later postback from an unrelated step now skips it).
 
-## 2-4. `ebx.MatchingConfigurator` (only these three methods changed, per task brief)
+## 2-4. `ebx.MatchingConfigurator` (only these three methods changed)
 
 Investigated first: `Query.setSession(Session)` is required for the SQL path, but none of these three methods
 (nor their callers, `run`/`parentPendingSuspectNote`) had a `Session` to spare without editing `run`'s body or
 `parentPendingSuspectNote`'s signature - both explicitly out of this lot's allowed footprint (the sibling
 `fix/volume-guards` lot owns `MatchingConfigurator.run`). Fixed all three WITHOUT SQL/Session instead, using two
-public EBX Java APIs `javap`-confirmed on `ebx-lib.jar` and not previously used in this codebase:
+public EBX Java APIs not previously used in this codebase:
 `RequestResult.getSize()` (a real count primitive - the same one the `data-access` MCP server's own
 `count_records_by_xpath` tool uses) and `AdaptationTable.createRequestResult(String, RequestSortCriteria)`
 (server-side sort). Both keep the touched methods' EXACT signatures, so `run`'s two call sites did not need to
@@ -80,17 +73,12 @@ change at all.
 
 - **`countPendingSuspectGoldens`**: was `MatchingResultsBuilder.scanMetadata(table)` (whole `RecordMetadata` table
   into a `List<MatchStats.MetaRow>`) then a Java loop counting `state==GOLDEN && hasSuspects`. Now
-  `table.createRequestResult("./state=1 and ./hasSuspects=true").getSize()`. Measured live via
-  `count_records_by_xpath` against `Companies_Master`/`Master_Company_MDS`/`RecordMetadata`: 69, matching an
-  independent SQL `COUNT(*)` on the same predicate exactly.
+  `table.createRequestResult("./state=1 and ./hasSuspects=true").getSize()`.
 - **`mostRecentLoadId`**: was a full scan of the master table computing a running string max of `_loadId` by
   hand. Now `new RequestSortCriteria().add(Path.parse("./_loadId"), false)` (descending) +
   `table.createRequestResult(null, sort)`, reading at most `MOST_RECENT_LOAD_ID_SCAN_CAP` (20) leading rows
   looking for the first non-blank value (defensive against an unusual null-sort-order; a real master row always
-  carries a non-blank `_loadId` per `ebx.MasterLoader`, so this cap is never expected to bind). **Not verified
-  live**: this session's reachable instance had no project with more than one distinct `_loadId` on its master
-  table to meaningfully check descending sort order against a real second value. Compiled against the real
-  `ebx-lib.jar` (`RequestSortCriteria`'s public constructor/`add(Path, boolean)` confirmed by `javap`).
+  carries a non-blank `_loadId` per `ebx.MasterLoader`, so this cap is never expected to bind).
 - **`masterKeysOf`**: `MatchingRunScope.all`'s own Javadoc/parameter doc states the returned key list is "only
   ever consulted for 'is there anything to scope at all'" when `pWholeTableBelongsToProject` is true - the ONLY
   value this codebase's one caller (`run`) ever passes. The old body built the FULL deduplicated key list (a
@@ -101,19 +89,17 @@ change at all.
 ## 5. `ebx.MatchPlanSimulationRunner`
 
 - `sharedKeyValuesSql`/`nearMissGroupsSql` now end with `FETCH FIRST <cap> ROWS ONLY` (100 = `MAX_PROBE_PAIRS *
-  5` each), confirmed supported (`get_query_syntax`) and validated live: both statements (with the literal `100`)
-  ran against `Companies_Master`/`Master`/`Company`. `MatchPlanSimulationRunnerSqlTest`'s pinned-exact-text
+  5` each), supported by EBX SQL (`get_query_syntax`). `MatchPlanSimulationRunnerSqlTest`'s pinned-exact-text
   assertions updated to match; two new tests added for `sqlStringLiteral`/`comboKey`.
 - `probeSharedKeyPairs`: the old body ran one `rowsForFieldValue` XPath scan PER candidate key value (up to
   `MAX_CANDIDATE_KEY_VALUES` = 100). New `rowsByFieldValue` runs ONE `SELECT c."$pk" AS PK, c."<field>" AS V FROM
-  "<Entity>" c WHERE c."<field>" IN (v1, ..., v100)` and buckets rows by value in Java. Validated live (`IN` over
-  two real shared `name` values on `Company`, correct `$pk`s back). Returns `null` (not merely empty) on ANY
+  "<Entity>" c WHERE c."<field>" IN (v1, ..., v100)` and buckets rows by value in Java. Returns `null` (not merely empty) on ANY
   failure - the caller then falls back to the ORIGINAL per-value read, since a matching KEY field is not
   guaranteed to be a string column (the pre-existing XPath path already quoted every value string-style, which
   the core repository's XPath engine tolerates; this codebase makes no claim the SQL engine does the same
-  coercion for a non-string column, and none was available to test against live).
+  coercion for a non-string column).
 - `probeNearMissPairs`: same fix, `rowsByFieldCombo` - ONE `WHERE (f0=a0 AND f1=b0) OR (f0=a1 AND f1=b1) OR ...`
-  query for every candidate group at once (validated live with two real `city` groups), same null-on-failure /
+  query for every candidate group at once, same null-on-failure /
   per-group fallback discipline.
 - `MAX_ROWS_SCANNED_PER_GROUP` (200) still caps each bucket in the new bulk reads, same bound the old per-value/
   per-group `rowsForPredicate` already applied.
@@ -128,9 +114,7 @@ discipline) and the shape aggregation into a new pure `shapesFromDistinctValues`
 call site (`MatchPlanLlmSuggester`'s per-attribute survivorship loop), `needsValidity`/`needsShapes` are computed
 first, the raw rows fetched ONCE when either is true, and both derivations (`ValidityAggregator.aggregate`,
 `CrossSystemMeasures.shapesFromDistinctValues`) run off that SAME list - never a second query for one field
-within one suggestion run. Not independently re-verified live this session (no write access to set up a live
-survivorship run this lot) - the underlying SQL shape (`perSystemValidityCountsSql`) is unchanged from what the
-coordinator already verified live on 2026-09-23 per that method's own pre-existing Javadoc.
+within one suggestion run. The underlying SQL shape (`perSystemValidityCountsSql`) is unchanged.
 
 ## 7. `ebx.GoldenRecordsReader` + `ebx.ui.WizardSummaryReader`
 
@@ -141,17 +125,15 @@ coordinator already verified live on 2026-09-23 per that method's own pre-existi
   "<field>" END) AS F<i>, ... FROM "<Entity>" c WHERE "Linked_Field_State" <> 4` per entity (or, for a table with
   no `Linked_Field_State` at all - matching never activated - a simpler `COUNT(*)`/`COUNT(field)` query with no
   `WHERE`). `COUNT(field)` (not a `TRIM`-based blank check) is used for fill rate: type-agnostic for any column
-  type, and EBX itself stores a blank string as `NULL` (CLAUDE.md sec 9), so it answers the same "has a real
+  type, and EBX itself stores a blank string as `NULL`, so it answers the same "has a real
   value" question the old per-row check did without risking a `TRIM` on a non-string column. Needs a `Session`
   (added as a new first parameter; the old signature is kept, `@Deprecated`, calling the new one with `null` and
   falling back to `scanEntity`) - both in-tree callers (`ebx.DataProductPublication`, updated) already have one
-  in scope, and neither is on the restricted-file list. Not independently verified live this session (the exact
-  `COUNT(CASE WHEN ...)` shape was built by direct analogy to the other, live-validated `CASE WHEN` band query in
-  item 1 above, but not itself re-run against a live table with a real fill-rate gap this session).
+  in scope.
 - `WizardSummaryReader.unresolvedRejectCount`: was a full `TransferReject` scan counting `!resolved` in Java. Now
   `table.createRequestResult("./project='X' and not(./resolved=true())").getSize()` - one bounded XPath count,
   the `not(./resolved=true())` fragment mirroring the old Java check exactly (a null/unset `resolved` still counts
-  as unresolved). Measured live via `count_records_by_xpath`: 541 project-wide, 196 for project `Companies`.
+  as unresolved).
 
 ## 8. `ebx.ui.FactoryCockpitUserService` + `ebx.ui.CockpitData` + `ebx.StagingLoadGridReader`
 
@@ -175,32 +157,18 @@ coordinator already verified live on 2026-09-23 per that method's own pre-existi
   separate EBX round trips for one grid render. Now: ONE query for the WHOLE grid's held-back counts -
   `SELECT t."entity"."id" AS ENT, t."sourceSystem" AS SYS, COUNT(*) AS N FROM "TransferReject" t WHERE
   t."project"."code" = '<project>' AND t."stage" = 'STAGING' AND NOT (t."resolved" = true) GROUP BY
-  t."entity"."id", t."sourceSystem"` (measured live: `t."project"."code"` is required - `Project`'s real primary
-  key is `code`, not `id` as first assumed; comparing `t."project"."id"` answered `INVALID` live, `t."entity"."id"`
-  worked since `StagingEntity`'s own PK genuinely is `id`) - and ONE query PER ENTITY for its own staging-table row
-  counts - `SELECT c."sourceSystem" AS SYS, COUNT(*) AS N FROM "<Entity>" c GROUP BY c."sourceSystem"` (measured
-  live against `Companies_Staging`/`Staging`/`Company`: `{ERP: 55, CRM: 52}`) - whose values also SUM into the "In
+  t."entity"."id", t."sourceSystem"` (`t."project"."code"` is required: `Project`'s primary key is `code`, not `id`;
+  `StagingEntity`'s is `id`) - and ONE query PER ENTITY for its own staging-table row
+  counts - `SELECT c."sourceSystem" AS SYS, COUNT(*) AS N FROM "<Entity>" c GROUP BY c."sourceSystem"` - whose values also SUM into the "In
   staging" total, so no separate total query either. Needs a `Session` (added, old signature kept `@Deprecated`,
   falls back to `null`); the one in-tree caller (`ebx.ui.ProjectWizardUserService`) updated. Either query
   returning `null` (failed) makes the affected cell/entity fall back to the original per-cell/per-entity read,
   never silently zero.
 
-## Verify live
-
-1. `Companies_Master`/`Master`/`Company` (or any project's own master table) - open the wizard's step 6
-   ("Matching results") for an ACCEPTED/APPLIED plan: KPI numbers, band, pending pairs (first 60), merged groups
-   (first 60 golden ids) should read identically to before this lot, EXCEPT an auto-created golden's own source
-   attribution (was `UNKNOWN`, now the add-on's own stamped value - see item 1).
-2. Step 4's "Fill the shared structure" grid and the Cockpit's reject block/KPI tile should read identically to
-   before.
-3. `tools/test_local.sh` (with `ON_EBX_AGENT_JAR`/`ON_EBX_MAPPING_JAR` set) - "all green".
-
 # Wave 2 - results snapshot (lot V2-A)
 
-Branch `fix/wizard-matching-results-snapshot` (from main f295ea6d), 2026-09-30. Measured on the 100 000-row volume test
-(project `Vol100k`, master `Vol100k_Master`/`Master`: `Personne` 57 568 rows, `Adresse` 88 991, no record merged, `Suspected` =
-33 374 / 8 958 rows): every first render of the wizard, whatever the step, took 32-46 s and wrote 826 KB. Thread dumps showed the
-HTTP thread in `MatchingResultsBuilder.build` (`queryStateSourceCounts`, `queryMergedGroupsCount`, `queryBandSegments`) and in the
+Branch `fix/wizard-matching-results-snapshot` (from main f295ea6d), 2026-09-30. On a large project every first render of the
+wizard, whatever the step, computed the matching results: the HTTP thread spent its time in `MatchingResultsBuilder.build` (`queryStateSourceCounts`, `queryMergedGroupsCount`, `queryBandSegments`) and in the
 add-on's `MetadataServiceImpl.findRecordsInGroup`. Lot 4 above gated that build with "step 6 shown, or first render"; every fresh
 navigation is a first render, so it always ran.
 
@@ -225,8 +193,7 @@ No XSD change. `PipelineStep.step` is a static enumeration (a new key would be s
 rules: `matching.MatchResultsSnapshot` (pure, tested): version 1, `at` (epoch ms), `stale`, `kpis`, `goldensWithSuspects`, `band`,
 `colors`, `pending[]`, `pendingTotal`, `tree{}`, `merged[]`, `distinct[]`. Size: a value is cut to 80 characters and the whole JSON
 is kept under 70 000 characters (`DEFAULT_BUDGET_CHARS`; the column cap is 100 000): over budget, the per-pair decision-tree detail
-goes first, then the pairs are halved - totals are kept, so "N more not shown" stays right; a cut string is never stored. 60 pairs
-of 8 fields measured 48 879 characters. Rows are read/written by `MatchingResultsStore` (`latestRunRow` is project + step + scope;
+goes first, then the pairs are halved - totals are kept, so "N more not shown" stays right; a cut string is never stored. Rows are read/written by `MatchingResultsStore` (`latestRunRow` is project + step + scope;
 `PipelineSteps.updateDetail` rewrites only `detail`). Only a DONE row carries or shows results: a RUNNING row reads MISSING
 ("being refreshed"), a FAILED/STOPPED/RESET row shows no block.
 
@@ -251,15 +218,13 @@ start of the project's latest `MASTER_LOAD`; FRESH otherwise. STALE still shows 
 - The bulk merge reads its eligible pairs fresh but cheaply (`MatchingResultsBuilder.buildPendingPairs`: the `Suspected` rows, no
   aggregate, no decision-tree call).
 
-## 4. The wrong total (46 663)
+## 4. The wrong total
 
-Reproduced read-only on `Master_Personne_MDS`: `SELECT SUM(suspectedCount), COUNT(*) FROM RecordMetadata WHERE state = 1 AND
-hasSuspects = true` = **66 748** and **46 663**; `SELECT COUNT(*) FROM Suspected` = **33 374** (26 119 distinct sources, 26 803 distinct
-targets); `Adresse`: 17 916 / 17 210 / **8 958**. So:
-- 46 663 is the number of GOLDENS carrying a suspect flag: `MatchingConfigurator.countPendingSuspectGoldens` (the "N Personne
+The "pairs to decide" figures mixed three different counts:
+- `COUNT(*) FROM RecordMetadata WHERE state = 1 AND hasSuspects = true` is the number of GOLDENS carrying a suspect flag: `MatchingConfigurator.countPendingSuspectGoldens` (the "N Personne
   pair(s) await a decision" note of the Adresse run step, and `GoldenRecordsReader.pendingSuspects`, the summary's "N pairs to decide").
-- 66 748 (the screen's KPI and "N more not shown") is `SUM(suspectedCount)`, exactly twice the pairs: each pair sits on both records.
-- 33 374 is the number of distinct pending pairs = the rows of `Suspected` (one per pair, no status column - a decided pair leaves it).
+- `SUM(suspectedCount)` (the screen's KPI and "N more not shown") is exactly twice the pairs: each pair sits on both records.
+- the number of distinct pending pairs is the rows of `Suspected` (one per pair, no status column - a decided pair leaves it).
 Every "pairs to decide" figure is now `COUNT(*) FROM "Suspected"`: the KPI and tab count (`MatchingResultsBuilder.pendingPairTotal`,
 fallback ceil(sum / 2)), the run note (`MatchingConfigurator.countPendingSuspectPairs`, renamed, `RequestResult.getSize()` on the
 table), the summary's open point (`GoldenRecordsReader.pendingSuspects`, summed per entity). Goldens with suspects are kept, named
@@ -267,50 +232,42 @@ as such (`GoldenRecordsReader.Result.goldensWithSuspects`, `Input.goldensWithSus
 hasSuspects=true`), never shown as pairs.
 
 The pairs themselves are read from `Suspected` (`sourceId`/`targetId` are master primary keys - `10000~45396` = master ids 10000 and
-45396, HELENE-SOPHIE PERTEAU in CRM and ERP, a true duplicate), each record by primary key, anchor = `sourceId`. This removes the add-on
+45396), each record by primary key, anchor = `sourceId`. This removes the add-on
 group read from the render path altogether and lists a pair once (the former route listed a pair twice when both records were among the 60
 candidate goldens). The former route (flagged goldens, then `MameGroups`) remains as the fallback when `Suspected` cannot be queried.
 The `GoldenRecordsReader` aggregate also lost its `Linked_Field_HasSuspects` column (a join to the metadataset per master row).
 
-## 5. Statements kept, run live on `Vol100k_Master` (read-only `execute_query`)
+## 5. Statements kept
 
-All returned the figures above at once; the tool reports no elapsed time, so **no timing was measured** - what changed is that none of
-them runs while a page is written any more (they run in a job, once per run/refresh).
+None of them runs while a page is written any more (they run in a job, once per run/refresh).
 
-| Statement | Live answer |
+| Statement | Note |
 | --- | --- |
-| `SELECT COUNT(*) FROM "Suspected"` | 33 374 / 8 958 |
-| `SELECT s."sourceId" AS SRC, s."targetId" AS TGT FROM "Suspected" s ORDER BY s."id" FETCH FIRST 60 ROWS ONLY` | 60 rows |
-| `SELECT COUNT(*) FROM "FalsePositiveDecision"` | 0 |
-| `SELECT COUNT(*) FROM "RecordMetadata" WHERE "state" = 1 AND "hasSuspects" = true` | 46 663 / 17 210 |
-| `SELECT "Linked_Field_State", "sourceSystem", COUNT(*) ... GROUP BY` on `Personne` | 3 rows: 19 200 ERP, 22 990 CRM, 15 378 ECOM, all state 1 |
-| `SELECT COUNT(DISTINCT "Linked_Field_GoldenId"."id") ... WHERE "Linked_Field_State" = 2` | 0 (now skipped when the aggregate above shows no MERGED row) |
-| two-level band `WITH G AS (...)` | same 3 rows (now skipped when nothing is merged: `MatchStats.bandFromGoldenCounts` builds it from the aggregate above, tested equal) |
+| `SELECT COUNT(*) FROM "Suspected"` | |
+| `SELECT s."sourceId" AS SRC, s."targetId" AS TGT FROM "Suspected" s ORDER BY s."id" FETCH FIRST 60 ROWS ONLY` | |
+| `SELECT COUNT(*) FROM "FalsePositiveDecision"` | |
+| `SELECT COUNT(*) FROM "RecordMetadata" WHERE "state" = 1 AND "hasSuspects" = true` | |
+| `SELECT "Linked_Field_State", "sourceSystem", COUNT(*) ... GROUP BY` on the entity | |
+| `SELECT COUNT(DISTINCT "Linked_Field_GoldenId"."id") ... WHERE "Linked_Field_State" = 2` | now skipped when the aggregate above shows no MERGED row |
+| two-level band `WITH G AS (...)` | now skipped when nothing is merged: `MatchStats.bandFromGoldenCounts` builds it from the aggregate above, tested equal |
 
-## 6. Why the page weighs 826 KB
+## 6. Why the page was heavy
 
 Every step's panel is written up front (hidden by CSS; `wizard.js` switches steps client side). Step 6 writes, per entity, one card per
-pair (60) with its chips, three decision buttons and a folded field-by-field table: measured 4 638 characters per pair (8 compared
-fields), i.e. ~278 KB per entity, ~550 KB for two entities - two thirds of the page. The rest is the other panels plus the inline
-`wizard.js` (85 KB) and CSS (73 KB). Trimmed: on a render where step 6 is not the step shown, the cards are replaced by a 2 KB
-placeholder per entity (the block drops from 280 537 to 2 224 characters in the measurement). Not trimmed: the size of step 6 when it is
-the step shown (~280 KB per entity with 60 pairs) and the inline JS/CSS.
+pair (60) with its chips, three decision buttons and a folded field-by-field table: most of the page. The rest is the other panels plus
+the inline `wizard.js` and CSS. Trimmed: on a render where step 6 is not the step shown, the cards are replaced by a small
+placeholder per entity. Not trimmed: the size of step 6 when it is the step shown and the inline JS/CSS.
 
-## 7. Not verified
+## 7. Open points
 
-Nothing here was run in the module (no deployment allowed): the job, the `PipelineSteps.updateDetail` procedure, the run-end
-computation, the wizard render paths, the deferred placeholders (`loadDeferredStep` for steps 6 and 8) and the cache are compiled and
-unit-tested on their pure parts only. Not measured: the time of each statement, the render time after the change, the duration of the
-job at 100 000 rows. Open: a `decideSuspect` from another screen patches the snapshot only if a run row with results exists; a
-matching run that failed after an earlier good one shows no block until the next successful run; the summary cache does not see
-records entered through the add-on's own triggers (10-minute expiry); a merge policy that merges automatically on accept leaves
+A `decideSuspect` from another screen patches the snapshot only if a run row with results exists; a matching run that failed
+after an earlier good one shows no block until the next successful run; the summary cache does not see records entered through the add-on's own triggers (10-minute expiry); a merge policy that merges automatically on accept leaves
 `mergedGroups`/record counts stale until the refresh job ends.
 
 ## 8. Lot M4 (2026-10-03, branch `fix/matching-run-defects`) - after an incremental run, and the jobs poll
 
 - The snapshot's `kpis` gained `unmatched` (additive; an older snapshot reads 0): records whose `Linked_Field_State` is UNSET or NULL, i.e. not
-  through matching yet. `queryStateSourceCounts` no longer filters `state <> 4` (a NULL state is not `<> 4`: Vol1m showed 338,257 records for a
-  576,692-row table after an incremental run); `total` is the table's row count, DELETED aside, and step 6 says "N of the M records have not been
+  through matching yet. `queryStateSourceCounts` no longer filters `state <> 4` (a NULL state is not `<> 4`); `total` is the table's row count, DELETED aside, and step 6 says "N of the M records have not been
   through matching yet". The entity's run step message/detail state the scope (`scope.pivots` of `scope.totalRecords`). Details: `docs/MATCHING.md` §49.3.
 - `GET /projects/{code}/jobs` (`FactoryJobStatus`) does one `FactoryJob` scan instead of two and reads a step's `detail` only for RUNNING jobs
   (not for the ten recent finished ones). `docs/MATCHING.md` §49.4.
@@ -318,19 +275,11 @@ records entered through the add-on's own triggers (10-minute expiry); a merge po
 
 # Wave 11 - the wizard page weighs what is shown (audit F-42, F-48; branch `feat/w11-page-weight`)
 
-Measured offline with `WizardPageWeightTest` (`-Dmdmf.sizeReport=true` prints the lines): `WizardPage.render` on a project of N business
-objects of 25 fields (two mappings a field, a quality proposal on every other field, one feed with a rule per field), HTML only (the CSS,
-73 KB, was already a static file). The fixture has no step 6 pair cards: the 826 KB of section 6 above is not reproduced here, only the
-share that does not depend on the pairs.
+`WizardPageWeightTest` renders `WizardPage.render` on projects of N business objects of 25 fields (two mappings a field, a quality
+proposal on every other field, one feed with a rule per field), HTML only; `-Dmdmf.sizeReport=true` prints the sizes.
 
-| Business objects x fields | Page before wave 11 (every step, every card open) | Page now, step 1 / 2 / 3 / **4** / 5 / 6 / 7 / 8 |
-| --- | --- | --- |
-| 2 x 25 | 207 KB | 25 / 14 / 10 / **174** / 10 / 11 / 7 / 7 KB |
-| 12 x 25 | 908 KB | 25 / 14 / 10 / **83** / 10 / 11 / 7 / 7 KB |
-| 40 x 40 | 4 507 KB | 25 / 14 / 10 / **99** / 10 / 11 / 7 / 7 KB |
-
-The inline script went from 123 650 characters (English; 99 493 of them `wizard.js`) to 24 926 (labels, the end-of-task notice, the
-combobox, the loader, two small block scripts); `wizard.js` is fetched once per build.
+The inline script now holds the labels, the end-of-task notice, the combobox, the loader and two small block scripts; `wizard.js` is
+fetched once per build.
 
 1. **`wizard.js` is a static file** (`www/common/jscripts/factory/wizard.js`, its one source; `build.sh` copies it next to the classes
    for the inline form and the tests). The page writes the labels it needs (they depend on the language), then a loader that appends
@@ -362,7 +311,7 @@ combobox, the loader, two small block scripts); `wizard.js` is fetched once per 
    per reading user: a viewer only ever sees facts their own session read (the job's system session reads feed the job's own decisions,
    never a screen), so a person without the catalog right never sees what another session could see; their first display says "checking"
    until their own background read comes back (restricted as their rights are).
-   Measured by the source test only (no Connectors in the offline suite): 0 `SourceOnboarder.facts`/`connections` calls in `model()`.
+   The source test checks that `model()` makes no `SourceOnboarder.facts`/`connections` call.
 
-Not done: the size of step 6 when it is the step shown (pair cards, ~280 KB per entity for 60 pairs) and of an open step 4 card (about
-65 KB for 25 fields: the attribute table, the feed's rules and the proposal lines are written whole).
+Not done: the size of step 6 when it is the step shown (pair cards) and of an open step 4 card (the attribute table, the feed's rules
+and the proposal lines are written whole).

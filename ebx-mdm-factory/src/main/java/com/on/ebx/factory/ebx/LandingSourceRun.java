@@ -26,7 +26,7 @@ import com.orchestranetworks.service.Session;
  * <li>{@link #GENERATE_STEP} - {@link LandingGenerator#generate} + {@link LandingFlows#generate} (always {@code
  * force=true}, see the OLD {@code ProjectWizardUserService#generate}'s own Javadoc for why) + {@link
  * LandingFlows#load}, one after another: several MCP calls to the {@code data-model}/connectors servers -
- * CLAUDE.md &sect;15 measured the landing-model step alone at 80-100s, well past a single HTTP postback, the
+ * the landing-model step alone takes long, well past a single HTTP postback, the
  * same reasoning {@link StagingLoadRun}/{@link MasterBuildRun} already document for their own background moves.
  * Each of the three calls already opens and closes its OWN {@code PipelineStep} ({@code LANDING_MODEL}/{@code
  * LANDING_DATASET}, {@code LANDING_FLOWS}, {@code LANDING_LOAD} - see those classes' own Javadoc), so this job

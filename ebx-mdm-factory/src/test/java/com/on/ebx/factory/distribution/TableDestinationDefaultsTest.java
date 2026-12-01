@@ -13,7 +13,7 @@ public final class TableDestinationDefaultsTest
 		System.out.println("TableDestinationDefaultsTest OK");
 	}
 
-	/** Personnes live incident (task brief item C): a Kafka connector's own "topic" property ("mdm.personnes") becomes the shared prefix for every table's proposed destination. */
+	/** Personnes live incident: a Kafka connector's own "topic" property ("mdm.personnes") becomes the shared prefix for every table's proposed destination. */
 	private static void connectorTopicPropertyIsUsedAsPrefix()
 	{
 		TableDestinationDefaultsTest.check("connector topic property used as prefix",

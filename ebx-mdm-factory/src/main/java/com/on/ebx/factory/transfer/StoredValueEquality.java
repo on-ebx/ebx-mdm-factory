@@ -16,8 +16,8 @@ import java.util.List;
  * declared type EBX answers the same Java class, yet three differences are real and each would make an
  * unchanged row look changed at every load (the very cost this lot removes):
  * <ul>
- * <li><b>Empty versus absent.</b> EBX stores an empty string as null (CLAUDE.md sec 9, "An XPath predicate
- * {@code ./field=''} never matches a record whose field is empty"), and a multi-valued field that was never set
+ * <li><b>Empty versus absent.</b> EBX stores an empty string as null (an XPath predicate
+ * {@code ./field=''} never matches a record whose field is empty), and a multi-valued field that was never set
  * reads as null or as an empty list depending on the path. So {@code ""} equals null, and a null list equals an
  * empty one.</li>
  * <li><b>Numbers.</b> {@code BigDecimal.equals} compares the scale ({@code 10} is not {@code 10.0}), and a value

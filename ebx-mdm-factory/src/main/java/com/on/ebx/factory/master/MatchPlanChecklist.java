@@ -12,7 +12,7 @@ import com.on.ebx.factory.matching.KeyFacts;
 /**
  * Lot M13 (2026-10-18, {@code docs/MATCHING.md} &sect;66): what the model is told about an entity BEFORE its first proposal, built from the entity's own measured facts.
  * <p>
- * Live run 542 (project {@code E2EMASTER20261018073824}, entity {@code Client}): six {@code propose_match_plan} calls, each refused on a different rule - child evidence required, the
+ * Example: six {@code propose_match_plan} calls, each refused on a different rule - child evidence required, the
  * child-keys threshold above 50, a field entirely empty for one source system, a path whose candidate search was not filtered, and the MATCH-terminal rule twice. The model fixed
  * every refusal faithfully; each rule was learned one turn at a time, from a refusal, although every fact it rests on was already measured and in the prompt.
  * <p>

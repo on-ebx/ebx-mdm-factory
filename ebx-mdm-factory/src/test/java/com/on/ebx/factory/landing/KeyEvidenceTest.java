@@ -89,7 +89,7 @@ public final class KeyEvidenceTest
 		KeyEvidenceTest.check("mixed sample: 1 fully empty, 1 partly empty, a duplicate COMPLETE combination (rows 0 and 3), none unique",
 			!mix.unique() && mix.rowsAllEmpty == 1 && mix.rowsPartlyEmpty == 1 && mix.rowsInSample == 4 && mix.distinctTogether == 3 && mix.rowsUniqueComplete == 0);
 
-		// coordinator follow-up round 3 (2026-09-24): the exact case that broke WizardPage's earlier
+		// follow-up round 3 (2026-09-24): the exact case that broke WizardPage's earlier
 		// "distinctTogether minus one all-empty bucket minus rowsPartlyEmpty" approximation - SEVERAL
 		// DIFFERENT partly-empty combinations (so distinctTogether keeps counting up) alongside a duplicate
 		// among the COMPLETE rows (which distinctTogether, a plain Set, only ever counts once no matter how

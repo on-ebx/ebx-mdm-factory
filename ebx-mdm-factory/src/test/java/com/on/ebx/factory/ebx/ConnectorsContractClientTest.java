@@ -23,7 +23,7 @@ import com.on.ebx.factory.landing.LandingFlow;
 import com.orchestranetworks.service.Session;
 
 /**
- * JUnit-free: run the main, a failure throws. Wave 11 (audit F-26): {@link ConnectorsContractClient} against a fake MBean that plays
+ * JUnit-free: run the main, a failure throws. Wave 11: {@link ConnectorsContractClient} against a fake MBean that plays
  * the Connectors contract {@code ebx-connectors.sibling} 1.0.0 (same ObjectName, attributes and {@code handle} signature, on a private MBean
  * server): contract present / absent / incompatible / switched off / refusing, the three ways ({@code ebx.factory.connectors.via}), the typed
  * errors mapped to coded engine messages (both languages), the single-turn LLM operations, the flow operations and the landing flow written
