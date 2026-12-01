@@ -6,8 +6,7 @@ import com.on.ebx.factory.master.MameMetadataContract;
 
 /**
  * Checks, once per JVM, that the integer codes this module reads from {@code RecordMetadata.state} ({@link MameMetadataContract#STATE_GOLDEN}...) are
- * still the ordinals of the add-on's own {@code com.orchestranetworks.addon.mame.model.State} enumeration (audit F-27). The codes were measured live on
- * 6.3.0 (CLAUDE.md section 8); the add-on stores the ordinal, so a build that inserts a state would shift every later code and every reader would
+ * still the ordinals of the add-on's own {@code com.orchestranetworks.addon.mame.model.State} enumeration (audit F-27). The add-on stores the ordinal, so a build that inserts a state would shift every later code and every reader would
  * silently count the wrong records as merged or deleted. The check is typed (the enum itself, found by name so that a server without the add-on is not an
  * error: nothing to read then, nothing to check). A mismatch is reported through {@code MameSchemaWatch} by {@link MameMetadataGuard}, which then
  * refuses to hand the table to a reader.

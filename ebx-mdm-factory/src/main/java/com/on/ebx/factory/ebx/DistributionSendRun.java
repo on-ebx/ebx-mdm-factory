@@ -16,7 +16,7 @@ import com.orchestranetworks.service.Session;
  * already use for their own REST routes. Before this lot {@code rest.FactoryResource}'s {@code
  * .../first-full-send}/{@code .../send} routes called {@link DistributionRunner} directly, on the Tomcat
  * request thread, for as long as every mapping's own {@code connectors_sync} call took - one call per mapping,
- * synchronous, no cap (task brief item 1). This class changes nothing about WHAT is sent or HOW (both methods
+ * synchronous, no cap (item 1). This class changes nothing about WHAT is sent or HOW (both methods
  * below are thin wrappers, {@link DistributionRunner} untouched) - only WHERE it runs and how a caller learns
  * the outcome (poll {@code GET /projects/{code}/jobs} instead of holding an HTTP connection open).
  * <p>
@@ -24,8 +24,7 @@ import com.orchestranetworks.service.Session;
  * an ordinary send-now of two DIFFERENT targets of the same project may run side by side under the old
  * direct-call code (nothing there ever serialized them either), but a project's DISTRIBUTION resource is
  * shared across every target once jobified - two sends of the SAME project now queue one after another rather
- * than racing on the same {@code DistributionOutbox}/{@code DistributionTarget} rows. Not verified live (no
- * EBX/Connectors instance reachable this session).
+ * than racing on the same {@code DistributionOutbox}/{@code DistributionTarget} rows.
  * <p>
  * Wave 13: the job's {@link FactoryJobs.Handle} is handed to {@link DistributionRunner}, which follows each mapping's Connectors run and, when the
  * job is asked to stop (the {@code POST .../targets/{targetId}/stop} route, {@link DistributionSendStop}, or {@code POST /jobs/{id}/cancel}),

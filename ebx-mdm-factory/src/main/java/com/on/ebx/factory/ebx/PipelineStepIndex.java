@@ -12,7 +12,7 @@ import com.onwbp.adaptation.RequestResult;
 /**
  * Audit F-31/F-32 (2026-10-06): the latest {@code PipelineStep} row of every (step, scope) pair the wizard snapshot shows, read in ONE scan of the
  * table for the project. The snapshot used to run one predicate query per pair (eleven project-wide steps, four per source, one per match plan) and
- * every one of them scans the whole table, which holds the history of every project (only the primary key is indexed, CLAUDE.md section 5).
+ * every one of them scans the whole table, which holds the history of every project (only the primary key is indexed).
  * <p>
  * "Latest" is exactly what the per-pair loops computed: the first row met, replaced only by a row whose {@code startedAt} is strictly after the one
  * kept and when both dates are set ({@link Latest#offer}); rows come in table order, as the filtered queries returned them.

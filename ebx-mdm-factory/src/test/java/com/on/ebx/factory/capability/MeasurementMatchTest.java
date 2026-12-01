@@ -53,7 +53,7 @@ public final class MeasurementMatchTest
 	}
 
 	/**
-	 * fix/measure-path-form (2026-09-21): the actual bug, measured live against {@code recordsChecked: 55,
+	 * fix/measure-path-form (2026-09-21): the actual bug, against {@code recordsChecked: 55,
 	 * recordsReported: 0} - a RECORD subject's path comes back from EBX as {@code /iban} (no leading dot), but
 	 * {@code ebx.CapabilityApplier} builds its own {@code expectedPath} as {@code ./iban}. Must match.
 	 */
@@ -81,8 +81,7 @@ public final class MeasurementMatchTest
 	}
 
 	/**
-	 * "The record itself" has three spellings in this codebase - {@code Path.SELF.format()} ({@code "."},
-	 * measured 2026-09-21), and the empty/root-only paths ({@code ""}, {@code "/"}) {@code describeSubject}
+	 * "The record itself" has three spellings in this codebase - {@code Path.SELF.format()} ({@code "."}), and the empty/root-only paths ({@code ""}, {@code "/"}) {@code describeSubject}
 	 * can also produce - and all of them must match each other, but none of them may match a real field path.
 	 */
 	private static void onExpectedPathSelfFormsMatchEachOtherButNeverAField()

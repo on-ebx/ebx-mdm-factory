@@ -11,7 +11,7 @@ import com.orchestranetworks.service.Session;
  * Staging polish (2026-10-17, docs/UX-STAGING-POLISH.md sec 2): the EBX half of the volume guard of the proposal passes' column reads - the caches
  * {@link QualitySuggester#distinctValues} and {@link QualitySuggester#exactAggregates} / {@link QualitySuggester#boundedAggregates} consult, and the
  * row count that {@link ScanGuard} decides on. Every entry is keyed by user (record permissions can differ), dataspace, dataset, table and column, and
- * stamped with {@code AdaptationTable.getLastModificationDate()} (a cheap read that changes at any write to the table - CLAUDE.md sec 9), so a landing load
+ * stamped with {@code AdaptationTable.getLastModificationDate()} (a cheap read that changes at any write to the table), so a landing load
  * invalidates the entries of the table at once; they also expire after {@link #TTL_MILLIS} and are bounded in total values held, so a proposal that
  * finished leaves nothing behind for long.
  */

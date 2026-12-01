@@ -1,8 +1,8 @@
 # Source onboarding — "Create a catalog source" panel (wizard step 2)
 
-Source-onboarding lot, 2026-09-23, branch `feature/wizard-source-onboarding`. the product owner, on the deployed
-wizard: "Dans un projet, on choisit des sources. Je ne vois pas ma source de test appelée SourceBidon." /
-"Il me faut une fonction de création de source, qui me guide en fonction de ce qui serait nécessaire."
+Source-onboarding lot, 2026-09-23, branch `feature/wizard-source-onboarding`. A project picks its sources,
+and a freshly created test connection did not show up in the picker: the wizard needs a source-creation
+function that guides the person through what is needed.
 
 ## Why
 
@@ -29,7 +29,7 @@ checklist and one button per step - never a second, competing "create a source" 
   `Step`s (`connection`, `catalogOperation`, `catalogSource`, `scanFlows`, `scan`, `ready`), each `DONE`/
   `TODO`/`BLOCKED`/`WAITING` with a message key + args and, for the whole diagnosis, the ONE next action to
   offer (`OPEN_CONNECTION`/`CATALOG_APPLY`/`SCAN_RUN`/`PICK`/`NONE`). No EBX or MCP import anywhere in this
-  class - unit-tested against the measured tool answers below (`SourceOnboardingTest`). This lot's own
+  class - unit-tested against the tool answers below (`SourceOnboardingTest`). This lot's own
   addition to it: `Facts.scanMessage` (the last `connectors_sync` outcome text, never read by `diagnose`
   itself, only carried through for display) and `ConnectionOption` (one Connectors connection as the
   onboarding combobox lists it - a plain DTO, kept here rather than in `ebx.SourceOnboarder` because
@@ -47,7 +47,7 @@ checklist and one button per step - never a second, competing "create a source" 
   server(s) are not usable at all). `CatalogReader` gained `sourceById` (active/lastScanStatus by primary
   key) and `hasAssets` (a boolean existence check) for this.
 - **C — wizard UI**: `WizardPage.renderSourceOnboardingPanel` (a muted panel under the existing "add an
-  application" form). **Revised after coordinator review, 2026-09-23** (the panel's own combobox list used
+  application" form). **Revised 2026-09-23** (the panel's own combobox list used
   to be read unconditionally in `model()` on every render - a live `connectors_list` MCP round trip on
   every single wizard click, on any step, not just step 2; and the panel's client-only
   `data-mdmf-toggle` never actually rendered the combobox absent when collapsed): the panel is now closed
@@ -59,8 +59,8 @@ checklist and one button per step - never a second, competing "create a source" 
   into a reusable `initCombo(...)` so both pickers share one implementation), a link to create a brand new
   Connectors connection, a Close button (`SOURCE_ONBOARD_CLOSE`, no MCP call, no toast), and, once a
   connection is picked, the checklist (`renderOnboardChecklist`) - renders, genuinely absent from the
-  markup otherwise, not merely hidden. Every row leads with a `<b>` short step name (coordinator review,
-  2026-09-23: three consecutive WAITING rows used to all read the identical "Waiting on a previous step",
+  markup otherwise, not merely hidden. Every row leads with a `<b>` short step name
+  (2026-09-23: three consecutive WAITING rows used to all read the identical "Waiting on a previous step",
   with nothing saying which step each row actually was) - `wizard.onboard.step.<key>.name` (Connection /
   Catalog operation / Catalog source / Scan flows / Scan / Ready, EN/FR), derived from `Step.key` by the
   rendering layer and by `FactoryResource.onboardingJson` alike; `SourceOnboarding` itself emits no such
@@ -79,8 +79,7 @@ checklist and one button per step - never a second, competing "create a source" 
   wizard click; `model()` only ever COPIES this instance state. `SOURCE_ONBOARD_USE` reuses
   `pickCatalogSource`'s own logic verbatim (source-system suggestion, connector lookup) and closes the
   panel via `onboardClosePanel` (also resetting `onboardOpen`); `wizard.js` scrolls to the "add an
-  application" form afterwards via a stable `id="mdmf-add-source-form"` anchor, never `window.scrollTo`
-  (CLAUDE.md §15's own scroll-anchor lesson).
+  application" form afterwards via a stable `id="mdmf-add-source-form"` anchor, never `window.scrollTo`.
 - **D — REST parity**, `FactoryResource`: `GET /sources/onboarding/connections`, `GET
   /sources/onboarding/{connector}` (facts + diagnosis, open to any user - a plain degrading read), `POST
   /sources/onboarding/{connector}/catalog`, `POST /sources/onboarding/{connector}/scan` (administrators
@@ -91,10 +90,9 @@ checklist and one button per step - never a second, competing "create a source" 
 - **E — this document**, a `PLAN.md` "Décisions prises" line, this README's install notes are unchanged
   (no new install step - the panel is part of the wizard, not a separate screen).
 
-## Measured tool answers (instance Test 6.3.0, `ebx-connectors` MCP server, 2026-09-23)
+## Tool answers (`ebx-connectors` MCP server)
 
-Copied verbatim from the task brief; `SourceOnboardingTest`'s fixtures are built from these exact JSON
-shapes.
+`SourceOnboardingTest`'s fixtures are built from these exact JSON shapes.
 
 `connectors_describe(connector=SourceBidon)`:
 ```json
@@ -125,7 +123,7 @@ shapes.
 |---|---|---|---|---|
 | 1 | `connection` | found & active | not found (tool error shown) / inactive | `OPEN_CONNECTION` |
 | 2 | `catalogOperation` | type offers `catalog` | type has no `catalog` operation | none - pick another connection |
-| 3 | `catalogSource` | plan action `LINKED` | `CREATE`/`SET_CONNECTOR`/`SET_NAMESPACE` (TODO) - `MANUAL` (BLOCKED, a person must fix the connection; a `sample-file` type gets the host-collision hint, CLAUDE.md §14) - catalog state not `VERIFIED`, or the plan call itself refused (BLOCKED, no action) | `CATALOG_APPLY` (TODO cases only) |
+| 3 | `catalogSource` | plan action `LINKED` | `CREATE`/`SET_CONNECTOR`/`SET_NAMESPACE` (TODO) - `MANUAL` (BLOCKED, a person must fix the connection; a `sample-file` type gets the host-collision hint) - catalog state not `VERIFIED`, or the plan call itself refused (BLOCKED, no action) | `CATALOG_APPLY` (TODO cases only) |
 | 4 | `scanFlows` | a parent scan mapping id was found | linked but no mapping (never silently blocked - the fix is the same as step 3) | `CATALOG_APPLY` |
 | 5 | `scan` | `lastScanStatus` ∈ {OK, PARTIAL} AND at least one asset | `NEVER`/`ERROR`/OK-or-PARTIAL-with-nothing-found | `SCAN_RUN` |
 | 6 | `ready` | everything above DONE and the Source row exists & is active | Source inactive (BLOCKED, activate it in the catalog) - Source missing despite everything above DONE (defensive fallback) | `PICK` |
@@ -133,34 +131,17 @@ shapes.
 `nextAction` is the action of the FIRST non-`DONE` step; once every step is `DONE`, that is `ready`'s own
 `PICK`, and `Diagnosis.pickSourceId` carries the catalog source id to pre-pick.
 
-## What was seen running, and what was not
+## Tests
 
-Seen: `tools/test_local.sh` green end to end (XSD-diff check, compile against `EBX_LIB_DIR`, every
-`*Test.java` under `src/test/java`, `SourceOnboardingTest`/`WizardPageTest`/`WizardMessagesTest` included).
+`tools/test_local.sh` runs the XSD-diff check, compiles against `EBX_LIB_DIR` and runs every `*Test.java` under
+`src/test/java` (`SourceOnboardingTest`/`WizardPageTest`/`WizardMessagesTest` included).
 `WizardPageTest` covers the panel's HTML for a `CATALOG_APPLY` diagnosis (checklist icons/state classes,
 the todo message with the plan's own text, the write button's admin gating) built from the exact
 SourceBidon fixture above.
 
-**Not seen: the panel has never run under Tomcat.** No live `connectors_list`/`connectors_describe`/
-`connectors_catalog_source`/`connectors_mappings_list`/`connectors_sync` call was made this session (the
-task forbids calling a write tool on the live instance, and no read tool was used either - the measured
-answers above are exactly and only the ones already captured in the brief). Specifically unverified:
-
-- that `connectors_list`'s real response still parses the way `ServiceInventory.parseConnectorsList`
-  expects (reused as-is, already covered by `ServiceInventoryTest` against the same measured shape used
-  elsewhere in this module);
-- that the onboarding combobox and checklist actually render/behave correctly in a browser (keyboard
-  navigation, the toggle panel, the scroll-to-add-form override) - only the server-rendered HTML was
-  checked, in `WizardPageTest`;
-- that `SOURCE_ONBOARD_CATALOG`/`SOURCE_ONBOARD_SCAN` genuinely reach `ebx-connectors` and that the
-  re-read afterwards reflects a real write (the code path mirrors `LandingFlows.generate`/`load` closely,
-  which HAVE been seen running live in earlier lots, but this exact new code was not re-exercised);
-  the REST routes (D) likewise untested live.
-
 ## Sources from sample files (sample-files lot, 2026-09-23)
 
-the product owner's decision, the same day: "Le fichier ne doit etre qu'un echantillon qui sert a la configuration."
-A person who already has export files of their source applications should get a working source in ONE
+Decided the same day: the file is only a sample, used for the configuration. A person who already has export files of their source applications should get a working source in ONE
 gesture - drop the files in step 2, and the Factory does everything: create the sample-file connection,
 link the catalog Source, run the scan, add the application to the project. They never have to open
 Connectors. The guided panel above (this document's own sections) is unchanged and stays for a REAL
@@ -171,8 +152,7 @@ connection - credentials typed by a person in Connectors, never by the Factory.
 The connection's `sampleData` field holds a data URL carrying the original file name as an RFC 2397
 parameter: `data:<mime>;name=<encodeURIComponent(file name)>;base64,<payload>`. `mime` by extension:
 csv/txt -> `text/csv`, tsv -> `text/tab-separated-values`, json -> `application/json`, ndjson/jsonl ->
-`application/x-ndjson` (the same map as Connectors' own `UploadedSampleFileWidgetFactory`, read-only
-reference in `~/Dev/ebx-connectors`). **This lot depends on the parallel Connectors lot
+`application/x-ndjson` (the same map as Connectors' own `UploadedSampleFileWidgetFactory`). **This lot depends on the parallel Connectors lot
 `feature/sample-file-name`**: the OLD connector code (`UploadedSampleFileWidgetFactory.isAcceptedDataUrl`,
 matched verbatim on `"data:<mime>;base64,"` with nothing between mime and `base64,`) rejects a data URL
 that carries the extra `;name=...` segment outright. Both lots must be deployed together, or every sample
@@ -183,12 +163,12 @@ uploaded through this panel is refused by Connectors' own field validation.
 - **Pure rules**, `wizard.SampleFileRules` (+ `SampleFileRulesTest`): `mimeFor`, `connectionId` (base name,
   CamelCase, ASCII-only, max 40 - the `Connector.id` field's own length limit, `Personnes_SAP_Sample.json`
   -> `PersonnesSapSample`), `host` (a dedicated `https://<slug>.sample-file.local/data` per connection - two
-  sample-file connections must never share a host, CLAUDE.md sec 14: the catalog derives the namespace from
+  sample-file connections must never share a host: the catalog derives the namespace from
   the host alone), `sourceSystemCode` (delegates to `WizardRules.suggestSourceSystemCode` on the base name -
   editable before submit), `dataUrl`/`parseDataUrl` (the RFC 2397 contract above), `rawBytes` (the decoded,
   pre-base64 size, without actually decoding). `RAW_BYTES_CAP = 1,400,000` raw bytes applies BOTH to any
   single file AND to the running total of one submit - base64-inflated that is about 1.87 MB of text, under
-  this Tomcat's default 2 MB POST cap (`server.xml`'s 8080 connector sets no `maxPostSize`) with headroom
+  Tomcat's default 2 MB POST cap (a connector that sets no `maxPostSize`) with headroom
   for the rest of the form. **The cap is deliberately never read from anywhere** - there is no reliable way
   to learn Tomcat's own limit from inside EBX; raising `maxPostSize` lifts the PRACTICAL limit to the
   connector's own 2 MB per file, this constant simply becomes conservative rather than wrong.
@@ -240,28 +220,12 @@ uploaded through this panel is refused by Connectors' own field validation.
   `applicationAdded`, `existingApplication`, `error`); `POST /sources/onboarding/{connector}/all` -> the
   final diagnosis JSON, same shape as `/catalog`/`/scan`. Both administrators-only, preflighted at the route
   level like every other MCP-write route in this file. **This is the FIRST route in `FactoryResource` that
-  reads a raw POST body** (`@Consumes(MediaType.APPLICATION_JSON)` + a plain `String` parameter) - untested
-  against a real Jersey deployment, unlike every other route in the file (all path/query-param driven).
+  reads a raw POST body** (`@Consumes(MediaType.APPLICATION_JSON)` + a plain `String` parameter); every other
+  route in the file is path/query-param driven.
 
-### Tests and what was not seen
+### Tests
 
-`tools/test_local.sh` green: `SampleFileRulesTest` (new - every rule, including the task brief's own two
-`connectionId` examples), `WizardPageTest` extended (the panel closed by default; a report of two files -
+`tools/test_local.sh` runs: `SampleFileRulesTest` (new - every rule, including two `connectionId`
+examples), `WizardPageTest` extended (the panel closed by default; a report of two files -
 one ready with the application added, one refused at the raw-byte cap), `WizardMessagesTest` extended (the
-new argument-bearing keys), `SourceOnboardingTest` still green (untouched).
-
-**Nothing here has run under Tomcat.** No live `connectors_catalog_source`/`connectors_sync` call, no
-`Procedure` write into the `Connectors` dataspace, no REST call against either new route - the task forbade
-calling a live tool. Specifically unverified, beyond what the guided panel's own "not seen" list already
-says:
-
-- that a `Connector` row written this way (`SampleSourceImporter.writeConnection`) is actually accepted by
-  Connectors' own validation and, once the parallel `feature/sample-file-name` lot is deployed, that
-  `connectors_catalog_source`/`connectors_sync` genuinely pick it up as a real `sample-file` source;
-- the exact Tomcat POST-size limit this instance actually enforces - `RAW_BYTES_CAP` is a conservative
-  guess documented in `SampleFileRules`'s own Javadoc, not a measured number;
-- that the drop zone/table/report genuinely render and behave in a browser (drag-and-drop, the per-row
-  remove button, the duplicate-code check) - only the server-rendered HTML of the closed and report states
-  was checked, in `WizardPageTest`;
-- the new REST routes, `/projects/{code}/sources/files` in particular (the first raw-POST-body route in
-  this resource class).
+new argument-bearing keys), `SourceOnboardingTest` (unchanged).

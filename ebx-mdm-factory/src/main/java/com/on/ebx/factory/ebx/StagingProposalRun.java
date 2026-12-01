@@ -293,7 +293,7 @@ public final class StagingProposalRun
 				final WizardRules.ActionGates gates = WizardRules.actionGates(afterRules, afterRules.designer);
 				if (!gates.suggestStagingLlm.enabled)
 				{
-					// Bug fix (staging-proposal live run, 2026-09-24): every other progress.skip call in this
+					// Bug fix (2026-09-24): every other progress.skip call in this
 					// method passes an already-formatted plain sentence (ProposalProgress.Stage#summary's own
 					// contract - see its Javadoc). gates.suggestStagingLlm.reasonKey is a wizard.gate.* MESSAGE
 					// BUNDLE KEY, not text (the same key WizardPage/ProjectWizardUserService resolve through
@@ -393,7 +393,7 @@ public final class StagingProposalRun
 					@Override
 					public String run() throws OperationException
 					{
-						// PersVol2 volume test (2026-09-25): the deterministic pass first - it is the one that proposes the
+						// Bug fix (2026-09-25): the deterministic pass first - it is the one that proposes the
 						// FOLD_KEY matching keys (firstNameKey, lastNameKey, emailKey...) the matching plan needs when one
 						// source writes names in upper case without accents; best effort, it never blocks the LLM pass.
 						try
@@ -477,7 +477,7 @@ public final class StagingProposalRun
 	}
 
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live-bug items 8/10): the one place every stage summary above resolves
+	 * fix/wizard-live-wave1 (2026-09-24, bug items 8/10): the one place every stage summary above resolves
 	 * its wording locale, so each stage message can go through {@link WizardMessages#get}/{@code countWords}
 	 * (plain words, plural-correct) instead of the earlier hardcoded English "(s)" text - same fallback rule
 	 * already established at the STRUCTURE_LLM skip reason above, now shared instead of repeated per call site.

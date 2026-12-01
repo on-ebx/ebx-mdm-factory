@@ -17,8 +17,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * component. Pure: no EBX class, so the composition rules are settled and tested here; {@code
  * ebx.DeliveryDomainReader} only reads the rows and hands them over.
  * <p>
- * Design and measurements: {@code docs/DELIVERY.md} sec 3 (the component types and their contexts were
- * each accepted live on 2026-09-22 on a scratch domain, then exported, dry-run imported and deleted).
+ * Design and measurements: {@code docs/DELIVERY.md} sec 3.
  * Rules:
  * <ul>
  * <li>a zone travels only when both its model and its dataset steps are {@code DONE} - an unpublished
@@ -42,7 +41,7 @@ public final class DeliveryDomain
 	{
 	}
 
-	/** Domain names allow {@code [A-Za-z0-9._]} and no leading underscore (measured: a dash is refused). */
+	/** Domain names allow {@code [A-Za-z0-9._]} and no leading underscore (a dash is refused). */
 	public static final String DOMAIN_PREFIX = "mdm.factory.";
 
 	public static final String TYPE_DATASPACE = "Dataspace";
@@ -227,7 +226,7 @@ public final class DeliveryDomain
 	/**
 	 * @param pLibraries the script libraries the delivered models' constraints import, closed over their own
 	 *        imports ({@link ScriptImports#closure}); they go FIRST, as sources - the target must publish them
-	 *        before the model publications import (measured 2026-09-22, {@code docs/DELIVERY.md} sec 6.5)
+	 *        before the model publications import ({@code docs/DELIVERY.md} sec 6.5)
 	 */
 	public static Result compose(final Project pProject, final List<Source> pSources, final List<Matching> pMatching, final Locations pLocations,
 		final List<String> pLibraries)

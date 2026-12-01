@@ -2,9 +2,8 @@ package com.on.ebx.factory.wizard;
 
 /**
  * JUnit-free, like {@code WizardRulesTest}: run the main, a failure throws. Fixtures below reproduce the
- * measured {@code ebx-connectors} tool answers quoted in {@code scratchpad/source-onboarding-brief.md}
- * (SourceBidon, PersonsSapSample, 2026-09-23) plus every other case the brief's "Tests" paragraph lists,
- * and a handful of defensive fallbacks {@link SourceOnboarding} covers but the brief did not name
+ * recorded {@code ebx-connectors} tool answers (SourceBidon, PersonsSapSample) plus every
+ * other onboarding case, and a handful of defensive fallbacks {@link SourceOnboarding} covers
  * (unknown plan action, catalog not verified, tool error on the plan call, a Source row missing despite
  * everything above reporting DONE).
  */
@@ -38,9 +37,9 @@ public final class SourceOnboardingTest
 		System.out.println("SourceOnboardingTest OK");
 	}
 
-	// --------------------------------------------------------------------------------------------- measured fixtures
+	// --------------------------------------------------------------------------------------------- recorded fixtures
 
-	/** {@code connectors_catalog_source(connector=SourceBidon)} as measured, 2026-09-23: plan action CREATE, no Source row yet, no scan mapping yet. */
+	/** {@code connectors_catalog_source(connector=SourceBidon)} as recorded: plan action CREATE, no Source row yet, no scan mapping yet. */
 	private static void sourceBidonAsMeasuredCreateNoSourceNoMapping()
 	{
 		final SourceOnboarding.Facts facts = SourceOnboardingTest.sampleFileConnection("SourceBidon", null);
@@ -69,7 +68,7 @@ public final class SourceOnboardingTest
 		SourceOnboardingTest.check("no pick source id while not ready", diagnosis.pickSourceId == null);
 	}
 
-	/** {@code connectors_catalog_source(connector=PersonsSapSample)} as measured, 2026-09-23: LINKED, mapping 236 (Catalog scan: PERSONSSAPSAMPLE), last scan OK with assets - the fully onboarded case. */
+	/** {@code connectors_catalog_source(connector=PersonsSapSample)} as recorded: LINKED, mapping 236 (Catalog scan: PERSONSSAPSAMPLE), last scan OK with assets - the fully onboarded case. */
 	private static void personsSapSampleAsMeasuredReadyToPick()
 	{
 		final SourceOnboarding.Facts facts = SourceOnboardingTest.sampleFileConnection("PersonsSapSample", null);
@@ -162,7 +161,7 @@ public final class SourceOnboardingTest
 
 	/**
 	 * Fix lot (2026-09-25, bug 1): a connection with NO catalog operation but AT LEAST ONE read-only operation
-	 * (the OpenFDA case measured live, 2026-09-25: operations udi/deviceSearch/drug, all read-only, no
+	 * (the OpenFDA case: operations udi/deviceSearch/drug, all read-only, no
 	 * catalog operation) - used to be the exact same dead end as the fixture above; now offers DEDUCED_SCAN.
 	 */
 	private static void typeWithoutCatalogOperationButReadOnlyOffersDeducedScan()
@@ -190,7 +189,7 @@ public final class SourceOnboardingTest
 
 	// -------------------------------------------------------------------------------------------------- catalog source
 
-	/** MANUAL on a {@code sample-file} connection: the host-collision hint fires (CLAUDE.md ss14). */
+	/** MANUAL on a {@code sample-file} connection: the host-collision hint fires (two sample-file connections on one host collide). */
 	private static void manualOnSampleFileBlockedOpenConnectionWithHostHint()
 	{
 		final SourceOnboarding.Facts facts = SourceOnboardingTest.sampleFileConnection("SourceBidon", null);
@@ -320,7 +319,7 @@ public final class SourceOnboardingTest
 		SourceOnboardingTest.check("empty-result still offers SCAN_RUN", scan.action == SourceOnboarding.Action.SCAN_RUN);
 	}
 
-	/** Symmetry: the brief only names "OK without assets", but a PARTIAL scan with assets found must count as DONE exactly like OK does - both are in the DONE set per the brief's own step description. */
+	/** Symmetry: besides "OK without assets", a PARTIAL scan with assets found must count as DONE exactly like OK does - both are in the DONE set. */
 	private static void scanPartialWithAssetsCountsAsDoneTooBySymmetry()
 	{
 		final SourceOnboarding.Facts facts = SourceOnboardingTest.linkedWithMapping();
@@ -335,7 +334,7 @@ public final class SourceOnboardingTest
 	}
 
 	/**
-	 * UX lot U2 (2026-10-13), the defect measured live on "salesforce://login.salesforce.com": last scan OK, one asset, but that asset came from OpenLineage
+	 * UX lot U2 (2026-10-13), the defect on "salesforce://login.salesforce.com": last scan OK, one asset, but that asset came from OpenLineage
 	 * events and has no column. The diagnosis said "Ready" and the landing plan answered "0 table(s)". It must say the scan read nothing and offer the scan.
 	 */
 	private static void scanOkWithObjectsButNoColumnIsNotReady()

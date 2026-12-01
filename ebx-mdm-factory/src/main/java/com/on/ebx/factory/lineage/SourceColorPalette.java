@@ -3,10 +3,10 @@ package com.on.ebx.factory.lineage;
 import java.util.Locale;
 
 /**
- * "ONE COLOUR PER SOURCE SYSTEM, from start to end" (task brief, validated mockup {@code
+ * "ONE COLOUR PER SOURCE SYSTEM, from start to end" (validated mockup {@code
  * docs/mockups/record-lineage.html}/{@code build_record_lineage.py}): a fixed, colour-blind-tolerant
  * palette of 12 hues (distinct in both lightness and hue, never relying on hue alone, and ordered so
- * CONSECUTIVE entries contrast strongly - coordinator review, 2026-09-22, extended from an original 8 the
+ * CONSECUTIVE entries contrast strongly - review, 2026-09-22, extended from an original 8 the
  * same day after a 9-source fixture showed two lanes sharing the same colour), plus one reserved accent for
  * the golden record itself ({@link #GOLDEN}, never handed out to a source system). Beyond the 12th distinct
  * system, {@link #isExtended(int)} tells the caller to draw that lane with a DASHED/hollow style on top of
@@ -15,11 +15,10 @@ import java.util.Locale;
  * <p>
  * <b>Two assignment strategies, for two different situations</b>:
  * <ul>
- * <li>{@link #colorForOrdinal(int)} - the PRIMARY path (coordinator review, 2026-09-22): a plain position
+ * <li>{@link #colorForOrdinal(int)} - the PRIMARY path (review, 2026-09-22): a plain position
  * in the palette. {@code lineage.RecordLineageGraphic} calls this with each source system's position in
  * the PROJECT's own declared order ({@code RecordLineage.SourceChain#sourceOrder} - {@code
- * ProjectSource.trustRank}, falling back to alphabetical-by-name when the rank is absent or ties, exactly
- * as instructed), which is what actually gives "stable for a given system name within a project, with
+ * ProjectSource.trustRank}, falling back to alphabetical-by-name when the rank is absent or ties), which is what actually gives "stable for a given system name within a project, with
  * control over which colours end up next to each other" - a property a pure hash of the name alone cannot
  * offer (two names could hash to adjacent, easily-confused palette slots with no way to fix it without
  * renaming a system).</li>
@@ -43,10 +42,10 @@ public final class SourceColorPalette
 
 	/**
 	 * 12 entries, none equal to {@link #GOLDEN}, ordered for maximum contrast between CONSECUTIVE entries
-	 * (coordinator review, 2026-09-22 - alternating cool/warm hues) - order matters both for that reason and
-	 * because it must never change once shipped (CLAUDE.md's own "never re-derive/guess a stable identifier"
+	 * (review, 2026-09-22 - alternating cool/warm hues) - order matters both for that reason and
+	 * because it must never change once shipped (the "never re-derive/guess a stable identifier"
 	 * spirit: changing this array would repaint every already-seen system a different colour). The first
-	 * four are the coordinator's own explicit values, kept exactly - every entry after that was chosen here
+	 * four are explicit values, kept exactly - every entry after that was chosen here
 	 * to stay visually distinct from every earlier one and from {@link #GOLDEN}.
 	 */
 	private static final String[] PALETTE = { "#2f6fd0", // blue
@@ -74,7 +73,7 @@ public final class SourceColorPalette
 		return SourceColorPalette.PALETTE[index];
 	}
 
-	/** True once {@code pOrdinal} has run past the palette's own 12 entries and started reusing colours - the caller (coordinator review, 2026-09-22) then draws that lane's ribbon/legend-dot/lane-bar with a dashed/hollow style instead of a solid one, so two same-coloured lanes still read as different at a glance. Negative ordinals (should not occur - {@link RecordLineageGraphic#assignColors} only ever passes a 0-based position) are treated as within range, never "extended". */
+	/** True once {@code pOrdinal} has run past the palette's own 12 entries and started reusing colours - the caller (review, 2026-09-22) then draws that lane's ribbon/legend-dot/lane-bar with a dashed/hollow style instead of a solid one, so two same-coloured lanes still read as different at a glance. Negative ordinals (should not occur - {@link RecordLineageGraphic#assignColors} only ever passes a 0-based position) are treated as within range, never "extended". */
 	public static boolean isExtended(final int pOrdinal)
 	{
 		return pOrdinal >= SourceColorPalette.PALETTE.length;

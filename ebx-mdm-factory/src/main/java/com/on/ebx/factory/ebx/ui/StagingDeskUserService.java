@@ -58,7 +58,7 @@ import com.orchestranetworks.userservice.UserServiceValidateContext;
  * entity bulk ({@code MatrixCompute#planEntityBulk} and the matrix' cleaning-step sweep) or {@code WizardData#setCapabilitiesAside}. The desk adds only the group
  * navigation and a whitelist of the actions it draws a button for.
  * <p>
- * {@code setupObjectContext} runs after the event on a postback (CLAUDE.md &sect;9), so the group the person is on travels in the hidden field {@code mdskGroup}, set by the
+ * {@code setupObjectContext} runs after the event on a postback, so the group the person is on travels in the hidden field {@code mdskGroup}, set by the
  * script BEFORE the submit, and is read back on every request. After a decision the page keeps that group while it still has something to decide, else moves to the
  * group that followed it in the last render ({@link DeskGroups#resolveSelection}).
  */

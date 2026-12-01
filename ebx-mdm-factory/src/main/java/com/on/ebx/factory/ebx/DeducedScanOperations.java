@@ -14,25 +14,25 @@ import com.orchestranetworks.service.OperationException;
 import com.orchestranetworks.service.Session;
 
 /**
- * Deduced-scan lot (2026-09-24, read-recipe-contract.md sec 2): {@code connectors_describe(connector)} for
- * one connection, turned into {@link OperationCatalog.OperationInfo} - the {@code readOnly} flag contract sec
- * 2 adds to every operation, read defensively (a connector whose {@code ebx-connectors} has not been
+ * Deduced-scan lot (2026-09-24, read-recipe contract): {@code connectors_describe(connector)} for
+ * one connection, turned into {@link OperationCatalog.OperationInfo} - the {@code readOnly} flag the contract
+ * adds to every operation, read defensively (a connector whose {@code ebx-connectors} has not been
  * upgraded yet - a SEPARATE module/lot - simply answers no {@code readOnly} field at all: {@link
  * #readOnlyFlag} then defaults to {@code false}, never {@code true} - see {@link OperationCatalog}'s own
  * Javadoc for why that is the safe direction). Same JSON-navigation style as {@code
  * DistributionConnections#operationsOf}/{@code LandingFlows} (tolerant of a couple of plausible key names,
  * never assumes one shape blindly).
  *
- * <p>Bug fix 2026-09-26, found live on project DeducedTest/connection OpenFDA (PipelineStep 405): the real
+ * <p>Bug fix: the real
  * {@code connectors_describe} answer carries an operation's inputs as TWO string arrays, {@code
  * requiredInputs}/{@code optionalInputs} (plus {@code kind}/{@code description}) - this class used to look
- * only for a single {@code inputs}/{@code parameters}/{@code params} array of objects, which OpenFDA's answer
+ * only for a single {@code inputs}/{@code parameters}/{@code params} array of objects, which the real answer
  * never had, so every operation read back with ZERO input names. The model was never told {@code udi} needs
  * {@code di}, {@code deviceSearch} needs {@code brand}, {@code drug} needs {@code ndc} - it picked all three
  * (each a single-record lookup) as "listings", and the job failed with a bare "No table could be deduced"
  * once every sample call rejected for the missing required input. {@link #legacyInputNamesOf}, the old {@code
  * inputs}/{@code parameters}/{@code params} lookup, is kept as a fallback ONLY for a connector whose {@code
- * connectors_describe} predates this shape (contract sec 2 is itself a separate, independently-upgraded
+ * connectors_describe} predates this shape (that side of the contract is itself a separate, independently-upgraded
  * module) - see {@link OperationCatalog.OperationInfo}'s 3-arg legacy constructor.</p>
  */
 public final class DeducedScanOperations
@@ -49,9 +49,9 @@ public final class DeducedScanOperations
 		/**
 		 * Whether an operation literally named {@code "catalog"} exists - the same detection {@code
 		 * ebx.SourceOnboarder#catalogCapable}/{@code #describeInto} already use for "does this connection have
-		 * an OFFICIAL scan" (task brief: "detect it from connectors_describe's operations - no test on the
-		 * connector type name"). {@code ebx.DeducedScanRun} only ever runs a deduced scan when this is false -
-		 * a connection WITH a catalog operation is the official-scan lot's own territory (contract sec "Why").
+		 * an OFFICIAL scan" (detected from connectors_describe's operations - no test on the
+		 * connector type name). {@code ebx.DeducedScanRun} only ever runs a deduced scan when this is false -
+		 * a connection WITH a catalog operation is the official-scan lot's own territory.
 		 */
 		public boolean hasCatalogOperation;
 		/** Non-null on a {@code connectors_describe} failure - the caller reports it rather than treating an empty operation list as "no listing operation found". */
@@ -87,8 +87,7 @@ public final class DeducedScanOperations
 
 	/**
 	 * The pure part of {@link #describe} - JSON navigation only, no EBX/MCP dependency - split out so it can
-	 * be exercised directly against a fixture (a {@code connectors_describe} answer captured verbatim, e.g.
-	 * OpenFDA's own live shape measured 2026-09-26) without a live connection. Package-visible for {@code
+	 * be exercised directly against a fixture (a {@code connectors_describe} answer captured verbatim) without a live connection. Package-visible for {@code
 	 * DeducedScanOperationsTest}.
 	 */
 	static void parseInto(final JsonNode pRoot, final Described pOut)
@@ -121,7 +120,7 @@ public final class DeducedScanOperations
 
 	/**
 	 * Audit F-17: the type a connector declares for an input, when it describes inputs as objects ({@code {"name": "limit", "type": "integer"}}) under any of the keys
-	 * this class reads. The live shape measured so far (plain string arrays) carries none, and then no value is held to a type - the other rules of {@link
+	 * this class reads. The usual shape (plain string arrays) carries none, and then no value is held to a type - the other rules of {@link
 	 * com.on.ebx.factory.deducedscan.InputValueRules} still apply.
 	 */
 	private static java.util.Map<String, String> inputTypesOf(final JsonNode pOperationNode)
@@ -164,7 +163,7 @@ public final class DeducedScanOperations
 		return java.util.Collections.<JsonNode>emptyList();
 	}
 
-	/** {@code requiredInputs}/{@code optionalInputs}: a plain JSON array of strings (the real, live shape - measured on OpenFDA 2026-09-26). Also tolerates an array of {@code {"name": "..."}} objects, same defensive style as {@link #legacyInputNamesOf}, in case a future connector shape nests them. */
+	/** {@code requiredInputs}/{@code optionalInputs}: a plain JSON array of strings (the real shape). Also tolerates an array of {@code {"name": "..."}} objects, same defensive style as {@link #legacyInputNamesOf}, in case a future connector shape nests them. */
 	private static List<String> stringArrayOf(final JsonNode pOperationNode, final String pKey)
 	{
 		final List<String> out = new ArrayList<String>();

@@ -55,7 +55,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
  * Runs {@link CapabilityLlmPass} - the language-model proposer of script constraints and external-service
- * suggestions (product owner's request, task brief 2026-09-21) - over a project's ACCEPTED-or-APPLIED
+ * suggestions (2026-09-21) - over a project's ACCEPTED-or-APPLIED
  * staging entities: <b>one agent run PER entity</b>, because the first real run of a similarly-shaped pass
  * ({@code staging.StagingLlmPass}, `PLAN.md` 2026-09-20) showed a model stops proposing after the first
  * entity when handed the whole project at once. One entity's own failure (an {@code OperationException}
@@ -63,7 +63,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * in that entity's own block of the response; it never aborts the other entities' runs. Route
  * {@code POST /projects/{code}/capabilities/suggest-llm[?entity=<name>][&maxPromptChars=<n>]}.
  * <p>
- * <b>Two COMPACT catalogues, built ONCE per route call (not per entity, coordinator, 2026-09-21)</b> and
+ * <b>Two COMPACT catalogues, built ONCE per route call (not per entity, 2026-09-21)</b> and
  * shared by every entity's {@link CapabilityLlmPass.Session}: {@link #buildScriptInventory} (the {@code
  * scripting} MCP server - {@code list_scripts} walked recursively under the {@code library} category, then
  * {@code get_script(includeSource: true)} per script, exported functions parsed by {@link
@@ -72,15 +72,15 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * server - {@code connectors_list} ONLY, never {@code connectors_describe}: that call is now LAZY, made only
  * when the model itself asks {@link CapabilityLlmPass.Session#getServiceDetails} for one connector - see the
  * {@link CapabilityLlmPass.ConnectorDescriber} this class builds and hands to every {@link
- * CapabilityLlmPass.Session}). This is the fix for a REAL run (deployed, {@code gpt-4o}, 2026-09-21) that
- * produced nothing: 321 functions + 38 operations dumped into every prompt built a ~30k-token first request,
+ * CapabilityLlmPass.Session}). This is the fix for a run that
+ * produced nothing: dumping every function and operation into every prompt built a very large first request,
  * refused outright by the provider's own tokens-per-minute limit (HTTP 429) - and would have been paid again,
  * in full, on every turn. Both catalogues degrade to empty, with a note explaining why, rather than aborting
- * the whole route: the scripting server is OPTIONAL ({@code McpServers.OPTIONAL}) and the task brief is
- * explicit that "the factory must degrade cleanly if scripting or Connectors is missing".
+ * the whole route: the scripting server is OPTIONAL ({@code McpServers.OPTIONAL}) and
+ * the factory must degrade cleanly if scripting or Connectors is missing.
  * <p>
  * <b>A connector whose configuration is invalid is not skipped or hidden - {@code connectors_describe}
- * refuses it, and that refusal becomes the suggestion's own readiness detail</b> (coordinator, 2026-09-21):
+ * refuses it, and that refusal becomes the suggestion's own readiness detail</b> (2026-09-21):
  * {@link #describerFor} wraps the live call so a "configuration is invalid" (or any other) failure becomes
  * {@link CapabilityLlmPass.DescribeOutcome#notConfigured}, never a hard error - the connector stays
  * suggestable. There is no more alphabetical cap on how many connectors get described (the earlier cap
@@ -89,14 +89,14 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * nothing left to cap upfront.
  * <p>
  * <b>A request too large for the provider is refused LOCALLY, before the call, with a message that survives
- * intact</b> (item 4, coordinator: the provider's own 429 body is shortened to 300 characters by the shared
+ * intact</b> (item 4: the provider's own 429 body is shortened to 300 characters by the shared
  * {@code on-ebx-agent} library - out of this repository's scope to change - so relying on it for diagnosis
  * loses the useful part). {@link #suggest} estimates chars/4 as a token count before every entity's LLM call
  * and refuses with a full, untruncated message naming the real character/token counts when the ceiling
  * ({@link #DEFAULT_MAX_PROMPT_CHARS}, or the {@code maxPromptChars} query parameter - no schema change) is
  * exceeded.
  * <p>
- * <b>{@code ok} reflects the REAL outcome</b> (item 3, coordinator: a run that ended {@code FAILED}/{@code
+ * <b>{@code ok} reflects the REAL outcome</b> (item 3: a run that ended {@code FAILED}/{@code
  * BUDGET} was still reported {@code "ok":true} before this fix): an entity's block is {@code ok:true} only
  * when its agent run ended {@link AgentLoop.Status#DONE}; the route's own {@code PipelineStep} is {@code
  * DONE} only if at least one entity's run genuinely finished that way.
@@ -128,7 +128,7 @@ public final class CapabilityLlmSuggester
 	/** {@code CapabilitySuggestion.binding} own {@code maxLen}: the apply step PARSES it, so a binding that does not fit is refused (row not written), never cut. */
 	private static final int BINDING_MAX_LENGTH = StoredJsonFit.BINDING_MAX_LENGTH;
 	private static final int READINESS_DETAIL_MAX_LENGTH = 255;
-	/** Bounds a connector operation's own {@code description} before it reaches a prompt/tool result - untrusted text, same reasoning as {@code ScriptInventory.MAX_DOC_LENGTH} (coordinator, 2026-09-21: "bounded"). */
+	/** Bounds a connector operation's own {@code description} before it reaches a prompt/tool result - untrusted text, same reasoning as {@code ScriptInventory.MAX_DOC_LENGTH} (2026-09-21). */
 	private static final int SERVICE_DESCRIPTION_MAX_LENGTH = 400;
 
 	// bounds on the scripting-server walk - documented, never silent (see the response's own "scriptInventoryNotes")
@@ -138,7 +138,7 @@ public final class CapabilityLlmSuggester
 	private static final int LIST_SCRIPTS_PAGE_SIZE = 100;
 
 	/**
-	 * Item 4 (coordinator, 2026-09-21): estimate the first request's size (chars/4, a plain, dependency-free
+	 * Item 4 (2026-09-21): estimate the first request's size (chars/4, a plain, dependency-free
 	 * proxy for tokens - good enough to catch an oversized prompt before paying for a 429) and refuse LOCALLY,
 	 * with a full message, rather than discovering it through the provider's own rate limit - whose error body
 	 * is shortened to 300 characters by the shared {@code on-ebx-agent} library, out of this repository's
@@ -288,7 +288,7 @@ public final class CapabilityLlmSuggester
 				: "Project " + pProjectCode + " has no accepted-or-applied staging entity yet: run staging/suggest and accept some entities first.", pProjectCode);
 		}
 
-		// COMPACT catalogues, built ONCE per route call (coordinator, 2026-09-21, item 1) - never per entity
+		// COMPACT catalogues, built ONCE per route call (2026-09-21, item 1) - never per entity
 		final List<String> scriptNotes = new ArrayList<String>();
 		final List<CapabilityLlmPass.FunctionRef> scriptInventory = CapabilityLlmSuggester.buildScriptInventory(pSession, pFactory, scriptNotes);
 		final Map<String, List<CapabilityLlmPass.FunctionRef>> functionsByLibrary = CapabilityLlmSuggester.groupByLibrary(scriptInventory);
@@ -297,7 +297,7 @@ public final class CapabilityLlmSuggester
 		final List<String> serviceNotes = new ArrayList<String>();
 		final CapabilityLlmSuggester.ServiceCatalogue serviceCatalogue = CapabilityLlmSuggester.buildServiceCatalogue(pSession, pFactory, serviceNotes);
 
-		// exact profile numbers and value shapes for each accepted attribute (task brief) - the SAME evidence
+		// exact profile numbers and value shapes for each accepted attribute - the SAME evidence
 		// ebx.QualityLlmSuggester already reads for its own pass, reused here by calling QualitySuggester's own
 		// package-visible helpers rather than duplicating the SQL-building/fallback logic; never a real value,
 		// only shapes/counts (see CapabilityLlmPass class Javadoc - unlike QualityLlmSuggester this pass has no
@@ -329,8 +329,8 @@ public final class CapabilityLlmSuggester
 				byAttribute = new HashMap<String, QualitySuggester.MappingRow>();
 				mappingByEntityAttribute.put(mapping.entityName, byAttribute);
 			}
-			// lot G2 (2026-10-17): an attribute is read from its most trusted mapping that reads a column - not from whichever came last (measured: a country
-			// profiled through a 0 % alternative that read a timestamp column, so a timestamp pattern was proposed on it)
+			// lot G2: an attribute is read from its most trusted mapping that reads a column - not from whichever came last (otherwise a country
+			// profiled through a 0 % alternative that read a timestamp column gets a timestamp pattern proposed on it)
 			final QualitySuggester.MappingRow current = byAttribute.get(mapping.attributeName);
 			if (current == null || CapabilityLlmSuggester.preferredMapping(mapping, current))
 			{
@@ -404,7 +404,7 @@ public final class CapabilityLlmSuggester
 					entityNeeds == null ? "Propose script constraints and external services for entity " + entity.name + " of project " + pProjectCode + "."
 						: "Propose a computed field for the missing input(s) of entity " + entity.name + " of project " + pProjectCode + ".", systemPrompt, userPrompt, tools);
 
-				// round 3 (coordinator, 2026-09-21): a DONE run whose own text correctly described suggestions, but
+				// round 3 (2026-09-21): a DONE run whose own text correctly described suggestions, but
 				// never called a tool, recorded nothing - one follow-up on the SAME Session/tools (fetched details,
 				// refusal counters carry over), quoting the model's own text and telling it plainly to use the tools
 				final ProseAnswerRecovery.RecordedNothing recordedNothing = new ProseAnswerRecovery.RecordedNothing()
@@ -479,7 +479,7 @@ public final class CapabilityLlmSuggester
 				{
 					entityNotes.add("Suggestion not stored - " + refusal);
 				}
-				// coverage lot (coordinator, 2026-09-21, item 2c): informational only, same "columnsWithoutProposalOrNote"
+				// coverage lot (2026-09-21, item 2c): informational only, same "columnsWithoutProposalOrNote"
 				// idea ebx.QualityLlmSuggester already reports - never enforced, just makes a run that quietly stops
 				// after one or two attribute groups visible instead of looking complete
 				final ArrayNode gapNode = entityOut.putArray("attributesWithoutSuggestionOrNote");
@@ -488,7 +488,7 @@ public final class CapabilityLlmSuggester
 					gapNode.add(attributeName);
 				}
 
-				// item 3 (coordinator round 2, BLOCKING): ok must reflect the REAL outcome - a FAILED/BUDGET run (e.g.
+				// item 3 (round 2, BLOCKING): ok must reflect the REAL outcome - a FAILED/BUDGET run (e.g.
 				// the provider's own 429) is never ok:true just because this line was reached without an exception.
 				// Round 3: a DONE run that STILL recorded nothing after its one follow-up is NOT ok either, whatever
 				// its own status says - reported as status NO_OUTPUT, with the model's own last text so a person can
@@ -665,7 +665,7 @@ public final class CapabilityLlmSuggester
 		return out;
 	}
 
-	/** One {@link CapabilityLlmPass.LibrarySummary} per library - the compact catalogue line (coordinator, 2026-09-21, item 1). */
+	/** One {@link CapabilityLlmPass.LibrarySummary} per library - the compact catalogue line (2026-09-21, item 1). */
 	private static List<CapabilityLlmPass.LibrarySummary> librarySummaries(final Map<String, List<CapabilityLlmPass.FunctionRef>> pFunctionsByLibrary)
 	{
 		final List<CapabilityLlmPass.LibrarySummary> out = new ArrayList<CapabilityLlmPass.LibrarySummary>();
@@ -773,7 +773,7 @@ public final class CapabilityLlmSuggester
 					}
 					// service-choice lot: pricing/pricingNote relayed as data (never a Java judgment - see
 					// CapabilityLlmPass.ProposedService's own Javadoc); severity is deliberately NEVER set here -
-					// it means nothing for a suggestion that is never attached or run (coordinator, 2026-09-21)
+					// it means nothing for a suggestion that is never attached or run (2026-09-21)
 					value.setValue(service.pricing, FactoryPaths.CapabilitySuggestion.PRICING);
 					if (service.pricingNote != null)
 					{
@@ -793,8 +793,8 @@ public final class CapabilityLlmSuggester
 					counts[1]++;
 				}
 				// script-backed-derivation lot, 2026-09-23: TWO rows per proposal, in the SAME procedure - the new
-				// StagingAttribute FIRST (its auto-increment id is readable right off the created occurrence,
-				// CLAUDE.md sec 7), then the CapabilitySuggestion naming it as CapabilitySuggestion.attribute.
+				// StagingAttribute FIRST (its auto-increment id is readable right off the created occurrence),
+				// then the CapabilitySuggestion naming it as CapabilitySuggestion.attribute.
 				// Skipped (with nothing written) when the source attribute's own id cannot be resolved - should
 				// not happen (the source came straight from this entity's own attributeIdByName), defensive only.
 				for (final CapabilityLlmPass.ProposedScriptDerivation derivation : scriptDerivations)
@@ -1203,11 +1203,11 @@ public final class CapabilityLlmSuggester
 	 * already reads.
 	 * <p>
 	 * Live fix (bug 8, docs/STAGING-PROPOSAL.md "live fixes"): before this, only ACCEPTED-or-APPLIED rules
-	 * were shown - correct for {@link MappingScope#ACCEPTED_ONLY} (unchanged here, task brief), but wrong for
+	 * were shown - correct for {@link MappingScope#ACCEPTED_ONLY} (unchanged here), but wrong for
 	 * {@link MappingScope#PROPOSAL}: right after the one-click "Propose the staging" run, the QUALITY stage
 	 * already wrote its own PROPOSED rules before CAPABILITY runs (see {@code ebx.StagingProposalRun}'s own
-	 * stage order), and this pass could not see them - measured live on project Personnes: the quality pass
-	 * proposed a PATTERN rule on {@code email}, then the capability pass, blind to it, proposed {@code
+	 * stage order), and this pass could not see them - the quality pass
+	 * proposes a PATTERN rule on {@code email}, then the capability pass, blind to it, proposed {@code
 	 * Fasttrack.lib.validator.email.isValid} as a SCRIPT_CONSTRAINT on the SAME attribute - the same check
 	 * twice (same for {@code phone}). {@code pScope.includes(status)} is exactly "is this row visible to a
 	 * pass running with this scope" - the same test every mapping already goes through - so a PROPOSED rule
@@ -1354,11 +1354,11 @@ public final class CapabilityLlmSuggester
 	// ---------------------------------------------------------------------------------------------- script inventory
 
 	/**
-	 * Walks {@code list_scripts} straight from the {@code library} category (its idePath is verified
-	 * literally {@code "library"} - coordinator capture, 2026-09-21: no root probe needed any more),
+	 * Walks {@code list_scripts} straight from the {@code library} category (its idePath is
+	 * literally {@code "library"}: no root probe needed),
 	 * recurses under every {@code script_package}/{@code isPackaged} folder (today {@code library/Fasttrack}
 	 * -&gt; {@code lib}/{@code validator} -&gt; scripts), fetches each real script with {@code
-	 * get_script(scriptIdePath: ..., includeSource: true)} - the real parameter name, coordinator capture -
+	 * get_script(scriptIdePath: ..., includeSource: true)} - the real parameter name -
 	 * and parses its exported functions ({@link ScriptInventory#parseExportedFunctions}). Bounded ({@link
 	 * #MAX_FOLDER_DEPTH}/{@link #MAX_LIBRARY_ITEMS_LISTED}/{@link #MAX_LIBRARY_SCRIPTS_FETCHED}) - every cap
 	 * hit, and every call failure, is appended to {@code pNotes} rather than aborting the route (the
@@ -1507,7 +1507,7 @@ public final class CapabilityLlmSuggester
 
 	/**
 	 * {@code connectors_list} ONCE to build the compact connector catalogue - {@code connectors_describe} is
-	 * never called here (coordinator, 2026-09-21, item 2: it refuses a connector whose configuration is
+	 * never called here (2026-09-21, item 2: it refuses a connector whose configuration is
 	 * invalid, e.g. no secret set, so it cannot be the source of the inventory itself; and it would repeat
 	 * the earlier bug of an alphabetical cap that spent itself on unconfigured connectors and never reached
 	 * real ones later in the list). A connector is offered at all only when it is {@code active} and its
@@ -1549,7 +1549,7 @@ public final class CapabilityLlmSuggester
 				CapabilityLlmSuggester.unusableDescriber("connectors_list MCP call failed: " + ex.getMessage()));
 		}
 
-		// service-choice lot (coordinator, 2026-09-21, item 3): "an older Connectors build does not send them
+		// service-choice lot (2026-09-21, item 3): "an older Connectors build does not send them
 		// [pricing/pricingNote] => UNKNOWN, and the response says pricing is not available from this Connectors
 		// build" - parsed as OPTIONAL, never a hard failure either way (ServiceInventory.parseConnectorsList
 		// already defaults every connector to UNKNOWN when absent; this note only explains WHY, once, for the
@@ -1582,10 +1582,10 @@ public final class CapabilityLlmSuggester
 	 * The one seam that ever calls {@code connectors_describe}, LAZILY, for a single connector the model asked
 	 * {@link CapabilityLlmPass.Session#getServiceDetails} about. Never sends {@code operation}/{@code inputs}
 	 * ({@link ServiceInventory#describeRequestArgs} builds {@code connector} only - passing {@code operation}
-	 * would make Connectors CALL the third-party service, coordinator capture 2026-09-21). A refusal - most
+	 * would make Connectors CALL the third-party service). A refusal - most
 	 * commonly "configuration is invalid: ..." for a connector with no secret/base URL set - is NOT an error:
 	 * it becomes {@link CapabilityLlmPass.DescribeOutcome#notConfigured} so the connector stays suggestable
-	 * with that exact reason as its readiness detail (coordinator, item 2: "Melissa could verify phones, but
+	 * with that exact reason as its readiness detail (item 2: "Melissa could verify phones, but
 	 * no API key is set" is what a person needs to see, not a dropped connector).
 	 */
 	private static CapabilityLlmPass.ConnectorDescriber describerFor(final McpClient pClient)

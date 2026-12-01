@@ -8,9 +8,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Deduced-scan lot (2026-09-24): "Measure" stage of the read-recipe-contract.md deduced scan - pure,
- * Java-only measuring of a sample of {@link Flatten}-ed rows (task brief: "Java measures per column: type
- * (text / number / date and time / yes-no), filled count, distinct count, one example"; product rule
+ * Deduced-scan lot (2026-09-24): "Measure" stage of the deduced scan - pure,
+ * Java-only measuring of a sample of {@link Flatten}-ed rows (Java measures per column: type
+ * (text / number / date and time / yes-no), filled count, distinct count, one example; product rule
  * "domain knowledge from the LLM only, Java only measures - no test on a column/table name"). Type inference
  * looks only at the VALUES seen for a column, never at its name.
  */

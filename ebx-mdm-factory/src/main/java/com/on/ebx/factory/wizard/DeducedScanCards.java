@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * UX lot C4 (2026-10-14): which progress cards of the deduced scan the wizard shows. Seen live on project UxCrmSf3: each run of the same application
+ * UX lot C4 (2026-10-14): which progress cards of the deduced scan the wizard shows. Before this rule, each run of the same application
  * stacked its own card (three "DEMOCRM ... 2 tables confirmed. found" below the application card). Two rules: only the LATEST run of a source is
  * shown (the older finished runs of that source collapse into it), and once that run is finished the card is merged into the application's own
  * card (the stage chips move to a fold "How the tables were found"). Pure, tested in {@code DeducedScanCardsTest}.

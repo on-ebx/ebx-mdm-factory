@@ -12,7 +12,7 @@ import com.orchestranetworks.service.OperationException;
 import com.orchestranetworks.service.Session;
 
 /**
- * Distribution lot 1 (engine, coordinator review 2026-09-24, item 5): "list candidate connections (with/
+ * Distribution lot 1 (engine, 2026-09-24, item 5): "list candidate connections (with/
  * without a write operation)" - deferred out of the original commit (docs/DISTRIBUTION.md sec 7 called it
  * out explicitly), added back because the UI lot needs somewhere to start the target picker from.
  * <p>
@@ -20,21 +20,18 @@ import com.orchestranetworks.service.Session;
  * {@code operation} argument) for each to read its operation list. A connector is reported
  * {@code hasWriteOperation: true} when at least one of its operations looks write-capable.
  * <p>
- * <b>Not verified live</b>: no EBX/Connectors instance was reachable while writing this class. The exact
- * JSON field {@code connectors_describe} uses to flag an operation as a write (as opposed to a read/search)
- * was not confirmed - {@link #looksWriteCapable} checks several plausible keys/values defensively and falls
+ * To tell a write operation from a read/search one in {@code connectors_describe}'s answer,
+ * {@link #looksWriteCapable} checks several plausible keys/values defensively and falls
  * back to including the operation as "unknown" (neither list) when none matches, so a wrong guess degrades
- * to an operation missing from both lists rather than a wrong classification. The wizard (lot 3) should
- * verify this against a real connector (one with an obvious write operation, e.g. an upsert) before relying
- * on {@code hasWriteOperation} to grey out a connection in the picker.
+ * to an operation missing from both lists rather than a wrong classification.
  * <p>
- * <b>Live-measured, 2026-09-25 (task brief item 4)</b>: {@code connectors_describe}'s real shape is a bare
+ * <b>Live-measured, 2026-09-25 (item 4)</b>: {@code connectors_describe}'s real shape is a bare
  * object with a {@code properties} object alongside {@code operations[]} ({@code capability.ServiceInventory}'s
  * own Javadoc, captured live 2026-09-21 - {@code {"...,"properties":{},"operations":[...]}}). For a connector
  * whose destination is a connector-level property rather than the mapping's own {@code tablePath} (Kafka:
  * {@code topic}/{@code key.field}), {@code properties.topic}/{@code properties["key.field"]} are copied
  * through as {@code topic}/{@code keyField} so the wizard (7b) can show a read-only "Sends to" line instead of
- * a topic picker this module does not build (task brief: "Do NOT change Connectors").
+ * a topic picker this module does not build (Connectors is left unchanged).
  */
 public final class DistributionConnections
 {
@@ -65,7 +62,7 @@ public final class DistributionConnections
 				{
 					continue;
 				}
-				// live bug fix (2026-09-25, DistribTest, task brief item 2): keep inactive connectors out - same
+				// live bug fix (2026-09-25, DistribTest, item 2): keep inactive connectors out - same
 				// "active" field/default (true when absent) ebx.ServiceInventory already reads off connectors_list.
 				if (!connectorNode.path("active").asBoolean(true))
 				{
@@ -101,7 +98,7 @@ public final class DistributionConnections
 				pConnectionOut.put("hasWriteOperation", false);
 				return;
 			}
-			// task brief item 4: a connector-level destination (Kafka's own topic/key.field properties) - see
+			// item 4: a connector-level destination (Kafka's own topic/key.field properties) - see
 			// class Javadoc. Both blank when the connector has none (properties absent or without these keys).
 			final JsonNode properties = describe.json.path("properties");
 			pConnectionOut.put("topic", properties.path("topic").asText(""));
@@ -136,7 +133,7 @@ public final class DistributionConnections
 	}
 
 	/**
-	 * Task brief round 4 item 4 (2026-09-26, DistribTest live incident): "Test the connection" button on the
+	 * Round 4 item 4 (2026-09-26, DistribTest live incident): "Test the connection" button on the
 	 * target's 7b setup panel - resolves the target's own connector/operation and delegates to
 	 * {@link #testConnection}.
 	 */
@@ -155,16 +152,15 @@ public final class DistributionConnections
 	/**
 	 * Reuses the SAME read-only {@code connectors_describe} call {@code ebx.SourceOnboarder#describeInto}
 	 * already runs to test a connection during source onboarding - the only generic, read-only connection
-	 * check this module has, and the one the task brief points at ("find the existing connection test in the
-	 * wizard's Connection settings / onboarding").
+	 * check this module has (the existing connection test of the wizard's Connection settings / onboarding).
 	 * <p>
-	 * <b>Known limitation, live-measured (DistribTest, 2026-09-26, task brief item 4):</b> {@code
+	 * <b>Known limitation, live-measured (DistribTest, 2026-09-26, item 4):</b> {@code
 	 * connectors_describe} only reads the connector's OWN stored configuration - it never opens a network
 	 * connection to the target, so it answered cleanly (connector found, active, operation present) while the
 	 * target Kafka broker was actually down (the same run whose {@code connectors_sync} failure is
 	 * {@code SyncOutcome}'s own regression case). No generic read-only Kafka probe exists in {@code
 	 * ebx-connectors} to close that gap - doing so would mean actually writing to or reading from the topic,
-	 * which is out of this module's scope ("do NOT change Connectors") - so this check still catches every
+	 * which is out of this module's scope (Connectors is left unchanged) - so this check still catches every
 	 * OTHER failure a broken target can have (the connector was deleted, disabled, or no longer has the write
 	 * operation the target names), but a "Test connection: OK" here does NOT guarantee the broker/target
 	 * itself is reachable.

@@ -24,7 +24,7 @@ import java.util.Set;
  * them is not an identity column here, whatever its name says.
  * <p>
  * <b>Counts only, digests in memory</b>: the pass reads a column's values in Java, folds each to a 128-bit digest of its normalised form ({@link Digest}) and
- * keeps the digests, never the values (CLAUDE.md sec 15: one streaming read per table, a 128-bit digest per value). Nothing but counts leaves this class, so
+ * keeps the digests, never the values (one streaming read per table, a 128-bit digest per value). Nothing but counts leaves this class, so
  * the figures are allowed for a sensitive column too (the LLM data policy: counts always go). Pure: no EBX class; {@code ebx.IdentityReader} does the reading.
  */
 public final class IdentityFacts

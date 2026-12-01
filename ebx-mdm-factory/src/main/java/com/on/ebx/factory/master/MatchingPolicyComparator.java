@@ -23,7 +23,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * exactly that question, pure Jackson, no EBX class, unit-tested without a running instance - same convention
  * as every other class in this package.
  * <p>
- * <b>What is compared, and why - the task brief's own scope, deliberately narrower than "every field
+ * <b>What is compared, and why - a scope deliberately narrower than "every field
  * `apply_matching_config` could touch":</b>
  * <ul>
  * <li>the decision tree ({@code matchingPolicies[].decisionTree}) - the nested shape {@code
@@ -55,11 +55,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * INsensitive across fields - a stored answer may list them in a different order than {@code
  * MatchingPolicyTranslator.buildMergePolicy} builds them in - but order-sensitive WITHIN one field's own
  * {@code mergeFunctionChain}), both through {@link #sameChain} - each entry canonicalised by {@link
- * #normalizeChainEntry} so an explicit {@code constantValue: null}/{@code dateFieldPath: null} (a real,
- * measured read-back shape) and the add-on's own {@code dateFieldPath: "System date"} default on a date-aware
- * entry this class emits with none (measured live, 2026-09-23, coordinator - independently confirmed the same
- * day by {@code master.MergeConfigPatchPlanner}'s own {@code normalizedDateFieldPath}) never read as a
- * difference.</li>
+ * #normalizeChainEntry} so an explicit {@code constantValue: null}/{@code dateFieldPath: null} (a real
+ * read-back shape) and the add-on's own {@code dateFieldPath: "System date"} default on a date-aware
+ * entry this class emits with none never read as a
+ * difference (see {@code master.MergeConfigPatchPlanner}'s own {@code normalizedDateFieldPath}).</li>
  * <li><b>{@code relatedTables} alignment (lot 2, cascade, 2026-09-23, `docs/MATCHING.md` &sect;12.4/&sect;22)</b> - NOW
  * compared, narrowly: the merge policy's own {@code relatedTables[]} entries are matched against {@code
  * RelatedTableAlignment.align}'s own desired output (built from the SAME stored list plus the caller-supplied
@@ -70,7 +69,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * relatedTables[]} entry, only realigning one already present on both sides (see {@code RelatedTableAlignment}'s
  * own Javadoc: the add-on, not this generator, owns list membership).</li>
  * </ul>
- * Deliberately NOT compared (the task brief's own scope, `docs/MATCHING.md` &sect;19): {@code active}, {@code
+ * Deliberately NOT compared (`docs/MATCHING.md` &sect;19): {@code active}, {@code
  * matchingOnCreation}/{@code matchingOnUpdate}, {@code executePurge}, {@code showMatchType}, {@code
  * matchAgainstMergedRecords}, any {@code workflowOn*} key, the merge policy's {@code mode}/{@code
  * useForManualMerge}/{@code applyPermission}, and the whole {@code trustedSources}/{@code tableSettings}
@@ -80,7 +79,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * (above) - only its per-entry {@code alignForeignKeys} value is compared, never the rest of the merge policy's
  * own admin surface.
  * <p>
- * <b>2026-09-23, live round-trip gaps closed (coordinator, PipelineStep 128).</b> The FIRST live re-{@code
+ * <b>2026-09-23, live round-trip gaps closed (PipelineStep 128).</b> The FIRST live re-{@code
  * configure} of an entity whose stored policy was BYTE-FOR-BYTE what this project's own translator had
  * written (a genuine {@code Diff.same()} case) instead answered {@code "differs: decisionTree, ..."} - not
  * because the plan had changed, but because {@link #sameDecisionTree}'s predecessor (a plain {@link
@@ -95,13 +94,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * at all is silently ignored, never a source of a spurious difference, unlike the old {@code normalize}-based
  * approach.
  * <p>
- * <b>Still best-effort, like every other "shape read from a live answer" class in this module.</b> The
- * candidate-gate field comparison ({@link #sameCandidateFields}) and the {@code relatedTables} alignment
- * ({@link #sameRelatedTables}) were NOT exercised by the PipelineStep 128 live round-trip above (that entity's
- * fields/relatedTables genuinely matched already) - a future read-back gap in either is plausible and would
- * show the same symptom (a spurious {@code differs}) until found and fixed the same way. Whoever finds one
- * should re-check a genuinely unmodified round trip (a plan re-{@code configure}d with no changes) reports
- * {@link Diff#same()} before trusting a REWRITE decision on a live table.
+ * <b>Still best-effort, like every other "shape read from a live answer" class in this module.</b> A
+ * read-back gap in the candidate-gate field comparison ({@link #sameCandidateFields}) or the {@code
+ * relatedTables} alignment ({@link #sameRelatedTables}) would show the same symptom (a spurious {@code
+ * differs}) until found and fixed the same way: a genuinely unmodified round trip (a plan re-{@code
+ * configure}d with no changes) must report {@link Diff#same()} before a REWRITE decision on a live table is
+ * trusted.
  * <p>
  * <b>2026-09-23 13:30, a THIRD read-back gap (`docs/MATCHING.md` &sect;26, PipelineStep 159, Contact "Simulate"
  * pass).</b> {@link #sameParams} used to require the STORED and DESIRED sides of a node's/field's own {@code
@@ -337,7 +335,7 @@ public final class MatchingPolicyComparator
 	}
 
 	/**
-	 * <b>2026-09-23, live round-trip gaps (coordinator, PipelineStep 128) - {@code sameNormalized} alone was
+	 * <b>2026-09-23, live round-trip gaps (PipelineStep 128) - {@code sameNormalized} alone was
 	 * not enough for a decision tree.</b> Walks {@code pStored}/{@code pDesired} in PARALLEL (never
 	 * independently-normalize-then-deep-equals, unlike {@link #sameNormalized}) so each of the following can be
 	 * tolerated exactly where it actually occurs, never papered over everywhere:
@@ -459,7 +457,7 @@ public final class MatchingPolicyComparator
 
 	/**
 	 * A decision-tree field's null-value handling, canonical: absent, blank or {@code NOT_MATCH} read {@code NOT_MATCH}, and so does {@code DO_NOTHING} - the
-	 * add-on build 6.3.0.5-RC3 refuses {@code DO_NOTHING} on a tree field ("reserved for matching-policy fields", `docs/MATCHING.md` &sect;33.12) and the
+	 * add-on refuses {@code DO_NOTHING} on a tree field ("reserved for matching-policy fields", `docs/MATCHING.md` &sect;33.12) and the
 	 * configurator translates it to {@code NOT_MATCH} before it writes, so a plan still holding {@code DO_NOTHING} must not read as a difference from the
 	 * {@code NOT_MATCH} the add-on stores. {@code MATCH} stays {@code MATCH}.
 	 */
@@ -587,7 +585,7 @@ public final class MatchingPolicyComparator
 		final Map<String, ObjectNode> out = new LinkedHashMap<String, ObjectNode>();
 		for (final JsonNode field : pFields)
 		{
-			// a native relation field (add-on 6.3.0.5-RC3) reads back with field = null and businessObjectField = the absolute path of the member table's field
+			// a native relation field reads back with field = null and businessObjectField = the absolute path of the member table's field
 			String path = field.path("field").asText(null);
 			if (path == null || path.trim().isEmpty())
 			{
@@ -656,7 +654,7 @@ public final class MatchingPolicyComparator
 	 * entries IN THE SAME ORDER (a chain's own fallback semantics assign PRIORITY to position - unlike {@link
 	 * #sameTreeFieldSet}/{@link #sameCandidateFields}, never a set), each entry compared through {@link
 	 * #normalizeChainEntry} first so the 2026-09-23 live round-trip gap (class Javadoc "read-back gaps",
-	 * coordinator, PipelineStep 128) does not read as a difference. Package-visible: unit-tested directly.
+	 * PipelineStep 128) does not read as a difference. Package-visible: unit-tested directly.
 	 */
 	static boolean sameChain(final JsonNode pStoredChain, final JsonNode pDesiredChain)
 	{
@@ -682,7 +680,7 @@ public final class MatchingPolicyComparator
 	 * non-blank (an explicit JSON {@code null}, what a plain entry's read-back actually carries - `docs/
 	 * MATCHING.md` &sect;14.2 - is dropped, same as an absent key); {@code dateFieldPath} ALWAYS backfilled to
 	 * the add-on's own default {@code "System date"} when absent, blank, or explicit {@code null} - measured
-	 * live (coordinator, 2026-09-23, and independently confirmed the same day by {@code
+	 * live (2026-09-23, and independently confirmed the same day by {@code
 	 * master.MergeConfigPatchPlanner}'s own {@code normalizedDateFieldPath}): a date-aware entry (e.g. {@code
 	 * lastUpdate}) this class emits with NO {@code dateFieldPath} at all comes back from the add-on carrying
 	 * {@code "System date"} explicitly, and every OTHER entry comes back carrying {@code dateFieldPath: null}

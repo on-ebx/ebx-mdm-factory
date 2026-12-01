@@ -129,12 +129,12 @@ public final class MameDataModelResolutionTest
 	}
 
 	/**
-	 * The EXACT live payload, measured by the coordinator, 2026-09-23 (Proposal review -&gt; Contact -&gt;
+	 * The EXACT live payload, measured, 2026-09-23 (Proposal review -&gt; Contact -&gt;
 	 * Simulate, real FastTrack instance): {@code message} = "declared by more than one data model:
 	 * urn:ebx:module:EBX FastTrack - TIBCO EBX Presales environment:/WEB-INF/ebx/schemas/Companies.xsd,
 	 * urn:ebx:publication:Companies_Master" - no candidates array. Before the fix, the bare-identifier-token
 	 * scan stripped the {@code urn:ebx:publication:} prefix and resolved to the BARE {@code Companies_Master}
-	 * - which itself answers {@code TABLE_NOT_FOUND} when passed back as {@code dataModel} (CLAUDE.md &sect;8),
+	 * - which itself answers {@code TABLE_NOT_FOUND} when passed back as {@code dataModel},
 	 * reproducing the exact bug this whole class exists to avoid. The module URN candidate ("EBX FastTrack -
 	 * TIBCO EBX Presales environment...") must NOT match (it does not contain "Companies_Master" as a whole
 	 * token at all) - only the publication URN does.
@@ -161,7 +161,7 @@ public final class MameDataModelResolutionTest
 	}
 
 	/**
-	 * The EXACT live payload, both fields, measured by the coordinator, 2026-09-23 ~03:05 (deployed main
+	 * The EXACT live payload, both fields, measured, 2026-09-23 ~03:05 (deployed main
 	 * {@code 7605a78}, Proposal review -&gt; Contact -&gt; Simulate, real FastTrack instance) - the SECOND live
 	 * bug this class hit, minutes after the first fix landed: {@code message} ends with {@code
 	 * urn:ebx:publication:Companies_Master} and {@code nextStep} begins with "Pass the optional 'dataModel' to

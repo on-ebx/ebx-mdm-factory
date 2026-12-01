@@ -74,9 +74,9 @@ public final class MatchingConfigureRunTest
 
 	private static void stoppedRunNamesTheReasonAndWhatWasNotStarted()
 	{
-		final String message = MatchingConfigureRun.message(true, "stopped by philippe", 2, 0, 0, 4);
+		final String message = MatchingConfigureRun.message(true, "stopped by steward", 2, 0, 0, 4);
 		MatchingConfigureRunTest.check("stop reason and stoppedBefore count both present",
-			message.contains("stopped by philippe") && message.contains("2 entities configured before the stop") && message.contains("4 not started"));
+			message.contains("stopped by steward") && message.contains("2 entities configured before the stop") && message.contains("4 not started"));
 	}
 
 	private static void singularWordingForExactlyOneEntity()

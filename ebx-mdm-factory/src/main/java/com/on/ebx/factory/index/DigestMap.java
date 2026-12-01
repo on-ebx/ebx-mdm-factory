@@ -5,8 +5,7 @@ package com.on.ebx.factory.index;
  * values, with NO object per entry and no boxing: one flat {@code long[]} of {@code capacity} slots, each slot {@code [hi, lo, v0 .. v(width-1)]}. A slot whose
  * {@code hi} and {@code lo} are both zero is empty ({@link KeyDigest} never produces that pair).
  * <p>
- * <b>Why this and not a {@code HashMap<String, X>}.</b> Measured on Vol1mF (1,465,857 master rows, 2026-10-04) the three read indexes of a master load weighed about
- * 330 MB at the peak: a key string of 48-56 bytes, a 32-byte map node, a table slot and, for the master index, a 40-byte digest object, about 90 to 145 bytes a
+ * <b>Why this and not a {@code HashMap<String, X>}.</b> The read indexes of a master load cost, per row: a key string of 48-56 bytes, a 32-byte map node, a table slot and, for the master index, a 40-byte digest object, about 90 to 145 bytes a
  * row. Here a row is {@code 8 x (2 + width)} bytes divided by the load factor: 30 bytes for a key and one value, 40 for a key and two. The numbers are in the doc.
  * <p>
  * <b>Placement.</b> The digest is already uniform, so the slot is {@code (hi >>> 33) * capacity >>> 31} (a multiply-shift range reduction, no power-of-two

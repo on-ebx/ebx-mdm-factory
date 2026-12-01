@@ -1,7 +1,7 @@
 package com.on.ebx.factory.transfer;
 
 /**
- * Volume-guards lot (2026-09-28, task item 6, "BatchRetry: bisect + circuit breaker"): stops a load after
+ * Volume-guards lot (2026-09-28, "BatchRetry: bisect + circuit breaker"): stops a load after
  * {@link #tripAfter} CONSECUTIVE batches that failed ENTIRELY (nothing at all written from them, even after
  * {@link BatchRetry#commit}'s own bisection all the way down to single rows) - a systematic failure
  * (connectivity, a permission dropped mid-run, a schema mismatch affecting every row identically) must abort
@@ -18,7 +18,7 @@ package com.on.ebx.factory.transfer;
  */
 public final class BatchCircuitBreaker
 {
-	/** Task brief's own number: "K = 3, configurable". */
+	/** K = 3, configurable. */
 	public static final int DEFAULT_CONSECUTIVE_FAILURES_TO_TRIP = 3;
 
 	private final int tripAfter;

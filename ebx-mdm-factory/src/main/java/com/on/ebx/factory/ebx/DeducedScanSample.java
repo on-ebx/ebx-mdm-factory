@@ -16,7 +16,7 @@ import com.orchestranetworks.service.OperationException;
 import com.orchestranetworks.service.Session;
 
 /**
- * Deduced-scan lot (2026-09-24, read-recipe-contract.md sec "Why"): "Read a sample" stage - {@code
+ * Deduced-scan lot (2026-09-24): "Read a sample" stage - {@code
  * connectors_call} with the operation/inputs {@link com.on.ebx.factory.deducedscan.ListOperationPass} chose,
  * capped at {@link #MAX_ITEMS} (contract: "Sample = 25 items max"), the answer's items flattened
  * ({@link Flatten}) - same read-only mechanism {@code ebx.LandingPreview} already uses

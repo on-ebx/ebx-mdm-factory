@@ -6,7 +6,7 @@ import java.util.List;
  * Formats a canonical (language-model) {@code StagingEntity}'s members, e.g. {@code "Supplier (ERP),
  * Account (CRM)"}, for the review screen's proposition text ({@code review.prop.entity.unifies}). Reads
  * from the real, structured {@code StagingEntity.memberEntities} foreign key now that one exists
- * (2026-09-20 coordinator review: "prose gets truncated, translated and edited; logic must not depend on
+ * (2026-09-20 review: "prose gets truncated, translated and edited; logic must not depend on
  * it") - {@code ProposalReviews} resolves each member's name and source system from EBX and hands the
  * pairs here; this class only formats them. Pure: no EBX class, unit-tested as is.
  */

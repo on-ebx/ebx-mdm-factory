@@ -16,7 +16,7 @@ public final class KeyCertaintyTest
 		KeyCertaintyTest.check("RULE is NOT certain when the sample says otherwise", !KeyCertainty.certain("RULE", 95, Boolean.FALSE, Boolean.TRUE));
 		KeyCertaintyTest.check("RULE is NOT certain when the sample could not tell (null)", !KeyCertainty.certain("RULE", 95, null, Boolean.TRUE));
 
-		// 2026-10-07 (the product owner): a language-model key is a suggestion a person confirms, never applied on its own
+		// 2026-10-07: a language-model key is a suggestion a person confirms, never applied on its own
 		KeyCertaintyTest.check("LLM is NOT certain even at confidence 90 with a unique sample AND unique at the source",
 			!KeyCertainty.certain("LLM", 90, Boolean.TRUE, Boolean.TRUE));
 		KeyCertaintyTest.check("LLM is NOT certain at confidence 100 either", !KeyCertainty.certain("LLM", 100, Boolean.TRUE, Boolean.TRUE));
@@ -28,7 +28,7 @@ public final class KeyCertaintyTest
 		KeyCertaintyTest.check("an unrecognised origin is never certain", !KeyCertainty.certain("", 100, Boolean.TRUE, Boolean.TRUE));
 		KeyCertaintyTest.check("a null origin is never certain, not an exception", !KeyCertainty.certain(null, 100, Boolean.TRUE, Boolean.TRUE));
 
-		// volume-guards lot (2026-09-28, task item 4): a key unique in the sample but NOT verified unique
+		// volume-guards lot (2026-09-28, item 4): a key unique in the sample but NOT confirmed unique
 		// against the whole source (a real collision found, or the check could not even be run) is never
 		// auto-applied - "not unique or not verifiable -> not certain -> the chooser is shown".
 		KeyCertaintyTest.check("RULE, unique sample, but a collision found at the source: NOT certain",

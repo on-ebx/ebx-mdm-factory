@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * matching/configure} (`docs/MATCHING.md` &sect;19 "the gap"; {@code MatchingPolicyComparator} is what decides
  * a rewrite is actually needed - this class only ever builds the payload once that decision is already made).
  * <p>
- * Deliberately mirrors {@code ebx.MatchingPreviewPolicy#ensureRewrite}'s own pattern (CLAUDE.md &sect;8's own
+ * Deliberately mirrors {@code ebx.MatchingPreviewPolicy#ensureRewrite}'s own pattern (the
  * "{@code apply_matching_config} is a wholesale REPLACE" rule): read the current lists, drop the entity's own
  * STALE entry (and any leftover {@code __preview} entry) from each, add the freshly-rewritten one back, resend
  * the WHOLE lists - every OTHER entry on the same table (a different entity sharing it, or - not expected in
@@ -43,7 +43,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * {@code trustedSources}/{@code tableSettings} are never touched by this class at all (they are not even part
  * of {@code apply_matching_config}'s {@code config} argument this class builds) - the survivorship route
  * ({@code set_trusted_sources} + {@code master.MergeConfigPatchPlanner}'s own op list) stays the only writer
- * of the table-level trusted-source ranking (task brief's own contract, `docs/MATCHING.md` &sect;19).
+ * of the table-level trusted-source ranking (`docs/MATCHING.md` &sect;19).
  * <p>
  * <b>Convention assumed, not re-derived:</b> the merge policy this class rewrites is looked up by {@code
  * pDesiredMergePolicyCode} (the entity name itself, by {@code ebx.MatchingConfigurator}'s own fixed

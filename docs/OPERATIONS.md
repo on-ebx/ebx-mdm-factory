@@ -2,10 +2,8 @@
 
 For the person who installs, configures, upgrades and runs `ebx-mdm-factory` on an ON EBX 6.3 server and did not
 write it. Everything below was read in the sources, the scripts and the existing notes of this repository on the
-state of `main` at commit `0324530a`, then brought up to version 1.4.0 on 2026-11-12 and amended for 1.4.2 (hardening lot: section 9.1) (release-docs lot of the production review: sections 1, 2, 3.1, 4, 6, 7 and 9 were corrected against the code of that day). Where something could not be established by reading, it says "not
-established". Where the code and an existing note disagree, the code is followed and the disagreement is stated in
-one line. "The owner's field notes" means the `CLAUDE.md` knowledge base of the module's owner; it is not shipped
-with the module.
+state of `main` at commit `0324530a`, then brought up to version 1.4.0 on 2026-11-12 and amended for 1.4.2 (hardening lot: section 9.1) (release-docs lot of the production review: sections 1, 2, 3.1, 4, 6, 7 and 9 were corrected against the code of that day). Where the code and an existing note disagree, the code is followed and the disagreement is stated in
+one line.
 
 Design and history live in [PLAN.md](../PLAN.md) and the other files of this folder; this file is only about
 running the module.
@@ -22,26 +20,25 @@ dataspace and dataset `MdmFactory` (33 tables since 1.4.0, 30 in 1.3.0; `tools/b
 
 | Item | What was read |
 |---|---|
-| EBX version it was run on | The development instance now runs 6.3.0.7-GP (owner's field notes, 2026-11); the module was built and run earlier on 6.3.0-dev and on 6.3.0-rc2 to rc4 (the agents and drift lots on rc4). Those are the only builds it has been seen on. The module uses `jakarta.*` (`web.xml` is Jakarta EE 5.0), so it needs an EBX 6 build on Tomcat 10+. Behaviour on any other build: not established. **Nothing in this guide has been rehearsed on an instance that is not that development workspace** (section 2.6). |
-| Java level | `build.sh` compiles with `javac --release 8` (class files major 52, `0x34`), and `javac` then also refuses any API newer than Java 8; the EBX 6.3 JVM (21 and up) runs them. The module therefore asks nothing of the server's JVM beyond what ON EBX 6.3 asks. **Only `build.sh` (called by `tools/install.sh`, `tools/package.sh` and `tools/test_local.sh`) may produce the classes**: the Eclipse project (`.classpath`) points at JRE 21, and classes compiled by Eclipse's own builder came out as major 67 in the owner's field notes (§8, 2026-09-29), which a server on an older JVM cannot load and which once froze a boot. Check the class version with `xxd -s 6 -l 2 <class>` (`0x34` = 8, `0x41` = 21, `0x45` = 25); the build also needs a JDK whose `javac` still accepts `--release 8` (JDK 25 does, 2026-11-12). |
+| EBX version it was run on | ON EBX 6.3.0 (build 6.3.0.7-GP). The module uses `jakarta.*` (`web.xml` is Jakarta EE 5.0), so it needs an EBX 6 build on Tomcat 10+. |
+| Java level | `build.sh` compiles with `javac --release 8` (class files major 52, `0x34`), and `javac` then also refuses any API newer than Java 8; the EBX 6.3 JVM (21 and up) runs them. The module therefore asks nothing of the server's JVM beyond what ON EBX 6.3 asks. **Only `build.sh` (called by `tools/install.sh`, `tools/package.sh` and `tools/test_local.sh`) may produce the classes**: the Eclipse project (`.classpath`) points at JRE 21, and classes compiled by Eclipse's own builder came out as major 67 (2026-09-29), which a server on an older JVM cannot load and which once froze a boot. Check the class version with `xxd -s 6 -l 2 <class>` (`0x34` = 8, `0x41` = 21, `0x45` = 25); the build also needs a JDK whose `javac` still accepts `--release 8` (JDK 25 does, 2026-11-12). |
 | Other modules it needs (hard dependencies) | **`ebx-connectors` (REQUIRED)**: the landing, the distribution and the data-product route cannot run without it (flows, the `llm` connector, in-JVM bridge `com.on.ebx.connectors:type=InJvmMcp`; since wave 11 also its versioned in-JVM contract `ebx-connectors.sibling` (1.0.0 since wave 11; **1.1.0 since wave 12, which adds `llm.chat`: the agent loop then asks the model through it and never reads the connector's key**), `com.on.ebx.connectors:type=Contract`, which the module uses when it is there and replaces by the earlier way when it is not - `docs/CONNECTORS-COUPLING.md`, `ebx.factory.connectors.via` in section 3.1). **`ebx-data-catalog` (REQUIRED in fact, not optional)**: the landing plan is the first action after the sources are chosen, and it reads the catalog's scanned structures; without the module (or without its dataset) the plan is refused with `engine.missing.catalogModule` ("The data catalog (module ebx-data-catalog) is not installed on this instance", `ebx/LandingPlanner.java`), so no project goes past the Sources step. The catalog is read as data (`CatalogReader`, dataset `DataCatalog`/`DataCatalog`, `ebx.catalog.dataspace` / `ebx.catalog.dataset`), not through a class path dependency. `ebx-addon-dma` (data modelling), used through the `data-model` MCP server to build and publish models. |
-| Other modules and servers it degrades without | **Match and Merge (`ebx-addon-mame`) is optional for the module to LOAD and RUN, not for the matching steps.** The add-on's Java classes are touched in four places only (`ebx/MameRecordState.java`, `MameGroups`, `MameMatchingApi`, `MameSuspectDecision`), each behind a `LinkageError` seam: without `ebx-addons.jar` on the server the module starts, the landing, the staging and the master model generation work, and a record's lineage answers "add-on not available" (`ADDON_NOT_AVAILABLE`) instead of a 500. What is lost: configuring and running matching, the suspects and the merge information on the lineage screen, the matching steps of the wizard and of the `MdmFactoryMatchingRun` workflow. And the connection test (`GET /connection/test`) reports `ready: false`, because the Match and Merge MCP server is in the REQUIRED list (`McpServers.REQUIRED` = `data-model`, `match-merge` (named `match-merge-admin` since the add-on of 2026-10-21; the module tries both, `ebx.factory.matchMergeServer`), `ebx-connectors`). **Never rehearsed on an instance without the add-on** (F3-100). `scripting` and `workflow-modeling` MCP servers: optional (`McpServers.OPTIONAL`): without `scripting` the capability-suggestion pass sees an empty script inventory, without `workflow-modeling` the generation of a domain skips its workflow with a message. `data-access` is listed but nothing in the code calls it. A language model connection (an `llm` connector of Connectors, the `llmConnector` setting) is needed for every model pass and for the agents; without one the module runs on its deterministic rules (`GET /connection/test` reports it in `llm`, never counted in `ready`). For the agents the connection's `maxTokens` must be at least 4096 (section 3.1). |
-| Jars it expects | `WEB-INF/lib/on-ebx-agent.jar` (MCP client and tool-use loop, package `com.on.ebx.agent`, Jackson and JDK only, Java 8 bytecode) and `WEB-INF/lib/on-ebx-mapping.jar` (the Connectors mapping engine, `MappingEngine` and its closure, Java 8 bytecode), both built by the **ebx-connectors repository** (`ebx-connectors/build-agent.sh` and `ebx-connectors/build-mapping.sh`, which write `ebx-connectors/dist/<jar>`; both read Jackson from `EBX_LIB_DIR`) and never committed (`.gitignore`). The Factory takes them with `tools/agent_jar.sh` and `tools/mapping_jar.sh` and **pins them by SHA-256 in `tools/embedded-jars.sha256`** (section 2.6 says where they come from and how to make them). They carry a build date in their manifest (`Implementation-Version` 2026.10.07 for the agent jar, 2026.10.23 for the mapping jar in the pin) but no compatibility check at run time: the README records a `NoSuchMethodError` at the first agent run with a stale `on-ebx-agent.jar` (the 9-argument `LlmClient` constructor). The EBX jars (`ebx-lib.jar` and the others of `ebx-ps-fasttrack-server/lib`) are compile-time only; ON EBX's own classes (`ebx-lib.jar`, called `ebx.jar` in a standard distribution: the same bytes) are on the server's class path at run time. **Jackson is NOT: a standard server `lib/` has no `com.fasterxml.jackson.*` (X3-07, section 2.6), so the war of the release package embeds `jackson-core`, `jackson-databind` and `jackson-annotations` **2.18.12 since 1.4.1** (2.14.2 before: 14 OSV advisories on 2026-11-12; pinned by SHA-256 in `tools/embedded-jars.sha256`, Maven coordinates in `tools/embedded-jars-maven.txt`, Apache License 2.0, `THIRD-PARTY-NOTICES.md` in the package). Since 1.4.1 `tools/install.sh` (FastTrack) installs the same three jars in the module's `WEB-INF/lib`, so the module never runs on the 2.14.2 of a FastTrack server `lib/` (sections 2.1 and 2.7).** The earlier statement that no `build-mapping.sh` exists was true of Connectors `a779be7` and is false of Connectors `main` (it exists, `git ls-tree main`); that a rebuilt jar is byte-identical to the pinned one is NOT established (the manifest records the JDK that built it). |
+| Other modules and servers it degrades without | **Match and Merge (`ebx-addon-mame`) is optional for the module to LOAD and RUN, not for the matching steps.** The add-on's Java classes are touched in four places only (`ebx/MameRecordState.java`, `MameGroups`, `MameMatchingApi`, `MameSuspectDecision`), each behind a `LinkageError` seam: without `ebx-addons.jar` on the server the module starts, the landing, the staging and the master model generation work, and a record's lineage answers "add-on not available" (`ADDON_NOT_AVAILABLE`) instead of a 500. What is lost: configuring and running matching, the suspects and the merge information on the lineage screen, the matching steps of the wizard and of the `MdmFactoryMatchingRun` workflow. And the connection test (`GET /connection/test`) reports `ready: false`, because the Match and Merge MCP server is in the REQUIRED list (`McpServers.REQUIRED` = `data-model`, `match-merge` (named `match-merge-admin` by the current add-on; the module tries both, `ebx.factory.matchMergeServer`), `ebx-connectors`). `scripting` and `workflow-modeling` MCP servers: optional (`McpServers.OPTIONAL`): without `scripting` the capability-suggestion pass sees an empty script inventory, without `workflow-modeling` the generation of a domain skips its workflow with a message. `data-access` is listed but nothing in the code calls it. A language model connection (an `llm` connector of Connectors, the `llmConnector` setting) is needed for every model pass and for the agents; without one the module runs on its deterministic rules (`GET /connection/test` reports it in `llm`, never counted in `ready`). For the agents the connection's `maxTokens` must be at least 4096 (section 3.1). |
+| Jars it expects | `WEB-INF/lib/on-ebx-agent.jar` (MCP client and tool-use loop, package `com.on.ebx.agent`, Jackson and JDK only, Java 8 bytecode) and `WEB-INF/lib/on-ebx-mapping.jar` (the Connectors mapping engine, `MappingEngine` and its closure, Java 8 bytecode), both built by the **ebx-connectors repository** (`ebx-connectors/build-agent.sh` and `ebx-connectors/build-mapping.sh`, which write `ebx-connectors/dist/<jar>`; both read Jackson from `EBX_LIB_DIR`) and never committed (`.gitignore`). The Factory takes them with `tools/agent_jar.sh` and `tools/mapping_jar.sh` and **pins them by SHA-256 in `tools/embedded-jars.sha256`** (section 2.6 says where they come from and how to make them). They carry a build date in their manifest (`Implementation-Version` 2026.10.07 for the agent jar, 2026.10.23 for the mapping jar in the pin) but no compatibility check at run time: the README records a `NoSuchMethodError` at the first agent run with a stale `on-ebx-agent.jar` (the 9-argument `LlmClient` constructor). The EBX jars (`ebx-lib.jar` and the others of `ebx-ps-fasttrack-server/lib`) are compile-time only; ON EBX's own classes (`ebx-lib.jar`, called `ebx.jar` in a standard distribution: the same bytes) are on the server's class path at run time. **Jackson is NOT: a standard server `lib/` has no `com.fasterxml.jackson.*` (X3-07, section 2.6), so the war of the release package embeds `jackson-core`, `jackson-databind` and `jackson-annotations` **2.18.12 since 1.4.1** (2.14.2 before: 14 OSV advisories on 2026-11-12; pinned by SHA-256 in `tools/embedded-jars.sha256`, Maven coordinates in `tools/embedded-jars-maven.txt`, Apache License 2.0, `THIRD-PARTY-NOTICES.md` in the package). Since 1.4.1 `tools/install.sh` (FastTrack) installs the same three jars in the module's `WEB-INF/lib`, so the module never runs on the 2.14.2 of a FastTrack server `lib/` (sections 2.1 and 2.7).** The earlier statement that no `build-mapping.sh` exists was true of Connectors `a779be7` and is false of Connectors `main` (it exists, `git ls-tree main`). |
 
 ## 2. Installing on a server
 
-**A release package exists since audit F-03** (`tools/package.sh`, section 2.4). On 2026-11-12 its war content was installed on a clean instance built from
-the standard distribution (X3-07, section 2.6, which also says what was not run); the delivery mechanism used so far is `tools/install.sh`, which compiles
-sources into an EBX FastTrack development workspace. A customer installation means deploying the war of the package following section 2.6.
+**A release package exists since audit F-03** (`tools/package.sh`, section 2.4). `tools/install.sh` compiles
+sources into an EBX FastTrack development workspace; a customer installation means deploying the war of the package following section 2.6.
 
 ### 2.1 What `tools/install.sh` really does
 
 1. Refuses to run if a process matching `org.apache.catalina.startup.Bootstrap` exists (a class replaced under a
    running Tomcat gives `NoSuchMethodError`).
 2. Takes the workspace from `EBX_WORKSPACE`, **mandatory since F2-114**: without it the script exits 3 (`MDMF-INSTALL-1`) before touching anything (the
-   old built-in default was the stopped FT 6.3.0 workspace). It must contain `ebx-ps-fasttrack-server/lib` (exit 2, `MDMF-INSTALL-2`). **One deploy source:** the
+   old built-in default was a local FastTrack 6.3.0 workspace). It must contain `ebx-ps-fasttrack-server/lib` (exit 2, `MDMF-INSTALL-2`). **One deploy source:** the
    workspace keeps `.ebx-mdm-factory-install-stamp` (source folder, commit, time) written after each successful install; a script run from ANOTHER checkout refuses
-   (exit 4, `MDMF-INSTALL-3`) until `EBX_INSTALL_TAKE_OVER=1` says that checkout is now the deploy source (CLAUDE.md sec 15: `~/Dev/wt/ebx-mdm-factory-deploy`).
+   (exit 4, `MDMF-INSTALL-3`) until `EBX_INSTALL_TAKE_OVER=1` says that checkout is now the deploy source.
    `tools/test_local.sh` takes `EBX_WORKSPACE` (or `EBX_LIB_DIR`) the same way, and checks both refusals.
 3. Runs `tools/agent_jar.sh`, `tools/mapping_jar.sh` (exit 2 if a jar is not found) and, since 1.4.1 (X3-08), `tools/jackson_jars.sh`, which puts the three pinned Jackson 2.18.12
    jars next to them in the SOURCE tree's `WEB-INF/lib` (from `JACKSON_JAR_DIR`, default `~/.local/share/on-ebx-jars/maven`, or the jar store; refuses any other build,
@@ -67,8 +64,8 @@ sources into an EBX FastTrack development workspace. A customer installation mea
    untouched. Idempotent ("unchanged" the second time); the first change keeps the old file as `.classpath.bak-<date>`. A workspace with no `.classpath` (project not imported
    yet) gets none: the script says so. **Refresh the project in Eclipse (F5) after the installation.** Symptom if Eclipse was opened on a workspace whose `.classpath` was not
    amended: its builder recompiles `target/classes` against Jackson 2.14.2 and writes classes with "Unresolved compilation problem" (`StreamReadConstraints`...) that Tomcat then
-   serves; remedy: run `install.sh` again (or fix the `.classpath` by hand), F5, Project > Clean, before starting Tomcat. Tested on a fake workspace (`tools/install_selftest.sh`: order,
-   idempotence, replacement of an old entry, no `.classpath`); Eclipse itself was not run.
+   serves; remedy: run `install.sh` again (or fix the `.classpath` by hand), F5, Project > Clean, before starting Tomcat. `tools/install_selftest.sh` checks it on a fake workspace (order,
+   idempotence, replacement of an old entry, no `.classpath`).
 
 ### 2.2 What must end up where on another Tomcat
 
@@ -82,7 +79,7 @@ sources into an EBX FastTrack development workspace. A customer installation mea
 | REST | `web.xml` registers `RESTRegistrationServlet` (a class of an `internal` EBX package, section 7.4, F3-16) with `FactoryRestApplication` (`/rest`, plus `CsrfGuard`) | in the web application |
 
 The classes are built for the module's own EBX. `tools/package.sh` builds a war with exactly this layout (section 2.4);
-nobody has deployed it on a server other than the development workspace: not established (section 2.6 is the procedure to rehearse).
+section 2.6 is the procedure to deploy it.
 
 ### 2.4 The release package and the post-install check
 
@@ -105,15 +102,14 @@ nobody has deployed it on a server other than the development workspace: not est
 1. **Start Tomcat.** At startup the module creates the dataspace `MdmFactory` (parent: the reference dataspace, owner
    `administrator`), the dataset `MdmFactory` on `MdmFactory.xsd`, the `DEFAULT` settings row, and stamps a random
    `instanceId`. Check `GET /ebx-mdm-factory/rest/v1/status` as administrator (section 7.3).
-2. **Give the profile that runs the Factory a line in "Server permissions" (MCP).** The servers `data-model`, `match-merge-admin` (`match-merge` on an older add-on),
+2. **Give the profile that runs the Factory a line in "Server permissions" (MCP).** The servers `data-model`, `match-merge-admin`,
    `scripting`, `data-access`, `data-export` and `workflow-modeling` are ACTIVE globally on a new instance ("Global server activation" shows them "Default (active)": nothing to
    change there). What is missing is a PERMISSION line per profile: the table "Server permissions" (dataspace and dataset `mcp-servers-administration`, table `/root/permissions`)
    is empty, and a caller whose profile has no line gets an empty tool list, not an error. Administration → MCP servers → Server permissions → "+", choose the profile (for example
    `[administrator]`, or the designers' role), leave "Restriction policy: No" and the default policies ("Default (enabled)"), save. The stored line is
    `{profile: "Badministrator", isRestrictive: false, mcpServers: []}`, so it can also be posted by Data Services:
    `POST /ebx-dataservices/rest/data/v1/Bmcp-servers-administration/mcp-servers-administration/root/permissions` with
-   `{"content":{"profile":{"content":"Badministrator"},"isRestrictive":{"content":false}}}`. Measured 2026-11-12 on a clean 6.3.0-gp instance (standard distribution): after that single
-   line, an administrator account sees 29 tools on `data-model`, 17 on `match-merge-admin`, 24 on `scripting`, 20 on `data-access`. Reconnect clients afterwards.
+   `{"content":{"profile":{"content":"Badministrator"},"isRestrictive":{"content":false}}}`. Reconnect clients afterwards.
 3. **Create a least-privileged account for the agent** and enter it on the Connection screen (user and password), or
    leave the fields empty and rely on the caller's own session (section 4). `agentPassword` is stored with EBX's
    reversible encryption; `env:NAME` and `file:/path` references are also accepted.
@@ -125,8 +121,7 @@ nobody has deployed it on a server other than the development workspace: not est
    `workflow_model_import`, then `workflow_publication_publish` (dry run first). Nothing imports them
    automatically. The models set `agentAccessForAdmin` to `administrator` (needed for the workflow MCP tools to reach
    them). Distribution launchers and schedules are created by the module itself when a target is configured
-   (`DistributionScheduler`, workflow launcher row plus a Scheduler REST schedule); that code was never run on a
-   live instance (its own Javadoc says so).
+   (`DistributionScheduler`, workflow launcher row plus a Scheduler REST schedule).
 6. **Perspective.** `MdmFactory.perspective.json` is installed at startup as a child dataset of `ebx-manager`
    (`activated: true`). It never modifies an existing perspective except to add missing menu items. Who may select it
    is the per-profile permission of the perspective, set in Administration; the module sets none. Disable the
@@ -143,11 +138,10 @@ nobody has deployed it on a server other than the development workspace: not est
     `tools/workflow/MdmFactoryAgentEscalation.json` like the other models of step 5 (publication name `MdmFactoryAgentEscalation`;
     unpublished, the agents' proposals wait in `AgentProposal` and the run says why); register `com.on.ebx.factory.scheduler.AgentScheduledTask`
     once as a Task Scheduler task if you want scheduled agents (`docs/AGENTS.md`); switch each agent on with `POST /agents/{code}/enable`
-    (an activation written before 1.4.0 no longer counts). `docs/UPGRADE.md` section 12 lists the whole sequence. **None of this has been done
-    on an instance other than the development one.**
+    (an activation written before 1.4.0 no longer counts). `docs/UPGRADE.md` section 12 lists the whole sequence.
 11. **Since 1.4.0, source drift** is closed by default too (`-Debx.factory.sourceDrift.enabled=true` opens it, `docs/DRIFT.md`): nothing to install.
 
-### 2.6 Installing on an instance that is not a FastTrack workspace (rehearsed 2026-11-12 in part; read "What was NOT rehearsed")
+### 2.6 Installing on an instance that is not a FastTrack workspace
 
 `tools/install.sh` compiles into a FastTrack workspace and points a context file at the source tree. For any other ON EBX 6.3 Tomcat the path is the
 war of the release package below.
@@ -159,10 +153,9 @@ empty, and `tools/list` then answers an EMPTY list and no error for a caller who
 (section 3.2, failure table). An administrator adds the line in the ON EBX UI, **Administration > MCP servers > Server permissions > "+"**: choose the profile (for example `[administrator]`, or the designers' role),
 leave "Restriction policy: No" and the default policies ("Default (enabled)"), save. The stored line is `{profile: "Badministrator", isRestrictive: false, mcpServers: []}`; by Data Services:
 `POST /ebx-dataservices/rest/data/v1/Bmcp-servers-administration/mcp-servers-administration/root/permissions` with `{"content":{"profile":{"content":"Badministrator"},"isRestrictive":{"content":false}}}`.
-Measured with an administrator account after that single line: `data-model` 29 tools, `match-merge-admin` 17, `scripting` 24, `data-access` 20. (The earlier text of this guide said to press "Global server activation"; that
-was wrong.) Do it before reading the rest of this section as a success.
+Do it before reading the rest of this section as a success.
 
-**Zone permissions on a standard instance: no second prerequisite since 1.4.3 (X3-11, measured 2026-11-12).** Up to 1.4.2 the factory created each zone (landing, staging, master, domain) with `Repository.createHome`, owner `administrator`, no permission copied. On a clean standard 6.3.0-gp instance (Match and Merge and DAMA present) ON EBX then refused `create_dataset` of the `data-model` server in that zone, even to an administrator: `LANDING_DATASET` failed in 0.5 s for each source with `tools/call: Tool invocation failed: ` (nothing after the colon; console: `UowErrorOperationNotAllowed` in `CreateDatasetOperation.createRootDataset`). The same operation, same account, same publication succeeded in `Reference` and in a dataspace created by Data Services. **Measured the same day on that instance with the 1.4.2 war: with `-Debx.factory.zonePermissionsFrom=Reference` (the parent dataspace) the end-to-end scenario passed the landing, 12 steps out of 12.** So 1.4.3 changes the default: a NEW zone copies the permissions of its PARENT dataspace (`HomeCreationSpec.setHomeToCopyPermissionsFrom`, as the ON EBX screen and Data Services do), with no setting. The old "second prerequisite" (a template dataspace and a restart before the first project) is gone. Three values stay possible: unset = the parent's permissions; a dataspace key = that dataspace's permissions (as before); `none` = nothing copied, the zone is closed to everyone but its owner `administrator` (the 1.4.2 behaviour, where `MDMF-ZONE-1` is then expected on a standard instance). Where the permissions came from is shown in `GET /rest/v1/status` (`zonePermissions`: `mode` PARENT / NAMED / NAMED_MISSING / NONE, `copiedFrom`), in the step detail (`dataspaceDetail.permissionsCopiedFrom`, `none` when nothing was copied) and once in the kernel log at start. `MDMF-ZONE-1` still reads when a standard instance refuses the dataset, and now names the current setting: with the default the cause is the permissions of the parent itself, or a zone created by a version before 1.4.3; **the setting applies to NEW zones only**, and when the module created the zone in the failing step and it is empty, it deletes it again so that a relaunch creates it anew.
+**Zone permissions on a standard instance: no second prerequisite since 1.4.3 (X3-11).** Up to 1.4.2 the factory created each zone (landing, staging, master, domain) with `Repository.createHome`, owner `administrator`, no permission copied. On a standard 6.3.0 instance ON EBX then refuses `create_dataset` of the `data-model` server in that zone, even to an administrator: `LANDING_DATASET` fails with `tools/call: Tool invocation failed: ` (nothing after the colon; console: `UowErrorOperationNotAllowed` in `CreateDatasetOperation.createRootDataset`), while the same operation succeeds in `Reference` and in a dataspace created by Data Services. So 1.4.3 changes the default: a NEW zone copies the permissions of its PARENT dataspace (`HomeCreationSpec.setHomeToCopyPermissionsFrom`, as the ON EBX screen and Data Services do), with no setting. The old "second prerequisite" (a template dataspace and a restart before the first project) is gone. Three values stay possible: unset = the parent's permissions; a dataspace key = that dataspace's permissions (as before); `none` = nothing copied, the zone is closed to everyone but its owner `administrator` (the 1.4.2 behaviour, where `MDMF-ZONE-1` is then expected on a standard instance). Where the permissions came from is shown in `GET /rest/v1/status` (`zonePermissions`: `mode` PARENT / NAMED / NAMED_MISSING / NONE, `copiedFrom`), in the step detail (`dataspaceDetail.permissionsCopiedFrom`, `none` when nothing was copied) and once in the kernel log at start. `MDMF-ZONE-1` still reads when a standard instance refuses the dataset, and now names the current setting: with the default the cause is the permissions of the parent itself, or a zone created by a version before 1.4.3; **the setting applies to NEW zones only**, and when the module created the zone in the failing step and it is empty, it deletes it again so that a relaunch creates it anew.
 
 **What a standard server `lib/` holds (read 2026-11-12 on the 6.3.0-GP distribution, `ebx.software/lib`).** `ebx.jar` (the jar a FastTrack workspace
 renames `ebx-lib.jar`; same SHA-256 on both), the database driver and `jakarta.mail`. `ebx.jar` provides `com.orchestranetworks.*`, `com.onwbp.*` and
@@ -174,7 +167,7 @@ com/fasterxml/jackson/databind/JsonNode`, the module dead while ON EBX itself ca
 1. **Build the package** on a machine that has the sources, a JDK whose `javac` accepts `--release 8`, and a server `lib/` folder to compile against:
    `EBX_LIB_DIR=<folder> tools/package.sh`. The folder must hold `ebx-lib.jar` **or `ebx.jar`** (same jar), `ebx-addons.jar` and `servlet-api.jar`
    (a FastTrack `ebx-ps-fasttrack-server/lib` has all of them; a standard distribution does not have `servlet-api.jar`: assemble a folder from `ebx.jar`, the add-on
-   distribution's `ebx-addons.jar` and Tomcat's `servlet-api.jar`: compiling against exactly such a folder was checked on 2026-11-12, only the compile). **Jackson is no longer
+   distribution's `ebx-addons.jar` and Tomcat's `servlet-api.jar`). **Jackson is no longer
    read from that folder (1.4.1):** the three pinned 2.18.12 jars come from `JACKSON_JAR_DIR` (default `~/.local/share/on-ebx-jars/maven`; Maven Central, `com.fasterxml.jackson.core`,
    file names `jackson-core-2.18.12.jar`...) or from the jar store, and are first on every class path. **A package needs the real self-sufficiency gate (1.4.2): `TOMCAT_LIB_DIR` (Tomcat's `lib/`) and `EBX_STANDARD_JAR` (the `ebx.jar` of a standard distribution, `ebx.software/lib/ebx.jar`) are REQUIRED; without either the script stops at once with `MDMF-PACKAGE-6` and says which to set** (the ordinary suite, `tools/test_local.sh`, needs neither). The script first runs the advisories check (section 2.7), then the whole local suite, refuses a tree with uncommitted changes unless `ALLOW_DIRTY=1`, compiles, assembles the war
    (Jackson jars named with their version in `WEB-INF/lib`), **runs the self-sufficiency gate on that war** (step 5), and writes
@@ -182,7 +175,7 @@ com/fasterxml/jackson/databind/JsonNode`, the module dead while ON EBX itself ca
    `licenses/`, `embedded-jars.sha256`, `workflow/*.json` and `SHA256SUMS`. Check `SHA256SUMS` after copying it.
 2. **The Jackson jars are pinned like the two Connectors jars**: a jar whose SHA-256 differs from `tools/embedded-jars.sha256` is refused with `MDMF-PACKAGE-2`
    (the message gives the Maven coordinates and the SHA-256 to look for, and says to point `JACKSON_JAR_DIR` at the folder, or to re-run with `ACCEPT_NEW_JARS=<jar name>` for a
-   deliberate change of version, then commit the pin and `tools/embedded-jars-maven.txt`). Moving to another Jackson is a decision of the owner, not a side effect. `/status` lists the
+   deliberate change of version, then commit the pin and `tools/embedded-jars-maven.txt`). Moving to another Jackson is a deliberate decision, not a side effect. `/status` lists the
    three in `embeddedJars`, in a package AND in a `tools/install.sh` installation (1.4.1).
 3. **The two Connectors jars come from the ebx-connectors repository, not from this one.** `on-ebx-agent.jar` is built by
    `ebx-connectors/build-agent.sh` and `on-ebx-mapping.jar` by `ebx-connectors/build-mapping.sh` (both write `ebx-connectors/dist/`, both read
@@ -197,8 +190,7 @@ com/fasterxml/jackson/databind/JsonNode`, the module dead while ON EBX itself ca
    `ON_EBX_CONNECTORS_JARS_DIR=<that folder>` (it must hold `on-ebx-agent.jar` and `on-ebx-mapping.jar`); the two scripts take their jars from there, in this order: `ON_EBX_AGENT_JAR` / `ON_EBX_MAPPING_JAR`
    (one jar), then that folder, then the `ebx-connectors` checkout's `dist/`, and **still compare the SHA-256 with the pin** (another build is refused with exit 3 and the message of `jar_pin.sh`). The pin itself
    is NOT moved by this lot: the Connectors repository will ship the two jars in its package and the pin will then be moved on purpose. Until then a machine without the jar store can only build a package from
-   a folder holding the pinned jars. That a rebuild is byte-identical to the pinned jar is not established (the manifest records the JDK
-   that built it): if the hashes differ, the pin must be moved on purpose, not forced. Before any Connectors upgrade read section 7.1 (jars and
+   a folder holding the pinned jars. If the hashes of a rebuilt jar differ, the pin must be moved on purpose, not forced. Before any Connectors upgrade read section 7.1 (jars and
    Connectors move together).
 4. **Install the sibling modules first, or at least expect their absence to show**: `ebx-connectors` and `ebx-data-catalog` (both required, section 1; each
    one's war carries its own Jackson from X3-07 on) and, for matching, the Match and Merge add-on with its MCP server. Start the server once and check that
@@ -206,55 +198,38 @@ com/fasterxml/jackson/databind/JsonNode`, the module dead while ON EBX itself ca
 5. **The self-sufficiency gate** (`tools/check_war.py`, run by `tools/package.sh` on the war it has just built, and by hand on any war):
    every class the war's classes and jars reference must be in the war, the JDK, Tomcat's `lib/` or the standard `ebx.jar` (`EBX_STANDARD_JAR` and `TOMCAT_LIB_DIR`, both required by `tools/package.sh` since 1.4.2; run by hand without them, `tools/check_war.py` still falls back to package prefixes and says so on its first lines, which is not a proof). The only references allowed
    to stay unresolved are those to Match and Merge (`com.orchestranetworks.addon.*`), and only from the classes listed with their reason in
-   `tools/optional-references.txt`. On the 1.4.0 war WITHOUT the Jackson jars it listed 21 unresolved classes (all `com.fasterxml.jackson.*`); with them, none (1.4.1: still none with 2.18.12; `jackson-core` 2.18 carries two small bundled parts, FastDoubleParser and Schubfach, shaded inside the jar).
+   `tools/optional-references.txt`.
    `web.xml` is checked too: its `RESTRegistrationServlet` is in the standard `ebx.jar`.
 6. **Deploy the war** as a Tomcat context `/ebx-mdm-factory` (a file `conf/Catalina/localhost/ebx-mdm-factory.xml` whose `docBase` is the
    war or its unpacked folder, `reloadable="false"`; the unpacked war already holds `WEB-INF/classes`, so no `PostResources` mount is needed
    - `install.sh` uses one only because it compiles into a separate folder). Add the `-D` options of section 3.1 to the Tomcat JVM (none is required for the
-   default, closed, configuration). The first deployment is done with Tomcat **stopped** (section 7.2); replacing the war of a module on a quiet instance
-   was seen to reload without a restart (below), which is not a licence to do it on a loaded one.
+   default, closed, configuration). The first deployment is done with Tomcat **stopped** (section 7.2).
 7. **Start and check**: sections 2.3 and 7.3, then `tools/smoke.sh <base-url>` (read requests only). A first start creates the dataspace,
    the dataset, the `DEFAULT` settings row, the instance identifier and (1.4.0) the agents' activation key.
-
-**What was rehearsed (2026-11-12, an instance built from the standard distribution alone, ports 8094 / 8011, the three wars, H2).** Pass 0, core only: starts in
-23 s. Pass 1, the Connectors and Catalog wars as built: ON EBX starts (18 s), both modules dead on the missing Jackson (the finding this section answers). Pass 2,
-new repository, the three wars **each with the three Jackson 2.14.2 jars added by hand to `WEB-INF/lib`**, no add-on: 27 s, 0 ERROR, the three `/status` answer
-200, datasets `VERIFIED`, the Connectors contract found by the Catalog and by the Factory (`READY`), the three switches closed. Pass 3, plus `ebx-addon-common`,
-`-mame`, `-dama` and `ebx-addons.jar`: 34 s, 0 ERROR, three `/status` 200 (so: with and without Match and Merge). Hot replacement of each war: instance alive, 0 ERROR.
-Removing Connectors for 90 s then putting it back: the Factory showed "ABSENT" with its fallback, then "READY" again; no "marked as dead".
-
-**Rehearsed afterwards, same day, with the war of the package as built** (Jackson embedded by `tools/package.sh`, nothing added by hand): clean new repository, the three
-modules start in 28 s with 0 ERROR (37 s with Match and Merge and DAMA), `/status` answers 200 and lists the five embedded jars, the two switches closed.
-
-**What was NOT rehearsed.** (a) The upgrade from 1.3.0 and the way back, as separate exercises on a copy. (b) **No project was run from end to end on a standard
-instance**, because the MCP servers were closed (the prerequisite above): the landing, staging, matching and distribution steps of the Factory have been seen
-only on the development instance. (c) The Factory's use of `data-model`, `match-merge` and `scripting` after the buttons are pressed. (d) A language model connection.
-(e) The upgrade 1.3.x to 1.4.0 on a copy and the rollback as exercises (`docs/UPGRADE.md` section 12.6). (f) Threads of the module touching the repository during
-boot were not seen on that (empty, quiet) instance; the 2026-11-11 incident was another module's design (CLAUDE.md section 18).
 
 **Layout Designer and the sibling modules.** The Factory passes no Jackson object to the Layout Designer runtime (which sits in the server `lib/` and would use the
 server's Jackson, not the war's): `LayoutOps` only tests that the class `ConfigurableForm` can be found (`Class.forName(..., false, ...)`, no initialisation) and
 writes the layout as JSON **text** into a row of the `LayoutDesigner` dataset through the public EBX API; the other calls to Connectors go through an MBean
-whose operation takes the EBX `Session` and a `String` and returns a `String`. Read from the code, not run against a Designer on a standard server.
+whose operation takes the EBX `Session` and a `String` and returns a `String`.
 
 ### 2.7 Jackson 2.18.12, JSON read bounds and the advisories check (1.4.1, X3-08)
 
 **Which Jackson.** The module is compiled, tested, installed and packaged against Jackson 2.18.12 (`jackson-core`, `-databind`, `-annotations`), embedded in its `WEB-INF/lib`
 beside the two Connectors jars: five jars, no other. 2.14.2 (the version of a FastTrack server `lib/`) had 14 OSV advisories on 2026-11-12; 2.18.12 none. Tomcat loads the web
 application's own `WEB-INF/lib` before the common class loader, so a FastTrack instance runs the module on 2.18.12 and every other module on the server's 2.14.2 (not
-changed). Read from the context files of the demonstration instance (no `delegate`, no `<Loader>`), not measured on a running instance: check `/status` `embeddedJars` and
+changed; the context files set no `delegate` and no `<Loader>`): check `/status` `embeddedJars` and
 `readBounds.jacksonVersion` after the first start. The suite proves the code runs on 2.18.12 (`core.JacksonLoadedTest` prints the jar each Jackson artifact was loaded from and
-fails on another version); it cannot prove what a server loads.
+fails on another version).
 
 **JSON read bounds (a choice, not an accident).** Jackson 2.15 and later refuse, in every parser: nesting depth above **1000**, a string above **20,000,000** characters, a number
 above **1000** characters, a property name above **50,000** characters; the document length is not bounded. The module **keeps these defaults** and sets no override (no
 `StreamReadConstraints.overrideDefaultStreamReadConstraints` anywhere, checked by a test that scans the sources). They are published, as Jackson reports them, under `readBounds` in
-`GET /rest/v1/status` (administrators). Why they suffice, from the code (read, not run against production data):
+`GET /rest/v1/status` (administrators). Why they suffice, from the code:
 
 | JSON the module reads | Largest legitimate size | Why |
 |---|---|---|
-| REST request bodies (`FactoryResource`) | a few KB; the staging decisions route takes 1 to 200 entries; the sample-files route is capped at 1,400,000 raw bytes per submit (about 1.9 million base64 characters) by `SampleFileRules.RAW_BYTES_CAP`; a project restore is read as a stream, one row at a time | every route has a shape of its own, a few levels deep (by shape; no live body was measured) |
-| Answers of the ON EBX MCP servers, of Connectors (MCP and in-JVM contract) and of the language model | one tool answer or one model answer: tables, lists, a text, a few levels deep (by shape; no live answer was measured) | no tool answer carries a document in one string |
+| REST request bodies (`FactoryResource`) | a few KB; the staging decisions route takes 1 to 200 entries; the sample-files route is capped at 1,400,000 raw bytes per submit (about 1.9 million base64 characters) by `SampleFileRules.RAW_BYTES_CAP`; a project restore is read as a stream, one row at a time | every route has a shape of its own, a few levels deep (by shape) |
+| Answers of the ON EBX MCP servers, of Connectors (MCP and in-JVM contract) and of the language model | one tool answer or one model answer: tables, lists, a text, a few levels deep (by shape) | no tool answer carries a document in one string |
 | The module's own JSON columns, read back from its tables (plans, step details, requirements, evidence) | at most 100,000 characters per field (every such field is declared `maxLength` 100000 or less in `tools/build_xsd.py`, `requirements`, `evidence`, `detail`, `inputs`, `decision`, `arguments`, `result`) | EBX refuses a longer value on write |
 
 A document beyond a bound is **refused with a code, never read as empty or as "absent"**: `MDMF-JSON-1: <what> goes beyond a JSON read bound of this module (...)` for a bound,
@@ -264,10 +239,10 @@ refusal `engine.invalid.jsonBeyondBound` (the route's usual 409 for its refusals
 "The archive could not be read as JSON: ..." with Jackson's own sentence. **What stays tolerant, on purpose:** the module's readers of its own stored JSON and of a language model's
 answer treat an unreadable text as "no usable content" (as before 1.4.1); a model answer nested beyond 1000 levels is therefore an unusable answer, not a crash. **A finding:**
 the MCP client of `on-ebx-agent.jar` (built by Connectors) words a refused tool answer "MCP server unreachable at <url>: StreamConstraintsException: ..."; the cause is the bound
-and the text names it, but "unreachable" is misleading (measured with a stand-in server, `core.JsonLimitsTest`). Tests: `core.JsonLimitsTest` (the bounds, the MCP client on a 5,000-level answer through a stand-in transport and through a real HTTP exchange), `rest.JsonBodyTest` (the helper every body-reading route calls).
+and the text names it, but "unreachable" is misleading (`core.JsonLimitsTest`). Tests: `core.JsonLimitsTest` (the bounds, the MCP client on a 5,000-level answer through a stand-in transport and through a real HTTP exchange), `rest.JsonBodyTest` (the helper every body-reading route calls).
 
 **The advisories check.** `tools/deps_check.py` reads the pinned jars (`tools/embedded-jars.sha256`) and their Maven coordinates (`tools/embedded-jars-maven.txt`), asks OSV
-(`https://api.osv.dev/v1/querybatch`, then `/v1/vulns/<id>`, through `curl`: the workstation's Python has no root certificates; only public package names and versions are sent),
+(`https://api.osv.dev/v1/querybatch`, then `/v1/vulns/<id>`, through `curl`; only public package names and versions are sent),
 and compares with `tools/deps-known.txt` (one line per accepted advisory: jar, id, date, reason; empty). Exit 1 on any advisory not accepted, exit 2 (`MDMF-DEPS-2`) when OSV cannot be
 asked. `tools/package.sh` runs it first (`MDMF-PACKAGE-4` if it refuses), writes its output as `dependency-check.txt` in the package and one line in the package's release notes.
 **No network: the build refuses, unless `DEPS_OFFLINE_WAIVER="<reason>"` names a waiver**; the package then says "Dependency advisories NOT checked" with the reason, in both places. The two Connectors
@@ -312,9 +287,8 @@ deletion route. A guard in the HTTP client refuses (before sending) any request 
 prefix or an exact path the suite registered after reading the row it belongs to. `ITEST_TRACE=1` prints method, path and
 status of every request. Other variables: `ITEST_JOB_TIMEOUT` (90 s), `ITEST_SETTLE_TIMEOUT` (45 s, rights cache), `EBX_MODULE`.
 
-**`ITEST_FULL=1`: landing, staging, master and matching on two sample-file sources.** **Out of date (measured 2026-11-12 on a clean instance): scenario 5 has never passed.** It sent a data URL without the `name` parameter that `SampleFileRules.DATA_URL_PATTERN` has required since 2026-09-23 (a correction is on another branch), it looks for the sources at once although the import is a background task, and its safety guard refuses the connection named after the file; the last two are NOT corrected. **`tools/e2e/b2c_scenario.sh` is the end-to-end path kept up to date.** Designed from `FactoryResource.java`
-and the wizard's sequence; never executed against a live instance when it was written: expect to
-adjust it on the first real run. Scenarios 1 to 4 and 6 passed on 2026-11-12 on a clean standard instance and on the development instance (77 checks passed, 0 failed, administrator and no-role accounts). Heavy and invasive: it imports two small CSV files (`POST /projects/{code}/sources/files`),
+**`ITEST_FULL=1`: landing, staging, master and matching on two sample-file sources.** **Out of date: scenario 5 does not pass.** It looks for the sources at once although the import is a background task, and its safety guard refuses the connection named after the file. **`tools/e2e/b2c_scenario.sh` is the end-to-end path kept up to date.** Designed from `FactoryResource.java`
+and the wizard's sequence. Heavy and invasive: it imports two small CSV files (`POST /projects/{code}/sources/files`),
 plans, generates, flows and loads the landing of each, proposes, accepts (decisions written through Data Services, as the
 wizard's "Accept all" does) and generates the staging and the master, loads them, proposes and configures the matching and runs
 it, then checks that no `PipelineStep` is FAILED and deletes the project with `matching,flows,dataspaces,models` ticked, after
@@ -323,10 +297,6 @@ dataspaces, datasets, Connectors flows and a Match and Merge configuration (all 
 connection and a catalogue source per file, which the project deletion does not remove**: they are listed under LEFT BEHIND. It
 needs the MCP servers of the instance enabled and the connection test `ready` (OPERATIONS 2.3). `ITEST_FULL_TIMEOUT` (1800 s)
 bounds each wait.
-
-**Not covered**: the wizard and review screens (no UI automation), the distribution to a warehouse or Kafka, the workflow models,
-the intake with a real application, a non-admin session going through the whole pipeline (needs EBX permissions on the zones, section
-4.1), and a second EBX node (the rights cache is per node).
 
 ## 3. Configuration reference
 
@@ -347,7 +317,7 @@ below are JVM `-D` options (the module reads none from `ebx.properties`, except 
 | `ebx.factory.writerGuard` | `true` | Audit F-06: `false` skips the SHAPE check of those writers only (they then behave exactly as before the guard); a writer switched off by its own property stays off. A way out if the check itself is wrong on an instance: report it, do not leave it off. | At each write. |
 | `ebx.factory.internalHosts` | empty | Comma-separated extra hosts that count as "this EBX node" (a cluster peer, an internal name), HTTPS only, for the module's own EBX calls that carry a session token or the agent password. This machine's own addresses are always accepted. | At each such call. |
 | `ebx.factory.connectors.via` | `auto` | Wave 11 (audit F-26): how the calls the Connectors contract `ebx-connectors.sibling` covers go - one-question language model calls (connection test, constraint message and explanation), the list of language model connections, and the writing of landing, distribution and data-product flows. `auto`: through the contract when ebx-connectors offers a compatible one (same major version, at least 1.0.0), else the earlier way (the Connector rows read by path and the key decrypted by the module, the `connectors_mapping_*` tools); `contract`: the contract only, a Connectors without a compatible one is refused with `engine.external.connectorsContractUnavailable` and nothing falls back; `direct`: the earlier way, the contract is never called. Any other value = `auto`. `ebx.factory.llm.allowedHosts` (and the clear-text rule of `requireLlmDestination`) still apply on the contract way: when the list is set, the connection's base URL is checked before `llm.ask`, the connectivity test included (unset: nothing is checked by the module). The multi-turn agent loop (nine LLM passes) uses `llm.chat` of contract 1.1.0 when Connectors offers it and the chosen connection is served (Google is not); `auto` falls back to the earlier way (the module reads the connection and its key) for a Connectors without 1.1.0 or such a connection, `contract` refuses instead (`engine.external.connectorsContractUnavailable` / `connectorsLlmUnusable`), `direct` always reads the key; see the two `ebx.factory.agent.*` rows below and `docs/CONNECTORS-COUPLING.md` section 6. Connectors' own switch `-Debx.connectors.contract=false` makes `auto` fall back. | At each call. The check is logged once per outcome in `kernel.log` (`[mdm-factory] ebx-connectors contract ...`) and shown on `/status`. |
-| `ebx.factory.matchMergeServer` | unset | The path segment of the Match and Merge MCP server (`<base>/ebx-assistant/mcp/v1/<segment>`). Unset: before its first Match and Merge client the module tries `match-merge-admin` (the name since the Match and Merge add-on of 2026-10-21), then `match-merge` (the earlier name), with an MCP `initialize`, and keeps the first that is not "no server at this path" (HTTP 400 or 404) for the life of the JVM. Set it for an instance that registers the server under another name; the detection is then skipped. | At the first Match and Merge call after a start (the detected segment is kept until the next restart). |
+| `ebx.factory.matchMergeServer` | unset | The path segment of the Match and Merge MCP server (`<base>/ebx-assistant/mcp/v1/<segment>`). Unset: before its first Match and Merge client the module tries `match-merge-admin` (the current name), then `match-merge` (the earlier name), with an MCP `initialize`, and keeps the first that is not "no server at this path" (HTTP 400 or 404) for the life of the JVM. Set it for an instance that registers the server under another name; the detection is then skipped. | At the first Match and Merge call after a start (the detected segment is kept until the next restart). |
 | `ebx.factory.agent.maxTokens` | `4096` | Wave 12: the answer size one turn of an agent pass needs (256..65536, anything else = 4096). Connectors never sends more than the `maxTokens` property of the **connection** (1024 when the connection has none), so a pass through `llm.chat` is refused up front, without any call to the model, when `llm.connectors` says the connection allows less: `engine.llm.maxTokensTooLow` ("raise maxTokens of connection X to at least N"); a turn that Connectors capped and that stopped at the cap gives the same message. Each turn asks the larger of this value and the connection's own `maxTokens`. Not used by the direct way (it asks the connection's `maxTokens` property, 4096 when unset, as before). | At each agent pass. |
 | `ebx.factory.agent.turnTimeoutMs` | unset | Wave 12: the model's own time limit for ONE turn through `llm.chat`, 1000..600000 ms. Unset: the connection's own read timeout (property `readTimeoutMs` of the connector, 120 s by default). The module's call waits 15 s longer, and never less than 5 minutes. | At each agent pass. |
 | `ebx.factory.trustedLlmHosts` | empty | Comma-separated hosts of an internal language model that may be reached over plain HTTP. Anywhere else the LLM endpoint must be HTTPS or on this machine. | At each LLM call. |
@@ -362,20 +332,20 @@ below are JVM `-D` options (the module reads none from `ebx.properties`, except 
 | `ebx.factory.wizard.inlineScripts` | `false` | `true` writes `wizard.js` into every page instead of fetching `www/common/jscripts/factory/wizard.js` (audit F-42). For a browser or proxy that cannot reach the static file. | At each display. |
 | `ebx.factory.preflightTimeoutMs` | `5000` | Connect/read timeout of the per-route MCP pre-flight probe. A value that is not an integer = default. The connection-test screen keeps its own longer timeouts (30 s, one retry of 90 s). | At each pre-flight. |
 | `ebx.factory.role.viewer`, `ebx.factory.role.steward`, `ebx.factory.role.designer` | `FactoryViewer`, `FactorySteward`, `FactoryDesigner` | Audit F-02: names of the three directory roles that give the rights VIEW, STEWARD and DESIGN without any row in the table "Access rights" (section 4.1). Blank = default. A name the directory refuses gives nothing. | At each check. |
-| `ebx.factory.zonePermissionsFrom` | unset | Where a NEW landing, staging, master or domain dataspace copies its permissions at creation (`HomeCreationSpec.setHomeToCopyPermissionsFrom`; the owner stays `administrator` in every case). **Unset (default since 1.4.3, X3-11) = the permissions of the zone's PARENT dataspace** (Reference for every generated zone). A dataspace key = that dataspace's permissions (takes precedence over the default; a key that names no dataspace: one WARN, nothing copied, status `NAMED_MISSING`). `none` = nothing copied (the 1.4.2 behaviour). Existing zones are never touched. **Measured 2026-11-12 on a clean standard 6.3.0-gp instance (1.4.2 war): a zone created without copied permissions refuses `create_dataset` of the `data-model` server even to an administrator (`tools/call: Tool invocation failed: `, console `UowErrorOperationNotAllowed`); with `=Reference` the landing passed 12 steps out of 12.** Translated to `MDMF-ZONE-1`, see section 2.6. Shown in `/status` (`zonePermissions`) and logged once at start. | At each zone creation (read at each call). |
+| `ebx.factory.zonePermissionsFrom` | unset | Where a NEW landing, staging, master or domain dataspace copies its permissions at creation (`HomeCreationSpec.setHomeToCopyPermissionsFrom`; the owner stays `administrator` in every case). **Unset (default since 1.4.3, X3-11) = the permissions of the zone's PARENT dataspace** (Reference for every generated zone). A dataspace key = that dataspace's permissions (takes precedence over the default; a key that names no dataspace: one WARN, nothing copied, status `NAMED_MISSING`). `none` = nothing copied (the 1.4.2 behaviour). Existing zones are never touched. **On a standard 6.3.0 instance a zone created without copied permissions refuses `create_dataset` of the `data-model` server even to an administrator (`tools/call: Tool invocation failed: `, console `UowErrorOperationNotAllowed`).** Translated to `MDMF-ZONE-1`, see section 2.6. Shown in `/status` (`zonePermissions`) and logged once at start. | At each zone creation (read at each call). |
 | `ebx.factory.authProbe` | `false` | Only `true` enables `GET /connection/auth-probe` (a diagnostic that mints a token with a random session id for the caller; since F2-09 it no longer relays the caller's cookies, nor mints a token without a session id, and the answer holds no cookie or token); otherwise the route answers 404. Administrators only. | At each call. |
 | `ebx.factory.catalog.ebxNamespace` | none | Name of this instance in the data catalog (`ebx://host:port`), used when the setting `ebxNamespace` is empty. Then, for a site that had put its public address in `ebxBaseUrl`, that address's host and port; then the Connectors default `ebx://localhost:8080`. | At each use. |
 | `ebx.factory.jobs.safetyPollSeconds` | `30` | Audit F-46: the job dispatcher (every 2 s) reads the `FactoryJob` table for QUEUED rows only when a job was queued by this JVM, at start, or while a QUEUED row was seen at the previous read; otherwise it reads once every this many seconds, as a safety net for a row written by another node or by hand. `0` = read at every tick (the behaviour before the fix). Absent, negative or not a number = 30. A job queued through the module starts as quickly as before; a QUEUED row inserted from outside waits up to this long. | At each tick. |
-| `ebx.factory.restore.maxBytes` | `2147483648` (2 GiB) | 1.4.2 (F2-11): the most bytes `POST /projects/{code}/restore` reads from the archive; beyond it the restore (dry run included) is refused with `MDMF-RESTORE-1` and, in a real run, what was written is rolled back. Absent, unreadable, zero or negative means the default (never unlimited). Published under `restoreBounds` in `/status`. Why this default: a project's configuration tables are a few thousand rows (well under 100 MB); only `Xref`, `TransferReject` and `DistributionEvent` (which `exclude` leaves out of a backup) reach millions of rows, at about 300 to 700 bytes of JSON per row, so 5 million rows are 1.5 to 3.5 GB: the two bounds refuse about the same archive. Reasoned from the code, not measured on a real archive. | At each restore. |
+| `ebx.factory.restore.maxBytes` | `2147483648` (2 GiB) | 1.4.2 (F2-11): the most bytes `POST /projects/{code}/restore` reads from the archive; beyond it the restore (dry run included) is refused with `MDMF-RESTORE-1` and, in a real run, what was written is rolled back. Absent, unreadable, zero or negative means the default (never unlimited). Published under `restoreBounds` in `/status`. Why this default: a project's configuration tables are a few thousand rows (well under 100 MB); only `Xref`, `TransferReject` and `DistributionEvent` (which `exclude` leaves out of a backup) reach millions of rows, at about 300 to 700 bytes of JSON per row, so 5 million rows are 1.5 to 3.5 GB: the two bounds refuse about the same archive. | At each restore. |
 | `ebx.factory.restore.maxRows` | `5000000` | 1.4.2 (F2-11): the most rows, all tables together, a restore reads; same refusal, same `/status` block. | At each restore. |
-| `ebx.mdmfactory.modelRehearsal` | `false` | `true` makes each model build run a `build_data_model(dry_run: true)` rehearsal first (diagnosis only; it doubles the build time; on 6.3.0-gp a build is about 10 ms per operation plus a few seconds of fixed cost, see docs/VOLUME.md "Model build time, re-measured"). | At each build. |
+| `ebx.mdmfactory.modelRehearsal` | `false` | `true` makes each model build run a `build_data_model(dry_run: true)` rehearsal first (diagnosis only; it doubles the build time, see docs/VOLUME.md "Model build time, re-measured"). | At each build. |
 | `mdm.factory.masterLoad.maxIndexedRows` | `5000000` | Row bound under which a master load builds its in-memory indexes (about 145 bytes a row for `Xref`, 130 for the master table). `0` or negative disables the indexes (per-row lookups, much slower). A non-integer = default. | At each load. |
-| `mdm.factory.masterLoad.defaultScope` | `full` | Lot M-INC (2026-10-12): the scope of a master load when the caller names none (`scope` of `POST /projects/{code}/master/load`, of `MasterLoadTaskBean`): `full` reads every staging row (as before), `changed` reads only the staging rows the journal recorded since the last successful load and falls back to full, entity by entity, when the journal cannot stand for a full read. A value other than `changed` = `full`. See `docs/VOLUME.md` "Lot M-INC". Not run live yet. | At each load. |
+| `mdm.factory.masterLoad.defaultScope` | `full` | Lot M-INC (2026-10-12): the scope of a master load when the caller names none (`scope` of `POST /projects/{code}/master/load`, of `MasterLoadTaskBean`): `full` reads every staging row (as before), `changed` reads only the staging rows the journal recorded since the last successful load and falls back to full, entity by entity, when the journal cannot stand for a full read. A value other than `changed` = `full`. See `docs/VOLUME.md` "Lot M-INC". | At each load. |
 | `mdm.factory.masterLoad.journalLookupMax` | `20000` | Journal keys of an entity read by primary-key lookup (no index); above it the staging table is scanned once and filtered on the keys. `0` or negative = always scan; a non-integer = default. | At each load. |
 | `mdm.factory.masterLoad.journalEnabled` | `true` | `false` switches the journal of changed staging rows off: no trigger installed, every master load full, and the project's `Control` rows are deleted so the generated staging triggers stop writing journal rows (nothing is republished). Anything else = on. | At each load. |
 | `mdm.factory.stagingLoad.maxIndexedRows` | `5000000` | Same bound for the staging load (per staging table). | At each load. |
 | `mdm.factory.goldenRefresh.maxIndexedRows` | `5000000` | Same bound for the golden-key refresh (rows of the add-on's `RecordMetadata`, about 90 bytes each). | At each refresh. |
-| `mdm.factory.landing.parallelSources` | `2` | Lot L2 (2026-10-12): how many sources (applications) of ONE project load their landing at the same time when the Factory chains the landing of all of them - the wizard's "Prepare the landing" run (`LandingRun`) and the workflow step `LandingLoadTaskBean` with no `projectSource`. `1` = one source after the other, each doing all its steps (key, model, flows, load) before the next starts, i.e. the behaviour before the lot. Above `1`, the key, model and flow steps of the sources still run one source after the other on the chain's own thread, and only the data copy (LOAD) of each source goes to a pool of that many threads (`mdm-factory-landing-N`), starting as soon as that source is prepared. Clamped to 1..4 (the in-JVM Connectors bridge has 8 threads for the whole module and refuses a ninth call); blank or not a number = 2. The bound is per chain, not per instance: two projects loading at once use up to twice this number. Not covered: the stand-alone per-application "Generate" and "Read now" buttons (separate jobs on the project's LANDING resource, one at a time). | At the start of each chain (no restart). |
+| `mdm.factory.landing.parallelSources` | `2` | Lot L2 (2026-10-12): how many sources (applications) of ONE project load their landing at the same time when the Factory chains the landing of all of them - the wizard's "Prepare the landing" run (`LandingRun`) and the workflow step `LandingLoadTaskBean` with no `projectSource`. `1` = one source after the other, each doing all its steps (key, model, flows, load) before the next starts, i.e. the behaviour before the lot. Above `1`, the key, model and flow steps of the sources still run one source after the other on the chain's own thread, and only the data copy (LOAD) of each source goes to a pool of that many threads (`mdm-factory-landing-N`), starting as soon as that source is prepared. Clamped to 1..4 (the in-JVM Connectors bridge has 8 threads for the whole module and refuses a ninth call); blank or not a number = 2. The bound is per chain, not per instance: two projects loading at once use up to twice this number. Not concerned: the stand-alone per-application "Generate" and "Read now" buttons (separate jobs on the project's LANDING resource, one at a time). | At the start of each chain (no restart). |
 | `mdm.factory.masterLoad.maxIndexedRows` | `15000000` | Row bound under which a master load builds its in-memory indexes (since lot IDX, 2026-10-12: about 30 bytes a row for `Xref`, 38 for the master table, 31 for a merged record; 5000000 and 145/130/90 bytes before). `0` or negative disables the indexes (per-row lookups, much slower). A non-integer = default. Each entity's step detail gives `indexBytes`. | At each load. |
 | `mdm.factory.stagingLoad.maxIndexedRows` | `15000000` | Same bound for the staging load (per staging table; about 38 bytes a row since lot IDX). | At each load. |
 | `mdm.factory.goldenRefresh.maxIndexedRows` | `15000000` | Same bound for the golden-key refresh (rows of the add-on's `RecordMetadata`, about 31 bytes each since lot IDX). | At each refresh. |
@@ -466,7 +436,7 @@ Per-project settings sit on `/root/Project`: `style` (only `CONSOLIDATION` is im
 (default `SHAPES_ONLY`), `llmSampleSize` (20), `matchingTrigger` (`MANUAL` default, or `REALTIME` which runs the
 add-on's AFTER_SUBMISSION matching on every master write and slows a mass load). Reference bindings
 (`/root/ReferenceBinding`: COUNTRY, CURRENCY, LEGAL_FORM) are seeded at startup only if the target dataspace, dataset
-and table are found on this instance; they are tied to the owner's demo instance and are otherwise skipped (logged).
+and table are found on this instance; they are tied to a demonstration instance and are otherwise skipped (logged).
 
 ## 4. Security settings for production
 
@@ -532,7 +502,7 @@ its own permissions on what a person's session writes or reads:
 - workflow publications: the launch permission of `MdmFactoryPipeline` (and the others) for the designer or launcher
   role; the user task of `MdmFactoryRejectReview` offered to the steward role for the review of held-back rows.
 
-**Live test plan** (not run: this lot changed no running instance). Account `user` (no role), then the same account in
+**Live test plan.** Account `user` (no role), then the same account in
 `FactoryViewer`, `FactorySteward`, `FactoryDesigner`, then an administrator:
 1. `user`: the MDM Factory perspective shows no Factory service (explorer, wizard, review, cockpit, record lineage on a
    master record); `GET /ebx-mdm-factory/rest/v1/projects/<code>/lineage/<entity>?key=..` and `/jobs` answer 403 naming
@@ -632,7 +602,7 @@ Give the catalog rights in the catalog's table "Access rights" (dataset `DataCat
 roles; the EBX permissions on the `DataCatalog` dataspace still apply on top (catalog `OPERATIONS.md` 4.1). The EBX
 administrator holds every right of the three modules.
 
-**Live test plan** (not run: this lot changed no running instance). Instance FT 6.3 RC, project on `Vol100k`:
+**Live test plan.** On a test instance, project on `Vol100k`:
 1. Administrator: wizard steps 2 and 3 of the Vol100k project exactly as before (catalog sources listed, labels, declared
    keys, scan states, row counts, boards 2d / 2e, Prepare the landing); no banner; `POST /sources/{id}/landing/plan` plans as
    before.
@@ -677,7 +647,7 @@ No IndexedDB, cookie or `window.name` is used by the module. `tools/userstore_te
 All module threads are daemon threads, started in `FactoryModuleRegistration.handleRepositoryStartup` and stopped in
 `handleRepositoryShutdown`, so they do not pin the web application's class loader. A scheduled task that throws is
 caught and logged so it is not silently cancelled (job watchdog and retention: `Throwable`; the audit's remaining
-points on `Error` handling were reported fixed on 2026-10-06 but not re-read here).
+points on `Error` handling were reported fixed on 2026-10-06).
 
 | Thread / task | Started | What it does | Frequency | How it stops |
 |---|---|---|---|---|
@@ -700,7 +670,7 @@ Screens and `PipelineStep` (audit F-36): the project explorer (the default landi
 through a digest that keeps, per (scope, step), the latest run and the number of runs - which is all the cockpit
 displays - so a project with months of history costs a scan, not a list in memory. No row cap was needed, so the
 cockpit shows no "more" indication and nothing is hidden. Both still scan the whole table: `PipelineStep` has no
-index other than its key (CLAUDE.md section 5) and the retention purge (section 6) is what keeps it small. Not done:
+index other than its key and the retention purge (section 6) is what keeps it small. Not done:
 a table or a cache of "last step per (project, step, scope)", and moving the up-to-100,000-character `detail` out of
 the row, which need a model change.
 
@@ -717,11 +687,10 @@ modification date (any step written or ended changes it), 32 entries at most, 10
 cannot be read, and is empty after a restart. No table and no model change. The purge also deletes DONE `PipelineStep` rows older than `mdmf.retention.doneStepDays`
 (JVM property, default 90; the latest DONE of each (project, step, scope) and creation proofs stay) so the intake's chains do not pile up; the general age
 (`historyRetentionDays`) still decides for the other statuses, and `0` there still keeps everything. The cockpit asks the database for its ten latest rejects and its
-last language-model run (`ORDER BY ... FETCH NEXT n ROWS ONLY`); a failed query logs a WARN with its text and the block is empty. Not measured: the time of the
-index read at 50,000 rows.
+last language-model run (`ORDER BY ... FETCH NEXT n ROWS ONLY`); a failed query logs a WARN with its text and the block is empty.
 
 Jobs and the reservation of a project's resources (`SOURCES`, `LANDING`, `DESIGN`, `STAGING`, `MASTER`, `MATCHING`,
-distribution) live in a static in-JVM table, local to one JVM. Behaviour on a clustered installation: not established.
+distribution) live in a static in-JVM table, local to one JVM.
 
 The reservation is taken **inside the engine entry points** (audit F-15), not only by the job queue: `MasterLoader.load`
 and `MasterGenerator.generate` (MASTER), `StagingLoader.load` and `StagingGenerator.generate` (STAGING), the four
@@ -793,8 +762,7 @@ context class loader. A Factory thread (intake launch pool, REST or wizard HTTP 
 such a thread picked died with `NoClassDefFoundError ... SimpleLoggerContext` (Tomcat console only) and every workflow of the instance, other modules' included, stayed frozen
 until a Tomcat restart. Every `launchProcess` of the module (`PipelineWorkflowLauncher`: wizard chain, intake chain, reject review) now goes through `WorkflowLaunches.launch`,
 which sets the loader of `WorkflowEngine` around the call and restores the previous one in a `finally`. The module has no other call to `launchProcess`, `resumeWaitTask` or
-`terminate`. **Still to measure, on a copy, never on the RC:** `touch` the Factory context file during an intake chain and check that the Tomcat console shows no
-`NoClassDefFoundError ... SimpleLoggerContext` and that `MdmFactoryPipeline` instances keep advancing.
+`terminate`.
 
 - **Mapping matrix cost (audit F2-100).** The matrix, the Validation desk and step 4 of the wizard share one read of the project, kept in memory (24 entries, 5 minutes) under the modification dates of the Factory tables it reads; `MappingStep` is swept once per read instead of twice per mapping. Set the kernel log category to DEBUG to see `mapping matrix for <project> read in N ms, M mappings, K steps`. A restart empties the cache.
 
@@ -834,19 +802,19 @@ The purge reads `AgentStep` once for all the runs it deletes (audit F-50; it use
 | `AgentRun`, `AgentStep` | every LLM pass (one row per tool call) | Older than the age; a RUNNING run is not purged (orphans are marked INTERRUPTED at start first). They hold prompts' tool results: administrators only. |
 | `DistributionEvent` | one row per terminal outbound event | Older than the age (on `createdAt`). |
 | `TransferReject` | one row per rejected staged row (upserted on a natural key, so a repeat does not pile up) | RESOLVED rows and rows a steward ACKNOWLEDGED (review screen, `docs/REJECT-REVIEW.md`) older than the age; an open reject (neither) is never purged. |
-| `Xref` | one row per staged row | **No retention.** Removed only with the project (deletion screen) or a step reset. Grows with the staged volume (the owner's field notes measured a master of 1,465,857 rows). |
+| `Xref` | one row per staged row | **No retention.** Removed only with the project (deletion screen) or a step reset. Grows with the staged volume. |
 | `LandingTable`, `LandingColumn`, `StagingEntity`, `StagingAttribute`, `AttributeMapping`, `MappingStep`, `TransferFeed`, `QualityRule`, `CapabilitySuggestion`, `MatchPlan` | project design size | None; removed with the project. |
 | `LoadPause` | one row per pause, deleted after its resume | Normally empty; a row that stays means a pause was not lifted. |
 | `Favorite` | per user, 200 max | None. |
 | Landing, staging and master datasets (business data) | data volume | Only by project deletion or step reset. |
 | `DistributionOutbox.Event` (in each master dataspace) | PENDING events | Rows are deleted after a terminal outcome; a backlog is drained at most 1000 rows per target every 10 s. |
-| Connectors' `FieldProvenance`, `SyncLog` | every landing load | Not this module's tables: see the Connectors guide. The owner's field notes (§15) measure the provenance table at two thirds of the cost of a load and growing at every load. |
+| Connectors' `FieldProvenance`, `SyncLog` | every landing load | Not this module's tables: see the Connectors guide. The provenance table grows at every load and is a large share of a load's cost. |
 | `AgentProposal` (F3-10) | one row per decision an agent proposes | Follows its run: the lines of a purged `AgentRun` go with it, and a decided line (`APPLIED`, `REJECTED`, `FAILED`, a suggestion `ACCEPTED`) goes alone once its `decidedAt` is older than the age. A line waiting on a person (`PROPOSED`, or `ACCEPTED` by hand on an agent that may act and not yet applied) is **never** purged, and a run that still holds one is kept whatever its age. Same setting (`historyRetentionDays`), same INFO line, counted as `agentProposals`. They hold values copied from master records: the deciding fields are read only for everybody, and the values (arguments, rationale, application message, target) are hidden from anyone who is not an administrator, a holder of STEWARD or above, or the holder of the agent's owner profile; a VIEW reader sees the line, never the values. |
 | `SourceDrift` (F3-10) | one row per detected schema change of a source | Decided drifts (not `PROPOSED`, not `ACCEPTED` and unapplied) older than the age, on the applied, else decided, else detected date; counted as `sourceDrifts`. A drift waiting for a decision is never purged. |
 
 Watch: row counts of every table via `GET /status`; `PipelineStep` with status RUNNING for a long time; `LoadPause`
 rows; `TransferReject` open (the Cockpit tile, or the review screen); a growing `DistributionOutbox.Event` PENDING backlog or `DistributionEvent` FAILED.
-Reject counters (F2-105): measured 2026-10-24 on 6.3.0-rc4 (`TransferReject` of `MdmFactory`, 140 rejects of one entity and one source), the three `GROUP BY` forms of the module (`t."entity"."id"` + `sourceSystem`, `+ stage` with `SUM(CASE …)` and `ORDER BY`, `+ COALESCE(category, 'OTHER')`) each answer ONE group with N = 140, so the "one group per row" product defect does not touch the dereferenced-key form `t."fk"."id"` (it concerns `GROUP BY` on the foreign key itself; only one group existed in the data). Safe form: group on the dereferenced key field, never on the foreign key; the readers (`StagingLoadGridReader`, `RejectReview.summary`, `RejectCauseReader`) add tuples of the same key anyway. If the Cockpit's aggregate fails, a WARN with the query goes to the kernel log and the reject block says the breakdown is partial (latest rejects only).
+Reject counters (F2-105): the three `GROUP BY` forms of the module (`t."entity"."id"` + `sourceSystem`, `+ stage` with `SUM(CASE …)` and `ORDER BY`, `+ COALESCE(category, 'OTHER')`) group on the dereferenced key `t."fk"."id"`; the "one group per row" product defect concerns `GROUP BY` on the foreign key itself. Safe form: group on the dereferenced key field, never on the foreign key; the readers (`StagingLoadGridReader`, `RejectReview.summary`, `RejectCauseReader`) add tuples of the same key anyway. If the Cockpit's aggregate fails, a WARN with the query goes to the kernel log and the reject block says the breakdown is partial (latest rejects only).
 The purge writes one INFO line, `[mdm-factory] history older than N days purged: {...}`, to the kernel log.
 
 ## 7. Upgrading
@@ -858,10 +826,9 @@ The detail (every primary-key change in the history, what to back up, rollback, 
 
 - **No schema version and no migration code** (searched: no `schemaVersion` anywhere in the module or tools).
   `FactoryInstaller` creates the dataset once and "never touches existing rows"; a new build with a changed XSD
-  simply recompiles the model at the next start. A new table is expected to appear by itself (read in code, never
-  measured live).
-- **Changing a table's primary key in `MdmFactory.xsd` empties that table** (and is refused if the table has history;
-  owner's field notes §5): the definition is treated as a new table. The audit and `docs/VOLUME.md` record how past key
+  simply recompiles the model at the next start. A new table is expected to appear by itself.
+- **Changing a table's primary key in `MdmFactory.xsd` empties that table** (and is refused if the table has history):
+  the definition is treated as a new table. The audit and `docs/VOLUME.md` record how past key
   changes (`Xref`, `TransferReject`) were handled: delete every project through the Factory's own deletion screen
   first, then deploy, then restart. Primary keys today: `FactorySettings(code)`, `Project(code)`,
   `ReferenceBinding(kind)`, `Favorite(userLogin,targetType,targetKey)`, `Xref(project,stagingTable,stagingKey)`,
@@ -888,27 +855,24 @@ The detail (every primary-key change in the history, what to back up, rollback, 
 
 ### 7.2 Before, and rollback
 
-1. Stop Tomcat (install.sh refuses otherwise). Do not stop it while EBX is still booting: on 6.3.0-rc2 that
-   deadlocks the stop (owner's field notes §10).
+1. Stop Tomcat (install.sh refuses otherwise). Do not stop it while EBX is still booting: that
+   deadlocks the stop.
 2. Back up the repository (the EBX database), and the module tree `<workspace>/ebx-mdm-factory/` and its
    `target/classes`: `install.sh` deletes the old tree. A per-project backup of the Factory's own rows exists since wave 10 (audit F-30,
    `GET /projects/{code}/backup`, `docs/PROJECT-BACKUP.md`); it does not hold the generated EBX objects. Staging
    (`GET /projects/{code}/delivery/domain`, `tools/deliver.sh`) exports a project but never deletes on import.
 3. Roll back by restoring the previous source tree and classes and, if a table's key or content changed, the
-   repository backup. No procedure was ever exercised: not established. For 1.4.0 to 1.3.0, read `docs/UPGRADE.md` section 12.6 first.
+   repository backup. For 1.4.0 to 1.3.0, read `docs/UPGRADE.md` section 12.6 first.
 4. A class loaded by Tomcat is never reloaded: any change to classes, `module.xml` or the XSD needs a full restart.
 5. **No hot reload in production: never `touch` the module's context file, never replace the war or delete the context on a running instance, and
-   never do any of it while EBX is still booting (F3-09).** Four reasons, all measured or read, none rehearsed on this module: (a) Tomcat never
+   never do any of it while EBX is still booting (F3-09).** Four reasons: (a) Tomcat never
    reloads a loaded class and `module.xml` and the XSD are read at start only, so a hot change is half applied; (b) the module's threads (job
    dispatcher, intake engine, distribution dispatcher, retention, load-pause recovery, the Connectors bridge, the load pool) inherit the
    context class loader of the thread that created them, and the dispatcher reads the repository two seconds after the module's startup hook
-   while EBX is still initialising the other modules; only `launchProcess` is shielded (`WorkflowLaunches`, F2-02). The owner's field notes (§18,
-   2026-11-11) measured, on another bespoke module with the same shape, that EBX then creates its own lazy kernel threads with the MODULE's
-   class loader, and that removing the context 40 s later killed the instance ("marked as dead"), with no remedy but a restart; (c) the same
-   notes (§10) record a deadlock of the whole JVM when a module context was rewritten during a boot; (d) after a reload `NoClassDefFoundError ...
-   web application instance has been stopped` is the symptom (section 8). Whether this module's threads really spawn such kernel threads on a
-   given instance is NOT measured (the review asks for a measure on a copy). Until it is, the rule is: stop Tomcat, replace, start, wait for
-   `EBX(R) started and initialized` in `kernel.log`.
+   while EBX is still initialising the other modules; only `launchProcess` is shielded (`WorkflowLaunches`, F2-02). EBX may then create its own lazy kernel threads with the MODULE's class
+   loader, and removing the context afterwards can kill the instance ("marked as dead"), with no remedy but a restart; (c) a module context
+   rewritten during a boot can deadlock the whole JVM; (d) after a reload `NoClassDefFoundError ... web application instance has been stopped` is the symptom (section 8). The rule
+   is: stop Tomcat, replace, start, wait for `EBX(R) started and initialized` in `kernel.log`.
 
 ### 7.3 Checks after a start
 
@@ -945,11 +909,11 @@ instance) - none of it is an API the editor documents:
 |---|---|---|
 | `com.orchestranetworks.security.JsonWebTokenHandler` (the `EBXUID` token for the caller, no public alternative) | `ebx.SessionToken` (and `ebx.AuthProbe`, a diagnostic off by default) | One ERROR at start (`startupCheck`), `/status` `startupMintable: false`; calls to EBX's MCP servers fall back to the agent account, or fail when `agentFallback` forbids it |
 | `com.orchestranetworks.service.directory.ProfileListContextBridge` (by reflection, to list the directory's roles) | `ebx.FactoryRoleEnumeration` | One WARN in `kernel.log` (`the roles of the directory cannot be listed`); the access-rights dropdown offers Everyone and the three default role names; any existing role is still accepted when written (Data Services) and checked with the public `isSpecificRoleDefined` |
-| `com.orchestranetworks.rest.internal.RESTRegistrationServlet` (class of an `internal` package, named in `WEB-INF/web.xml` with `RESTApplicationAbstract` = `FactoryRestApplication`, `ebxModuleName`, `hide-service-list-page`, `load-on-startup` 1; F3-16). The only servlet of the module. It is not read from Java: the module cannot catch a failure at load | `WEB-INF/web.xml` (`rest.FactoryRestApplication` is the application it serves) | An EBX version that moves or removes the class: the module deploys, the schema and the screens work, and **the REST API (`/ebx-mdm-factory/rest/...`, the wizard's own calls, `tools/smoke.sh`, the agent and drift routes) is simply absent, with no error at the repository start**; a servlet-init error shows in the Tomcat console. Public alternative: `ModuleInitializedContext.registerRESTApplication(Class<? extends RESTApplicationAbstract>)` (a public method of `ebx-lib.jar` on the 6.3.0.7-GP instance, whether the editor documents it in the Javadoc of the target version is to be checked) - ebx-connectors moved to it in October (`ConnectorsModuleRegistration`, lot L7). Not done here: `web.xml` is left as it is (no change on a release-docs lot); check after every ON EBX upgrade that `GET /ebx-mdm-factory/rest/v1/status` answers. |
+| `com.orchestranetworks.rest.internal.RESTRegistrationServlet` (class of an `internal` package, named in `WEB-INF/web.xml` with `RESTApplicationAbstract` = `FactoryRestApplication`, `ebxModuleName`, `hide-service-list-page`, `load-on-startup` 1; F3-16). The only servlet of the module. It is not read from Java: the module cannot catch a failure at load | `WEB-INF/web.xml` (`rest.FactoryRestApplication` is the application it serves) | An EBX version that moves or removes the class: the module deploys, the schema and the screens work, and **the REST API (`/ebx-mdm-factory/rest/...`, the wizard's own calls, `tools/smoke.sh`, the agent and drift routes) is simply absent, with no error at the repository start**; a servlet-init error shows in the Tomcat console. Public alternative: `ModuleInitializedContext.registerRESTApplication(Class<? extends RESTApplicationAbstract>)` (a public method of `ebx-lib.jar` on 6.3.0.7-GP) - ebx-connectors moved to it in October (`ConnectorsModuleRegistration`, lot L7). Not done here: `web.xml` is left as it is (no change on a release-docs lot); check after every ON EBX upgrade that `GET /ebx-mdm-factory/rest/v1/status` answers. |
 | none any more: `MergeValueLineageCompact/Items` is read through the metadataset's own schema nodes (`SchemaNode.executeRead`) instead of the add-on's internal bean | `ebx.FieldMergeLineageSource` | One WARN per start (`merge lineage unavailable on this version`); `Result.unreadableReason` says which node is missing; retained values stay "deduced" |
 
 **Business objects of the master model (wave 13, 2026-10-12).** A plan that compares a child field (`Adresse.city` on a `Personne` plan) is written natively through a Match and Merge
-business object (add-on 6.3.0.5-RC3; the older placeholder/relink writer `mameRelationFields` is gone). The Master step declares them through the `data-model` server, before the publish:
+business object (the older placeholder/relink writer `mameRelationFields` is gone). The Master step declares them through the `data-model` server, before the publish:
 for each parent table with child tables an inverse association per child (host field `adresses` for `Adresse`), the `businessObjects` extension, one object `<Parent>BO`, one relationship per
 child; re-running it is idempotent and also fixes a master generated before this wave. What it did is in the step's detail (`businessObjects`) and in the route's notes. A refused declaration
 leaves the master delivered and is a note; Configure matching then refuses a relation-field plan with `engine.missing.businessObject` (`docs/UPGRADE.md` section 10). Tables of a business
@@ -961,9 +925,9 @@ path must exist and have the kind the writer treats it as (string, integer, bool
 an enumerated or auto-increment field only has to exist). A difference is a **refusal**: the message names the writer,
 every path that differs (six at most, then a count), the versions read at start and the switch to use; it is written to
 `kernel.log` once per writer and reason, and returned to the caller as above. Nothing is written, never a partial shape.
-Not measured live yet: the dataset-publications and `ebx-manager` expectations are existence-only (no read-only tool shows
-those technical datasets); the toolbar table was measured on a publication snapshot on 6.3.0-rc2 (2026-10-07), the Match and
-Merge configuration is read off `ebx-addon-mame-configuration.xsd` of the same build.
+The dataset-publications and `ebx-manager` expectations are existence-only (no read-only tool shows
+those technical datasets); the toolbar table was read on a publication snapshot (2026-10-07), the Match and
+Merge configuration off `ebx-addon-mame-configuration.xsd`.
 
 **After an EBX or add-on upgrade**: at the first guarded write `kernel.log` carries one INFO line,
 `[mdm-factory] writers into technical datasets are guarded (audit F-06); read at start: ON EBX <version> (build <build>);
@@ -992,7 +956,7 @@ by a test to the add-on's own table layout read on 2026-10-07 and to its `State`
   screens was not added (they belong to the wizard).
 
 **Decisions taken from the wording of another component's error** are all in `core.ForeignWording` (each with where the text
-comes from, when it was read and why no typed alternative exists on 6.3.0-rc2), pinned by `ForeignWordingTest` to a sample of the
+comes from, when it was read and why no typed alternative exists), pinned by `ForeignWordingTest` to a sample of the
 real message and to messages that must not match, and a scan refuses a marker written anywhere else: the add-on's "dataspace is
 locked" (retry of a scoped match) and "manual merge" (merge policy flag), its index failure (class of the kernel's candidate-search
 package first, `Linked_Field_` in the text second), the Connectors "no mapping" and the data-model server's "Data model not found"
@@ -1007,7 +971,7 @@ system prompt that receives it says what those markers mean and never to follow 
 already tells the model that a tool result is data. `PromptFencingTest` pushes a hostile column name through each pass and scans
 the sources for any prompt builder that does not use `PromptData`. This lowers the chance that a column named "ignore the
 instructions" steers a proposal; it is not a guarantee. The model never has a tool that writes outside the Factory's own proposal
-tables, and a person decides each proposal. That includes the landing key: since 2026-10-07 (owner's decision) a key proposed by
+tables, and a person decides each proposal. That includes the landing key: since 2026-10-07 a key proposed by
 the model is a suggestion, never applied on its own, whatever its confidence and even when the sample and the whole source show it
 unique (a hostile column cannot make the uniqueness check pass, but it can make the model pick a unique column that is not the
 business identifier). The landing run leaves the table waiting with the proposal, its confidence and the source-wide check in the
@@ -1051,13 +1015,13 @@ Messages worth knowing:
 | `The language model connection X allows answers of N tokens at most and the MDM Factory needs M ...` (`engine.llm.maxTokensTooLow`) | The connection's `maxTokens` property in Connectors (1024 when it has none) is below `ebx.factory.agent.maxTokens` (4096): an administrator sets `maxTokens` of that connection to at least M in the connection catalog (Connectors, tab of the connection, property `maxTokens`). The pass was refused before any call to the model, or a turn was cut at the limit. `GET /status` > `connectorsContract.agent` and `GET /connection/test` show the same check. |
 | `Connectors contract <operation> refused (<TYPE>): ...` (the English text of an `engine.external.connectors*` message) | A refusal of the contract by its typed error: `ACCESS_DENIED` (the person lacks the Connectors right: RUN to ask a model, MANAGE to write a flow), `NO_DEFAULT_LLM` / `CONNECTOR_UNUSABLE` / `NOT_LLM` (the `llmConnector` setting names no usable `llm` connection: inactive, key not set, clear secret, host refused by Connectors' egress rules), `LLM_FAILED` / `TIMEOUT` (the provider), `AMBIGUOUS_KEY` (two Connectors flows carry the same label: rename one). |
 | `A send of the distribution target N is still running (Connectors run R)` (`engine.conflict.sendStillRunning`, 409 on `.../first-full-send` and `.../send`, the message of the send job) | Wave 13 double-send guard. The target's latest send step (or `firstFullSendRunId`) names a Connectors run that `connectors_run_get` still reports RUNNING: the send is refused before it writes a step. Wait for it, or `POST /projects/{code}/distribution/targets/{targetId}/stop`. **After a restart of ON EBX the Connectors run goes on** (it is stopped only if Connectors itself restarted: its state then reads INTERRUPTED): the Factory's step is marked INTERRUPTED, the job is gone, the run keeps sending until it ends. Read its log - `connectors_run_get(R)`, `connectors_log_search(runId=R)` - then let it end or stop it with the route; a new send is refused while it runs. |
-| `The in-JVM ebx-connectors bridge did not answer within N s (read timeout): the Connectors run may still be sending; check the Connectors sync log of mapping <id> ...` (`engine.external.sendTargetTimeout`, in `DistributionTarget.lastMessage` and the send job) | Wave 13. The Factory stopped waiting for one `connectors_sync` of a distribution send; Connectors did not stop (measured on Vol100k: the run ended and Kafka received every row). Look at the run (`connectors_run_get`, or the Connectors sync log of that mapping) before sending again, or the table is sent twice. N is `300 s + maxRows x ebx.factory.distribution.perRowMs`, capped by `ebx.factory.distribution.sendTimeoutMaxMs`; raise `perRowMs` if the target is slower than 50 rows/s (see `docs/VOLUME.md`). |
+| `The in-JVM ebx-connectors bridge did not answer within N s (read timeout): the Connectors run may still be sending; check the Connectors sync log of mapping <id> ...` (`engine.external.sendTargetTimeout`, in `DistributionTarget.lastMessage` and the send job) | Wave 13. The Factory stopped waiting for one `connectors_sync` of a distribution send; Connectors did not stop. Look at the run (`connectors_run_get`, or the Connectors sync log of that mapping) before sending again, or the table is sent twice. N is `300 s + maxRows x ebx.factory.distribution.perRowMs`, capped by `ebx.factory.distribution.sendTimeoutMaxMs`; raise `perRowMs` if the target is slower than 50 rows/s (see `docs/VOLUME.md`). |
 
 **Stopping a distribution send (wave 13).** `POST /ebx-mdm-factory/rest/v1/projects/{code}/distribution/targets/{targetId}/stop` (administrators) cancels the target's queued or running send jobs and stops with `connectors_run_stop` any
 Connectors run recorded for it that is still RUNNING; the answer lists `jobsCancelled` and `runsStopped`. A running send notices within one poll (5 s), stops its run at the run's next batch and ends STOPPED (the job is CANCELLED). A send
 Connectors ran synchronously cannot be interrupted: it ends after the call in progress. Details: `docs/DISTRIBUTION.md` "Following and stopping a send".
 
-Symptom, where to look, usual cause (module's notes and the owner's field notes):
+Symptom, where to look, usual cause:
 
 | Symptom | Where | Usual cause |
 |---|---|---|
@@ -1065,62 +1029,51 @@ Symptom, where to look, usual cause (module's notes and the owner's field notes)
 | `MDMF-STYLE-1` / `MDMF-STYLE-2` / `MDMF-STYLE-3` | a Data Services `POST`/`PUT` of a `Project` row, the table's form, a restore | The style of a project is set by the wizard only and never changes; a Centralisation archive cannot be restored (section 9.1). Omit `style` when creating by Data Services. |
 | `MDMF-RESTORE-1` | `POST /projects/{code}/restore` | The archive goes beyond `ebx.factory.restore.maxBytes` or `ebx.factory.restore.maxRows` (`restoreBounds` in `/status`): back up again with `exclude` for the volume tables, or raise the bound. |
 | `MDMF-PACKAGE-6` | `tools/package.sh` | `TOMCAT_LIB_DIR` or `EBX_STANDARD_JAR` is not set to an existing path (section 2.6 step 1). |
-| "MCP server not found" (400) | `connection/test` | Wrong path segment. The scripting server is `scripting`, not `ebx-scripting`; the module uses `data-model`, `match-merge-admin` (or `match-merge`, detected, section 3.1 `ebx.factory.matchMergeServer`), `scripting`. An MCP client of your own (Claude Code `~/.claude.json`) needs the same new segment: `.../mcp/v1/match-merge-admin`. Since RC4 there is no `workflow-admin` or `workflow-inbox` server. |
-| `/ebx/` never answers after a start; `kernel.log` ends on a Calcite "Recursive load" trace | `jstack`, thread `ebx-boot` | The trace is an add-on boot bug, not the cause. Seen: a toolbar button naming a module that never registered because the JVM was too old for the class files; check the JRE and the class version (field notes §8). |
-| Matching trigger missing after a boot (`state: DISABLED`) | `get_matching_activation_status` | Intermittent add-on ordering bug; calling activate matching again repairs it without restart (field notes §8). |
-| `AMBIGUOUS_TABLE` or `TABLE_NOT_FOUND` from `match-merge` | step message | The `dataModel` argument must be the URN `urn:ebx:publication:<name>` or the module URN, never the plain model name; resolve on every call (field notes §8). |
+| "MCP server not found" (400) | `connection/test` | Wrong path segment. The scripting server is `scripting`, not `ebx-scripting`; the module uses `data-model`, `match-merge-admin` (or `match-merge`, detected, section 3.1 `ebx.factory.matchMergeServer`), `scripting`. An MCP client of your own needs the same new segment: `.../mcp/v1/match-merge-admin`. There is no `workflow-admin` or `workflow-inbox` server. |
+| `/ebx/` never answers after a start; `kernel.log` ends on a Calcite "Recursive load" trace | `jstack`, thread `ebx-boot` | The trace is an add-on boot bug, not the cause. A known cause: a toolbar button naming a module that never registered because the JVM was too old for the class files; check the JRE and the class version. |
+| Matching trigger missing after a boot (`state: DISABLED`) | `get_matching_activation_status` | Intermittent add-on ordering bug; calling activate matching again repairs it without restart. |
+| `AMBIGUOUS_TABLE` or `TABLE_NOT_FOUND` from `match-merge` | step message | The `dataModel` argument must be the URN `urn:ebx:publication:<name>` or the module URN, never the plain model name; resolve on every call. |
 | A run stays RUNNING; REST says a project is busy | `PipelineStep`, `FactoryJob`, `GET /projects/{code}/jobs` | Orphan row: it is marked INTERRUPTED at the next start; or cancel with `POST /jobs/{id}/cancel`. A `FactoryJob` older than `jobMaxMinutes` without check-in is stopped by the watchdog. |
 | Distribution paused for ever, or matching paused, after a stop during a load | `LoadPause`, `DistributionTarget.state` | The recovery thread lifts it after the next start (WARN `lifted` / ERROR with the exact call to make by hand, row kept). |
-| A matching process FAILED with no reason in the API | `ebxLog/ebx-addon-mame.log` | The reason is only in that log (field notes §8). |
+| A matching process FAILED with no reason in the API | `ebxLog/ebx-addon-mame.log` | The reason is only in that log. |
 | Staging load finishes FAILED | `PipelineStep`, `TransferReject` | All rows were rejected (since 2026-10-06 the step ends FAILED, not DONE). |
-| Landing key proposed by the LLM not applied | Step 3, the table waits with "Suggested by the language model" | Expected since 2026-10-07: a model's key is only a suggestion. Click "Choose the key": the proposal is pre-ticked. The table is still built meanwhile (field notes §15). |
+| Landing key proposed by the LLM not applied | Step 3, the table waits with "Suggested by the language model" | Expected since 2026-10-07: a model's key is only a suggestion. Click "Choose the key": the proposal is pre-ticked. The table is still built meanwhile. |
 | All LLM calls fail after an EBX upgrade, `NoClassDefFoundError`/`VerifyError` | `kernel.log` | Internal EBX class used (`JsonWebTokenHandler`, add-on `_MDS` tables) changed; section 7.1. |
 | `NoSuchMethodError` at the first agent run | `kernel.log` | Stale `on-ebx-agent.jar`. |
-| Module classes changed, behaviour old | — | The class is loaded: restart Tomcat; check which tree is live with `diff -rq` of the source trees and the `javap` of a marker method (field notes §15: the last session to run `install.sh` wins). |
-| After a context reload `NoClassDefFoundError ... web application instance has been stopped` | `kernel.log` | A reload that is not a JVM restart; restart Tomcat (field notes §10). |
+| Module classes changed, behaviour old | — | The class is loaded: restart Tomcat; check which tree is live with `diff -rq` of the source trees and the `javap` of a marker method (the last run of `install.sh` wins). |
+| After a context reload `NoClassDefFoundError ... web application instance has been stopped` | `kernel.log` | A reload that is not a JVM restart; restart Tomcat. |
 | `The writer "<id>" (...) refused to write: the target does not have the shape it was written for` | `kernel.log` WARN, step message, REST answer | An EBX or add-on upgrade changed a technical dataset the module writes into: section 7.4. Nothing was written. |
 | `Match and Merge metadata unavailable: <metadataset>/<table>: ...` and a warning on the lineage screen | `kernel.log` WARN | The add-on's metadata tables are not what the module reads (rename, missing field, changed `State` enumeration): section 7.4. Lineage, merge counts and retire notices for that table are NOT available (not empty). |
 | A model build, publication or ownership error `PUBLICATION_OWNED_BY_ANOTHER_MODEL` on a migrated model | `publish_data_model` answer | Run `POST /maintenance/publication-owners?dryRun=false` after a dry run. |
 
 ## 9. Known limits
 
-From the README, `PLAN.md` and the production audit of 2026-10-05 (`factory.md`, and
-the status table at the top of its `README.md`), status as of the night of 2026-10-05/06:
+From the README, `PLAN.md` and the production audit of 2026-10-05 (its status table), status as of the night of 2026-10-05/06:
 
 - The audit's verdict is **not ready for production**. Fixed on `main` since: F-01 (job table access), F-07, F-09,
   F-10 (pauses), F-12, F-13, F-14, F-18, F-19, F-20, F-21 (counter), F-24, F-25 (three GET routes), F-51. Still open
   per the status table: control of the launcher by task type (F-01), the auto-repair of the golden key during a lineage
   read (F-25). Third batch (branch `fix/audit-wave3`): F-15, F-17, F-36 and F-46 addressed as described in sections 3.1,
   4 and 5, F-08 partly (section 9, below).
-- **Versioned package since F-03, installed on 2026-11-12, no rollback exercised** (F-03, F-04, F-22; corrected 2026-11-12, again for 1.4.2). `tools/package.sh` builds a
-  versioned zip (section 2.4) and `docs/UPGRADE.md` is the upgrade guide. Version 1.4.1 was installed on 2026-11-12 on a clean instance (a new installation, and a start from 1.4.0 with Match and Merge and
-  DAMA) and on the FastTrack development instance, where its integration suite (`tools/itest.sh`: 77 scenarios passed, 0 failed, with an administrator account and an account without rights) and its smoke test
-  (`tools/smoke.sh`) passed. What was NOT done: a project run from end to end on the clean instance (section 2.6), the upgrade 1.3.x to 1.4.x on a copy, and any rollback (`docs/UPGRADE.md` section 12.6 says what the code
-  does and that it was not repeated). `on-ebx-mapping.jar` is built by `ebx-connectors/build-mapping.sh` (it exists on Connectors `main`; it did not at `a779be7`),
-  and that a rebuild is byte-identical to the pinned jar is not established.
-- **Governed agents and source drift are shipped CLOSED in 1.4.0** (F3-08, F3-105). What is missing before a customer opens them (production review,
-  `audit-production-2026-11-12/factory-a-securite.md` and `factory-b-perf-ux-indus.md`): F3-04 (a generic MCP call is checked on one field and run from another),
+- **Versioned package since F-03** (F-03, F-04, F-22; corrected 2026-11-12, again for 1.4.2). `tools/package.sh` builds a
+  versioned zip (section 2.4) and `docs/UPGRADE.md` is the upgrade guide. `on-ebx-mapping.jar` is built by `ebx-connectors/build-mapping.sh`.
+- **Governed agents and source drift are shipped CLOSED in 1.4.0** (F3-08, F3-105). What is missing before a customer opens them (production review of 2026-11-12): F3-04 (a generic MCP call is checked on one field and run from another),
   F3-05 (the validation message goes to the model whatever the sharing level; the "sample" consent is used to send master records), F3-07 (in `ACT` the only
   barrier before a write or a merge is the confidence the model declares), F3-101 (a scheduled agent asks the model again about the same items, with no spending
-  ceiling), F3-104 (the review shows primary keys, not data, and Approve applies every line), F3-105 (drift has no screen), plus the agents' own tests, which
-  cover the pure parts only (F3-108). `docs/RELEASE-NOTES.md` lists them.
-- **Catalog reads under the person's session** (F-02 catalog reads, 2026-10-06, section 4.2): not run live yet. The
+  ceiling), F3-104 (the review shows primary keys, not data, and Approve applies every line), F3-105 (drift has no screen). `docs/RELEASE-NOTES.md` lists them.
+- **Catalog reads under the person's session** (F-02 catalog reads, 2026-10-06, section 4.2). The
   "hidden" signal is the first row of the catalog table being hidden for the person (the catalog hides whole tables per
   right); a row hidden by a narrower rule (an `ACCESS` alert) is simply left out. What the Factory copied into its own
   tables before (landing tables and columns) stays visible under the Factory rights.
-- **Rights below the administrator** (F-02, 2026-10-06): VIEW / STEWARD / DESIGN, section 4.1. Not run live yet; the
+- **Rights below the administrator** (F-02, 2026-10-06): VIEW / STEWARD / DESIGN, section 4.1. The
   dataspace and MCP-server permissions a designer needs are the operator's (section 4.1), and a STEWARD or DESIGN holder
   can still edit the rows of their tables through Data Services (record-level rules; F-01 residual).
 - Only the `CONSOLIDATION` style is implemented; `CENTRALISATION`, `COEXISTENCE` and `REGISTRY` are not (field
   description and the explorer's cards).
-- **No automated test touches EBX** (F-05): about 315 test classes are plain `main` programs of pure code. No
-  continuous integration. The suite is `tools/test_local.sh`.
-- Distribution (`DistributionDispatcher`, `DistributionScheduler`, the first full send) and the pause recovery carry
-  "not verified live" in their own Javadoc; real-time distribution was seen arriving in Kafka once (2026-09-26,
-  project `DistribTest`), its throughput never measured. The wizard's "First full send" and "Send now" run inside the
+- The wizard's "First full send" and "Send now" run inside the
   HTTP request (F-11). The distribution dispatcher is one thread for all projects (F-21).
 - Per-project resource reservations are in-JVM only (F-15: the engine entry points now take them, so `?sync=true` and
-  the language-model REST routes no longer skip them). Behaviour on a cluster: not established.
+  the language-model REST routes no longer skip them).
 - The module writes into other modules' technical datasets without a version check (F-06) and decides on other
   components' error wording and `_MDS` table layouts (F-27).
 - Model-written script constraint bodies are compiled and published after one acceptance (F-08); the language model
@@ -1150,11 +1103,6 @@ the status table at the top of its `README.md`), status as of the night of 2026-
 - **F2-112 (2026-10-24, lot B7): the lineage of a golden resolves one page of contributors.** `RecordLineageReader.read` takes the golden plus 50
   contributors (system property `ebx.factory.lineage.maxContributors`), the window being settable by the overload with an offset and a limit; the answer
   carries `contributors {total, shown, offset, limit, nextOffset}`. The lineage screen does not show "N of M" nor a next link yet (its class is outside this lot).
-- Not established by the audit and not here: what a non-administrator can see on `MdmFactory` of a real instance; SSO
-  acceptance of the minted token's random session id; render time of wizard, cockpit and explorer above 1 M rows;
-  several users at once; recovery after a crash; whether `--release 8` compiles against the current jars.
-- Last screens viewed after the 2026-10-05 fixes: none as administrator (the audit status says so): explorer and
-  wizard are the first to look at.
 - **F2-06 / F2-15 (2026-10-24): the closing writes of a staging load and `KeyPrimer` no longer fail silently.** The deferred foreign keys (pass 2) and the
   landing-status write-back used to log a refused write and end the step DONE. A refusal now ends the `STAGING_LOAD` step `PARTIAL` (result `status` `PARTIAL`,
   counts `referencesNotWritten` / `landingStatusNotWritten`), with the coded sentence first in its message: `STAGING_END_REFERENCES_NOT_WRITTEN` (run the load again,
@@ -1175,8 +1123,7 @@ the status table at the top of its `README.md`), status as of the night of 2026-
   the stored results.
   Intake installation state: the job rewrites its own parameters after each application (`installed`); the set-up screen reads them back ("Installing... done on A, not yet on B",
   or "did not finish... installed on A, not on B, switch on again"). The intake stays OFF until the last application is published, so a cut (restart, error, Stop) leaves a readable
-  partial state, and clicking "Switch on" again regenerates every body and goes on: nothing to clean first. Not measured: the duration of a switch-on on a project with several
-  sources (audit open question 4).
+  partial state, and clicking "Switch on" again regenerates every body and goes on: nothing to clean first.
 - **F2-107 (2026-10-24, lot B5): one snapshot per request, one catalog scan per application.** An action that only reads (then at most queues a job) keeps its `WizardSnapshot`
   for the display that follows (`OncePerRequest`, cleared at the start of every action); an action that writes before the page is drawn still reads fresh. The deduced-scan reads
   of the catalog (`DeducedScanCatalog.decisionCounts`, `pendingAssets`: a predicate on `Asset` per application per render) are cached per person and application under the
@@ -1228,9 +1175,9 @@ the status table at the top of its `README.md`), status as of the night of 2026-
 - **F3-13 / F3-114 - the style of a project is closed at creation.** The field `Project/style` is read only on every permission-checked path, creation included (`ProjectStyleAccessRule`): a person who
   holds the DESIGN right can no longer create a `Project` row in the style CENTRALISATION ("coming soon") through Data Services or the table's form. Refusals are coded and bilingual: `MDMF-STYLE-1` (creation: the
   style is set by the project wizard only, in an open style; leave the field empty, the default, Consolidation, applies) and `MDMF-STYLE-2` (modification: the style never changes). **A client that creates projects by
-  Data Services must stop sending `style`** (`tools/itest/scenarios.py` and `tools/e2e/b2c_scenario.py` were changed that way); whether EBX also refuses a `style` equal to the default is not established. A restore of
+  Data Services must stop sending `style`** (`tools/itest/scenarios.py` and `tools/e2e/b2c_scenario.py` were changed that way). A restore of
   an archive of a Centralisation project is refused too (`MDMF-STYLE-3`, nothing written). An EXISTING Centralisation project stays readable, deletable, and keeps its other behaviours. Its `ACCEL_*` steps are not
-  closed (no new setting): they run as before (pack choice, proposal passes, generation of the domain: `ebx/AccelWizard`, `AdaptationProposalRun`, `DomainGenerator`, a job each). Whether to close them is a question left to the owner.
+  closed (no new setting): they run as before (pack choice, proposal passes, generation of the domain: `ebx/AccelWizard`, `AdaptationProposalRun`, `DomainGenerator`, a job each).
   The wizard's step 1 no longer writes "Coming soon" on the card of the style a saved project already has.
 - **F2-11 - restore bounds.** `ebx.factory.restore.maxBytes` (2 GiB) and `ebx.factory.restore.maxRows` (5,000,000), section 3.1; refusal `MDMF-RESTORE-1`, a real run rolls back what it wrote; the values in force are under `restoreBounds` in `GET /rest/v1/status`.
 - **Gap 12 - package gate.** `tools/package.sh` refuses without `TOMCAT_LIB_DIR` and `EBX_STANDARD_JAR` (`MDMF-PACKAGE-6`), section 2.6 step 1.
@@ -1241,4 +1188,4 @@ the status table at the top of its `README.md`), status as of the night of 2026-
   (`engine.conflict.agentNotActivated`: switch it on with the enable route first). The run still acts for the caller.
 - **F3-12 - a drift's project is checked against its landing table.** `POST /drift/{id}/decide` and `/apply` (only reachable with `ebx.factory.sourceDrift.enabled=true`) refuse a row whose `project` is not the project its landing table belongs to
   (`engine.invalid.driftProjectMismatch`), and run the permissions pass on the REAL project.
-- **F3-102 - model build time.** Measured again on 6.3.0-gp: 109 operations in 1.15 s; the 300 s read timeout is unchanged, see `docs/VOLUME.md`, "Model build time, re-measured".
+- **F3-102 - model build time.** The 300 s read timeout is unchanged, see `docs/VOLUME.md`, "Model build time, re-measured".

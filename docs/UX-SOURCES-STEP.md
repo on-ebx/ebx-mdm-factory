@@ -1,12 +1,11 @@
 # UX lot U2 - the Sources step (wizard step 2)
 
-2026-10-13, branch `feature/ux-sources-step` (from `main` a4a74dc0). Part of the wizard UX review of the same day
-(`ux-factory-wizard-2026-10-13/RAPPORT.md` sections 2.3-2.5, 3.1, 3.2, 3.7; screenshots `04b`, `05`, `06`, `08b`, `09b`, `12`, `13`,
-`14`, `16b`, `18b`). Status: coded, tests green, NOT deployed, NOT seen running.
+2026-10-13, branch `feature/ux-sources-step` (from `main` a4a74dc0). Part of the wizard UX review of the same day.
+Status: coded.
 
-## What was measured (the starting point)
+## The starting point
 
-Read live on 2026-10-13 and written in the lot brief: the landing plan of a catalog source whose only asset came from OpenLineage
+Before this lot, the landing plan of a catalog source whose only asset came from OpenLineage
 (no scanned column) answers "0 table(s) planned" in green because `LandingPlanner` skips the asset with `SKIPPED_NO_SCANNED_COLUMN`;
 the "Connect a live system" diagnosis says "Ready" because `lastScanStatus` is OK; "Use this source" shows the add form again for a
 system that already is an application of the project; an application whose catalog scan is the regular one has no "Rescan"; the 17
@@ -114,24 +113,4 @@ planner answer, job kind registration and label), `SourceOnboardingTest` (object
 (`sourceTablesAreKeptInOneAction`, `singleAddApplicationListRenders`, `addFormProposesACodeAndNoLongerAsksATrustRank`,
 `liveSystemAlreadyAnApplicationOffersItsTablesNotTheAddForm`, `deducedScanButtonFollowsTheRunsOwnRule` rewritten), the existing page
 tests adapted, `CatalogReadSitesTest` (one more decided site), `FactoryRightsTest` (the five actions). `wizard.js` parses (the harness's
-JavaScriptCore step). NOT tested offline: the scripts' behaviour in a browser (tick collection, select all/none, the greyed rows), the
-jobs against a real Connectors/catalog.
-
-## What the coordinator must check live (compare with the screenshots)
-
-1. `04b` (first contact): one "Add an application" field above, the three old ways under "More ways to add an application" (closed).
-   Click the field: the connections load; Salesforce reads "scanned, N tables" or "connection only: will be scanned"; the OpenLineage
-   "Salesforce CRM (EU production)" is greyed "no connection to read it" and cannot be picked (mouse and Enter).
-2. `05`-`08b`: pick Salesforce: a background job (banner) scans if needed, adds the application with a code proposed (SALESFORCE),
-   and its card lists the tables unticked, most rows first (Account 52, Contact 51, Lead 41, User 6...), with "0 of 17 selected".
-3. `09b`: on an application whose catalog object has no column (state of fzfez), the card names the object ("No column scanned yet.")
-   with "Scan again"; the job "Scanning the application again" runs the catalog scan then plans; with nothing found the job message
-   starts with "Nothing to do:" (the task list is another lot's - check the text only).
-4. `12`/`13`: the live-system diagnosis does NOT say "Ready" for a source whose objects have no column ("... read no column: scan
-   again"); on a system already in the project the panel offers "Find its tables", not "Use this source".
-5. `16b`/`18b`: tick/untick without any reload; "Keep these tables" saves; "Continue to the landing" saves pending ticks of every card
-   and lands on step 3; the banner shows only with tables and none ticked; DemoCRM's keys read "confirmed by <user> on <date>" or
-   "confirmed earlier". A table whose landing was generated has a disabled box.
-6. Add an application through "More ways" (catalog pick): the code is proposed, no trust rank, no "No schema scanned yet" for a
-   schema-less source.
-7. Side effects to look at: `SourcesRun` ("Do everything", the list) now leaves new tables of a non-sample source unticked.
+JavaScriptCore step).

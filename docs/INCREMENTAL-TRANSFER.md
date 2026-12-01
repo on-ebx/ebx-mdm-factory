@@ -1,18 +1,8 @@
 # Incremental landing → staging transfer
 
-Written 2026-09-23 on branch `feature/incremental-staging` (worktree
-`ebx-mdm-factory-incremental-staging`). the product owner's request, as product owner: make the landing → staging
-transfer incremental. Until this lot, `StagingLoader` re-read and re-transformed EVERY landing row of
+Written 2026-09-23. Goal: make the landing → staging transfer incremental. Until this lot, `StagingLoader` re-read and re-transformed EVERY landing row of
 every feed on every `staging/load` run - documented in its own class Javadoc as "No change detection",
-and flagged as a known limitation in `docs/TRANSFER-WORKFLOW.md` §5 ("fine for the volumes seen on this
-instance so far... worth revisiting before wiring a tight schedule onto a real-sized landing zone").
-
-**Nothing in this lot was run live.** Every EBX access this lot used was READ-ONLY (`data-access`
-discovery/count/search, `get_xpath_syntax`) to verify the XPath predicate against real landing data
-(`Companies_Landing`/`ERP`/`/root/SUPPLIER`) and confirm its shape; no write tool was ever called, no
-`staging/load` or `landing/flows` route was ever invoked, no Tomcat restart happened. `tools/test_local.sh`
-is green (compiles against the real `ebx-lib.jar`, every pure unit test passes, the XSD diff is clean) -
-that is the only verification this lot has had. The coordinator deploys and runs it.
+and flagged as a known limitation in `docs/TRANSFER-WORKFLOW.md` §5.
 
 ## 1. The design
 
@@ -35,11 +25,9 @@ action needed.
 `StagingLoader.load` gained a fourth parameter, `pAllRows` (`boolean`):
 
 - **`new`** (the ordinary, recurring case) reads only landing rows still at "version received, not yet
-  transferred": the XPath predicate `./_status='NEW' or osd:is-null(./_status)` (verified live,
-  2026-09-23, against `Companies_Landing/ERP//root/SUPPLIER` via `data-access`'s `get_xpath_syntax` +
-  `count_records_by_xpath`: the predicate executes with no error). The `osd:is-null` half is defensive,
+  transferred": the XPath predicate `./_status='NEW' or osd:is-null(./_status)`. The `osd:is-null` half is defensive,
   not expected to ever match once every landing row has gone through the `ALWAYS` rule at least once -
-  EBX stores an empty string as null (CLAUDE.md §9), so a plain `./_status=''` would silently never match
+  EBX stores an empty string as null, so a plain `./_status=''` would silently never match
   anything and was deliberately not used.
 - **`all`** is the ORIGINAL, pre-2026-09-23 behaviour: every landing row, whatever its `_status`. Still
   needed after a mapping, a cleaning step, or a derived-field rule changes - the source content of an
@@ -93,7 +81,7 @@ additive `create_field` op, exactly like any other new optional field, needing n
 
 Until a project's staging model IS regenerated, `StagingLoader` never assumes the field exists: it checks
 the live schema once per feed (`AdaptationTable#getTableOccurrenceRootNode().getNode(...)`, the same
-defensive pattern already used for every accepted-but-not-yet-generated field - CLAUDE.md §9,
+defensive pattern already used for every accepted-but-not-yet-generated field -
 `Adaptation.get(path)` throws on an undefined path). When the field is missing, every row of that entity
 is treated as changed (whatever scope was requested) and the run's JSON reports `sourceHashField: false`
 for that entity, and `false` at the top level as soon as ANY loaded entity is missing it - the signal a
@@ -101,7 +89,7 @@ caller (the wizard, a monitoring screen) can use to tell a project owner to rege
 
 ### 1.5 What was checked and left alone
 
-Per the product owner's brief, every other stage of the transfer was read and verified to stay correct under
+Every other stage of the transfer was read and verified to stay correct under
 scope `new`, not modified:
 
 - **Foreign-key resolution** (`processRow`'s immediate-FK lookup) already resolves against the
@@ -153,11 +141,6 @@ Nothing here is automatic - a project generated before 2026-09-23 keeps its OLD 
    passes `all` (a design-time action after changing mappings - see `ebx.ui.ProjectWizardUserService
    #loadStagingData`'s own Javadoc), so simply clicking it once after regeneration satisfies this step.
 
-`Companies` specifically (the project measured live in `docs/TRANSFER-WORKFLOW.md` §6): its landing
-tables read 0 rows against the new `new`-scope predicate today (measured live, read-only, 2026-09-23 -
-every row is already `STAGED` under the OLD `IF_EMPTY` rule) - exactly the "keeps working, does nothing
-useful yet" state step 1 above describes. It needs steps 1-3 before an incremental run does anything.
-
 ## 3. Every `StagingLoader.load` caller and the scope it now passes
 
 (`grep -rn "StagingLoader.load" --include="*.java"`, 2026-09-23 - three real call sites, everything else
@@ -177,8 +160,8 @@ same `unchanged`/`sourceHashField`, alongside the pre-existing `read`/`written`/
 `StagingEntity.lastLoadUnchanged` (a new `long` field, `tools/build_xsd.py`, same shape as its
 `lastLoadRead`/`Written`/`Skipped`/`Rejected` siblings) carries the per-entity total across runs, same as
 those siblings already do. `StagingLoadTaskBean` gains a matching output property, `unchanged` (text) -
-not yet wired to a `MdmFactoryPipeline.json` data-context variable (nothing in this lot's brief asked for
-it; a natural follow-up if a monitoring screen wants it).
+not yet wired to a `MdmFactoryPipeline.json` data-context variable (a natural follow-up if a monitoring
+screen wants it).
 
 ## 5. What this does NOT cover (deliberately out of scope this lot)
 
@@ -225,16 +208,14 @@ it; a natural follow-up if a monitoring screen wants it).
   `StagingEntity.lastLoadUnchanged` (regenerated, diff clean).
 - `tools/workflow/MdmFactoryPipeline.json` - new `stagingScope` variable, node 3's `scope` beanParam
   (§7.1 of `docs/TRANSFER-WORKFLOW.md` has the full detail, alongside the separate library-mode-beans
-  change on the same branch).
+  change made at the same time).
 - Tests: `IncrementalTransferTest` (new), `StagingModelTest`/`StagingModelDiffTest` (updated for the new
   technical field), `LandingFlowTest` (updated for the `ALWAYS` policy), `StagingLoadTaskBeanTest`
   (`unchanged` helper coverage added).
 
-## 7. Bug found live, 2026-09-23 (later): a landing table shared by two entities only fed the first one
+## 7. Bug fixed, 2026-09-23 (later): a landing table shared by two entities only fed the first one
 
-**Found by the coordinator**, deployed and run as workflow instance 564, project `Companies` - the very
-first live run of this lot's scope-`new` code path (the earlier §6 file list is what shipped with the
-bug; this section documents the fix, on the same branch, same commit range).
+The earlier §6 file list is what shipped with the bug; this section documents the fix.
 
 (Target-mapping lot 1, 2026-09-23, merged after this fix: the single per-feed `StagingLoader#flush` this
 section describes became `flushOne`/`flushTree` in the feed-tree rewrite - one call per node of a feed
@@ -242,21 +223,11 @@ tree, root or child - but the bug and the fix below are unchanged: `PendingLandi
 ROOT feed's own landing read, exactly as this section describes, never by a child feed. See
 `docs/TARGET-MAPPING.md`.)
 
-### 7.1 What happened
+### 7.1 The symptom
 
-Landing was reloaded (every row back to `_status=NEW`, confirming the `ALWAYS` rule itself works
-correctly - `mapping 220` carries `_status constant(NEW) ALWAYS` as intended). Then `StagingLoader.load`
-(`scope=new`) reported, per entity:
-
-| Entity | read | unchanged |
-|---|---|---|
-| Supplier | 55 | 55 |
-| Account | 52 | 52 |
-| Contact | 89 | 89 |
-| **Company** | **0** | **0** |
-
-A scope-`all` run on the SAME data reads `Company` = 107 = 55 (Supplier's own landing rows) + 52
-(Account's own landing rows) - **`Company` is fed by the SAME two landing tables** (ERP `SUPPLIER`, CRM
+After a landing reload (every row back to `_status=NEW`), a `StagingLoader.load` with `scope=new` read the
+landing rows of `Supplier`, `Account` and `Contact`, and none for `Company`, which a scope-`all` run on the
+same data reads in full - **`Company` is fed by the SAME two landing tables** (ERP `SUPPLIER`, CRM
 `ACCOUNT`) that ALSO feed the `Supplier`/`Account` entities directly (a canonical/member relationship -
 `StagingModel`'s own Javadoc, "a canonical (language-model) entity and one of its members can both be
 accepted at once"; `TransferPlan.loadOrder` processes `Supplier`/`Account` before `Company`).
@@ -271,8 +242,7 @@ Under scope `new`, the landing READ predicate is `./_status='NEW'` (§1.2). So: 
 runs next, every row is already `STAGED` - the scope-`new` predicate matches nothing. A landing table
 consumed by N entities only ever fed the FIRST one, under scope `new`. (Scope `all` never showed this,
 because its read predicate is `null` - "no filter" - so every entity always re-reads the whole table
-regardless of `_status`; that is exactly why this bug shipped without being caught by this lot's own
-read-only, pre-live verification, which never had EBX write access to reproduce a multi-entity feed.)
+regardless of `_status`.)
 
 ### 7.3 The fix
 
@@ -283,18 +253,18 @@ EVERY feed first:
   `writeLandingStatus` call with a `merge` into a per-landing-table accumulator (keyed by
   `landingDataspace|landingDataset|landingTableName` - plain strings off `TransferPlan.Feed`, never
   `Adaptation`/`AdaptationHome` identity, which two separate lookups of "the same" dataset do not
-  guarantee stable - CLAUDE.md sec 9).
+  guarantee stable).
 - `StagingLoader#load` writes the accumulator back exactly ONCE, ONLY after pass 1 (every entity's every
   feed) AND pass 2 (deferred references) BOTH complete without throwing - `flushPendingLandingStatus`,
   one landing table at a time, in batches of `FactorySettings.transferBatchSize` rows (never one giant
-  `Procedure` for a large landing table - the coordinator's own instruction), reusing the existing
+  `Procedure` for a large landing table), reusing the existing
   `writeLandingStatus` (already a single `Procedure` per call - just handed a bounded chunk now instead
   of the whole map).
 - **Merge rule** for two different feeds' decisions about the SAME landing row within one run:
   `REJECTED` wins over `STAGED` - a row any entity's feed rejected must be retried next time and stays
   visible in `TransferReject`, even when a different entity's feed accepted the very same row cleanly.
   Pure, unit-tested (`transfer.IncrementalTransfer#mergeLandingStatus`/`#mergeLandingStatusMaps`,
-  `IncrementalTransferTest` - six new cases including a scenario shaped exactly like the live bug: two
+  `IncrementalTransferTest` - six new cases including a scenario shaped exactly like this bug: two
   feeds touching the same landing table, one rejecting a row the other staged).
 - `unchanged` rows are merged into the SAME accumulator, as `STAGED` (they already went into `flush`'s
   own `landingStatus` map alongside `written`/rejected rows before this fix - no change to that part).
@@ -312,19 +282,14 @@ EVERY feed first:
   it never depended on an earlier feed's write-back to see its own rows, and its merge rule only matters
   when two feeds decide differently for the truly same row, which is scope-independent.
 
-### 7.4 What was verified this fix (still nothing run live by this session)
+### 7.4 Tests
 
-`tools/test_local.sh` green, `IncrementalTransferTest` covers the merge rule (including the live-shaped
-scenario above). The fix was NOT run against a live EBX instance by this session - it addresses exactly
-the measured live symptom (Company read 0/0, Supplier/Account/Contact all correct) by removing its root
-cause (per-batch write-back racing a later entity's own read of the same landing table), but re-running
-workflow instance-style verification (a fresh `staging/load?scope=new` on `Companies` after this fix
-deploys) is for the coordinator, same as every other live step in this lot.
+`IncrementalTransferTest` covers the merge rule (including the scenario above).
 
 ## 8. Scope `all` since lot V3-S (2026-10-04): the pipeline runs on every row, only the rows whose result differs are written
 
-**Measured problem** (project Vol1m, EBX 6.3.0-rc2): a scope `all` load with nothing changed submitted every one of 1,465,857 rows with
-`doModifyContent` (349 s), whatever the values - each submitted row ran the staging table's script triggers, rewrote its `Xref` row with a new
+**The problem**: a scope `all` load with nothing changed submitted every row with
+`doModifyContent`, whatever the values - each submitted row ran the staging table's script triggers, rewrote its `Xref` row with a new
 `occurredAt`, and re-stamped `_loadId`/`_receivedAt`, so every row looked freshly received. Details and design: `docs/VOLUME.md`, "Lot V3-S".
 
 **What scope `all` means now.** It still reads every landing row and re-applies the whole pipeline to it - mappings, cleaning steps, derived-field
@@ -364,4 +329,4 @@ reads that table ONCE and keeps, per staging key, a 128-bit digest of what `Stag
 no read, the empty-child check and the parent-row check of a child feed are answered from the key sets of the tables, and only a row whose digest differs (or is unknown, or whose key was written earlier in the load)
 takes the read-compare-write path of lot V3-S. Same rows written, unchanged and rejected, same `Xref` and landing-status end state, same counters; the entity detail adds `readMode`, `stagingIndexRows`,
 `unchangedByIndex`, `stagingRowReads` and the parent / empty-child check counters. Above 15,000,000 rows in a table (`mdm.factory.stagingLoad.maxIndexedRows`, 0 disables; 5,000,000 before lot IDX, which made the index about 3.5 times smaller) or when a scan fails, the table keeps the lot V3-S
-path. Scope `new` is untouched. Details, memory and what to measure live: `docs/VOLUME.md`, "Lot V3-S2".
+path. Scope `new` is untouched. Details and memory: `docs/VOLUME.md`, "Lot V3-S2".

@@ -28,8 +28,8 @@ import com.orchestranetworks.service.Session;
 import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
- * sample-files lot (2026-09-23): "drop the files in step 2, get a working source" - the product owner's decision the
- * same day ("Le fichier ne doit etre qu'un echantillon qui sert a la configuration"). Per file, in order,
+ * sample-files lot (2026-09-23): "drop the files in step 2, get a working source" - decided the
+ * same day: the file is only a sample used for the configuration. Per file, in order,
  * failing that one file but continuing with the next: (1) validate the posted data URL against
  * {@link SampleFileRules}; (2) write (create or refresh) a {@code sample-file} Connectors connection named
  * after the file, in dataspace/dataset {@code Connectors}, the same write-into-another-module's-dataset
@@ -106,7 +106,7 @@ public final class SampleSourceImporter
 	 * server's own size cap) or {@code [{name,dataUrl,code,trustRank}, ...]} (the REST route's body). Never
 	 * throws: blank/unparsable input, or a row missing {@code name}/{@code dataUrl}, is simply left out - the
 	 * caller (both {@code ProjectWizardUserService} and {@code FactoryResource}) reads an empty result as "the
-	 * files did not reach the server" per the task brief's own server guard.
+	 * files did not reach the server" per the server guard.
 	 */
 	public static List<FileInput> parseFileInputs(final String pJson)
 	{
@@ -202,8 +202,8 @@ public final class SampleSourceImporter
 
 			// sources-landing lot SOURCES (2026-09-24): the catalog+scan chain (what used to be a synchronous
 			// SourceOnboarder.onboardAll call right here, then addApplicationIfReady on its result) is now
-			// QUEUED into SourcesRun instead of run in this request - task brief ("SOURCE_FILES_IMPORT (after
-			// the files are imported, the per-connection catalog+scan part) enqueue into SourcesRun"). Only the
+			// QUEUED into SourcesRun instead of run in this request (SOURCE_FILES_IMPORT: after
+			// the files are imported, the per-connection catalog+scan part is enqueued into SourcesRun). Only the
 			// file -> connection write above stays synchronous. SourcesRun's own background loop does the
 			// ready-check/dedup/WizardData.addSource sequence this method used to do inline (see
 			// SourcesRun#addApplicationIfReady, which reuses this class's own applicationUsing) - using
@@ -253,8 +253,8 @@ public final class SampleSourceImporter
 	 * A row that exists with a DIFFERENT type refuses the file outright (the connection id is derived from the
 	 * file name, so a genuine collision means the file should be renamed); a row that exists with the SAME type
 	 * is updated (label, {@code baseUrl} only if it was blank - a person may have since pointed it at a real
-	 * host, task brief: never clobber that - and {@code sampleData}, always replaced: it is only ever a
-	 * sample); a row that does not exist is created with every field the task brief lists.
+	 * host: never clobber that - and {@code sampleData}, always replaced: it is only ever a
+	 * sample); a row that does not exist is created with every field listed.
 	 */
 	private static boolean writeConnection(final Session pSession, final String pConnectionId, final String pFileName, final String pDataUrl) throws OperationException
 	{

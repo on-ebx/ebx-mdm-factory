@@ -13,11 +13,10 @@ import com.on.ebx.factory.landing.RunStateOutcome;
 import com.orchestranetworks.service.OperationException;
 
 /**
- * Wave 13 (2026-10-12, "asynchronous distribution send"): the Connectors calls of ONE round of a distribution send - one {@code connectors_sync}
+ * Wave 13 ("asynchronous distribution send"): the Connectors calls of ONE round of a distribution send - one {@code connectors_sync}
  * of one mapping, followed to its end. {@code DistributionRunner.send} runs rounds of it (a {@code changed} send asks again while a round is cut).
  * <p>
- * Measured live the same day (Vol100k, target 3, scope {@code all}): a synchronous {@code connectors_sync} of 88,991 addresses lasted 9 min 36
- * and was cut by the Factory's fixed 300 s read timeout while Connectors went on sending. The landing load already avoids this
+ * A long synchronous {@code connectors_sync} can be cut by the Factory's fixed 300 s read timeout while Connectors goes on sending. The landing load already avoids this
  * ({@code LandingFlows}, "Volume lot 7c"): it starts the run with {@code async: true}, reads the run id and polls {@code connectors_run_get} every
  * {@link LandingFlows#LOAD_POLL_INTERVAL_MS} to the run's terminal state, checking the job for a stop between polls. This class does the same for a
  * send:
@@ -29,7 +28,7 @@ import com.orchestranetworks.service.OperationException;
  * <li>a stop asked of the job ({@link FactoryJobs.Handle#cancelled}) between two polls calls {@code connectors_run_stop} on the run, reads the run
  * once more for what it had reached, and ends the round {@link Round#stoppedByHandle};</li>
  * <li><b>an older Connectors that ignores {@code async}</b> answers the complete synchronous shape: it is read directly, as before;</li>
- * <li><b>a Connectors that refuses {@code async} for a scope send</b> ("async only applies to an inbound feed", the Connectors of 2026-10-12)
+ * <li><b>a Connectors that refuses {@code async} for a scope send</b> ("async only applies to an inbound feed")
  * started nothing: the round is asked again synchronously with the client of {@link ClientSource#syncClient()} - the one with the read timeout of
  * {@link DistributionBatches#sendTimeoutMs} - and every later round of this send goes straight there. Nothing can be stopped in that mode: the call
  * ends when Connectors ends it.</li>
@@ -215,7 +214,7 @@ final class DistributionSendCalls
 
 	/**
 	 * The round of a run the job asked to stop. {@code connectors_run_stop} only asks: the run ends at its next batch, and its final counters are
-	 * written then - read right after the request they still said 0 (Vol100k, 2026-10-12: "stopped after 0 row(s)" for a run that had sent 13000).
+	 * written then - read right after the request they can still say 0.
 	 * So the run is read until it is terminal (at most {@link #STOP_WAIT_POLLS} reads) and its {@code execution{}} counters are the round's;
 	 * {@code stopPending} on the table detail says the run was still going on the last read, the count is then what it had reached so far.
 	 */

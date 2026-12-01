@@ -1,7 +1,7 @@
 package com.on.ebx.factory.wizard;
 
 /**
- * JUnit-free: run the main, a failure throws. UX lot C2 (2026-10-14): how a finished job is shown, on the messages measured on UxCrmSf2 (2026-10-13).
+ * JUnit-free: run the main, a failure throws. UX lot C2 (2026-10-14): how a finished job is shown.
  */
 public final class JobOutcomeTest
 {

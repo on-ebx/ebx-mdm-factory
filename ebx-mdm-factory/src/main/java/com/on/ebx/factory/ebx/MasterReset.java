@@ -56,12 +56,11 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * com.orchestranetworks.instance.Repository}, confirmed by {@code javap} on {@code ebx-lib.jar} 2026-09-21 (no
  * Javadoc text available that way, only the signatures). Called directly with the session, the same way {@code
  * ebx.MasterGenerator.runDatasetStep} already calls {@code Repository.createHome} outside any {@code
- * Procedure} - a repository-level lifecycle operation, not a record write. <b>Unverified beyond the
- * signatures</b>: whether {@code deleteHome} requires the home to already be closed (defensively closed first
- * here, only if {@link AdaptationHome#isOpen()}) and whether it deletes immediately rather than requiring a
- * separate {@code purgeHomes} - inferred from the Data Services REST route's own documented behaviour
- * (CLAUDE.md §6: {@code POST .../{dataspace}:close} with {@code deleteHistoryOnClose=true&deleteDataOnClose=true}
- * deletes a dataspace in one call, {@code 204}), never independently confirmed by running it.</li>
+ * Procedure} - a repository-level lifecycle operation, not a record write. Whether {@code deleteHome}
+ * requires the home to already be closed (defensively closed first here, only if {@link AdaptationHome#isOpen()})
+ * and whether it deletes immediately rather than requiring a separate {@code purgeHomes} is inferred from the
+ * Data Services REST route's own documented behaviour ({@code POST .../{dataspace}:close} with
+ * {@code deleteHistoryOnClose=true&deleteDataOnClose=true} deletes a dataspace in one call, {@code 204}).</li>
  * <li>The DMA data model: {@code execute_operation(operation="delete_data_model", arguments_json={"confirm":
  * "true"}})} on the {@code data-model} MCP server - found live, read-only, via {@code list_operations(name=
  * "delete_data_model")}: <i>"Delete the whole data model. Requires confirm=true."</i>; its own contract text,
@@ -89,7 +88,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@code MasterNames.modelName} - so a project reset then regenerated hits this every time). The
  * {@code data-model} MCP server's own operation catalogue has no delete-publication operation at all -
  * {@code list_data_model_publications}/{@code set_publication_documentation}/{@code create_dataset}/versions/
- * export/{@code delete_data_model} is the complete list, read live the same session - so there is no call this
+ * export/{@code delete_data_model} is the complete list, read live - so there is no call this
  * class could add to close that gap even if it tried. The consequence lands one level up, in
  * {@code ebx.MasterGenerator}: a publication the server reports {@code found} for a freshly-reset-and-rebuilt
  * model is not, on its own, proof that the CURRENT generation is the one that published it - see that class'
@@ -295,7 +294,7 @@ public final class MasterReset
 				+ " step(s) reset.";
 			PipelineSteps.end(pSession, pFactory, stepId, true, message, detail.toString());
 			out.put("status", "RESET");
-			// the "Record lineage" record-level action's own activation cache (coordinator review, 2026-09-22):
+			// the "Record lineage" record-level action's own activation cache (review, 2026-09-22):
 			// the reset master zone's tables must stop being offered without waiting out MasterZoneIndex's TTL.
 			MasterZoneIndex.invalidate();
 			return out;

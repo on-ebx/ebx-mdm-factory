@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The model answers measured on 2026-10-12 (docs/ACCELERATORS.md section 16, Company pack core + the supplier specification of the
+ * Model answers (docs/ACCELERATORS.md section 16, Company pack core + the supplier specification of the
  * mockup), reproduced as fixtures. Not a test itself: shared by {@code AdaptationLlmPassTest} and {@code DifferenceCheckTest}; its main checks that the answers still parse.
  */
 public final class ProposalFixturesTest
@@ -23,7 +23,7 @@ public final class ProposalFixturesTest
 		+ "Bank accounts (IBAN and BIC) must be checked and every change of bank account must be re-approved. "
 		+ "Compliance documents expire and are reviewed 30 days before. SIREN is mandatory for French suppliers.";
 
-	/** Pass 1 as measured: two items only, a SupplierProfile table with `where` written as prose, and an attachments block adapted. Wrapped in a code fence with prose. */
+	/** Pass 1: two items only, a SupplierProfile table with `where` written as prose, and an attachments block adapted. Wrapped in a code fence with prose. */
 	static final String PASS1 = "Here are the differences:\n```json\n[\n"
 		+ "{\"nature\":\"ADD\",\"what\":\"SupplierProfile table\",\"where\":\"a new table SupplierProfile linked to Company\","
 		+ "\"detail\":{\"kind\":\"table\",\"fields\":\"paymentTerms, incoterm, purchasingCategory\"},\"why\":\"purchasing data of a supplier\",\"pack\":\"company\"},\n"
@@ -31,7 +31,7 @@ public final class ProposalFixturesTest
 		+ "\"detail\":\"{\\\"addFields\\\":[\\\"documentType\\\",\\\"expiryDate\\\"]}\",\"why\":\"compliance documents expire\",\"pack\":\"company\"}\n"
 		+ "]\n```\nLet me know if you need more.";
 
-	/** Pass 2 as measured: SIREN wrapped luhn, IBAN, a BIC draft rule, date.isValid on typed dates (useless, bare name), and two approval items that belong to pass 4. */
+	/** Pass 2: SIREN wrapped luhn, IBAN, a BIC draft rule, date.isValid on typed dates (useless, bare name), and two approval items that belong to pass 4. */
 	static final String PASS2 = "["
 		+ "{\"nature\":\"USE_LIBRARY\",\"what\":\"SIREN check digit\",\"where\":\"/root/Company/Legal/registrationNumber\","
 		+ "\"function\":\"Fasttrack.lib.validator.checkdigit.luhn.isValid\",\"detail\":{\"wrap\":\"exactly 9 digits\"},\"why\":\"SIREN is a Luhn number\"},"
@@ -49,7 +49,7 @@ public final class ProposalFixturesTest
 		+ "\"detail\":{},\"why\":\"finance reviews\"}"
 		+ "]";
 
-	/** Pass 4 as measured (the doc calls it pass 3 of its first run): three workflow types and two roles. */
+	/** Pass 4 (the doc calls it pass 3 of its first run): three workflow types and two roles. */
 	static final String PASS4 = "{\"differences\":["
 		+ "{\"nature\":\"USE_WORKFLOW\",\"what\":\"Supplier creation with review\",\"where\":\"/root/Company\",\"workflow\":\"creationWithReview\","
 		+ "\"detail\":{\"reviewers\":[\"Purchasing\",\"Finance\"],\"mode\":\"sequential\",\"acceptLabel\":\"Approve supplier\",\"rejectLabel\":\"Send back\"},\"why\":\"two reviewers in turn\"},"

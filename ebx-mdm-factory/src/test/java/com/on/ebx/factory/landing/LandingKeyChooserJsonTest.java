@@ -3,7 +3,7 @@ package com.on.ebx.factory.landing;
 import java.util.Arrays;
 
 /**
- * Pins the exact JSON shape {@code wizard.js}'s composite-key builder reads (coordinator follow-up,
+ * Pins the exact JSON shape {@code wizard.js}'s composite-key builder reads (follow-up,
  * 2026-09-24) - see {@link LandingKeyChooserJson}'s own Javadoc. JUnit-free: run the main, a failure throws.
  */
 public final class LandingKeyChooserJsonTest

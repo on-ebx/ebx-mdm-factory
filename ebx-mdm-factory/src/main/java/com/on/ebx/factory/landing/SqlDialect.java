@@ -49,7 +49,7 @@ public interface SqlDialect
 	/**
 	 * {@code pExpr} (already text) with every backslash doubled, then every {@code '|'} escaped with a
 	 * leading backslash - the same convention EBX's own {@code PrimaryKey} uses to make a composite key's
-	 * string form unambiguous (CLAUDE.md §9, "Never build or split a composite primary key as a string").
+	 * string form unambiguous ("Never build or split a composite primary key as a string").
 	 * {@link LandingFlow#mapping} runs this on every part of a composite (2+ column) source key BEFORE
 	 * {@code COALESCE}/{@code '|'}-joining it into {@code _sourceId}, so a {@code '|'} or {@code '\'}
 	 * genuinely present in one column's value can never be mistaken for the separator between key parts -

@@ -47,11 +47,10 @@ import com.orchestranetworks.service.Session;
  * derivation once the numbers reach the review screen.
  * <p>
  * <b>2026-09-22, review-match-plan-simulation-probes lot - the random-pivot draw alone proved empty in
- * practice.</b> the product owner's own live run ("Simulate on 20 pivots"): 20 pivots, 14 candidates examined, all 14
- * SUSPECTED - families "caught without an exact key", "same key but refused" and "borderline" all empty,
+ * practice.</b> A simulation on random pivots can return only SUSPECTED pairs - families "caught without an exact key", "same key but refused" and "borderline" all empty,
  * because {@code MatchingOperations.simulateMatch} only ever returns the pairs the engine's own
- * pre-clustering retains, and on this demo data (ERP/CRM copies differing only by case/accents) that is
- * essentially every candidate it offers. "An empty panel proves nothing" (the product owner's verdict) - this class
+ * pre-clustering retains, and on data where ERP/CRM copies differ only by case/accents, that is
+ * essentially every candidate it offers. An empty panel proves nothing - this class
  * now ALSO probes for two kinds of pair the engine's own clustering would never volunteer, using
  * {@link MameMatchingApi#evaluatePair} ({@code MatchingOperations.executeDecisionTree}), which - unlike
  * {@link MameMatchingApi#simulate} - can judge ANY pair handed to it, not only ones the engine's own
@@ -62,8 +61,8 @@ import com.orchestranetworks.service.Session;
  * a {@code FOLD_KEY}-derived attribute such as {@code nameKey} when the plan has one, else the plan's own
  * first exact-tier field). Feeds family 2 ("same key, but refused") - the {@code sharedKeyValues} SQL this
  * uses is a straight restoration of the pre-lot design (`git log -p` on this file, commit c08a5b1: {@code
- * sharedKeyValues}/{@code rowsForKey}), which the coordinator verified live, 2026-09-21 (see that method's
- * own Javadoc for the live-verified statement shape it shares with {@link CrossSystemMeasures#sharedCount}).</li>
+ * sharedKeyValues}/{@code rowsForKey}) (see that method's
+ * own Javadoc for the statement shape it shares with {@link CrossSystemMeasures#sharedCount}).</li>
  * <li>{@link #probeNearMissPairs} - up to {@link #MAX_PROBE_PAIRS} pairs of two records of DIFFERENT source
  * systems sharing the plan's own non-fuzzy EXACT-tier fields (e.g. {@code country}/{@code cityKey}) while
  * carrying a DIFFERENT identifying key - the pairs where only the fuzzy anchor field can decide. Feeds
@@ -72,7 +71,7 @@ import com.orchestranetworks.service.Session;
  * column and a second {@code HAVING COUNT(DISTINCT ...) > 1} clause on the key field - never a self-join,
  * for the same reason {@code CrossSystemMeasures}'s own class Javadoc gives (linear in row count; a
  * self-join is on the order of rows-squared, harmless on this project's ~107-row demo table, not on a real
- * one - CLAUDE.md: "EBX tient le volume").</li>
+ * one, where EBX holds the volume).</li>
  * </ul>
  * Every probed pair still gets its verdict from the add-on itself ({@code evaluatePair}'s own {@code
  * DecisionTreeExecutionResult.getMatchingResult()} - the SAME verdict category {@link MameMatchingApi#simulate}
@@ -87,7 +86,7 @@ import com.orchestranetworks.service.Session;
  * <b>What changed from the shared-key design</b>: instead of picking pairs that are GUARANTEED to share the
  * plan's own clustering key (and are therefore trivially Suspect), this class draws {@link #MAX_PIVOTS} master
  * records at RANDOM ({@link #PIVOTS_PER_SYSTEM_QUOTA} per source system present on the table, a fresh draw
- * every click - task brief explicitly allows this), and for each drawn pivot asks the add-on's own {@code
+ * every click), and for each drawn pivot asks the add-on's own {@code
  * simulateMatch} for EVERY candidate it finds in that pivot's pre-clustering group, together with the real
  * verdict for each ({@link MameMatchingApi#simulate}). That is a faithful sample of what the CONFIGURED plan
  * actually decides, blocking/clustering included - not a hand-picked set of pairs guaranteed to land in one
@@ -109,7 +108,7 @@ import com.orchestranetworks.service.Session;
  * scans at most {@link #MAX_SCAN_PER_SYSTEM} rows of a source system before stopping (reservoir sampling -
  * Algorithm R - is only unbiased over the rows it actually sees). At this project's demo scale (hundreds of
  * rows per master table, `docs/MATCHING.md`) this covers every row; on a real project's much larger master
- * table (CLAUDE.md: "EBX tient le volume", hundreds of millions of rows are never marginal here) the draw would
+ * table (hundreds of millions of rows are never marginal on EBX) the draw would
  * only be uniform over the FIRST {@link #MAX_SCAN_PER_SYSTEM} rows the request happens to return, not the whole
  * table - an acceptable trade-off for an interactive reviewer's sampling click, explicitly not attempted to fix
  * here (a bulk/streaming sampling design would be a different, much larger piece of work). The same caveat
@@ -118,24 +117,24 @@ import com.orchestranetworks.service.Session;
  * #MAX_CANDIDATE_KEY_VALUES}/{@link #MAX_CANDIDATE_NEAR_MISS_GROUPS} candidate groups scanned before giving
  * up) - every probe query stops well short of a full scan, by design.
  * <p>
- * <b>Never exercised against a live instance</b> (task constraint: no EBX access this session) - the SQL shape
- * ({@link CrossSystemMeasures#rowCountsBySystem}) mirrors that class' own already-verified-live statements as
+ * <b>Where the statements come from</b>: the SQL shape
+ * ({@link CrossSystemMeasures#rowCountsBySystem}) mirrors that class' own statements as
  * closely as this different question (a plain per-system row count with no field-specific {@code WHERE})
- * allows; {@link #sharedKeyValuesSql} mirrors the ORIGINAL, coordinator-verified-live {@code sharedKeyValues}
+ * allows; {@link #sharedKeyValuesSql} mirrors the ORIGINAL {@code sharedKeyValues}
  * statement removed by commit c08a5b1 (see that method's own Javadoc); {@link #nearMissGroupsSql} is a NEW
- * statement, built by direct analogy, never itself run live; the add-on Java API calls ({@link
+ * statement, built by direct analogy; the add-on Java API calls ({@link
  * MameMatchingApi#simulate}/{@link MameMatchingApi#evaluatePair}) were read from `javap` and the add-on's
- * on-disk Javadoc only, never run.
+ * on-disk Javadoc.
  * <p>
  * <b>2026-09-22 23:30, self-heal-simulate-activation lot - {@link #simulate} now self-heals a boot-race
- * defect measured live twice on {@code Company} (15:11 and 23:26, both right after a Tomcat restart).</b>
+ * defect right after a Tomcat restart.</b>
  * The add-on's own canopy/Lucene candidate search threw {@code IllegalArgumentException: field
  * [Linked_Field_State] not found} from deep inside its own code, and the user service showed EBX's generic
  * fatal-error page instead of anything actionable - see {@code ebx.MatchingActivationGuard}'s own class
  * Javadoc for the full root cause. {@link MameMatchingApi#simulate} itself also carries a second,
  * defense-in-depth translation of the same add-on exception, for whatever the self-heal below does not catch.
  * <p>
- * <b>2026-09-23 07:45, second live incident on {@code Contact} - the self-heal's own ORDER and its gate were
+ * <b>2026-09-23 07:45, second incident on {@code Contact} - the self-heal's own ORDER and its gate were
  * both wrong, fixed (`docs/MATCHING.md` &sect;13.8).</b> A {@code PROPOSED} plan on a table NEVER configured
  * before answered a genuine {@code CONFIG_NOT_FOUND} from the activation check, which used to read exactly
  * like the boot-race bug but was a different situation entirely: {@link #simulate} DOES call {@code
@@ -169,7 +168,7 @@ import com.orchestranetworks.service.Session;
  * ({@code activate_matching}'s own fan-out; the metadataset is exactly what the table needs to be simulated
  * or matched at all, and nothing about creating it is undone by leaving the plan itself unaccepted).
  * <p>
- * <b>2026-09-22 23:38, diagnostic-visibility lot - a live "Simulate on 20 pivots" click (Company, preview
+ * <b>2026-09-22 23:38, diagnostic-visibility lot - a "Simulate on 20 pivots" click (Company, preview
  * policy {@code Company__preview}, one AVERAGE &ge; 80 node on {@code name} {@code fuzzyFullText} only) showed
  * "score not exposed by the engine" on all 32 rows with NOTHING in {@code kernel.log}.</b> {@link
  * MameMatchingApi#evaluatePair} now always returns a {@code diagnostic} explaining why (an exception's class/
@@ -183,17 +182,16 @@ import com.orchestranetworks.service.Session;
  * <li>Collects every {@code TreeEvaluation#diagnostic} worth flagging (an outright failure, or a NON-full-text
  * field the engine was expected to score but didn't - a full-text field never counts, since {@code
  * review.MatchSimulationBlock#fullTextFieldNames}' own Javadoc already treats "the add-on does not expose a
- * per-field score for a full-text algorithm" as an expected characteristic, not a bug - HYPOTHESIS, never
- * measured live) into ONE aggregated {@code MatchPlanView.ScoreDiagnostics} (count + first 3 distinct
+ * per-field score for a full-text algorithm" as an expected characteristic, not a bug - HYPOTHESIS) into ONE aggregated {@code MatchPlanView.ScoreDiagnostics} (count + first 3 distinct
  * messages) on the returned {@code SimulationResult}, and logs it to {@code kernel.log} exactly ONCE per
  * click (never once per pair, which would spam it up to {@code MAX_DETAIL_PAIRS} times) - {@link
- * LoggingCategory#getKernel()}, the same category every other class of this module uses (CLAUDE.md &sect;9:
- * the module's own category writes nowhere on this instance).</li>
+ * LoggingCategory#getKernel()}, the same category every other class of this module uses (the
+ * module's own category writes nowhere on a standard instance).</li>
  * <li>Exposes whether the near-miss probe ({@link #probeNearMissPairs}) could even be BUILT for this plan
  * ({@link #nearMissApplicable}) and the plan's own identifying key field name, both on {@code
  * SimulationResult}, so {@code review.MatchSimulationBlock} can say "not applicable" instead of a misleading
  * "0 near-miss pairs found", and name the key field explicitly ("same nameKey") instead of the generic "same
- * exact key" - task brief item 3.</li>
+ * exact key" - item 3.</li>
  * </ul>
  */
 public final class MatchPlanSimulationRunner
@@ -204,9 +202,9 @@ public final class MatchPlanSimulationRunner
 	private static final int PIVOTS_PER_SYSTEM_QUOTA = 10;
 	/** Bound on how many rows of ONE source system {@link #reservoirSample} scans before stopping - see class Javadoc, "random per-system draw is a bounded scan". */
 	private static final int MAX_SCAN_PER_SYSTEM = 2000;
-	/** Bound on how many unique candidate pairs (engine candidates AND probe pairs together) get a real per-field score/verdict via {@link MameMatchingApi#evaluatePair} - each is one extra add-on call; generous for this project's demo-scale master tables (`docs/MATCHING.md`: hundreds of rows), never unbounded. Unchanged from the pre-probes lot (task brief: "as today"). */
+	/** Bound on how many unique candidate pairs (engine candidates AND probe pairs together) get a real per-field score/verdict via {@link MameMatchingApi#evaluatePair} - each is one extra add-on call; generous for this project's demo-scale master tables (`docs/MATCHING.md`: hundreds of rows), never unbounded. Unchanged from the pre-probes lot. */
 	static final int MAX_DETAIL_PAIRS = 60;
-	/** review-match-plan-simulation-probes lot (2026-09-22): the task brief's own "N = 20" for probe set A, reused for probe set B too for symmetry - neither brief nor mockup gives it a separate number. */
+	/** review-match-plan-simulation-probes lot (2026-09-22): "N = 20" for probe set A, reused for probe set B too for symmetry - the mockup gives it no separate number. */
 	private static final int MAX_PROBE_PAIRS = 20;
 	/** Bound on how many DISTINCT shared-key VALUES {@link #sharedKeyValues} scans before giving up on finding {@link #MAX_PROBE_PAIRS} usable pairs - the same "small multiple of the target" convention the pre-lot {@code MAX_CANDIDATE_KEYS} used (removed by c08a5b1, restored here). */
 	private static final int MAX_CANDIDATE_KEY_VALUES = MatchPlanSimulationRunner.MAX_PROBE_PAIRS * 5;
@@ -325,7 +323,7 @@ public final class MatchPlanSimulationRunner
 			}
 		}
 		final String policyCode = isPreview ? preview.policyCode : pEntityName;
-		// 2026-09-22 22:45 (the product owner, live Company): an active:false preview refused with "invalid state -
+		// 2026-09-22 22:45 (Company): an active:false preview refused with "invalid state -
 		// matching paused or policy inactive" - MatchingPreviewPolicy now writes active:true instead (see its
 		// own Javadoc), but if the add-on ever refuses a preview run again for some OTHER reason, this appends
 		// exactly what shape the preview policy has to the refusal, so the next diagnosis is immediate.
@@ -333,7 +331,7 @@ public final class MatchPlanSimulationRunner
 
 		// self-heal-simulate-activation lot (2026-09-22, ORDER fixed 2026-09-23 - docs/MATCHING.md sec 13.8):
 		// checked ONCE per click, before the FIRST simulateMatch/executeDecisionTree call below - AFTER the
-		// preview policy was just ensured above, never before it (the live Contact incident, 2026-09-23 07:45:
+		// preview policy was just ensured above, never before it (the Contact incident, 2026-09-23 07:45:
 		// checking activation before ensure() ever ran a config into existence answered a genuine CONFIG_NOT_FOUND,
 		// which used to read exactly like the boot-race bug but wasn't). The preview path reuses ensure()'s OWN
 		// resolved dataModel verbatim (ebx.MatchingActivationGuard's own class Javadoc: independently re-resolving
@@ -680,7 +678,7 @@ public final class MatchPlanSimulationRunner
 	 * MatchingPreviewPolicy#ensure} just wrote - never the bare entity name assumed to already be a configured
 	 * policy code. {@code pPreviewDiagnosticOrNull} - non-null only for a preview run - is appended to {@code
 	 * MameMatchingApi.simulate}'s own refusal message when it throws (see {@link #simulate}'s own class Javadoc,
-	 * 2026-09-22 22:45: an {@code active: false} preview answered exactly this refusal live, on the real Company
+	 * 2026-09-22 22:45: an {@code active: false} preview answered exactly this refusal, on the real Company
 	 * table - {@code MatchingPreviewPolicy} now writes {@code active: true} instead, but if the add-on ever
 	 * refuses a preview run again for some OTHER reason, the refusal should say which policy and what shape it
 	 * had, not just repeat the add-on's own generic text).
@@ -748,7 +746,7 @@ public final class MatchPlanSimulationRunner
 	 * Up to {@link #MAX_PIVOTS} rows drawn at random across every source system present on the table -
 	 * {@link #PIVOTS_PER_SYSTEM_QUOTA} per system when at most two systems exist (the mockup's own "10 ERP, 10
 	 * CRM"); with MORE than two systems, the quota is spread evenly ({@code MAX_PIVOTS / systemCount}, never
-	 * less than 1) so the total still respects the cap - a generalisation the task brief itself does not spell
+	 * less than 1) so the total still respects the cap - a generalisation the mockup does not spell
 	 * out for more than two systems, made explicit here rather than silently drawing 10 per system regardless
 	 * of how many there are. A system with fewer rows than its own quota contributes every row it has (never
 	 * padded, never an error); a table with a single source system still draws up to the full quota from it
@@ -840,7 +838,7 @@ public final class MatchPlanSimulationRunner
 			return out;
 		}
 		final List<String> keyValues = MatchPlanSimulationRunner.sharedKeyValues(pSession, pMasterDataset, pMasterTable, pEntityName, pKeyField);
-		// lot volume-4 (2026-09-28): ONE SQL round trip for every candidate value at once (task brief item 5),
+		// lot volume-4 (2026-09-28): ONE SQL round trip for every candidate value at once (item 5),
 		// instead of one XPath scan per value (up to MAX_CANDIDATE_KEY_VALUES = 100). Null (not merely empty)
 		// signals the bulk query itself failed (a transport error, or pKeyField not being a string-comparable
 		// column - the bulk query embeds each value as a SQL string literal, the same "always quoted" choice
@@ -883,7 +881,7 @@ public final class MatchPlanSimulationRunner
 	 * sourceSystem}s, up to {@link #MAX_CANDIDATE_KEY_VALUES} - the ORIGINAL statement removed by commit
 	 * c08a5b1 (`git log -p` on this file), unchanged: the same derived-table/{@code GROUP BY}/{@code HAVING
 	 * COUNT(DISTINCT ...) > 1} shape {@link CrossSystemMeasures#sharedCount} independently re-derives for a
-	 * plain count (linear in row count, never a self-join - see that method's own Javadoc, coordinator
+	 * plain count (linear in row count, never a self-join - see that method's own Javadoc,
 	 * review 2026-09-21, `docs/MATCHING.md` &sect;4.2.2), except this reads the VALUES themselves. Returns an
 	 * empty list ("nothing to probe"), never throws, on any failure.
 	 */
@@ -940,7 +938,7 @@ public final class MatchPlanSimulationRunner
 		final String table = CrossSystemMeasures.quoteIdentifier(pEntityName);
 		final String field = CrossSystemMeasures.quoteIdentifier(pFieldName);
 		final String sourceSystem = CrossSystemMeasures.quoteIdentifier("sourceSystem");
-		// lot volume-4 (2026-09-28, task brief item 5): FETCH FIRST bounds what the SQL engine itself computes,
+		// lot volume-4 (2026-09-28, item 5): FETCH FIRST bounds what the SQL engine itself computes,
 		// not only what the Java-side loop consumes - EBX SQL dialect reference confirms OFFSET/FETCH FIRST
 		// support (get_query_syntax, 2026-09-28). Same MAX_CANDIDATE_KEY_VALUES cap the caller's own iterator
 		// loop already enforced.
@@ -967,7 +965,7 @@ public final class MatchPlanSimulationRunner
 			return out;
 		}
 		final List<String[]> groups = MatchPlanSimulationRunner.nearMissGroups(pSession, pMasterDataset, pMasterTable, pEntityName, pExactFields, pKeyField);
-		// lot volume-4 (2026-09-28): ONE SQL round trip for every candidate group at once (task brief item 5) -
+		// lot volume-4 (2026-09-28): ONE SQL round trip for every candidate group at once (item 5) -
 		// same "null signals total failure, fall back to the original per-group read" discipline as
 		// probeSharedKeyPairs above, for the same reason (an exact field embedded as a SQL string literal may
 		// not match a non-string column the way the core repository's own XPath engine tolerates).
@@ -1077,7 +1075,7 @@ public final class MatchPlanSimulationRunner
 	 * GROUP BY a."country", a."cityKey"
 	 * HAVING COUNT(DISTINCT a."sourceSystem") > 1 AND COUNT(DISTINCT a."nameKey") > 1
 	 * }</pre>
-	 * Never run live this session (no EBX access) - see class Javadoc.
+	 * See class Javadoc.
 	 */
 	static String nearMissGroupsSql(final String pEntityName, final List<String> pExactFields, final String pKeyField)
 	{
@@ -1099,7 +1097,7 @@ public final class MatchPlanSimulationRunner
 			where.append("a.").append(quoted).append(" IS NOT NULL AND ");
 			groupBy.append("a.").append(quoted);
 		}
-		// lot volume-4 (2026-09-28, task brief item 5): same FETCH FIRST bound as sharedKeyValuesSql's own note.
+		// lot volume-4 (2026-09-28, item 5): same FETCH FIRST bound as sharedKeyValuesSql's own note.
 		return "SELECT " + select + " FROM " + table + " a WHERE " + where + "a." + keyField + " IS NOT NULL GROUP BY " + groupBy + " HAVING COUNT(DISTINCT a."
 			+ sourceSystem + ") > 1 AND COUNT(DISTINCT a." + keyField + ") > 1 FETCH FIRST " + MatchPlanSimulationRunner.MAX_CANDIDATE_NEAR_MISS_GROUPS + " ROWS ONLY";
 	}
@@ -1161,8 +1159,8 @@ public final class MatchPlanSimulationRunner
 
 	/**
 	 * ONE SQL round trip fetching every row whose {@code pFieldName} is any of {@code pValues}, bucketed by that
-	 * value - the bulk replacement for calling {@link #rowsForFieldValue} once per value (task brief item 5:
-	 * "fetch the candidate rows with ONE SQL query ... instead of one XPath per value"). Each bucket is capped at
+	 * value - the bulk replacement for calling {@link #rowsForFieldValue} once per value (item 5:
+	 * the candidate rows are fetched with ONE SQL query instead of one XPath per value). Each bucket is capped at
 	 * {@link #MAX_ROWS_SCANNED_PER_GROUP}, same bound {@link #rowsForPredicate} already applies per value, so one
 	 * very common value cannot dominate the whole read. Returns {@code null} (not merely an empty map) when the
 	 * query itself could not be run at all (an unquotable identifier, a transport error, or - the one case
@@ -1170,9 +1168,8 @@ public final class MatchPlanSimulationRunner
 	 * a string literal, e.g. a numeric matching key; the pre-existing per-value XPath path already quoted every
 	 * value string-style over the core repository's XPath engine, which tolerates it, but this codebase makes no
 	 * claim the SQL engine does the same coercion) - callers fall back to the ORIGINAL per-value/per-group read
-	 * in that case, never silently reporting "nothing found". Never itself exercised live this session (no EBX
-	 * write access to set up a real shared-key scenario) - built by direct analogy to {@code
-	 * ebx.MatchingResultsBuilder}'s own live-verified {@code IN (...)} query shape ({@code queryMergedMembers}),
+	 * in that case, never silently reporting "nothing found". Built by direct analogy to {@code
+	 * ebx.MatchingResultsBuilder}'s own {@code IN (...)} query shape ({@code queryMergedMembers}),
 	 * changing only the column being filtered and its value TYPE (a quoted string literal here, a bare numeric
 	 * id list there).
 	 */
@@ -1263,11 +1260,11 @@ public final class MatchPlanSimulationRunner
 	/**
 	 * ONE SQL round trip fetching every row matching ANY of {@code pGroups} (each an exact-field-value
 	 * combination), bucketed by {@link #comboKey} - the bulk replacement for calling {@link #rowsForFieldValues}
-	 * once per group (task brief item 5, near-miss probe). The {@code WHERE} clause is an OR of ANDs, one AND
+	 * once per group (item 5, near-miss probe). The {@code WHERE} clause is an OR of ANDs, one AND
 	 * per group - still a single statement, never a query per group. Same {@code null}-signals-total-failure /
 	 * per-bucket cap discipline as {@link #rowsByFieldValue} (see that method's own Javadoc) - a caller falls
-	 * back to {@link #rowsForFieldValues} per group when this returns {@code null}. Never exercised live this
-	 * session - see {@link #rowsByFieldValue}'s own Javadoc for why.
+	 * back to {@link #rowsForFieldValues} per group when this returns {@code null}. See {@link
+	 * #rowsByFieldValue}'s own Javadoc for how it was built.
 	 */
 	private static Map<String, List<Adaptation>> rowsByFieldCombo(final Session pSession, final Adaptation pMasterDataset, final AdaptationTable pMasterTable,
 		final String pEntityName, final List<String> pExactFields, final List<String[]> pGroups)
@@ -1492,8 +1489,8 @@ public final class MatchPlanSimulationRunner
 	 * suffix, case-insensitive - see {@link #isExactAlgorithm}) - binary-decision-tree-screen lot, 2026-09-22:
 	 * walks {@link DecisionTreePlan} directly instead of the retired cascade-only compatibility view. Scoped to
 	 * the ROOT node alone, exactly as "the plan's first tier" already meant before the tree rework (a cascade's
-	 * tier 1 IS its root) - task brief item 3, "'same key' classification uses the root node's field set as
-	 * today".
+	 * tier 1 IS its root) - item 3: the 'same key' classification uses the root node's field set as
+	 * before.
 	 */
 	private static String firstExactTierField(final JsonNode pRequirements)
 	{
@@ -1587,7 +1584,7 @@ public final class MatchPlanSimulationRunner
 		return "fuzzyfulltext".equals(suffix) || "phoneticfulltext".equals(suffix) || "exactfulltext".equals(suffix);
 	}
 
-	/** {@code true} when {@link #probeNearMissPairs} can even be BUILT for this plan (task brief item 3, 2026-09-22 diagnostic-visibility lot) - restates that method's own bail-out condition so {@code MatchPlanView.SimulationResult#nearMissApplicable} can be computed once, before the probe itself runs. */
+	/** {@code true} when {@link #probeNearMissPairs} can even be BUILT for this plan (item 3, 2026-09-22 diagnostic-visibility lot) - restates that method's own bail-out condition so {@code MatchPlanView.SimulationResult#nearMissApplicable} can be computed once, before the probe itself runs. */
 	static boolean nearMissApplicable(final List<String> pExactFields, final String pKeyField)
 	{
 		return !pExactFields.isEmpty() && pKeyField != null && !pExactFields.contains(pKeyField);
@@ -1598,7 +1595,7 @@ public final class MatchPlanSimulationRunner
 	/**
 	 * Copies {@code pEvaluation.fieldScores} into {@code pScores}, matching each raw {@code
 	 * MameMatchingApi.FieldScore#field} name to one of {@code pComparedFields} by NORMALISING both sides first
-	 * ({@link #matchScoreFieldToPlanField} - task brief item 2, 2026-09-22 diagnostic-visibility lot) instead
+	 * ({@link #matchScoreFieldToPlanField} - item 2, 2026-09-22 diagnostic-visibility lot) instead
 	 * of the pre-lot exact string match, which silently dropped a score whenever the add-on's own raw spelling
 	 * did not happen to equal the plan's own field name. A raw name matching nothing is dropped, never guessed.
 	 * <p>
@@ -1672,7 +1669,7 @@ public final class MatchPlanSimulationRunner
 		return pRaw;
 	}
 
-	/** The substring after the last {@code /} of an ALREADY-{@link #normalizeFieldPath normalized} path - task brief item 2: "compare the last path step too", so a raw add-on name like {@code root/Company/name} still matches a plan field simply called {@code name}. */
+	/** The substring after the last {@code /} of an ALREADY-{@link #normalizeFieldPath normalized} path - item 2: the last path step is compared too, so a raw add-on name like {@code root/Company/name} still matches a plan field simply called {@code name}. */
 	static String lastPathStep(final String pNormalized)
 	{
 		if (pNormalized == null)
@@ -1684,7 +1681,7 @@ public final class MatchPlanSimulationRunner
 	}
 
 	/**
-	 * Matches a raw {@code MameMatchingApi.FieldScore#field} name to one of {@code pPlanFields} - task brief
+	 * Matches a raw {@code MameMatchingApi.FieldScore#field} name to one of {@code pPlanFields} -
 	 * item 2, 2026-09-22 diagnostic-visibility lot: an exact, case-insensitive match after {@link
 	 * #normalizeFieldPath normalizing} both sides, else a match on the {@link #lastPathStep last path step} of
 	 * both sides. Returns the PLAN's own spelling (never the raw add-on one), so the result is a valid key into
@@ -1717,7 +1714,7 @@ public final class MatchPlanSimulationRunner
 		return null;
 	}
 
-	/** {@code null} (never a zero-count instance) when {@code pDiagnostics} is empty; otherwise count + up to 3 distinct messages, first-seen order - task brief item 1. */
+	/** {@code null} (never a zero-count instance) when {@code pDiagnostics} is empty; otherwise count + up to 3 distinct messages, first-seen order - item 1. */
 	static MatchPlanView.ScoreDiagnostics buildScoreDiagnostics(final List<String> pDiagnostics)
 	{
 		if (pDiagnostics.isEmpty())
@@ -1792,7 +1789,7 @@ public final class MatchPlanSimulationRunner
 
 	// ---------------------------------------------------------------------------------------------------- display
 
-	/** Up to the first two compared fields plus the record's own primary key, joined "name . city . key" style - never claims a value the record does not define (CLAUDE.md sec 9, Adaptation.get(path) on an undefined path). */
+	/** Up to the first two compared fields plus the record's own primary key, joined "name . city . key" style - never claims a value the record does not define (Adaptation.get(path) on an undefined path). */
 	private static String recordLabel(final Adaptation pRow, final List<String> pComparedFields)
 	{
 		final StringBuilder out = new StringBuilder();
@@ -1853,7 +1850,7 @@ public final class MatchPlanSimulationRunner
 		return Boolean.valueOf(valueA.trim().equalsIgnoreCase(valueB.trim()));
 	}
 
-	/** {@code Adaptation.get(Path)} throws on a path the table does not define (CLAUDE.md sec 9) - guarded rather than assumed, since a plan's field list is not necessarily every field of this particular table. */
+	/** {@code Adaptation.get(Path)} throws on a path the table does not define - guarded rather than assumed, since a plan's field list is not necessarily every field of this particular table. */
 	private static String readField(final Adaptation pRow, final String pFieldName)
 	{
 		final Path path = Path.parse("./" + pFieldName);

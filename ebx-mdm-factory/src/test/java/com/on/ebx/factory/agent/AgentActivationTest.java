@@ -3,7 +3,7 @@ package com.on.ebx.factory.agent;
 import java.util.Arrays;
 import java.util.Collections;
 
-/** JUnit-free: run the main, a failure throws. F3-02 (production review, 2026-11-12): the identity an agent acts under is signed by the server, never typed. */
+/** JUnit-free: run the main, a failure throws. The identity an agent acts under is signed by the server, never typed. */
 public final class AgentActivationTest
 {
 	private static final byte[] KEY = AgentActivation.keyOf(AgentActivation.newKey(new java.security.SecureRandom()));
@@ -14,7 +14,7 @@ public final class AgentActivationTest
 			Arrays.asList("factory:record.correct"), "fix the typos");
 		final String signed = AgentActivation.sign(AgentActivationTest.KEY, "A1", config, "alice");
 		AgentActivationTest.check("a signed activation reads back its login", "alice".equals(AgentActivation.verify(AgentActivationTest.KEY, "A1", config, signed)));
-		// the attack of F3-02: a designer types an administrator's login into the field
+		// the attack: a designer types an administrator's login into the field
 		AgentActivationTest.check("a login typed into the row is nobody", AgentActivation.verify(AgentActivationTest.KEY, "A1", config, "admin") == null);
 		AgentActivationTest.check("a typed login with a made-up signature is nobody",
 			AgentActivation.verify(AgentActivationTest.KEY, "A1", config, "admin~00000000000000000000000000000000") == null);

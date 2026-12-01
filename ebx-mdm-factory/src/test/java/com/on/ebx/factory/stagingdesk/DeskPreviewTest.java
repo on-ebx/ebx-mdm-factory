@@ -120,7 +120,7 @@ public final class DeskPreviewTest
 			"BDemo_Landing", "LEGACY", Long.valueOf(40));
 		final MatrixModel.Entity adresse = new MatrixModel.Entity("e2", "Adresse", Arrays.asList(key, personne, number, street, postal, type, city, cityKey),
 			Arrays.asList(feedSf, feedSap, feedLegacy), ReviewLine.ACCEPTED, Integer.valueOf(100));
-		return new MatrixModel.Project("DemoBala", sources, new ArrayList<MatrixModel.Entity>(Arrays.asList(adresse)));
+		return new MatrixModel.Project("DemoDesk", sources, new ArrayList<MatrixModel.Entity>(Arrays.asList(adresse)));
 	}
 
 	private static DeskPreview.FeedRows salesforceRows()

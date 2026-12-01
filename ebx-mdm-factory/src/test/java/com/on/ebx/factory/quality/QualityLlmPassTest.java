@@ -29,7 +29,7 @@ import com.sun.net.httpserver.HttpServer;
  * door. A single SENTINEL real value ({@link #SENTINEL}) is planted in the "name" column's fixture data and
  * never once expected to appear in a system prompt, a user prompt, or a tool result in {@code SHAPES_ONLY}
  * mode - {@link #sentinelNeverLeaksInShapesOnlyMode()} and {@link #agentLoopEndToEndNoSentinelLeak()} are the
- * two tests that check this directly, per the task's own instruction ("write a test that proves it").
+ * two tests that check this directly.
  */
 public final class QualityLlmPassTest
 {
@@ -104,7 +104,7 @@ public final class QualityLlmPassTest
 		QualityLlmPassTest.check("names the four tools", system.contains("measure") && system.contains("propose_mapping_step") && system.contains("propose_quality_rule")
 			&& system.contains("note"));
 		QualityLlmPassTest.check("says never REJECT", system.contains("MODEL_CONSTRAINT") && system.toLowerCase(Locale.ROOT).contains("never reject"));
-		// coordinator, 2026-09-21, round 3: a real DONE run answered entirely in prose and recorded nothing
+		// 2026-09-21, round 3: a real DONE run answered entirely in prose and recorded nothing
 		QualityLlmPassTest.check("says a plain text answer records nothing and every outcome must be a tool call",
 			system.toLowerCase(Locale.ROOT).contains("records nothing") && system.toLowerCase(Locale.ROOT).contains("must go through a tool call"));
 		QualityLlmPassTest.check("never invites a separate prose summary after the one note call",
@@ -317,7 +317,7 @@ public final class QualityLlmPassTest
 	}
 
 	/**
-	 * The coordinator's own required fixture (2026-09-21): "a fixture where the capped list and the exact
+	 * The required fixture (2026-09-21): "a fixture where the capped list and the exact
 	 * aggregates disagree (sampled column), proving the gate/evidence follows the aggregates". {@code
 	 * Product.batchCode}'s sample (3 distinct values, 6 rows, every one repeated) would - under the OLD,
 	 * sample-only logic - have reported "3 of 3 distinct values duplicated" over only 6 seen rows; the fixed
@@ -352,7 +352,7 @@ public final class QualityLlmPassTest
 		QualityLlmPassTest.check("TRIM's stored rationale also carries the sampling caveat: " + trimStep.rationale, trimStep.rationale.contains("(sample)"));
 	}
 
-	/** Coordinator review, 2026-09-21: an unbounded {@code measure} would be an oracle over real values in {@link QualityLlmPass.Mode#SHAPES_ONLY} - every call counts against the cap, valid or refused. */
+	/** Review, 2026-09-21: an unbounded {@code measure} would be an oracle over real values in {@link QualityLlmPass.Mode#SHAPES_ONLY} - every call counts against the cap, valid or refused. */
 	private static void measureCallBudgetIsBounded()
 	{
 		final QualityLlmPass.Session session = QualityLlmPassTest.session(QualityLlmPassTest.project(QualityLlmPass.Mode.SHAPES_ONLY, 20));
@@ -397,7 +397,7 @@ public final class QualityLlmPassTest
 	// ----------------------------------------------------------------------------------------------- coverage (req. 2)
 
 	/**
-	 * Coordinator review, 2026-09-21: coverage must be checkable within one run. Every column of the fixture
+	 * Review, 2026-09-21: coverage must be checkable within one run. Every column of the fixture
 	 * project starts uncovered; a proposal covers its own column, and a {@code note} naming a real column
 	 * covers it too - purely informational, {@link QualityLlmPass.Session#columnsWithoutProposalOrNote()}
 	 * never blocks or forces anything.
@@ -467,7 +467,7 @@ public final class QualityLlmPassTest
 	// -------------------------------------------------------------------------------------------- rule evidence (req. 3/4)
 
 	/**
-	 * Coordinator review, 2026-09-21 (real run): a PATTERN rule was accepted with 15 of 54 (28%) values
+	 * Review, 2026-09-21: a PATTERN rule was accepted with 15 of 54 (28%) values
 	 * failing - a single-format regex wrongly accepted on a genuinely multi-format column - and the same run
 	 * had stored the identical failing SHAPE twice in {@code examples}. This fixture reproduces both: three
 	 * distinct failing values ("AB1"/"CD2"/"EF3") all share the shape {@code AA9}, and the failure rate (3 of
@@ -511,7 +511,7 @@ public final class QualityLlmPassTest
 	}
 
 	/**
-	 * Coordinator review, 2026-09-21: a rule's {@code examples} is a non-conforming SHAPE (or real value in
+	 * Review, 2026-09-21: a rule's {@code examples} is a non-conforming SHAPE (or real value in
 	 * SAMPLE_VALUES mode), never a "before -&gt; after" pair - that concept only applies to a {@code
 	 * MappingStep}. Checked directly on PATTERN, REFERENCE and CHECK_DIGIT: none of their examples contain an
 	 * arrow.
@@ -552,7 +552,7 @@ public final class QualityLlmPassTest
 	// -------------------------------------------------------------------------------------------- per-entity runs (req. 1)
 
 	/**
-	 * Coordinator review, 2026-09-21: the real orchestration loop lives in {@code ebx.QualityLlmSuggester},
+	 * Review, 2026-09-21: the real orchestration loop lives in {@code ebx.QualityLlmSuggester},
 	 * which touches EBX and cannot run in this harness. What CAN be proven here, at the pure layer, is the
 	 * guarantee the whole fix rests on: a fresh {@link QualityLlmPass.Session} plus a fresh {@code AgentLoop}
 	 * per entity means one entity's own early stop/failure carries no state into the next entity's run - the
@@ -618,7 +618,7 @@ public final class QualityLlmPassTest
 	}
 
 	/**
-	 * Coordinator review round 3, 2026-09-21: a real run made one tool call per turn (mostly {@code note}),
+	 * Review round 3, 2026-09-21: a run made one tool call per turn (mostly {@code note}),
 	 * and every turn re-sends the whole conversation, so cost grew roughly with the SQUARE of the column count.
 	 * The library was already built for this (both {@code AgentLoop} and {@code LlmClient} let several tool
 	 * calls share one turn - see the class Javadoc for the file:line finding) - what was missing was the
@@ -653,7 +653,7 @@ public final class QualityLlmPassTest
 	}
 
 	/**
-	 * Coordinator review round 3, 2026-09-21, item 3: "when the step budget is exceeded, the proposals already
+	 * Review round 3, 2026-09-21, item 3: "when the step budget is exceeded, the proposals already
 	 * accepted in that run are still written". {@code AgentLoop.run} never rolls back a tool call's own effect
 	 * on {@code Session} just because a LATER turn never happens - two accepted {@code propose_*} calls, one
 	 * per turn, with a 2-turn budget: the run ends {@code BUDGET} (a 3rd turn would have been needed to reach a
@@ -681,7 +681,7 @@ public final class QualityLlmPassTest
 
 	// -------------------------------------------------------------------------------------- structural guards (round 3)
 
-	/** Coordinator review round 3, 2026-09-21, item C: a real run proposed PATTERN on a TIMESTAMP attribute - a regex is meaningless once the value is typed. Type-based, never name-based. */
+	/** Review round 3, 2026-09-21, item C: a run proposed PATTERN on a TIMESTAMP attribute - a regex is meaningless once the value is typed. Type-based, never name-based. */
 	private static void patternAndCheckDigitRefusedOnNonStringAttribute()
 	{
 		final QualityLlmPass.ColumnInfo timestampColumn = new QualityLlmPass.ColumnInfo("Contact", "lastModifiedDate", "LAST_MODIFIED", "TIMESTAMP", null,
@@ -708,7 +708,7 @@ public final class QualityLlmPassTest
 		QualityLlmPassTest.check("nothing was recorded", session.proposedRules().isEmpty());
 	}
 
-	/** Coordinator review round 3, 2026-09-21, item B: a real run proposed CHECK_DIGIT(SIREN) - a legacy, party-data-specific name that should never have been offered to a proposer, only kept for the EXECUTOR of a row decided before this lot. */
+	/** Review round 3, 2026-09-21, item B: a run proposed CHECK_DIGIT(SIREN) - a legacy, party-data-specific name that should never have been offered to a proposer, only kept for the EXECUTOR of a row decided before this lot. */
 	private static void checkDigitLegacyNameIsRefusedForProposal()
 	{
 		final QualityLlmPass.Session session = QualityLlmPassTest.session(QualityLlmPassTest.project(QualityLlmPass.Mode.SHAPES_ONLY, 20));
@@ -723,7 +723,7 @@ public final class QualityLlmPassTest
 	}
 
 	/**
-	 * Coordinator review round 3, 2026-09-21, item D: confirmed the code did NOT enforce this for PATTERN/
+	 * Review round 3, 2026-09-21, item D: confirmed the code did NOT enforce this for PATTERN/
 	 * CHECK_DIGIT before this fix (only REFERENCE had any MODEL_CONSTRAINT-specific bar). Now: MODEL_CONSTRAINT
 	 * needs zero failing values measured over the FULL column - refused with any failure, and refused even at
 	 * zero failure when the evidence was only sampled; WARN is unaffected either way.
@@ -755,7 +755,7 @@ public final class QualityLlmPassTest
 
 	// ---------------------------------------------------------------------------------- note list form (round 3)
 
-	/** Coordinator review round 3, 2026-09-21, item 1: the PREFERRED form - one call, several columns, never one call per column. */
+	/** Review round 3, 2026-09-21, item 1: the PREFERRED form - one call, several columns, never one call per column. */
 	private static void noteListFormRecordsSeveralColumnsInOneCall()
 	{
 		final QualityLlmPass.Session session = QualityLlmPassTest.session(QualityLlmPassTest.project(QualityLlmPass.Mode.SHAPES_ONLY, 20));
@@ -795,7 +795,7 @@ public final class QualityLlmPassTest
 	// -------------------------------------------------------------------------------- rejected-twin identity (round 3)
 
 	/**
-	 * Coordinator review, 2026-09-21 (product owner decision on real rows 28/29, {@code Company.country}
+	 * Review, 2026-09-21 (decision on real rows 28/29, {@code Company.country}
 	 * REFERENCE COUNTRY - a genuine duplicate): row 28 stayed PROPOSED, its exact twin 29 was REJECTED
 	 * specifically to remove the duplicate, never to reject the rule itself. A non-rejected match must always
 	 * win the lookup, in whatever order the existing rows happen to be given.
@@ -863,9 +863,9 @@ public final class QualityLlmPassTest
 	// -------------------------------------------------------------------------------------- prompt size (round 3, item 4)
 
 	/**
-	 * Coordinator review round 3, 2026-09-21, item 4: "report the measured size of the user prompt for the
+	 * Review round 3, 2026-09-21, item 4: "report the measured size of the user prompt for the
 	 * 22-column fixture in characters, so we know the per-turn floor". Builds a 22-column fixture roughly
-	 * shaped like the real run's own Supplier entity (mixed STRING/other types, 8 shapes shown per column, a
+	 * shaped like a Supplier entity (mixed STRING/other types, 8 shapes shown per column, a
 	 * few columns already carrying an existing step/rule) and prints {@code userPrompt(...).length()} - this
 	 * number is the per-turn floor every batched turn's own request pays at minimum, printed here rather than
 	 * merely asserted so it is visible in the test's own console output without re-deriving it by hand.
@@ -1016,8 +1016,7 @@ public final class QualityLlmPassTest
 
 			// the SHAPES_ONLY guarantee, checked against every request the fake provider actually received - the
 			// scripted sequence below exercises all three shapes of call (measure, an ACCEPTED propose_*, a
-			// REFUSED propose_*) on the SENTINEL column itself (Product.name), per the coordinator's own
-			// instruction (2026-09-21): none of them may put the sentinel into a request to the provider
+			// REFUSED propose_*) on the SENTINEL column itself (Product.name) - rule of 2026-09-21: none of them may put the sentinel into a request to the provider
 			for (final JsonNode request : received)
 			{
 				QualityLlmPassTest.check("no request to the provider ever contains the sentinel value", !request.toString().contains(QualityLlmPassTest.SENTINEL));
@@ -1034,7 +1033,7 @@ public final class QualityLlmPassTest
 	 * REFUSED {@code propose_quality_rule} call (c2, an invalid regex - the tool-result text the fake provider
 	 * receives next must not contain the sentinel either, checked by {@link #agentLoopEndToEndNoSentinelLeak}
 	 * over every request/response pair), then an ACCEPTED {@code propose_mapping_step} (c3) - plus the
-	 * unrelated GTIN check digit (c4) and a note (c5), matching the coordinator's own instruction to prove the
+	 * unrelated GTIN check digit (c4) and a note (c5), to prove the
 	 * leak-free property across all three call shapes, not just the accepted one.
 	 */
 	private static String[] scriptedTurns()
@@ -1175,10 +1174,9 @@ public final class QualityLlmPassTest
 			Double.valueOf(100.0), Long.valueOf(4), Arrays.asList(new QualityLlmPass.ShapeCount("Aaaaaa", 9L)), Collections.<String>emptyList(),
 			Collections.<QualityLlmPass.ExistingProposal>emptyList(), Collections.<QualityLlmPass.ExistingProposal>emptyList());
 
-		// a SAMPLED column (coordinator review, 2026-09-21): only 3 distinct values are actually READ (as if a
+		// a SAMPLED column (2026-09-21): only 3 distinct values are actually READ (as if a
 		// cap had truncated a much larger column), but exactDistinctCount (in evidence()) says the true total is
-		// 998 - "the capped list and the exact aggregates disagree", exactly the fixture the coordinator asked
-		// for; see sampledColumnGateFollowsExactAggregates()
+		// 998 - "the capped list and the exact aggregates disagree"; see sampledColumnGateFollowsExactAggregates()
 		final QualityLlmPass.ColumnInfo batchCode = new QualityLlmPass.ColumnInfo("Product", "batchCode", "BATCH_CODE", "STRING", Integer.valueOf(10), Long.valueOf(1000),
 			Double.valueOf(100.0), Long.valueOf(998), Arrays.asList(new QualityLlmPass.ShapeCount("A999", 6L)), Collections.<String>emptyList(),
 			Collections.<QualityLlmPass.ExistingProposal>emptyList(), Collections.<QualityLlmPass.ExistingProposal>emptyList());
@@ -1208,7 +1206,7 @@ public final class QualityLlmPassTest
 		out.put("Site.country",
 			new QualityLlmPass.ColumnEvidence(Arrays.asList(new Detectors.ValueCount("France", 6), new Detectors.ValueCount("Germany", 3), new Detectors.ValueCount("Italy", 3)),
 				Double.valueOf(100.0), 12L, 3L));
-		// SAMPLED (coordinator review, 2026-09-21): the 3 distinct values actually read sum to 6 rows, each with
+		// SAMPLED (2026-09-21): the 3 distinct values actually read sum to 6 rows, each with
 		// count 2 (naively "everything is duplicated") - but the EXACT aggregates say 1000 filled rows, 998
 		// distinct: only 2 rows are genuinely duplicated in the whole column. The old, capped-sample-only logic
 		// would have reported the sample's own inflated picture (6 seen, "3 of 3 distinct values duplicated");

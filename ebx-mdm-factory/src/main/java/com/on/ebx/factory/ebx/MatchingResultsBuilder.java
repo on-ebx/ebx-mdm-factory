@@ -41,18 +41,17 @@ import com.on.ebx.factory.lineage.RecordTitleRule;
  * "thin reader, never a second decision" style as {@code ebx.RecordLineageReader}/{@code
  * ebx.GoldenKeyRefresher}. Every write this screen offers (merge/reject a suspect) is NOT done here - it goes
  * through the ALREADY-EXISTING {@link RecordLineageReader#decideSuspect}, called directly by {@code
- * ebx.ui.ProjectWizardUserService} (task brief: never re-derive a write path this codebase already has).
+ * ebx.ui.ProjectWizardUserService} (never re-derive a write path this codebase already has).
  * <p>
  * <b>Metadataset naming/lookup: {@link MameMetadataset}</b>, the SAME derivation {@code
  * ebx.RecordLineageReader}/{@code ebx.GoldenKeyRefresher} already use - one metadataset per master TABLE,
- * {@code <masterDatasetName>_<tableLastStep>_MDS} in the master dataspace (CLAUDE.md sec 8, measured live
- * 2026-09-22). A missing metadataset (matching never activated, or a naming mismatch) degrades this whole
+ * {@code <masterDatasetName>_<tableLastStep>_MDS} in the master dataspace. A missing metadataset (matching never activated, or a naming mismatch) degrades this whole
  * class to empty results, never an exception - same discipline as every other class touching it.
  * <p>
  * <b>Bounded end to end (lot volume-4, 2026-09-28) - no full {@code RecordMetadata} scan anywhere in this
  * class any more.</b> The class' own earlier assumption ("a project's own master table is expected to hold
  * hundreds of records, not millions") stopped being safe once this screen is rendered against a real, large
- * master table (task brief: a 5-million-row table would exhaust the heap materializing one {@code
+ * master table (a 5-million-row table would exhaust the heap materializing one {@code
  * MatchStats.MetaRow} per record, or block a Tomcat thread). Every KPI/band number below is now a bounded SQL
  * aggregate ({@link #queryStateSourceCounts}/{@link #queryMergedGroupsCount}/{@link #queryBandSegments}/
  * {@link #querySuspectedCountSum}/{@link #queryFalsePositiveCount} - a handful of rows each, never one per
@@ -197,8 +196,7 @@ public final class MatchingResultsBuilder
 		final boolean anyMerged = MatchStats.hasMerged(stateSourceCounts);
 		final int mergedGroupsCount = anyMerged ? MatchingResultsBuilder.queryMergedGroupsCount(pSession, masterDataset, pContext.entityName) : 0;
 		// the pending figure is the number of DISTINCT PENDING PAIRS - the rows of the metadataset's Suspected table - never
-		// SUM(RecordMetadata.suspectedCount) (each pair is counted from both of its records: 66 748 for 33 374 pairs on
-		// Vol100k) nor the number of goldens carrying a flag (46 663 there, what a run note used to call "pairs")
+		// SUM(RecordMetadata.suspectedCount) (each pair is counted from both of its records) nor the number of goldens carrying a flag (what a run note used to call "pairs")
 		final int pendingPairTotal = MatchingResultsBuilder.pendingPairTotal(pSession, metadataset);
 		final int distinctPairsCount = MatchingResultsBuilder.queryFalsePositiveCount(pSession, metadataset);
 		final long goldensWithSuspects = MatchingResultsBuilder.queryGoldensWithSuspects(pSession, metadataset);
@@ -223,7 +221,7 @@ public final class MatchingResultsBuilder
 
 		// -------------------------------------------------------------------------------------------- merged tab
 		// Only the first MAX_GROUPS_SHOWN merged-golden ids are fetched, then only THEIR own members - never a
-		// scan of every MERGED row of the whole table (task brief item 1). Nothing to read when no row is MERGED.
+		// scan of every MERGED row of the whole table. Nothing to read when no row is MERGED.
 		final List<String> mergedGoldenIds = anyMerged
 			? MatchingResultsBuilder.queryMergedGoldenIds(pSession, masterDataset, pContext.entityName, MatchingResultsBuilder.MAX_GROUPS_SHOWN)
 			: new ArrayList<String>();
@@ -288,12 +286,11 @@ public final class MatchingResultsBuilder
 
 	/**
 	 * {@code RecordMetadata.state} is an {@code xs:int} with a STATIC enumeration, not a string
-	 * ({@code data-access describe_table}, verified live 2026-09-24 against {@code Companies_Master}/
-	 * {@code Master_Company_MDS} - {@code preview_records} shows {@code "state":{"key":1}}, an ordinal, not
+	 * ({@code data-access describe_table}, on {@code Master_Company_MDS} - {@code preview_records} shows {@code "state":{"key":1}}, an ordinal, not
 	 * {@code "GOLDEN"}). {@code Adaptation.get(path)} on this field answers the raw {@code Integer} ordinal,
 	 * never the add-on's own {@code State} enum name - only {@code MetadataHelper.getState(Adaptation)} (a
 	 * BUSINESS-record read, not a metadataset-table read - see {@code ebx.MameRecordState}) resolves that.
-	 * Mapped by ordinal per CLAUDE.md sec 8 ("State keys seen so far") and confirmed the same day by reading
+	 * Mapped by ordinal and confirmed the same day by reading
 	 * {@code AbstractBaseModel}'s own {@code State} enum declaration order (UNSET, GOLDEN, MERGED,
 	 * PENDING_APPROVAL, DELETED) - {@code javap} on {@code com.orchestranetworks.addon.mame.model.State}.
 	 */
@@ -360,7 +357,7 @@ public final class MatchingResultsBuilder
 		}
 	}
 
-	/** {@code FalsePositiveDecision} rows of this table's own metadataset (CLAUDE.md sec 8 table list) - {@code id}/{@code sourceId}/{@code targetId}/{@code user}/{@code decisionDate}, see {@code javap} on {@code FalsePositiveDecision.class} referenced from {@code docs/WIZARD-MATCHING-RESULTS.md}. Never throws - a missing table (an older add-on build, or matching never run) simply answers an empty list. */
+	/** {@code FalsePositiveDecision} rows of this table's own metadataset -{@code id}/{@code sourceId}/{@code targetId}/{@code user}/{@code decisionDate}, see {@code javap} on {@code FalsePositiveDecision.class} referenced from {@code docs/WIZARD-MATCHING-RESULTS.md}. Never throws - a missing table (an older add-on build, or matching never run) simply answers an empty list. */
 	private static List<MatchResultsView.DistinctPair> readFalsePositives(final Repository pRepository, final String pMasterDataspaceKey, final String pMasterDatasetName,
 		final String pMasterTablePath)
 	{
@@ -658,7 +655,7 @@ public final class MatchingResultsBuilder
 	/**
 	 * The pending pairs of the queue, at most {@code pLimit}, for the wizard's "To decide" tab and its bulk merge - the
 	 * ONLY place a pair is built (wave 2, 2026-09-30). The pairs are read straight off the metadataset's {@code Suspected}
-	 * table (one row per pending pair - CLAUDE.md sec 8, measured 33 374 rows = 33 374 distinct pairs on Vol100k) and the
+	 * table (one row per pending pair) and the
 	 * two master records of each row are read by primary key: no add-on group read at all ({@code MameGroups} ->
 	 * {@code findRecordsInGroup} was in the thread dumps of the 32-46 s renders), and a pair is no longer listed twice when
 	 * both of its records are among the candidates. The golden/suspect orientation is the row's own ({@code sourceId} is the
@@ -1062,8 +1059,7 @@ public final class MatchingResultsBuilder
 
 	/**
 	 * {@code Suspected.sourceId}/{@code targetId} of the first {@code pLimit} pending pairs (ordered by the table's own id,
-	 * deterministic), or {@code null} when the statement failed - the caller then uses the former group path. Measured
-	 * 2026-09-30 on {@code Master_Personne_MDS}: rows such as {@code 10000~45396 | 10000 | 45396} (ids of the master table's
+	 * deterministic), or {@code null} when the statement failed - the caller then uses the former group path. A row of {@code Master_Personne_MDS} reads {@code 10000~45396 | 10000 | 45396} (ids of the master table's
 	 * own primary key).
 	 */
 	private static List<String[]> queryPendingPairKeys(final Session pSession, final Adaptation pMetadataset, final int pLimit)
@@ -1106,9 +1102,8 @@ public final class MatchingResultsBuilder
 	}
 
 	/**
-	 * The number of pending suspect PAIRS: the row count of the metadataset's {@code Suspected} table, one row per pair
-	 * (33 374 on Vol100k/{@code Personne}, checked against the ground truth). Not {@code SUM(RecordMetadata.suspectedCount)}
-	 * - each pair sits on both records, so that is twice the pairs (66 748 there) - and not the goldens flagged {@code
+	 * The number of pending suspect PAIRS: the row count of the metadataset's {@code Suspected} table, one row per pair. Not {@code SUM(RecordMetadata.suspectedCount)}
+	 * - each pair sits on both records, so that is twice the pairs - and not the goldens flagged {@code
 	 * hasSuspects} (46 663). When {@code Suspected} cannot be read, half of the {@code suspectedCount} sum (rounded up)
 	 * stands in.
 	 */
@@ -1155,10 +1150,8 @@ public final class MatchingResultsBuilder
 	 * One {@code GROUP BY "Linked_Field_State", "sourceSystem"} pass over the master table (DELETED rows come back as their own
 	 * group and are dropped by the caller; a NULL state is "not matched yet" - lot M4) - the KPI source, {@link MatchStats#fromStateSourceCounts}'s own input. Bounded by the number of
 	 * distinct (state, source) pairs actually present, never by row count. {@code Linked_Field_State} is a
-	 * computed/value-function field, normally SELECT-only per the EBX SQL dialect reference - measured live
-	 * 2026-09-28 against {@code Companies_Master}/{@code Master}/{@code Company} that it IS usable in both
-	 * {@code WHERE} and {@code GROUP BY} here (same live measurement backs every other query in this section;
-	 * see {@code docs/VOLUME-SCREENS.md}). Returns an empty list on any failure (an unquotable entity name, a
+	 * computed/value-function field, normally SELECT-only per the EBX SQL dialect reference - it IS usable in both
+	 * {@code WHERE} and {@code GROUP BY} here (see {@code docs/VOLUME-SCREENS.md}). Returns an empty list on any failure (an unquotable entity name, a
 	 * statement the engine refuses, a transport error) - the caller then shows KPIs of all zero, never throws.
 	 */
 	private static List<MatchStats.StateSourceCount> queryStateSourceCounts(final Session pSession, final Adaptation pMasterDataset, final String pEntityName)
@@ -1171,7 +1164,7 @@ public final class MatchingResultsBuilder
 		final String table = CrossSystemMeasures.quoteIdentifier(pEntityName);
 		// lot M4 (2026-10-03, defect 3): NO "WHERE state <> 4" any more. A record the add-on never touched has a NULL state, and
 		// "NULL <> 4" is not true: after an incremental run (pivots = the last loaded batch only) every older record vanished
-		// from the KPIs (total 338 257 for a 576 692-row table on Vol1m, one source in the band). DELETED (state 4) is a group
+		// from the KPIs. DELETED (state 4) is a group
 		// of its own here and MatchStats.fromStateSourceCounts drops it - still ONE GROUP BY, bounded by (state, source) pairs.
 		final String sql = "SELECT c.\"Linked_Field_State\" AS ST, c.\"sourceSystem\" AS SYS, COUNT(*) AS N FROM " + table
 			+ " c GROUP BY c.\"Linked_Field_State\", c.\"sourceSystem\"";
@@ -1213,9 +1206,7 @@ public final class MatchingResultsBuilder
 	 * Distinct {@code goldenId} values among {@code MERGED} rows, in ONE scalar query - the direct SQL
 	 * replacement for counting distinct {@code goldenId}s off a full {@code MetaRow} list. {@code
 	 * Linked_Field_GoldenId} is a foreign key (a struct in EBX SQL) - dereferenced to its target's own {@code id}
-	 * field, the only way to compare/aggregate it (EBX SQL dialect reference, "Foreign keys & JOINs"). Measured
-	 * live 2026-09-28 against {@code Companies_Master}/{@code Master}/{@code Company} (answered {@code 4},
-	 * matching an independent {@code COUNT(DISTINCT goldenId)} run directly against the metadataset).
+	 * field, the only way to compare/aggregate it (EBX SQL dialect reference, "Foreign keys & JOINs").
 	 */
 	private static int queryMergedGroupsCount(final Session pSession, final Adaptation pMasterDataset, final String pEntityName)
 	{
@@ -1236,9 +1227,7 @@ public final class MatchingResultsBuilder
 	 * dereferenced {@code Linked_Field_GoldenId}) and reduces each group to its own distinct-source-system count
 	 * plus (when exactly one) which source; the outer query buckets those groups into one row per single source
 	 * label plus one {@code MULTIPLE} row. Output is bounded by (distinct source count + 1), never by row count.
-	 * Measured live 2026-09-28 against {@code Companies_Master}/{@code Master}/{@code Company}: {@code {ERP: 53,
-	 * MULTIPLE: 2, CRM: 50}}, matching the KPI's own {@code goldenRecords} total (105) and the coordinator's
-	 * independently-verified merged-group members. {@link MatchStats#bandFromLabelCounts} does the final
+	 * {@link MatchStats#bandFromLabelCounts} does the final
 	 * sort/{@code MULTIPLE}-last assembly. Empty list on any failure.
 	 */
 	private static List<MatchStats.BandSegment> queryBandSegments(final Session pSession, final Adaptation pMasterDataset, final String pEntityName)
@@ -1320,13 +1309,11 @@ public final class MatchingResultsBuilder
 
 	/**
 	 * <b>Wave 2 (2026-09-30): no longer the pending-pairs total - only the fallback of {@link #pendingPairTotal}, and twice the pair
-	 * count (each pair is on both of its records: 66 748 for 33 374 pairs on Vol100k).</b> Former text: the real pending-suspect-pairs total (task brief item 1: "just to count pendingTotal" - the add-on group
+	 * count (each pair is on both of its records).</b> Former text: the real pending-suspect-pairs total (the add-on group
 	 * read used to run for EVERY golden with {@code hasSuspects} only to size this number). {@code
 	 * RecordMetadata.suspectedCount} is the add-on's OWN maintained per-record suspect count ({@code
-	 * data-access describe_table}, confirmed live 2026-09-28 holding real, non-zero values on {@code
-	 * Companies_Master}/{@code Master_Company_MDS}) - summing it over GOLDEN+{@code hasSuspects} rows in one SQL
-	 * round trip answered 292 live, without a single add-on call. Not independently re-verified against a live
-	 * {@code MameGroups}/{@code Group.getSuspectRecords()} count beyond that one sample - see {@code
+	 * data-access describe_table}, holding real, non-zero values) - summing it over GOLDEN+{@code hasSuspects} rows in one SQL
+	 * round trip needs no add-on call - see {@code
 	 * docs/VOLUME-SCREENS.md}.
 	 */
 	private static int querySuspectedCountSum(final Session pSession, final Adaptation pMetadataset)
@@ -1336,7 +1323,7 @@ public final class MatchingResultsBuilder
 				"SELECT SUM(r.\"suspectedCount\") AS N FROM \"RecordMetadata\" r WHERE r.\"state\" = 1 AND r.\"hasSuspects\" = true", "N");
 	}
 
-	/** {@code FalsePositiveDecision} row count for this table's own metadataset - the SQL replacement for a full iterate-and-count scan. Measured live 2026-09-28 (answered 0 on a project with no recorded false positives yet). */
+	/** {@code FalsePositiveDecision} row count for this table's own metadataset - the SQL replacement for a full iterate-and-count scan. */
 	private static int queryFalsePositiveCount(final Session pSession, final Adaptation pMetadataset)
 	{
 		return pMetadataset == null ? 0 : MatchingResultsBuilder.runScalarCount(pSession, pMetadataset, "SELECT COUNT(*) AS N FROM \"FalsePositiveDecision\" f", "N");
@@ -1344,12 +1331,11 @@ public final class MatchingResultsBuilder
 
 	/**
 	 * The first {@code pLimit} GOLDEN records flagged {@code hasSuspects} (deterministically ordered by {@code
-	 * id}) - task brief item 1: bounds the add-on's own group read to at most {@code pLimit} calls, never one per
+	 * id}) - bounds the add-on's own group read to at most {@code pLimit} calls, never one per
 	 * flagged record in the whole table. {@code "$pk"} is the record's own formatted primary key (a plain
 	 * VARCHAR system column, EBX SQL dialect reference) - the same string {@code
 	 * Adaptation.getOccurrencePrimaryKey().format()} would give, so {@code PrimaryKey.parseString} on it round-
-	 * trips correctly even for a composite key. Measured live 2026-09-28 against {@code Companies_Master}/{@code
-	 * Master}/{@code Company}. Empty list on any failure.
+	 * trips correctly even for a composite key. Empty list on any failure.
 	 */
 	private static List<GoldenCandidate> queryPendingGoldenCandidates(final Session pSession, final Adaptation pMasterDataset, final String pEntityName, final int pLimit)
 	{
@@ -1393,9 +1379,8 @@ public final class MatchingResultsBuilder
 	}
 
 	/**
-	 * The first {@code pLimit} distinct {@code goldenId} values among {@code MERGED} rows, ordered - task brief
-	 * item 1: bounds the "merged" tab to at most {@code pLimit} groups, never a scan of every MERGED row.
-	 * Measured live 2026-09-28: {@code [323, 324]} against a table with exactly two merged groups.
+	 * The first {@code pLimit} distinct {@code goldenId} values among {@code MERGED} rows, ordered - bounds
+	 * the "merged" tab to at most {@code pLimit} groups, never a scan of every MERGED row.
 	 */
 	private static List<String> queryMergedGoldenIds(final Session pSession, final Adaptation pMasterDataset, final String pEntityName, final int pLimit)
 	{
@@ -1437,12 +1422,11 @@ public final class MatchingResultsBuilder
 	}
 
 	/**
-	 * Every MERGED member of the given (already-capped) golden id list, in ONE query - task brief item 1: never
+	 * Every MERGED member of the given (already-capped) golden id list, in ONE query - never
 	 * one query per group. {@code pGoldenIds} is always this class' own prior {@link #queryMergedGoldenIds}
 	 * result (numeric strings straight off a SQL tuple), but every value is still re-checked to look like a
 	 * plain integer before being concatenated into the {@code IN (...)} list - defence in depth, same discipline
-	 * {@code ebx.CrossSystemMeasures#isQuotable} applies to an identifier. Measured live 2026-09-28: the two
-	 * groups' four members, correct {@code sourceSystem} per row.
+	 * {@code ebx.CrossSystemMeasures#isQuotable} applies to an identifier.
 	 */
 	private static Map<String, List<String[]>> queryMergedMembers(final Session pSession, final Adaptation pMasterDataset, final String pEntityName,
 		final List<String> pGoldenIds)
@@ -1556,7 +1540,7 @@ public final class MatchingResultsBuilder
 		return pValue == null || pValue.trim().isEmpty() ? "?" : pValue.trim();
 	}
 
-	/** {@code Adaptation.get} throws on a path the table does not define (CLAUDE.md sec 9) - guarded, same idiom as {@code ebx.RecordLineageReader#safeGet}. */
+	/** {@code Adaptation.get} throws on a path the table does not define - guarded, same idiom as {@code ebx.RecordLineageReader#safeGet}. */
 	private static Object safeGet(final Adaptation pRow, final String pFieldName)
 	{
 		if (pRow == null || pFieldName == null)
@@ -1568,14 +1552,13 @@ public final class MatchingResultsBuilder
 	}
 
 	/**
-	 * Renders a raw metadataset/SQL value as text (lot R11, 2026-09-27, live PersVol7 crash, {@code kernel.log}
-	 * 21:58:03,943: {@code ClassCastException: BigDecimal cannot be cast to String} at {@code
+	 * Renders a raw metadataset/SQL value as text (lot R11, 2026-09-27, a crash: {@code ClassCastException: BigDecimal cannot be cast to String} at {@code
 	 * CfContent.getString}, thrown by an earlier version of this class that called {@code
 	 * Adaptation.getString(Path)} directly on a numeric {@code RecordMetadata.groupId}/{@code goldenId} field -
 	 * {@code Adaptation.getString(Path)} assumes the underlying value is already a String and throws instead of
 	 * formatting a number). A {@link BigDecimal} renders through {@link BigDecimal#toPlainString()} (never
-	 * {@code toString()}, which can switch to scientific notation - CLAUDE.md sec 2's own {@code db.field<T>}
-	 * note about a SQL decimal column applies the same way here), any other value through {@code
+	 * {@code toString()}, which can switch to scientific notation - the {@code db.field<T>}
+	 * rule about a SQL decimal column applies the same way here), any other value through {@code
 	 * String.valueOf}, and a blank result (empty or all-whitespace) folds back to {@code null} ("blank means
 	 * absent"). Package-visible: unit-tested directly in {@code MatchingResultsBuilderTest}; also used (lot
 	 * volume-4, 2026-09-28) to render a SQL query's own {@code BigDecimal}/{@code Integer} tuple values (a

@@ -6,16 +6,16 @@ package com.on.ebx.factory.quality;
  * computation for exactly the reason those two are computed in Java: normalising a cross-system value (e.g. a phone number written
  * {@code +33612345601} by one source system and {@code 06.12.34.56.01} by another) needs a REAL transformation, not a fold/pass-through, and
  * the one place that transformation should live is the SAME published EBX Script library a {@code SCRIPT_CONSTRAINT} already validates with
- * ({@code Fasttrack.lib.phone.toE164}, one definition, CLAUDE.md &sect;3 - "never a throwaway script").
+ * ({@code Fasttrack.lib.phone.toE164}, one definition - "never a throwaway script").
  * <p>
  * <b>Design decision D (measured, not B/A) - docs/SCRIPT-DERIVATION.md &sect;1 has the full comparison.</b> In short: the transfer engine (Java)
  * cannot call an EBX Script library function directly - there is no Java API for it. Candidate A (a published {@code restService} wrapper called
- * over HTTP by the engine) was rejected: one more permanent published endpoint per function (CLAUDE.md &sect;3), a real outbound HTTP round trip
- * per row, and credentials the engine would have to hold. Candidate D reuses the recipe CLAUDE.md &sect;5 already measured for a script
+ * over HTTP by the engine) was rejected: one more permanent published endpoint per function, a real outbound HTTP round trip
+ * per row, and credentials the engine would have to hold. Candidate D reuses the recipe already measured for a script
  * CONSTRAINT: declare on the data-model server, author on the scripting server, publish.
  * <p>
  * <b>Lot T1 (2026-10-04) changed WHAT is declared, not the decision.</b> The first version declared a computed function field ({@code
- * set_script_function}, script type {@code functionField}). Measured live on 6.3.0-rc2: a function field is INDEXED by default and an indexed one
+ * set_script_function}, script type {@code functionField}). A function field is INDEXED by default and an indexed one
  * cannot {@code import} a script library ({@code SCRIPT_LIBRARY_ACCESS} not available), while matching needs the field indexed. So the derived
  * attribute is now an ORDINARY STORED field, fed by two EBX-Script table triggers - {@code beforeCreate} and {@code beforeModify}, script types that
  * do have {@code SCRIPT_LIBRARY_ACCESS} - declared with {@code set_script_trigger} and authored by {@code capability.DerivationBodyBuilder} (docs/SCRIPT-DERIVATION.md

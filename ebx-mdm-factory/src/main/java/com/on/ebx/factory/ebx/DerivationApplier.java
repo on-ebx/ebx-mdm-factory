@@ -33,8 +33,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
  * Applies (or removes) an accepted {@code CapabilitySuggestion} row of nature {@code SCRIPT_DERIVATION} - the sibling of
- * {@code ebx.CapabilityApplier} (which stays SCRIPT_CONSTRAINT-only, unchanged - the coordinator's
- * own "SCRIPT_CONSTRAINT/EXTERNAL_SERVICE only" note on that class is still literally true, this lot adds the
+ * {@code ebx.CapabilityApplier} (which stays SCRIPT_CONSTRAINT-only, unchanged - the
+ * "SCRIPT_CONSTRAINT/EXTERNAL_SERVICE only" note on that class is still literally true, this lot adds the
  * third nature as its OWN small class rather than growing an already very large one). See {@code
  * quality.ScriptDerivation}'s own Javadoc for the design and {@code docs/SCRIPT-DERIVATION.md} for the measured facts this class relies on.
  * <p>

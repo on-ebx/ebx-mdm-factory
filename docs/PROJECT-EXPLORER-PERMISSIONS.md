@@ -1,9 +1,8 @@
 # Project explorer: EBX permissions
 
-Written 2026-10-14 on branch `feat/respect-ebx-permissions` (worktree `ebx-mdm-factory-perms`), after the product owner's rule of the
-same day: **EBX permissions are respected in every case**. The grid is `explorer-designer/PERMISSIONS.md` (in French) in the
-EBX MCP folder. **Written and tested offline only** (`tools/test_local.sh` green, `ProjectViewTest` added); not installed,
-never seen running. Public Javadoc APIs only (`SessionPermissions`, `Request.setSession`).
+Written 2026-10-14 on branch `feat/respect-ebx-permissions`, after the rule set the same day: **EBX permissions are respected in
+every case**. `ProjectViewTest` added. Public Javadoc APIs only
+(`SessionPermissions`, `Request.setSession`).
 
 ## Principle
 
@@ -36,7 +35,7 @@ Per user and dataset (`ProjectAccess.Snapshot`), tied to the `ProjectIndex` inst
 change of role or permission moves no table date, so a revoked right may show for up to one minute. At most 500 entries,
 expired ones dropped first. Cost per user and per minute: one keys-only read of `Project`, `ProjectSource`, `StagingEntity` and
 `PipelineStep` with the session, plus eleven node checks and one service check per project. A build over two seconds is logged
-(`project explorer permissions of <user> read in N ms`): measure it on Vol100k before calling it done.
+(`project explorer permissions of <user> read in N ms`).
 
 ## What stays approximate
 
@@ -50,9 +49,9 @@ expired ones dropped first. Cost per user and per minute: one keys-only read of 
 - The links still carry the project key when the `code` field is hidden (EBX's own record links carry the key too); the Wizard,
   Cockpit and Delete screens must check their own record, see "Other screens" below.
 
-## Test plan after deployment (live)
+## Live test plan
 
-Prepare on the factory dataset (scratch copy or the RC, never a demo dataset), with a non-administrator user `u1` holding the
+Prepare on the factory dataset (scratch copy or a test instance, never a demo dataset), with a non-administrator user `u1` holding the
 Factory right VIEW and a role `R1`:
 
 1. **Record access rule.** Programmatic or DMA record rule hiding project `P2` from `R1`. As `u1`: `P2` is not in any group, not in

@@ -18,7 +18,7 @@ import com.orchestranetworks.service.LoggingCategory;
 import com.orchestranetworks.service.Session;
 
 /**
- * Volume-guards lot (2026-09-28, task item 4, "landing key applied only if unique at the source"): verifies a
+ * Volume-guards lot (2026-09-28, landing key applied only if unique at the source): verifies a
  * {@code RULE}/{@code LLM}-proposed key against the WHOLE source before {@code ebx.LandingRun} lets {@link
  * com.on.ebx.factory.landing.KeyCertainty#certain} treat it as safe to auto-apply with nobody looking - a key
  * unique in {@code KeyStudy.SAMPLE_MAX} (25) sample rows can still collide once the source has millions.
@@ -39,7 +39,7 @@ import com.orchestranetworks.service.Session;
  * {@code ebx.LandingPreview#sample} (which already resolves the catalog's read recipe vs. the connector's own
  * {@code read} operation exactly like a table's real load would), then {@link KeyEvidence#uniqueTogether}
  * decides on the FULL row set instead of a small sample. An unknown (never profiled) or too-large row count is
- * treated as NOT VERIFIABLE - never assumed small, the task brief's own "not verifiable" case - rather than
+ * treated as NOT VERIFIABLE - never assumed small - rather than
  * risking a bulk read of a genuinely huge file source just to check a key.</li>
  * </ul>
  */

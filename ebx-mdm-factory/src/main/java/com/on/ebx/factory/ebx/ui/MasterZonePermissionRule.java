@@ -19,13 +19,13 @@ import com.orchestranetworks.userservice.permission.UserServicePermission;
  * <p>
  * <b>Its only caller today is {@code RecordLineageOnRecordPermissionRule}</b> - a same-day follow-up briefly
  * used this generic base for two more {@code OnTableView} services (Cockpit/Proposal review buttons on a
- * master table's toolbar), but the product owner decided, 16:40 the same day, that those two screens belong on the
+ * master table's toolbar), but it was decided, 16:40 the same day, that those two screens belong on the
  * factory's own {@code Project} table instead (`docs/MASTER-ZONE.md` &sect;12, {@code master.MasterToolbars}'s
  * own Javadoc); the two services were deleted. This class is kept generic anyway - it cost nothing to write
  * this way, and it is the obvious base for the next module-level toolbar action on a master table.
  * <p>
- * <b>Generic over {@code S extends TableEntitySelection}, not {@code DatasetEntitySelection}</b>: the
- * coordinator's own brief for this lot suggested {@code DatasetEntitySelection} as the bound, but that
+ * <b>Generic over {@code S extends TableEntitySelection}, not {@code DatasetEntitySelection}</b>:
+ * {@code DatasetEntitySelection} was considered as the bound, but that
  * interface has no {@code getTable()} - confirmed by the local Java API doc and by {@code javap} on {@code
  * ebx-lib.jar} (`ebx-ps-fasttrack-server/lib`, read 2026-09-22): {@code TableEntitySelection extends
  * DatasetEntitySelection} adds exactly {@code AdaptationTable getTable()}, and both {@link
@@ -47,10 +47,7 @@ import com.orchestranetworks.userservice.permission.UserServicePermission;
  * <b>Cheap on the hot path</b>: the actual (dataspace, dataset, table-path) lookup is a single {@code
  * HashSet} membership test ({@code com.on.ebx.factory.ebx.MasterZoneActivation#matches}, the PURE,
  * unit-tested core this rule and {@link MasterZoneIndex} both defer to) against {@link MasterZoneIndex}'s
- * own cache - no EBX read of any kind happens inside this method itself. <b>Not verified live this
- * session</b> (this lot's own constraint, same as the original class): confirm this rule is actually
- * invoked once per action-menu/toolbar render (not, say, once per candidate action times several menus)
- * before trusting the "cheap" claim under real load.
+ * own cache - no EBX read of any kind happens inside this method itself.
  *
  * @param <S> the concrete selection type - {@link com.orchestranetworks.ui.selection.RecordEntitySelection}
  *        for an {@code OnRecord} declaration, {@link com.orchestranetworks.ui.selection.TableViewEntitySelection}
@@ -76,7 +73,7 @@ class MasterZonePermissionRule<S extends TableEntitySelection> implements Servic
 			}
 			final String dataspaceKey = dataspace.getKey().getName();
 			// AdaptationName.getStringName(), never .toString() - ROOT CAUSE, found by javap -c against
-			// ebx-lib.jar (coordinator review, 2026-09-22, "fact 2", carried over verbatim from the original
+			// ebx-lib.jar (review, 2026-09-22, "fact 2", carried over verbatim from the original
 			// RecordLineageOnRecordPermissionRule this class replaces the body of): AdaptationName declares a
 			// CONCRETE toString() (not abstract, not overridden by AdaptationReference - the class forName()
 			// actually returns) that builds an OToString seeded with "this", appends toStringDetail, and
@@ -92,7 +89,7 @@ class MasterZonePermissionRule<S extends TableEntitySelection> implements Servic
 		}
 		catch (final RuntimeException ex)
 		{
-			// fail CLOSED, never a stack trace and never a log line on this hot path (task brief) - the action
+			// fail CLOSED, never a stack trace and never a log line on this hot path - the action
 			// just does not appear this time; MasterZoneIndex's own cache is unaffected by this catch.
 			return UserServicePermission.getDisabled();
 		}

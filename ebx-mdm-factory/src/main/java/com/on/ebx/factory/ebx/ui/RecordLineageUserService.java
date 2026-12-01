@@ -11,13 +11,12 @@ import com.orchestranetworks.userservice.UserServiceSetupObjectContext;
 /**
  * "Lineage de l'enregistrement" (PLAN.md lot 4, mockup screen 5): a small header form (project &rarr;
  * entity &rarr; formatted master key), posted back with the same plain-HTML technique every other screen of
- * this module uses (one real hidden submit button, everything else a {@code type="button"} - CLAUDE.md
- * &sect;9), then the record's journey/field table/merge state rendered by the PURE {@link
+ * this module uses (one real hidden submit button, everything else a {@code type="button"}), then the record's journey/field table/merge state rendered by the PURE {@link
  * com.on.ebx.factory.lineage.RecordLineagePage} from whatever {@link RecordLineageReader#read} answers.
  * <p>
  * Everything past the initial project/entity/key resolution below - {@code setupDisplay}, the posted-back
  * form, the lookup, the rendering - lives in {@link AbstractRecordLineageUserService}, shared verbatim with
- * {@link RecordLineageOnRecordUserService} (coordinator review, 2026-09-22, "Record lineage" record-level
+ * {@link RecordLineageOnRecordUserService} (review, 2026-09-22, "Record lineage" record-level
  * action lot): see that class's own Javadoc.
  * <p>
  * <b>Three ways in</b>: (1) a deep link with {@code project}/{@code entity}/{@code key} launch parameters

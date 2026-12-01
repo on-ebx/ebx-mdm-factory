@@ -9,8 +9,7 @@ import java.util.List;
  * failed reads exactly like any runtime error. Two facts are visible only in the exception, and this class turns them into ONE header line in front of the stored text:
  * <ul>
  * <li><b>trigger</b>: a stack frame of the trigger machinery ({@code com.onwbp.adaptation.Trg*TriggerApply}, {@code com.orchestranetworks.dsl.script.trigger.*}) is under the failure,
- * i.e. the error was raised while a table trigger ran. The script trigger's name and line are the file name and line of its own frame, measured on the live kernel.log of
- * 2026-09-27: {@code ScriptTableTriggerAfterCreate$$74.onHandle(DistributionAfterCreate:26)}. A Java trigger is named by its class.</li>
+ * i.e. the error was raised while a table trigger ran. The script trigger's name and line are the file name and line of its own frame, as in {@code ScriptTableTriggerAfterCreate$$74.onHandle(DistributionAfterCreate:26)}. A Java trigger is named by its class.</li>
  * <li><b>constraint</b>: the exception is a {@code UowErrorWithUserMessage} (the error EBX raises for a blocking rule: a message of its own, no wrapper) or a
  * {@code ConstraintViolationException} / {@code ConstraintWrapperException} is in the chain.</li>
  * </ul>

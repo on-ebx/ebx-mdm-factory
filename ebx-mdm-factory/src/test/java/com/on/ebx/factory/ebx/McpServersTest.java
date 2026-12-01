@@ -108,7 +108,7 @@ public final class McpServersTest
 		McpServersTest.check("default is 5000ms", McpServers.preflightProbeTimeoutMs() == 5000);
 	}
 
-	/** Read fresh on every call (never cached in a {@code static final}), so a test can override it at runtime - the "configurable" knob the task brief asks for. */
+	/** Read fresh on every call (never cached in a {@code static final}), so a test can override it at runtime - the "configurable" knob. */
 	private static void preflightProbeTimeoutMs_readsThePropertyAtCallTime()
 	{
 		System.setProperty("ebx.factory.preflightTimeoutMs", "1234");
@@ -134,7 +134,7 @@ public final class McpServersTest
 		}
 	}
 
-	/** The probe tools are the read-only listings measured on the servers; a write tool here would make every connection test a side effect. */
+	/** The probe tools are the read-only listings of the servers; a write tool here would make every connection test a side effect. */
 	private static void probesAreReadOnlyOneRowCalls()
 	{
 		// lot R14 (2026-09-28): list_data_models used to be the probe, but it is proportional to the instance's own

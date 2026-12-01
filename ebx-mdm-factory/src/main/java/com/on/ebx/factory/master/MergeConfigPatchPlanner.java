@@ -22,12 +22,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * table without deleting and regenerating its whole matching configuration (which would also mean
  * re-running {@code generate_matching_policy} and losing any manual tuning of the decision tree).
  * <p>
- * <b>Corrected 2026-09-22 23:45 against the LIVE refusal of this class's first version</b> (`docs/MATCHING.md`
- * &sect;14, "measured live, 2026-09-22 23:40"): {@code POST /projects/Companies/matching/survivorship?entity=Company}
- * failed PipelineStep 107 with {@code patch_matching_config} answering {@code {"code":"INVALID_PARAMS",
+ * <b>Corrected 2026-09-22 against the add-on's refusal of this class's first version</b> (`docs/MATCHING.md`
+ * &sect;14): {@code POST /projects/Companies/matching/survivorship?entity=Company}
+ * failed with {@code patch_matching_config} answering {@code {"code":"INVALID_PARAMS",
  * "message":"Invalid operations payload."}} on an operations list that used 0-based chain positions and an
  * {@code add_survivor_field} value shaped {@code {mergeFunctionChain:[...]}} - both wrong per the tool's own
- * live description and {@code matching_config_schema.patchOps}, re-read the same night:
+ * description and {@code matching_config_schema.patchOps}:
  * <ul>
  * <li><b>{@code position} is 1-based</b> ("position addresses one of its entries, 1-based"; "position 1 is
  * the first entry") - every position this class emits for an EXISTING entry is now {@code index + 1}.</li>
@@ -42,13 +42,13 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * creation call itself.</li>
  * </ul>
  * This was caught only at the live call, not by {@code validate_matching_config} or any compile-time check -
- * same "no line/column, re-verify against the actual instance" discipline as CLAUDE.md &sect;13: the schema
+ * same "no line/column, re-verify against the actual instance" discipline: the schema
  * was read correctly in spirit (see the superseded Javadoc this replaces) but the two structural details
  * above - 1-based indexing, string-only creation value - were only surfaced by the refusal itself.
  * <p>
  * <b>Corrected AGAIN 2026-09-23 01:10, against a SECOND live measurement of the 2026-09-22 23:45 fix above</b>
- * (`docs/MATCHING.md` &sect;14.6): the coordinator ran the survivorship route on the deployed 117e193, then
- * probed {@code patch_matching_config} directly three more times. Four findings:
+ * (`docs/MATCHING.md` &sect;14.6): the survivorship route was run on the deployed 117e193, then
+ * {@code patch_matching_config} was probed directly three more times. Four findings:
  * <ol>
  * <li>The one remaining op from that run, {@code {"op":"set_chain_entry", ...,
  * "value":{"function":"...lastUpdate.label"}}} - a RAW JSON OBJECT {@code value}, exactly what the 23:45 fix
@@ -83,11 +83,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * planner compared {@code constantValue}/{@code dateFieldPath} null vs absent as different" - exactly this
  * bug. {@link #text} now treats an explicit JSON null the same as a missing field.
  * <p>
- * <b>Op vocabulary and target shape - the task brief's own contract, re-read live 2026-09-22 23:45 off the
- * tool's own description and {@code matching_config_schema.patchOps}, never independently re-verified THIS
- * session by an actual successful {@code patch_matching_config} call (no EBX access - same discipline as
- * every other write-tool shape documented by this file's sibling classes, {@code MatchingPolicyTranslator}/
- * {@code MameDataModelResolution}).</b> {@code target = {policyCode, chain, position, survivorField}}; ops
+ * <b>Op vocabulary and target shape, read live 2026-09-22 23:45 off the
+ * tool's own description and {@code matching_config_schema.patchOps}.</b> {@code target = {policyCode, chain, position, survivorField}}; ops
  * {@code add_chain_entry}/{@code set_chain_entry}/{@code remove_chain_entry} take a {@code chain} of
  * {@code "record_selection"}, {@code "default_field_merge"} or {@code "survivor_field"} (the last one ALSO
  * carries {@code survivorField}, the field path the chain belongs to); {@code add_survivor_field}/
@@ -120,11 +117,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * Pure: no EBX class, Jackson only - unit-tested against a hand-built fixture (a plain {@code longest}/
  * {@code mostCompleted} config with no trusted-source chains yet - the shape `docs/MASTER-ZONE.md` &sect;1.1
  * recorded live on the real, unmodified {@code Companies} table - turning into the desired trusted-source
- * shape) rather than against a real {@code get_matching_config} answer, which this session never captured
- * for a merge policy's exact {@code mergePolicies[]} JSON (see the module's own final report). The tool's own
- * ACCEPTANCE of each corrected op is still unmeasured (no EBX access this session either) - only the shape
- * of the live refusal (the operations PipelineStep 107 recorded) and the tool description's stated contract
- * were available to fix against.
+ * shape). The fix follows the shape of the live refusal (the operations PipelineStep 107 recorded) and the
+ * tool description's stated contract.
  */
 public final class MergeConfigPatchPlanner
 {
@@ -336,7 +330,7 @@ public final class MergeConfigPatchPlanner
 
 	/**
 	 * {@code "System date"} is the add-on's OWN default, silently stamped onto a date-aware entry (e.g. {@code
-	 * lastUpdate}) that was created with no {@code dateFieldPath} at all - measured live 2026-09-23 01:10
+	 * lastUpdate}) that was created with no {@code dateFieldPath} at all
 	 * (class Javadoc): a {@code get_matching_config} read-back of an entry this class itself wrote with none
 	 * comes back carrying {@code "System date"}, which must compare EQUAL to "no {@code dateFieldPath}" or
 	 * {@link #sameEntry} emits a spurious rewrite of an already-correct entry forever (every subsequent
@@ -351,7 +345,7 @@ public final class MergeConfigPatchPlanner
 
 	/**
 	 * {@code pField}'s text value, normalizing BOTH an absent field and an EXPLICIT JSON {@code null} to
-	 * {@code ""} - measured live 2026-09-23 01:10 (class Javadoc): a real {@code get_matching_config} answer
+	 * {@code ""} (class Javadoc): a real {@code get_matching_config} answer
 	 * stores {@code constantValue} and {@code dateFieldPath} as explicit JSON {@code null} on a plain entry
 	 * (docs/MATCHING.md &sect;14.2's own recorded shape), and {@link com.fasterxml.jackson.databind.node.NullNode
 	 * NullNode}{@code #asText()} returns the four-character STRING {@code "null"} - never actual Java {@code

@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * MasterToolbars}'s SHAPE (never touches EBX) - see that class' own Javadoc for what each modelled fact was
  * read live versus assumed.
  * <p>
- * <b>Updated, 2026-09-22, 16:40 (Cockpit/Proposal review removed, the product owner's decision)</b>: the earlier
+ * <b>Updated, 2026-09-22, 16:40 (Cockpit/Proposal review removed, by decision)</b>: the earlier
  * module-level Cockpit/Proposal review buttons are GONE - the decision and its reasoning are documented in
  * {@link MasterToolbars}'s own class Javadoc. This file's tests for those buttons (separator-prefixed
  * ordering including both of them, record-top's "Cockpit but never Proposal review" scope) are replaced by
@@ -137,7 +137,7 @@ public final class MasterToolbarsTest
 	}
 
 	/**
-	 * the product owner's decision, 2026-09-22 16:40 (class Javadoc, `docs/MASTER-ZONE.md` &sect;12): Cockpit and
+	 * Decided 2026-09-22 16:40 (class Javadoc, `docs/MASTER-ZONE.md` &sect;12): Cockpit and
 	 * Proposal review were removed from every master table toolbar - neither key may appear anywhere in any
 	 * of the three trees, ever again.
 	 */
@@ -157,9 +157,9 @@ public final class MasterToolbarsTest
 	/**
 	 * Guards the same incident class as {@code core.PatchOpVocabularyTest} (`docs/MASTER-ZONE.md` &sect;10): an
 	 * argument name {@code set_toolbars} does not know about fails the call ("Operation 'set_toolbars' does not
-	 * take ...", measured live 2026-10-12 on project Vol100kN, when the server dropped {@code tabular_view_top} /
+	 * take ...", 2026-10-12, when the server dropped {@code tabular_view_top} /
 	 * {@code tabular_view_row} / {@code record_top}). {@code allowed} is a literal, DATED copy of {@code
-	 * list_operations(name="set_toolbars")}'s own argument list, read live 2026-10-12 - update it if the contract changes.
+	 * list_operations(name="set_toolbars")}'s own argument list as of 2026-10-12 - update it if the contract changes.
 	 */
 	private static void setToolbarsArguments_usesOnlyRealContractArgumentNames()
 	{
@@ -218,7 +218,7 @@ public final class MasterToolbarsTest
 		MasterToolbarsTest.check("legacy record_top", MasterToolbars.RECORD_TOP_NAME.equals(args.path("record_top").asText(null)));
 	}
 
-	/** Fixture: the refusal measured live 2026-10-12 10:16 on Vol100kN. Only a wrong-argument-names refusal may trigger the fallback. */
+	/** Fixture: the refusal of 2026-10-12. Only a wrong-argument-names refusal may trigger the fallback. */
 	private static void refusalClassification()
 	{
 		final String measured = "Operation 'set_toolbars' does not take 'tabular_view_top', 'tabular_view_row', 'record_top'. It takes element_path, type_name, "

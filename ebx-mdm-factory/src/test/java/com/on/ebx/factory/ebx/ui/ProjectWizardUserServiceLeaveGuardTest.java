@@ -5,8 +5,8 @@ import java.util.Locale;
 /**
  * JUnit-free: run the main, a failure throws. Leave-guard lot (2026-09-23): checks the actual delivered
  * script ({@link ProjectWizardUserService#script}, which embeds {@code wizard.js} verbatim - see that
- * method's own Javadoc) carries the re-snapshot fix for the "Quitter le site Web ?" bug seen live by the
- * product owner (clicking the step 4 "Designer" link showed EBX's leave-page prompt with nothing actually
+ * method's own Javadoc) carries the re-snapshot fix for the "Quitter le site Web ?" bug
+ * (clicking the step 4 "Designer" link showed EBX's leave-page prompt with nothing actually
  * unsaved) - never just the raw resource file on disk, since a change to how the script is assembled could
  * otherwise drop the fix silently. Same package as {@code ProjectWizardUserService} on purpose, to reach its
  * package-private {@code script} method directly.

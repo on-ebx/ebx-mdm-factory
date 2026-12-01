@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The PURE core of the "Record lineage" record-level action's activation decision (coordinator review,
+ * The PURE core of the "Record lineage" record-level action's activation decision (review,
  * 2026-09-22): given the (dataspace, dataset, table) triples a project's promoted master zone occupies
  * right now, and the triple of the record actually being viewed, decide whether the action shows. No EBX
  * class anywhere in this file - unit-tested without an EBX runtime, the same discipline every other pure
@@ -25,8 +25,8 @@ public final class MasterZoneActivation
 	/**
 	 * One (dataspace key, dataset name, table path) triple - value equality, after normalising every field
 	 * the SAME way regardless of which side (the cached "allowed" set, or the record currently being
-	 * rendered) constructed it, so the two never drift apart over an incidental formatting difference the
-	 * task brief still calls a match (coordinator review, 2026-09-22, "fact 2" - made robust on principle,
+	 * rendered) constructed it, so the two never drift apart over an incidental formatting difference that
+	 * still counts as a match (review, 2026-09-22, "fact 2" - made robust on principle,
 	 * independently of whichever concrete mismatch turned out to be the live bug): a dataspace key/dataset
 	 * name is trimmed (never case-folded - EBX keys are case-sensitive, an actual case difference is a real
 	 * mismatch, not formatting noise); a table path additionally drops one leading {@code "."} so
@@ -97,7 +97,7 @@ public final class MasterZoneActivation
 	 * question the activation rule asks. <b>Fails CLOSED, never throws</b>: a null {@code pAllowedTriples}, a
 	 * null argument, or any unexpected failure computing {@link Triple#equals}/{@link Triple#hashCode}
 	 * answers {@code false} rather than propagating - defense in depth on top of the EBX-bound caller's own
-	 * try/catch (coordinator review, 2026-09-22: "must never throw ... any exception → disabled").
+	 * try/catch (review, 2026-09-22: must never throw, any exception means disabled).
 	 */
 	public static boolean matches(final Set<Triple> pAllowedTriples, final String pDataspaceKey, final String pDatasetName, final String pTablePath)
 	{
@@ -126,7 +126,7 @@ public final class MasterZoneActivation
 	 * <b>No caller today</b> (2026-09-22, later the same day): this was written for {@code
 	 * ebx.ui.MasterZoneProjectResolution}, the lookup a master table's own Cockpit/Proposal review toolbar
 	 * button needed to resolve its project - both the button and the resolution class were removed when
-	 * the product owner decided those two screens belong on the factory's own {@code Project} table instead
+	 * it was decided those two screens belong on the factory's own {@code Project} table instead
 	 * (`docs/MASTER-ZONE.md` &sect;12, {@code master.MasterToolbars}'s own Javadoc). Kept, tested, harmless.
 	 */
 	public static String projectCodeFor(final Map<Triple, String> pProjectByTriple, final String pDataspaceKey, final String pDatasetName, final String pTablePath)

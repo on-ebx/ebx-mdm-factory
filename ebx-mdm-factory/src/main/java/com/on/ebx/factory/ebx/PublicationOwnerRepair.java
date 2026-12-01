@@ -51,8 +51,8 @@ public final class PublicationOwnerRepair
 	}
 
 	/**
-	 * Audit F-06: what this repair reads and writes in {@code ebx-dataModels-publications/ebx-publications}. Not measured on a live instance (the
-	 * dataset is technical and not offered by the read-only tools): the paths come from the code that ran on the migration of 2026-09-26, so only their
+	 * Audit F-06: what this repair reads and writes in {@code ebx-dataModels-publications/ebx-publications}:
+	 * the paths come from the code that ran on the migration of 2026-09-26, so only their
 	 * existence is asserted, plus that {@code dataModel} is a foreign key (the repair follows it with its table-reference facet).
 	 */
 	static List<Expectation> expectations()

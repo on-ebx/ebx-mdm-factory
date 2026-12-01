@@ -92,7 +92,7 @@ public final class MatchSurvivorshipBlockTest
 	// ------------------------------------------------------------------------------------------------- empty state
 
 	/**
-	 * Coordinator ask, 2026-09-22: a plan the CURRENT pass ran and simply proposed nothing field-specific for
+	 * 2026-09-22: a plan the CURRENT pass ran and simply proposed nothing field-specific for
 	 * still has SOME evidence (even a single matching-side entry, e.g. an ANCHOR_FUZZY field with no
 	 * survivorship data) - this reads as "considered, nothing proposed", never "not available".
 	 */
@@ -112,7 +112,7 @@ public final class MatchSurvivorshipBlockTest
 		MatchSurvivorshipBlockTest.check("_receivedAt technical row always present", html.contains(">_receivedAt<"));
 	}
 
-	/** Coordinator ask, 2026-09-22: a plan with genuinely NO evidence at all (predates even the review-match-plan lot) says so explicitly, distinct from "considered, nothing proposed". */
+	/** 2026-09-22: a plan with genuinely NO evidence at all (predates even the review-match-plan lot) says so explicitly, distinct from "considered, nothing proposed". */
 	private static void emptyState_noEvidenceAtAll_notAvailableMessageShown()
 	{
 		final String html = MatchSurvivorshipBlockTest.render(MatchSurvivorshipBlockTest.NO_SURVIVORSHIP_REQUIREMENTS, new ArrayList<MatchPlanFieldEvidence>(),

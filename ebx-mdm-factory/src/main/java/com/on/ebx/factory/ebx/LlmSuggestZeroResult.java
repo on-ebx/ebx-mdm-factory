@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * Job-engine lot C3 (2026-09-24): the "name why" helper {@code ProjectWizardUserService#zeroResultReason} used
  * for {@code QUALITY_SUGGEST_LLM}/{@code CAPABILITY_SUGGEST_LLM} (long-passes-visible lot, 2026-09-23 -
- * coordinator finding: a zero-result notice used to say nothing about why) - extracted here, unchanged, so
+ * finding: a zero-result notice used to say nothing about why) - extracted here, unchanged, so
  * {@link QualitySuggestLlmRun}/{@link CapabilitySuggestLlmRun} (which run in the {@code ebx.*} package, not
  * {@code ebx.ui}, and cannot see that method's {@code private}) share the exact same logic instead of each
  * carrying its own copy. Pure ({@link JsonNode} in, {@link String} out - no EBX type), so it is unit-tested

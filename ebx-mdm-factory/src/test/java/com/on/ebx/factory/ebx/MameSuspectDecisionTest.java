@@ -3,10 +3,8 @@ package com.on.ebx.factory.ebx;
 /**
  * JUnit-free, like the sibling tests: run the main, a failure throws. Only {@link MameSuspectDecision.Result}
  * itself is pure (a plain DTO, no EBX type) - {@link AddonMameSuspectDecision} is EBX-bound end to end
- * (Session, AdaptationTable, the add-on's own Group/MergeOperations) and has NO unit test, the same
- * discipline {@link MameGroups}/{@link MameRecordState} already carry (never run live this session -
- * correctness there rests on the {@code javap}-verified signatures quoted in its own Javadoc, not on a
- * running test).
+ * (Session, AdaptationTable, the add-on's own Group/MergeOperations), like {@link MameGroups}/{@link
+ * MameRecordState}.
  */
 public final class MameSuspectDecisionTest
 {
@@ -35,7 +33,7 @@ public final class MameSuspectDecisionTest
 	// ------------------------------------------------------------------------ PostAcceptAction (2026-09-22 follow-up)
 
 	/**
-	 * The coordinator's own live measurement (interface Javadoc, "The class Javadoc above ... is FALSE on this
+	 * The live measurement (interface Javadoc, "The class Javadoc above ... is FALSE on this
 	 * build"): the suspect's own state can already be MERGED, with a resolvable golden, right after {@code
 	 * acceptSuspectsAndMergeGroups} - {@code mergeGroup} must never even be attempted then.
 	 */
@@ -63,7 +61,7 @@ public final class MameSuspectDecisionTest
 
 	/**
 	 * {@code mergeGroup}'s own documented precondition ("Select two or more records that are not 'Merged' or
-	 * 'Deleted'", quoted verbatim in the refusal the coordinator saw live) - exactly one record remaining means
+	 * 'Deleted'", quoted verbatim in the refusal) - exactly one record remaining means
 	 * calling {@code mergeGroup} could only ever refuse, so it is skipped instead of exercised for nothing.
 	 */
 	private static void postAcceptAction_notMergedAndFewerThanTwoRemaining_skipsMergeNoGoldenKey()
@@ -99,7 +97,7 @@ public final class MameSuspectDecisionTest
 	// ------------------------------------------------------------------------ mergeFailure (2026-09-22 follow-up)
 
 	/**
-	 * Coordinator follow-up, 2026-09-22: {@code mergeGroup}'s own documented precondition names "Used for
+	 * Follow-up, 2026-09-22: {@code mergeGroup}'s own documented precondition names "Used for
 	 * manual merge" - a message quoting that setting must resolve to the SPECIFIC outcome, not the generic
 	 * {@code ACCEPTED_MERGE_FAILED}, so the page can show "the merge policy does not allow manual merge -
 	 * re-run matching/configure" instead of an opaque exception message.

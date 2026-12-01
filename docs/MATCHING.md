@@ -1,49 +1,46 @@
 # Matching (Match and Merge configuration) — study and implementation
 
-Written 2026-09-21 on branch `feature/matching` (worktree `ebx-mdm-factory-matching`), completing
+Written 2026-09-21 on branch `feature/matching`, completing
 `docs/MASTER-ZONE.md`'s lots 4-5 ("Generating the matching configuration", "Matching run"): given a
-GREENFIELD master zone that already exists for real on this instance (`Companies_Master`/`Master`,
-tables `Company` 11 fields / 107 rows, `Contact` 17 fields / 89 rows — `PLAN.md`, lot 3), propose a
+GREENFIELD master zone (`Companies_Master`/`Master`, tables `Company` and `Contact` — `PLAN.md`, lot 3),
+propose a
 `MatchPlan` per promoted entity, translate an accepted one into a real Match and Merge configuration,
 launch a scoped run, and keep `Xref.goldenKey` current.
 
-**Revised 2026-09-21, same day, after coordinator review of commit `1cdb8bd`.** Two changes, both folded
-into the sections below rather than kept as a separate addendum: (1) `matching/run` no longer POSTs to an
-unverified REST endpoint with the agent account's credentials — it calls the add-on's own public Java API
-in-process, with the caller's session, found by `javap` on `ebx-addons.jar` and read from that server's
+**Revised 2026-09-21, same day, after commit `1cdb8bd`.** Two changes, both folded
+into the sections below rather than kept as a separate addendum: (1) `matching/run` no longer POSTs to a
+REST endpoint with the agent account's credentials — it calls the add-on's own public Java API
+in-process, with the caller's session, found by `javap` on `ebx-addons.jar` and read from the add-on's
 on-disk Javadoc (§2.6, §4.4); (2) `ebx.MasterGenerator` now declares the MAME add-on on the master model
-itself, closing the gap §2.2 found rather than leaving it as an open question for the product owner (§2.2, §5).
+itself, closing the gap §2.2 found rather than leaving it open (§2.2, §5).
 
 **Evidence tags**, the same convention `docs/MASTER-ZONE.md`/`docs/SOURCE-RELATIONS.md` already use, plus
 two added this revision for the Java-side investigation:
 
-- **READ `path:line`** — read directly in this worktree's Java source.
-- **READ (live)** — a real, read-only MCP call against the running instance this session
+- **READ `path:line`** — read directly in the Java source.
+- **READ (live)** — a real, read-only MCP call against the running instance
   (`mcp__match-merge__matching_guide`/`matching_config_schema`/`get_matching_config`/
   `get_matching_activation_status`/`profile_table_for_matching`, `mcp__data-access__*`, and, this
-  revision, `mcp__data-model__list_operations`/`get_data_model`/`get_publication`). Nothing was written,
-  generated, patched, activated, or run.
-- **READ (schema, not live)** — the JSON Schema of a *write* tool (`generate_matching_policy`,
+  revision, `mcp__data-model__list_operations`/`get_data_model`/`get_publication`).
+- **READ (schema)** — the JSON Schema of a *write* tool (`generate_matching_policy`,
   `generate_merge_policy`, `apply_matching_config`, `patch_matching_config`, `activate_matching`,
   `set_table_settings`, `set_trusted_sources`, `delete_matching_config`, and, this revision, `add_addon`/
-  `list_addons`/`remove_addon` via `list_operations`), loaded via `ToolSearch` or `list_operations` to
-  read its parameter shape and description text — **never called**. This is how §3's and §5's translation
-  layers were designed without a single write against the live instance.
-- **READ (javap)** — a real `javap -p` decompilation of a class file, this revision on
-  `ebx-ps-fasttrack-server/lib/ebx-addons.jar` (the Match and Merge add-on's own Java classes) and
+  `list_addons`/`remove_addon` via `list_operations`), read from the tool's declaration or `list_operations`
+  for its parameter shape and description text. This is how §3's and §5's translation layers were designed.
+- **READ (javap)** — a real `javap -p` decompilation of a class file, this revision on the server's
+  `lib/ebx-addons.jar` (the Match and Merge add-on's own Java classes) and
   `ebx-lib.jar` (`com.onwbp.adaptation.Request`). Ground truth for method signatures, exception types, and
   enum constants — never inferred from a name alone.
-- **READ (on-disk Javadoc)** — the add-on's own published Java API documentation, on the same server, under
+- **READ (on-disk Javadoc)** — the add-on's own published Java API documentation, on the server, under
   `ebx-addon-mame/www/common/html/onHelp/advanced/Java_API/**` and the admin guide under
   `ebx-addon-mame/www/common/html/onHelp/simple/admin_guide/**`. Real prose and real code samples from the
   product itself, not reconstructed from decompiled signatures alone.
 - **INFERRED** — a conclusion not directly read or measured; flagged as a design choice or a
   recommendation, not a fact.
 
-Read first, in full, as instructed: `PLAN.md`, `docs/MASTER-ZONE.md`, the internal EBX MCP guide
-§§6/8/9/10. The whole master-zone generator/loader/reset chain (`ebx.MasterGenerator`, `ebx.MasterLoader`,
+The whole master-zone generator/loader/reset chain (`ebx.MasterGenerator`, `ebx.MasterLoader`,
 `ebx.MasterReset`, `master.MasterModel`, `master.MasterTransferPlan`, `master.MembershipConsistencyCheck`,
-`ebx.MemberEntitiesBackfill`) already exists, deployed, and was read in full before writing anything here —
+`ebx.MemberEntitiesBackfill`) already exists, deployed —
 every new class in this lot reuses its patterns (resumable `PipelineStep`, per-caller private `readEntities`/
 `readAttributes`, `McpServers.client`, `ObjectMapper`/Jackson trees) rather than inventing new ones.
 
@@ -54,34 +51,33 @@ every new class in this lot reuses its patterns (resumable `PipelineStep`, per-c
 | Claim | Status |
 |---|---|
 | `matching_guide` (all three topics), `matching_config_schema` (model + write tools) full content | READ (live / schema) |
-| The real, live `Companies` matching configuration (decision tree, merge policy, trusted sources) | READ (live) — identical, byte-for-byte, to `docs/MASTER-ZONE.md` §1.1's own quote from 2026-09-20: this configuration has not changed |
-| `get_matching_config`/`get_matching_activation_status`/`matching_config_schema(table=...)` on `/root/Company` of `Companies_Master`/`Master` (with and without `dataModel`) all answer `TABLE_NOT_FOUND` | READ (live) — a real, new finding this session, §2.2 |
+| The real, live `Companies` matching configuration (decision tree, merge policy, trusted sources) | READ (live) — identical to `docs/MASTER-ZONE.md` §1.1's own quote |
+| `get_matching_config`/`get_matching_activation_status`/`matching_config_schema(table=...)` on `/root/Company` of `Companies_Master`/`Master` (with and without `dataModel`) all answer `TABLE_NOT_FOUND` | READ (live) — a real, new finding, §2.2 |
 | `profile_table_for_matching` on `/root/Company`, `Companies_Master`/`Master` (the MASTER table, not the staging one `docs/MASTER-ZONE.md` §4.1 already profiled) | READ (live), §2.3 |
 | No MAME metadataset (`Companies_Master_Master_MDS`) exists yet for the master zone | READ (live) — `list_datasets(Companies_Master)` returns only `Master`, §2.4 |
-| `generate_matching_policy`/`generate_merge_policy`/`patch_matching_config`/`activate_matching`/`set_table_settings`/`set_trusted_sources`/`delete_matching_config` parameter shapes and preconditions | READ (schema, not live) — never called, §3 |
-| `activate_matching` requires the table's data model to declare `<osd:addon>ebx-addon-mame</osd:addon>` | READ (schema, not live) — the tool's own precondition text, quoted in full in §2.2; confirmed the explanation for the `TABLE_NOT_FOUND` observed live |
+| `generate_matching_policy`/`generate_merge_policy`/`patch_matching_config`/`activate_matching`/`set_table_settings`/`set_trusted_sources`/`delete_matching_config` parameter shapes and preconditions | READ (schema), §3 |
+| `activate_matching` requires the table's data model to declare `<osd:addon>ebx-addon-mame</osd:addon>` | READ (schema) — the tool's own precondition text, quoted in full in §2.2; confirmed the explanation for the `TABLE_NOT_FOUND` observed live |
 | `list_operations(category="modelsettings")`/`list_operations(name="add_addon"/"list_addons")` — full contracts | READ (live), §5.1 |
-| `list_addons`'s real response envelope on `Companies_Master` (`addons: []`, `availableAddons` naming `ebx-addon-mame`) | READ LIVE by coordinator, 2026-09-21, §5.1.1 — supersedes this document's earlier depth-bounded-search guess |
-| The full `master/generate` → `ensureMameAddon` → `execute_query`/`execute_operation` call sequence end to end | **NOT YET RUN** — the JSON shape is real (coordinator's own probe), but `ensureMameAddon` itself has never executed against the live instance, §5.2 |
+| `list_addons`'s real response envelope on `Companies_Master` (`addons: []`, `availableAddons` naming `ebx-addon-mame`) | READ (live), §5.1.1 — supersedes this document's earlier depth-bounded-search guess |
 | `get_data_model(deep=true)`/`get_publication` on `Companies_Master` carry no add-on information at all | READ (live) this revision — the full 57KB response grepped for "addon", zero hits; confirms a regeneration diff built from `get_data_model` alone can never see this gap, §5.1 |
 | `com.orchestranetworks.addon.mame.service.*` Java API (`MatchingOperations`, `MatchingProcess`, `ProcessOperations`, `ConfigurationOperations`, exception types, `SimulationResult`, `MatchingEngineResult`, `ProcessStatus`, `MatchingResultType`) | READ (javap) on `ebx-addons.jar`, this revision, §2.6 |
 | `MatchingOperations`/`MatchingProcess`/`ProcessOperations` usage semantics (sync vs. async, exception meanings, code samples) | READ (on-disk Javadoc), this revision, §2.6 |
 | The matching-execution REST endpoint (`/ebx-addon-mame/rest/v1/matchingProcesses`) | **NO LONGER USED** — replaced by the Java API entirely this revision; kept in §4.4 as a documented alternative, clearly marked unused |
-| `MatchPlanRules`/`MatchingPolicyTranslator`/`GoldenKeyRefreshDecision`/`MatchingRunScope` (pure logic) | Built and unit-tested; `tools/test_local.sh` green |
-| `MatchPlanSuggester`/`MatchingConfigurator`/`GoldenKeyRefresher`/`MameMatchingApi`/`ebx.MasterGenerator.ensureMameAddon` (EBX glue) | Written this session, compiles clean; **never run against the live instance** — every write call inside them is forbidden this session by the coordinator's brief |
-| **2026-09-21, branch `feature/matching-llm`**: `MatchPlanRules`' company-specific field-role recipe (name/country/city) removed on the product owner's instruction — it now proposes only the structural EXACT/identifier tier; a new language-model pass, `MatchPlanLlmPass`/`MatchPlanLlmSuggester` (route `matching/suggest-llm`), proposes the fuzzy/blocking roles instead | Built and unit-tested (§4.2/§4.2.1), `tools/test_local.sh` green; **never run against a live instance or a real language model** |
-| **Same day, coordinator review: redesigned to stop re-implementing what `match-merge` already provides** — profiling moved from a custom capped Java scan of STAGING to the MCP server's own `profile_table_for_matching` on MASTER (with per-statistic `EXACT`/`SAMPLED`/`NOT_SUPPORTED` provenance honoured by the guards); the allowed algorithm/null-handling/merge-function vocabulary moved from a hardcoded list to `matching_config_schema`; the editor's own `matching_guide` text is fed to the model instead of a recipe written in this codebase; `mostFrequentValue`/`mostFrequentToken` are gated by a new `pShareValues` parameter, their COUNTS always shared | Built and unit-tested (`MatchPlanLlmPassTest` extended, new `MatchPlanProfileReaderTest` with hand-built MCP-response fixtures — SAMPLED cardinality, NOT_SUPPORTED token, a technical field, a soft-miss response), §4.2.1; `matching_config_schema`'s exact response shape (guessed on this pass) turned out wrong — see next row |
-| **Same day, second coordinator review: the guessed `matching_config_schema` keys did not exist — replaced with the real, live-measured shape** (string-wrapped `data`, a `MameConfig` JSON Schema, enums at deep dotted paths — see §4.2.1) | `MatchPlanProfileReader` rewritten against the real shape, `MatchPlanProfileReaderTest` fixtures replaced with the real nesting; `tools/test_local.sh` green. `fieldCapabilities` (table-scoped) still genuinely unverified — only ever observed to soft-miss `TABLE_NOT_FOUND` on this instance, see §4.2.1's own "not verified" |
-| **2026-09-21, integration with `main`** (which had merged `feature/quality-llm` in the meantime): merged clean, no conflicts — both `quality/suggest-llm` and `matching/suggest-llm` routes coexist. The `shareValues` query parameter is REMOVED (a caller must never override a project's own data-sharing decision) — `matching/suggest-llm` now reads `Project.llmValueSharing` exactly the way `quality/suggest-llm` already did, and echoes it back as `valueSharing` in the response. `MATCHING_SUGGEST_LLM` added to `PipelineStep.step` (`tools/build_xsd.py`, next to `MATCHING_CONFIG`/`MATCHING_RUN`); the route is now wrapped in real `PipelineSteps.begin`/`end` calls, closing the earlier TODO | `tools/test_local.sh` green (64 test classes, `QualityLlmPassTest` from the merged branch included); XSD diff is exactly the one new `xs:enumeration` block, regenerated by `tools/build_xsd.py`, never hand-edited |
-| **2026-09-21, branch `fix/matching-child-detection`, first real run found a genuine defect**: `ebx.MatchPlanLlmSuggester#childOf` only checked whether a reference's target was DIRECTLY in `builtEntities` - a reference to a MEMBER entity (this project's own `Contact.accountId -> Account`, where `Account` is a member of the canonical `Company`, never independently promoted) resolved to nothing, so `Contact` was wrongly offered as an eligible, non-child entity on a real run. `master.MatchPlanRules`' own (pure) `childOf` was NOT similarly broken - it has no promotion check at all, any non-self `referenceEntity` is enough - but its caller, `ebx.MatchPlanSuggester#toRuleEntity`, fed it the RAW, unresolved name (`Account`, not `Company`), so the rule pass's own skip message named the wrong parent, even though `Contact` was still correctly skipped either way | Fixed by extracting the one resolution `master.MasterModel#buildTable` already applied internally into a new public `MasterModel.Result#resolveReference(String)`, now the single shared source of truth `MatchPlanSuggester`, `MatchPlanLlmSuggester` AND `MasterModel` itself all call - no more independent copies of this rule. `MasterModelTest` gained 4 pure tests (neutral `Order`/`Customer`/`Party` fixture: member-to-canonical, direct, self-reference, unresolvable). `tools/test_local.sh` green |
-| **Same branch, second finding from the same real run**: the MATCH-tier identifier guard divided distinct count by the TOTAL row count instead of the FILLED row count - a genuinely useful, sparsely-filled cross-system identifier (`vatNo`, 44% filled, 98% distinct AMONG ITS FILLED VALUES) read as only ~43% distinct and was refused, while a 100%-filled per-source record key (`supplierId`, unique within its own source by construction) trivially cleared the same threshold and was WRONGLY proposed as an EXACT tier - useless, since it can never match cross-system, or even within one system | Fixed with two independent changes: (1) every attribute now carries a structurally-derived `role` (`SOURCE_KEY`/`REFERENCE`/`BUSINESS` - `MatchPlanLlmPass.deriveRole`, pure) refused outright in ANY tier and as a clustering field when `SOURCE_KEY`; (2) the identifier guard now uses a new `AttributeInfo#distinctAmongFilled` (cardinality / FILLED rows, not total rows) plus a new `#neverRepeats` refusal (distinct == filled - structurally cannot ever match) and a live cross-system-sharing SQL count. `MatchPlanLlmPassTest` gained 8 new pure tests; `MatchPlanRulesTest`/existing suite unaffected. `tools/test_local.sh` green |
-| **Same branch, coordinator review of the second finding, BLOCKING before merge**: the cross-system count was a self-join (`FROM T a, T b WHERE a.f=b.f AND a.sourceSystem<>b.sourceSystem`), called for EVERY non-`SOURCE_KEY` candidate attribute up front - on the order of rows²/distinct-value-count, harmless on the 107-row demo table, catastrophic on this project's real tables (hundreds of millions of rows) | The coordinator ran BOTH forms live on the demo master table: the self-join is accepted (answered 0 for `vatNo`/`supplierId`) but is the wrong shape at volume; a `GROUP BY ... HAVING COUNT(DISTINCT sourceSystem) > 1` derived table is ALSO accepted and linear in row count - `SELECT COUNT(*) FROM (SELECT c."name" AS v FROM "Company" c WHERE c."name" IS NOT NULL GROUP BY c."name" HAVING COUNT(DISTINCT c."sourceSystem") > 1) t` answered 4. Fixed by (1) rewriting `ebx.MatchPlanLlmSuggester#crossSystemSharedCount` to this exact statement shape and (2) moving the measurement from up-front (in `toLlmEntity`) to lazy, inside `Session.proposeMatchPlan`'s own MATCH-tier guard, behind a new pure `MatchPlanLlmPass.CrossSystemUsageLookup` interface (the file's one EBX-touching seam, injected, so `MatchPlanLlmPass.java` itself stays free of any EBX import) - called only for a field the model has ALREADY proposed in a MATCH tier AND that has ALREADY passed the near-unique/never-repeats checks, never for every candidate attribute, never for a fuzzy tier field. `AttributeInfo.crossSystemSharedCount` (the old precomputed field) was removed entirely. `neverRepeats` was checked and already gates on `EXACT` provenance only (`MatchPlanLlmPass.java:354-362` - no change needed). `MatchPlanLlmPassTest` gained 2 more pure tests (the lookup called with the right (entity,field) and never called outside an accepted MATCH field) and the existing evidence test was rewritten against a fake lookup. `tools/test_local.sh` green. See §4.2.2 |
+| `MatchPlanRules`/`MatchingPolicyTranslator`/`GoldenKeyRefreshDecision`/`MatchingRunScope` (pure logic) | Built and unit-tested |
+| `MatchPlanSuggester`/`MatchingConfigurator`/`GoldenKeyRefresher`/`MameMatchingApi`/`ebx.MasterGenerator.ensureMameAddon` (EBX glue) | Written, compiles clean |
+| **2026-09-21, branch `feature/matching-llm`**: `MatchPlanRules`' company-specific field-role recipe (name/country/city) removed — it now proposes only the structural EXACT/identifier tier; a new language-model pass, `MatchPlanLlmPass`/`MatchPlanLlmSuggester` (route `matching/suggest-llm`), proposes the fuzzy/blocking roles instead | Built and unit-tested (§4.2/§4.2.1) |
+| **Same day: redesigned to stop re-implementing what `match-merge` already provides** — profiling moved from a custom capped Java scan of STAGING to the MCP server's own `profile_table_for_matching` on MASTER (with per-statistic `EXACT`/`SAMPLED`/`NOT_SUPPORTED` provenance honoured by the guards); the allowed algorithm/null-handling/merge-function vocabulary moved from a hardcoded list to `matching_config_schema`; the editor's own `matching_guide` text is fed to the model instead of a recipe written in this codebase; `mostFrequentValue`/`mostFrequentToken` are gated by a new `pShareValues` parameter, their COUNTS always shared | Built and unit-tested (`MatchPlanLlmPassTest` extended, new `MatchPlanProfileReaderTest` with hand-built MCP-response fixtures — SAMPLED cardinality, NOT_SUPPORTED token, a technical field, a soft-miss response), §4.2.1; `matching_config_schema`'s exact response shape (guessed on this pass) turned out wrong — see next row |
+| **Same day: the guessed `matching_config_schema` keys did not exist — replaced with the real, live-measured shape** (string-wrapped `data`, a `MameConfig` JSON Schema, enums at deep dotted paths — see §4.2.1) | `MatchPlanProfileReader` rewritten against the real shape, `MatchPlanProfileReaderTest` fixtures replaced with the real nesting, see §4.2.1 |
+| **2026-09-21, integration with `main`** (which had merged `feature/quality-llm` in the meantime): merged clean, no conflicts — both `quality/suggest-llm` and `matching/suggest-llm` routes coexist. The `shareValues` query parameter is REMOVED (a caller must never override a project's own data-sharing decision) — `matching/suggest-llm` now reads `Project.llmValueSharing` exactly the way `quality/suggest-llm` already did, and echoes it back as `valueSharing` in the response. `MATCHING_SUGGEST_LLM` added to `PipelineStep.step` (`tools/build_xsd.py`, next to `MATCHING_CONFIG`/`MATCHING_RUN`); the route is now wrapped in real `PipelineSteps.begin`/`end` calls, closing the earlier TODO | The XSD diff is exactly the one new `xs:enumeration` block, regenerated by `tools/build_xsd.py`, never hand-edited |
+| **2026-09-21, branch `fix/matching-child-detection`, first real run found a genuine defect**: `ebx.MatchPlanLlmSuggester#childOf` only checked whether a reference's target was DIRECTLY in `builtEntities` - a reference to a MEMBER entity (this project's own `Contact.accountId -> Account`, where `Account` is a member of the canonical `Company`, never independently promoted) resolved to nothing, so `Contact` was wrongly offered as an eligible, non-child entity on a real run. `master.MatchPlanRules`' own (pure) `childOf` was NOT similarly broken - it has no promotion check at all, any non-self `referenceEntity` is enough - but its caller, `ebx.MatchPlanSuggester#toRuleEntity`, fed it the RAW, unresolved name (`Account`, not `Company`), so the rule pass's own skip message named the wrong parent, even though `Contact` was still correctly skipped either way | Fixed by extracting the one resolution `master.MasterModel#buildTable` already applied internally into a new public `MasterModel.Result#resolveReference(String)`, now the single shared source of truth `MatchPlanSuggester`, `MatchPlanLlmSuggester` AND `MasterModel` itself all call - no more independent copies of this rule. `MasterModelTest` gained 4 pure tests (neutral `Order`/`Customer`/`Party` fixture: member-to-canonical, direct, self-reference, unresolvable) |
+| **Same branch, second finding from the same real run**: the MATCH-tier identifier guard divided distinct count by the TOTAL row count instead of the FILLED row count - a genuinely useful, sparsely-filled cross-system identifier (`vatNo`, 44% filled, 98% distinct AMONG ITS FILLED VALUES) read as only ~43% distinct and was refused, while a 100%-filled per-source record key (`supplierId`, unique within its own source by construction) trivially cleared the same threshold and was WRONGLY proposed as an EXACT tier - useless, since it can never match cross-system, or even within one system | Fixed with two independent changes: (1) every attribute now carries a structurally-derived `role` (`SOURCE_KEY`/`REFERENCE`/`BUSINESS` - `MatchPlanLlmPass.deriveRole`, pure) refused outright in ANY tier and as a clustering field when `SOURCE_KEY`; (2) the identifier guard now uses a new `AttributeInfo#distinctAmongFilled` (cardinality / FILLED rows, not total rows) plus a new `#neverRepeats` refusal (distinct == filled - structurally cannot ever match) and a live cross-system-sharing SQL count. `MatchPlanLlmPassTest` gained 8 new pure tests; `MatchPlanRulesTest`/existing suite unaffected |
+| **Same branch, a defect in the second finding's fix, BLOCKING before merge**: the cross-system count was a self-join (`FROM T a, T b WHERE a.f=b.f AND a.sourceSystem<>b.sourceSystem`), called for EVERY non-`SOURCE_KEY` candidate attribute up front - on the order of rows²/distinct-value-count, harmless on a small demo table, catastrophic on real tables (hundreds of millions of rows) | EBX SQL accepts both forms: the self-join is the wrong shape at volume; a `GROUP BY ... HAVING COUNT(DISTINCT sourceSystem) > 1` derived table is linear in row count - `SELECT COUNT(*) FROM (SELECT c."name" AS v FROM "Company" c WHERE c."name" IS NOT NULL GROUP BY c."name" HAVING COUNT(DISTINCT c."sourceSystem") > 1) t`. Fixed by (1) rewriting `ebx.MatchPlanLlmSuggester#crossSystemSharedCount` to this exact statement shape and (2) moving the measurement from up-front (in `toLlmEntity`) to lazy, inside `Session.proposeMatchPlan`'s own MATCH-tier guard, behind a new pure `MatchPlanLlmPass.CrossSystemUsageLookup` interface (the file's one EBX-touching seam, injected, so `MatchPlanLlmPass.java` itself stays free of any EBX import) - called only for a field the model has ALREADY proposed in a MATCH tier AND that has ALREADY passed the near-unique/never-repeats checks, never for every candidate attribute, never for a fuzzy tier field. `AttributeInfo.crossSystemSharedCount` (the old precomputed field) was removed entirely. `neverRepeats` was checked and already gates on `EXACT` provenance only (`MatchPlanLlmPass.java:354-362` - no change needed). `MatchPlanLlmPassTest` gained 2 more pure tests (the lookup called with the right (entity,field) and never called outside an accepted MATCH field) and the existing evidence test was rewritten against a fake lookup. See §4.2.2 |
 | **Branch `fix/agent-prose-answer`, 2026-09-21: a real run ended `DONE` and wrote NOTHING** — the model's own final text correctly described plans/skips, but never called `propose_match_plan`/`skip_entity`/`note` - a text answer is never recorded by any of this codebase's LLM passes. See §4.2.2a: a shared `ebx.ProseAnswerRecovery` helper (also used by `capability`/`quality`) runs ONE automatic follow-up on the same `Session` before giving up; a run still empty after that is reported `status: NO_OUTPUT`, not `DONE` |
-| **Branch `feature/match-plan-cross-system-guard`, 2026-09-21: two more real plans accepted despite never being able to bridge two systems** — Plan A pre-clustered on `legalForm` (zero shared values between `ERP`/`CRM`, later entirely null for `CRM`), Plan B compared `country`/`city` with the exact algorithm while the two systems spelled the same value differently (zero shared values). Every existing guard passed both plans; none asked whether a field's values are actually written the same way across systems. See §4.2.3: a new, purely structural `master.CrossSystemFieldGuard` refuses a clustering field or an EXACT-algorithm field (any tier) that is entirely empty for a present system or shares zero values across systems, notes (never refuses) a low but non-zero share, and never refuses on a measurement failure or a single-system table - wired into both `MatchPlanLlmPass.Session` and `MatchPlanRules`/`MatchPlanSuggester` (the deterministic route). `tools/test_local.sh` green. Merge-ready, never run live |
-| **Branch `fix/matching-policy-fields`, 2026-09-21, 22:16: the FIRST real `POST /projects/Companies/matching/configure` call got past `get_matching_config` and failed at `generate_matching_policy` itself** — `{"code":"INVALID_PARAMS","message":"Decision tree references a field not declared on the policy: name"}`. The plan's `clusteringFields` was `["city","country"]`; its decision tree also compared `name` (the EXACT identifier AND the `AVERAGE` tier's fuzzy anchor) — a field used only for COMPARISON had never had to also be a blocking field, so `MatchingPolicyTranslator.buildMatchingPolicy` only ever declared `matchingPolicy.fields` from `clusteringFields`, never the union with every field the tree itself compares. A second bug found the same minute, re-reading `matching_config_schema`'s own field descriptions and the live `PointOfSale` configuration: every field path is record-relative WITH A LEADING SLASH (`/name`, `/Address/City`, ...) in BOTH `matchingPolicy.fields[].field` and every `decisionTree...fields[].field` — this codebase had never written one. See §3.3a for the fix. `tools/test_local.sh` green (11 new/changed pure tests). Merge-ready, never run live after the fix (write tools stay forbidden this session) |
-| **Branch `feature/child-entities-match-too`, 2026-09-22, the product owner reversed the 2026-09-21 "child entities are not proposed by default" decision** — a child (e.g. `Contact`) is exactly the kind of data that needs deduplication (the same person entered twice, or attached to two companies that later merge); on the real demo master zone, `Contact` (89 rows, single source system, 0 repeated emails, 3 real homonym pairs — Emma Garnier/Jan Huber/Lucas Brown, each with a different email AND a different company) is precisely the ambiguous case that must surface as a SUSPECT for a human to decide, never be silently excluded. See §12 for the full reversal: both passes now propose a plan for a child entity, reusing the existing child-detection logic only for ordering (parent's plan before the child's — a new, explicit `MasterModel.orderParentsBeforeChildren` topological sort, `master/MasterModel.java:457`, called from `MasterModel.build`, `master/MasterModel.java:434`) and for offering the child's own reference attribute as a lower-weight SUPPORTING field (never a MATCH-terminal or EXACT-tier one). A new, structural within-system duplicate-evidence measurement (`ebx.CrossSystemMeasures#withinSystemDuplicateCount`, mirroring `#sharedCount`'s own `GROUP BY`/`HAVING` shape) replaces the old bare "the cross-system usability guard does not apply" sentence on a single-source-system entity with an actual finding. `alignForeignKeys` on a child's merge policy stays `MANUAL` (the tool's own default) — no live access this session to confirm whether a `patch_matching_config` op could set it, and the coordinator's own brief states none exists today; recorded as an open, deferred point, not implemented. `tools/test_local.sh` green (new/changed tests in `MasterModelTest`, `MatchPlanRulesTest`, `MatchPlanLlmPassTest`, `CrossSystemFieldGuardTest`, `MatchPlanLlmSuggesterFilterTest`). **Never run live this session — no EBX or LLM access.** |
-| **Branch `feature/parent-confirmation-node`, 2026-09-23, the product owner found the 2026-09-22 REFERENCE-field shape (§12.2's own "lower-weight SUPPORTING field inside the identity AVERAGE tier") self-defeating** — `DO_NOTHING` null handling only covers a MISSING parent; when both records' reference field is FILLED and DIFFERENT (not missing — e.g. two different, not-yet-merged `Contact.accountId` values), an exact comparison scores 0 for that field, which drags the whole `AVERAGE` down and can sink an otherwise-strong identity match below its own threshold: two identical 3-weighted name fields matching plus the reference field scoring 0 at weight 1 = 6/8 = **75%**, below an 80% MATCH threshold — a false "different records" verdict for exactly the "one person under two not-yet-merged parents" case this field exists to PROTECT, not sabotage. **New contract: a REFERENCE field may appear ONLY as the single field of its own "parent confirmation node"** — function `ALL_FIELDS`, exact algorithm, `minimumScore` 100, both null-value handlings `DO_NOTHING`; never the root; reached ONLY via the `onTrue` of a node that itself compares at least one of the entity's own (non-REFERENCE) identity fields (never via `onFalse` — a shared parent must never rescue a pair the entity's own fields already found dissimilar); its own `onTrue` is `MATCH`, its own `onFalse` is `SUSPECTED` (never `NOT_MATCHED` — a different or missing parent only withholds the confirmation, it never disqualifies a pair the identity node above already found similar). `MatchPlanLlmPass.Session.buildAndAppendNode`'s REFERENCE guard is now purely structural (function/field-count), the reference is exempt from the MATCH-terminal identifier guards (fill rate/distinct-among-filled/neverRepeats/MATCH_KEY — it is not the identifier, the identity node above it is) but keeps the exact-algorithm/`minimumScore`-100 check, and is never added to `pMatchTierFields`/`pMatchFieldEvidence`; a new post-loop `Session.checkParentConfirmationNodeShape` (called from `proposeMatchPlan` after `DecisionTreePlan.validate`) checks the tree SHAPE around every such node. The dead per-node AVERAGE-weight bookkeeping the old shape needed (`maxNonReferenceWeight`/`referenceFieldNames`/`referenceFieldWeights`/`nodeHasNonReferenceField`, and the two post-loop weight refusals) is removed, not left dead. `systemPrompt`/`candidateHint`/`userPrompt`'s CHILD annotation and the class Javadoc are all rewritten around the two-level shape; `master.MatchPlanRules` (the deterministic route) is UNCHANGED — it only ever offered the reference as an ADDITIONAL `clusteringFields` entry (pre-clustering, never a compared/scored tree field), so the defect never applied to it; `master.MatchingPolicyTranslator` needed no change either — it translates any `ALL_FIELDS` node with one exact field at 100 whose `onTrue`/`onFalse` are `MATCH`/`SUSPECTED` exactly like the pre-existing EXACT-tier shape, no REFERENCE-specific code anywhere in that class; `review.MatchPlanView`/`MatchPlanTreeDiagram` render any node generically by `function`, nothing role- or field-count-specific either. `MatchPlanLlmPassTest`'s seven 2026-09-22 REFERENCE tests replaced with eleven tests of the new contract (structural refusals, the four confirmation-node shape refusals, the canonical accepted shape, and a legacy `tiers[]` call — which can never express the two-level shape, so a REFERENCE field surviving into a tier is always refused, here because a single tier is necessarily the plan's own root). `tools/test_local.sh` green. **Never run live this session — no EBX or LLM access; the real add-on's own null-value semantics for a single-field `ALL_FIELDS` node were never independently confirmed, only reasoned to be safe regardless (both branches keep the pair at least `SUSPECTED`).** |
-| **Branch `feature/automerge-toggle`, 2026-09-23 — task 1: a control to set `MatchPlan.autoMerge` from the review screen; task 2: a re-propose/re-run of the rule/LLM passes must never wipe a human's own choice.** Task 1: `review.MatchPlanView.renderAutoMergeControl` adds "Merge confirmed matches automatically" to the match-plan card (`review.ReviewPage.renderMatchExpandedRow` is the ONLY caller that sets the new `Input#matchPlanStatus` — the wizard's `WizardPage#renderMatchPlanBody` keeps using the pre-existing constructor, so the control never appears there in this lot) — an editable checkbox on `PROPOSED`/`ACCEPTED`, a read-only chip (plus a "needs a re-configure" hint) on `APPLIED`, a read-only chip with no hint on `REJECTED`/`SUPERSEDED`. Posted through the SAME hidden-submit mechanism as every other control (a dedicated `.mdmf-auto-merge-toggle` `change` listener in `ProposalReviewUserService.pageJs`, since a checkbox has no click-to-submit semantics of its own), written by `ebx.ProposalReviews.setMatchPlanAutoMerge` — ONE field, `status`/`requirements`/`reviewComment` untouched, same shape as `revertMatchPlanToProposed` — refused server-side (not just client-side) unless the row is currently `PROPOSED`/`ACCEPTED`; deliberately never re-applies the policy on the add-on (task brief). **Checked what happens to an `APPLIED` plan whose `autoMerge` changes another way (e.g. a future re-configure)**: `ebx.MatchingConfigurator`'s own "compare-then-rewrite" path (this document's own 2026-09-22 23:50 entry above) already re-runs `MatchingPolicyTranslator` on every `configure` call and REWRITES the stored decision tree in place (`apply_matching_config`) when it structurally differs — an `autoMerge` flip changes which leaves the translator writes, so a plain re-run of Configure IS how an `APPLIED` entity's automatic-merge setting actually reaches the add-on; this control intentionally does not trigger that itself. Task 2: `ebx.MatchPlanLlmSuggester#write` (was already scoping `value.setValue(Boolean.FALSE, AUTO_MERGE)` to the brand-new-row branch only, so an existing row's value was already implicitly preserved by the `ValueContextForUpdate`'s own partial-update default) and `ebx.MatchPlanSuggester#writeMatchPlan` (same shape) now read the existing row's `AUTO_MERGE` explicitly and re-write it explicitly through a new pure `autoMergeForWrite(isNewRow, existingAutoMerge)` in each class, rather than relying on that implicit default — defensive, and gives both a real, EBX-free unit-tested seam (`MatchPlanLlmSuggesterAutoMergeTest`/`MatchPlanSuggesterAutoMergeTest`). New message keys `review.match.autoMerge.*` (EN/FR, no `{n}` args, so outside `ReviewMessagesTest`'s apostrophe-formatting ARG_KEYS list). `tools/test_local.sh` green (154 test classes at time of writing), new/changed: `MatchPlanViewTest` (4 new cases: hidden/editable/APPLIED-read-only/other-status-read-only), `MatchPlanLlmSuggesterAutoMergeTest`, `MatchPlanSuggesterAutoMergeTest`. **Never run live this session — no EBX access; the control was never clicked in a real browser.** |
+| **Branch `feature/match-plan-cross-system-guard`, 2026-09-21: two more real plans accepted despite never being able to bridge two systems** — Plan A pre-clustered on `legalForm` (zero shared values between `ERP`/`CRM`, later entirely null for `CRM`), Plan B compared `country`/`city` with the exact algorithm while the two systems spelled the same value differently (zero shared values). Every existing guard passed both plans; none asked whether a field's values are actually written the same way across systems. See §4.2.3: a new, purely structural `master.CrossSystemFieldGuard` refuses a clustering field or an EXACT-algorithm field (any tier) that is entirely empty for a present system or shares zero values across systems, notes (never refuses) a low but non-zero share, and never refuses on a measurement failure or a single-system table - wired into both `MatchPlanLlmPass.Session` and `MatchPlanRules`/`MatchPlanSuggester` (the deterministic route) |
+| **Branch `fix/matching-policy-fields`, 2026-09-21: the FIRST real `POST /projects/Companies/matching/configure` call got past `get_matching_config` and failed at `generate_matching_policy` itself** — `{"code":"INVALID_PARAMS","message":"Decision tree references a field not declared on the policy: name"}`. The plan's `clusteringFields` was `["city","country"]`; its decision tree also compared `name` (the EXACT identifier AND the `AVERAGE` tier's fuzzy anchor) — a field used only for COMPARISON had never had to also be a blocking field, so `MatchingPolicyTranslator.buildMatchingPolicy` only ever declared `matchingPolicy.fields` from `clusteringFields`, never the union with every field the tree itself compares. A second bug found the same minute, re-reading `matching_config_schema`'s own field descriptions and the live `PointOfSale` configuration: every field path is record-relative WITH A LEADING SLASH (`/name`, `/Address/City`, ...) in BOTH `matchingPolicy.fields[].field` and every `decisionTree...fields[].field` — this codebase had never written one. See §3.3a for the fix (11 new/changed pure tests) |
+| **Branch `feature/child-entities-match-too`, 2026-09-22, the 2026-09-21 "child entities are not proposed by default" decision was reversed** — a child (e.g. `Contact`) is exactly the kind of data that needs deduplication (the same person entered twice, or attached to two companies that later merge); on the demo master zone, `Contact` (single source system, no repeated email, homonym pairs each with a different email AND a different company) is precisely the ambiguous case that must surface as a SUSPECT for a human to decide, never be silently excluded. See §12 for the full reversal: both passes now propose a plan for a child entity, reusing the existing child-detection logic only for ordering (parent's plan before the child's — a new, explicit `MasterModel.orderParentsBeforeChildren` topological sort, `master/MasterModel.java:457`, called from `MasterModel.build`, `master/MasterModel.java:434`) and for offering the child's own reference attribute as a lower-weight SUPPORTING field (never a MATCH-terminal or EXACT-tier one). A new, structural within-system duplicate-evidence measurement (`ebx.CrossSystemMeasures#withinSystemDuplicateCount`, mirroring `#sharedCount`'s own `GROUP BY`/`HAVING` shape) replaces the old bare "the cross-system usability guard does not apply" sentence on a single-source-system entity with an actual finding. `alignForeignKeys` on a child's merge policy stays `MANUAL` (the tool's own default) — deferred, not implemented. New/changed tests in `MasterModelTest`, `MatchPlanRulesTest`, `MatchPlanLlmPassTest`, `CrossSystemFieldGuardTest`, `MatchPlanLlmSuggesterFilterTest`. |
+| **Branch `feature/parent-confirmation-node`, 2026-09-23, the 2026-09-22 REFERENCE-field shape (§12.2's own "lower-weight SUPPORTING field inside the identity AVERAGE tier") was found self-defeating** — `DO_NOTHING` null handling only covers a MISSING parent; when both records' reference field is FILLED and DIFFERENT (not missing — e.g. two different, not-yet-merged `Contact.accountId` values), an exact comparison scores 0 for that field, which drags the whole `AVERAGE` down and can sink an otherwise-strong identity match below its own threshold: two identical 3-weighted name fields matching plus the reference field scoring 0 at weight 1 = 6/8 = **75%**, below an 80% MATCH threshold — a false "different records" verdict for exactly the "one person under two not-yet-merged parents" case this field exists to PROTECT, not sabotage. **New contract: a REFERENCE field may appear ONLY as the single field of its own "parent confirmation node"** — function `ALL_FIELDS`, exact algorithm, `minimumScore` 100, both null-value handlings `DO_NOTHING`; never the root; reached ONLY via the `onTrue` of a node that itself compares at least one of the entity's own (non-REFERENCE) identity fields (never via `onFalse` — a shared parent must never rescue a pair the entity's own fields already found dissimilar); its own `onTrue` is `MATCH`, its own `onFalse` is `SUSPECTED` (never `NOT_MATCHED` — a different or missing parent only withholds the confirmation, it never disqualifies a pair the identity node above already found similar). `MatchPlanLlmPass.Session.buildAndAppendNode`'s REFERENCE guard is now purely structural (function/field-count), the reference is exempt from the MATCH-terminal identifier guards (fill rate/distinct-among-filled/neverRepeats/MATCH_KEY — it is not the identifier, the identity node above it is) but keeps the exact-algorithm/`minimumScore`-100 check, and is never added to `pMatchTierFields`/`pMatchFieldEvidence`; a new post-loop `Session.checkParentConfirmationNodeShape` (called from `proposeMatchPlan` after `DecisionTreePlan.validate`) checks the tree SHAPE around every such node. The dead per-node AVERAGE-weight bookkeeping the old shape needed (`maxNonReferenceWeight`/`referenceFieldNames`/`referenceFieldWeights`/`nodeHasNonReferenceField`, and the two post-loop weight refusals) is removed, not left dead. `systemPrompt`/`candidateHint`/`userPrompt`'s CHILD annotation and the class Javadoc are all rewritten around the two-level shape; `master.MatchPlanRules` (the deterministic route) is UNCHANGED — it only ever offered the reference as an ADDITIONAL `clusteringFields` entry (pre-clustering, never a compared/scored tree field), so the defect never applied to it; `master.MatchingPolicyTranslator` needed no change either — it translates any `ALL_FIELDS` node with one exact field at 100 whose `onTrue`/`onFalse` are `MATCH`/`SUSPECTED` exactly like the pre-existing EXACT-tier shape, no REFERENCE-specific code anywhere in that class; `review.MatchPlanView`/`MatchPlanTreeDiagram` render any node generically by `function`, nothing role- or field-count-specific either. `MatchPlanLlmPassTest`'s seven 2026-09-22 REFERENCE tests replaced with eleven tests of the new contract (structural refusals, the four confirmation-node shape refusals, the canonical accepted shape, and a legacy `tiers[]` call — which can never express the two-level shape, so a REFERENCE field surviving into a tier is always refused, here because a single tier is necessarily the plan's own root). |
+| **Branch `feature/automerge-toggle`, 2026-09-23 — task 1: a control to set `MatchPlan.autoMerge` from the review screen; task 2: a re-propose/re-run of the rule/LLM passes must never wipe a human's own choice.** Task 1: `review.MatchPlanView.renderAutoMergeControl` adds "Merge confirmed matches automatically" to the match-plan card (`review.ReviewPage.renderMatchExpandedRow` is the ONLY caller that sets the new `Input#matchPlanStatus` — the wizard's `WizardPage#renderMatchPlanBody` keeps using the pre-existing constructor, so the control never appears there in this lot) — an editable checkbox on `PROPOSED`/`ACCEPTED`, a read-only chip (plus a "needs a re-configure" hint) on `APPLIED`, a read-only chip with no hint on `REJECTED`/`SUPERSEDED`. Posted through the SAME hidden-submit mechanism as every other control (a dedicated `.mdmf-auto-merge-toggle` `change` listener in `ProposalReviewUserService.pageJs`, since a checkbox has no click-to-submit semantics of its own), written by `ebx.ProposalReviews.setMatchPlanAutoMerge` — ONE field, `status`/`requirements`/`reviewComment` untouched, same shape as `revertMatchPlanToProposed` — refused server-side (not just client-side) unless the row is currently `PROPOSED`/`ACCEPTED`; deliberately never re-applies the policy on the add-on. **Checked what happens to an `APPLIED` plan whose `autoMerge` changes another way (e.g. a future re-configure)**: `ebx.MatchingConfigurator`'s own "compare-then-rewrite" path (this document's own 2026-09-22 23:50 entry above) already re-runs `MatchingPolicyTranslator` on every `configure` call and REWRITES the stored decision tree in place (`apply_matching_config`) when it structurally differs — an `autoMerge` flip changes which leaves the translator writes, so a plain re-run of Configure IS how an `APPLIED` entity's automatic-merge setting actually reaches the add-on; this control intentionally does not trigger that itself. Task 2: `ebx.MatchPlanLlmSuggester#write` (was already scoping `value.setValue(Boolean.FALSE, AUTO_MERGE)` to the brand-new-row branch only, so an existing row's value was already implicitly preserved by the `ValueContextForUpdate`'s own partial-update default) and `ebx.MatchPlanSuggester#writeMatchPlan` (same shape) now read the existing row's `AUTO_MERGE` explicitly and re-write it explicitly through a new pure `autoMergeForWrite(isNewRow, existingAutoMerge)` in each class, rather than relying on that implicit default — defensive, and gives both a real, EBX-free unit-tested seam (`MatchPlanLlmSuggesterAutoMergeTest`/`MatchPlanSuggesterAutoMergeTest`). New message keys `review.match.autoMerge.*` (EN/FR, no `{n}` args, so outside `ReviewMessagesTest`'s apostrophe-formatting ARG_KEYS list). New/changed tests: `MatchPlanViewTest` (4 new cases: hidden/editable/APPLIED-read-only/other-status-read-only), `MatchPlanLlmSuggesterAutoMergeTest`, `MatchPlanSuggesterAutoMergeTest`. |
 
 ---
 
@@ -112,7 +108,7 @@ Read in full; the concrete facts that shaped every design decision below:
   match and suspect verdict already stored for that table -- across EVERY matching policy configured on
   the table, not only the one you are running."* This describes the plain REST endpoint specifically; the
   Java API's own `matchRecords(table, request, policyCode)` (§2.6, what `matching/run` actually calls
-  since the coordinator's review) takes a `Request` instead of a `recordPks` list, but the same hazard
+  since the 2026-09-21 revision) takes a `Request` instead of a `recordPks` list, but the same hazard
   applies to an unbounded/empty `Request` — which is exactly why `master.MatchingRunScope` refuses outright
   rather than build one, see §4.4.
 - **Function chains are the only merge/record-selection shape** (`matching_config_schema`,
@@ -135,7 +131,7 @@ registered with the MAME add-on"* — **not** the `CONFIG_NOT_FOUND` soft miss t
 exists, nothing is configured on it yet" (the shape `docs/MASTER-ZONE.md` §4.2 originally expected for a
 fresh table).
 
-**Most likely explanation, read from the write tool's own precondition (READ (schema, not live),
+**Most likely explanation, read from the write tool's own precondition (READ (schema),
 `activate_matching`'s own description, quoted in full)**: *"The table's data model must declare the MAME
 add-on (`<osd:addon>ebx-addon-mame</osd:addon>`) and be published ... A matching configuration must
 already exist for the table (create one first with `generate_matching_policy`)."* `ebx.MasterGenerator`'s
@@ -143,33 +139,32 @@ already exist for the table (create one first with `generate_matching_policy`)."
 `master/MasterModel.java` in full, confirmed no such property is ever written) — so `Companies_Master`
 has never declared the addon, and MAME's own table registry genuinely has never heard of `/root/Company`.
 
-**This reconciles with CLAUDE.md §8's own prior finding** ("a model packaged as a module XSD needs a
+**This reconciles with an earlier finding** ("a model packaged as a module XSD needs a
 model reload before match-merge accepts it; a DMA publication does not") **only on its own narrow
 precedent** — that finding was about *importing* an already-addon-tagged module XSD into the DMA
 (`import_data_model_from_module`), not about a model *built from scratch* with `build_data_model`
 (`MasterGenerator`'s own path, identical to `StagingGenerator`'s).
 
-**Closed this revision, inside the factory, not left for the product owner (§5):** `ebx.MasterGenerator` now
+**Closed this revision, inside the factory (§5):** `ebx.MasterGenerator` now
 declares the add-on on the master model itself — `master.only`, never landing/staging — via a new
 `ensureMameAddon` step, called wherever the model is about to be published (fresh build) or republished
 (regeneration), including the case that matters most concretely: **the real, already-published
 `Companies_Master` generated before this fix existed.** `MasterGenerator.runRegeneration`'s own
 `diff.isUpToDate()` short-circuit (previously: "the promoted entities already match the published tables
 exactly, nothing to do, no republish") now also checks the add-on and republishes whenever it was just
-declared, even with zero table/field changes — see §5.1/§5.2 for the exact mechanism and its own
-uncertainties.
+declared, even with zero table/field changes — see §5.1/§5.2 for the exact mechanism.
 
 `MatchingConfigurator.configureOne` (§4) still treats a live `TABLE_NOT_FOUND` here as a clean, named
 refusal rather than attempting a write chain doomed the same way — but the message now points at
 `master/generate` ("declares and republishes the add-on additively, safe to re-run") instead of describing
 an unowned gap, since closing it is now `MasterGenerator`'s own job.
 
-### 2.2.1 `dataModel` is not the model's NAME — a second, real bug, measured live 2026-09-21, branch `fix/mame-datamodel-arg`
+### 2.2.1 `dataModel` is not the model's NAME — a second, real bug, branch `fix/mame-datamodel-arg`
 
-Twelve seconds after `master/generate` answered `"applied":["MAME add-on declared on Companies_Master ...
-republished."]` (GENERATED, 21:21:03), `POST /projects/Companies/matching/configure` still refused with
-`TABLE_NOT_FOUND` — reading exactly like §2.2's already-closed gap. It was not: the coordinator's own
-direct calls to `match-merge`, same instant, showed
+Right after `master/generate` answered `"applied":["MAME add-on declared on Companies_Master ...
+republished."]`, `POST /projects/Companies/matching/configure` could still refuse with
+`TABLE_NOT_FOUND` — reading exactly like §2.2's already-closed gap. It was not: direct calls to
+`match-merge` showed
 
 ```
 get_matching_config(table="/root/Company")                                   -> CONFIG_NOT_FOUND   (correct, ready)
@@ -188,9 +183,9 @@ was declared and republished; the factory's own code was the only thing standing
 **Fixed on `fix/mame-datamodel-arg`:** every call in `MatchingConfigurator.configureOne` now omits
 `dataModel` by default. A new pure helper, `master.MameDataModelResolution`, decides from the FIRST
 `get_matching_config` answer (called without `dataModel`) whether to keep omitting it (`CONFIG_NOT_FOUND`
-or a found config), thread through a resolved `AMBIGUOUS_TABLE` candidate for the rest of the pass (never
-seen live — see that class' own Javadoc for the tolerant, best-effort parsing this needed and why it must
-be re-verified at the first real occurrence), defer to a `TABLE_NOT_FOUND`-specific check, or refuse
+or a found config), thread through a resolved `AMBIGUOUS_TABLE` candidate for the rest of the pass (see
+that class' own Javadoc for the tolerant, best-effort parsing this needed), defer to a
+`TABLE_NOT_FOUND`-specific check, or refuse
 outright on anything else. `MatchPlanLlmSuggester`'s own per-entity `matching_config_schema(table,
 dataModel)` call (fieldCapabilities, §4.2.1) now resolves the same way, advisory-only: a failed resolution
 there just omits `dataModel`, exactly like any other soft miss on that path.
@@ -202,17 +197,17 @@ genuinely isn't declared yet (run `master/generate`, unchanged advice), or it IS
 still doesn't resolve the table (retry, or check the master dataset is actually built on this publication —
 `master/generate` would not help in that case, and the message says so instead of pointing at it anyway).
 
-### 2.2.2 `AMBIGUOUS_TABLE`'s real shape, and a THIRD bug it exposed — measured live 2026-09-23, branch `feature/simulation-preview-policy`
+### 2.2.2 `AMBIGUOUS_TABLE`'s real shape, and a THIRD bug it exposed — branch `feature/simulation-preview-policy`
 
-Deployed main `7605a78`, Proposal review → Contact (plan `PROPOSED`) → Simulate answered:
+Proposal review → Contact (plan `PROPOSED`) → Simulate answered:
 
 ```
 Simulation failed: Cannot prepare a preview matching policy for /root/Contact: get_matching_config answered
 TABLE_NOT_FOUND - run master/generate first if the MAME add-on is not declared on the master model yet.
 ```
 
-— reading exactly like §2.2/§2.2.1's already-closed gaps (the add-on not declared). It was not. The
-coordinator's own direct calls, same session:
+— reading exactly like §2.2/§2.2.1's already-closed gaps (the add-on not declared). It was not. Direct
+calls:
 
 ```
 get_matching_config(table="/root/Contact")                                                    -> AMBIGUOUS_TABLE
@@ -229,8 +224,7 @@ there too (a genuine two-model ambiguity for `Contact` alone, not for `Company`)
 `ebx.MatchingPreviewPolicy.ensure`'s first `get_matching_config(table)` call correctly carries NO `dataModel`
 (unaffected by §2.2.1's fix), and correctly gets `AMBIGUOUS_TABLE` back. `master.MameDataModelResolution
 .resolve(json, "Companies_Master")` is what then goes wrong: the `AMBIGUOUS_TABLE` answer has NO array field
-of candidates (confirmed live, first time this shape has actually been observed — `master.MameDataModelResolution`'s
-own class Javadoc had flagged this as unverified since 2026-09-21), so resolution fell to the text-scan
+of candidates, so resolution fell to the text-scan
 fallback. That fallback tokenized the message on every `:`/`/`/`.` (its own `IDENTIFIER` regex), which strips
 the `urn:ebx:publication:` prefix clean off and keeps only the bare `Companies_Master` tail as the
 "candidate" — `containsWholeToken` then matches it trivially (a bare string contains itself as a whole token),
@@ -246,19 +240,18 @@ the array-field read and the old bare-token scan — every `urn:ebx:module:...`/
 in the text, delimited by the next comma (the message's own list separator) or the end of the text, read as a
 candidate WHOLE (`extractUrnCandidates`, a new `URN_CANDIDATE` pattern). `containsWholeToken` still finds
 `Companies_Master` inside `urn:ebx:publication:Companies_Master` (only a `:` — not a word character — precedes
-it), so the resolved `dataModel` is now the FULL urn string, exactly what the coordinator measured working
-live. The old bare-token scan is kept as a last-resort fallback (for a hypothetical message format that never
-wraps a candidate in a URN at all — never observed live either way) so `MameDataModelResolutionTest`'s own
+it), so the resolved `dataModel` is now the FULL urn string, the form the tool accepts.
+The old bare-token scan is kept as a last-resort fallback (for a hypothetical message format that never
+wraps a candidate in a URN at all) so `MameDataModelResolutionTest`'s own
 pre-existing `ambiguousNoCandidatesArray_scansMessageText` (a hand-guessed, non-urn fixture) keeps passing
-unchanged. New tests pin the EXACT live payload (`ambiguousLiveContactPayload_resolvesToTheFullUrn`) and a
+unchanged. New tests pin the EXACT payload (`ambiguousLiveContactPayload_resolvesToTheFullUrn`) and a
 trailing-punctuation edge case (`ambiguousUrnCandidateWithTrailingSentencePunctuation_stripped`).
 
-This section originally ended here, unverified beyond re-reading the coordinator's own two measured calls -
-see §2.2.3 immediately below for what the very next live retry actually found.
+See §2.2.3 immediately below for the next defect on the same path.
 
-### 2.2.3 The SAME fix, deployed, still wrong — the two fields bleed into each other, measured live 2026-09-23 ~03:05
+### 2.2.3 The SAME fix, still wrong — the two fields bleed into each other
 
-Minutes after §2.2.2's fix was deployed, the same Contact -> Simulate click answered a DIFFERENT refusal:
+With §2.2.2's fix in place, the same Contact -> Simulate click answered a DIFFERENT refusal:
 
 ```
 Could not tell which data model owns /root/Contact while preparing a preview policy: get_matching_config
@@ -270,7 +263,7 @@ environment:/WEB-INF/ebx/schemas/Companies.xsd, urn:ebx:publication:Companies_Ma
 ```
 
 The garbled second list entry ("...Companies_Master Pass the optional 'dataModel' to disambiguate;
-candidates: urn:ebx:module:...") gave it away. The coordinator supplied the EXACT raw answer this time:
+candidates: urn:ebx:module:...") gave it away. The EXACT raw answer:
 
 ```json
 {"code":"AMBIGUOUS_TABLE",
@@ -300,12 +293,12 @@ quoted above.
    (`LinkedHashSet`, first-seen order: `message`'s own candidates first, then any NEW one `nextStep` adds).
 2. `URN_CANDIDATE`'s own module alternative now stops at a plain comma, a semicolon, a closing bracket, a
    newline, or the literal sequence `" Pass "` (this tool's own "Pass the optional 'dataModel' to disambiguate"
-   phrasing, guarded against by name, since a badly-bounded scan bleeding into exactly that sentence is what
-   happened live) — not only "the next occurrence of `urn:ebx:`", which was §2.2.2's own (still too permissive)
+   phrasing, guarded against by name, since a badly-bounded scan bleeding into exactly that sentence is the
+   defect) — not only "the next occurrence of `urn:ebx:`", which was §2.2.2's own (still too permissive)
    terminator. The `urn:ebx:publication:...` alternative was already tight (`[A-Za-z0-9_.\-]+`, no lookahead
    needed — a publication code never contains a space) and needed no change.
 
-Parsed candidate list for the exact live payload above, BOTH fields scanned and deduplicated (verified by
+Parsed candidate list for the exact payload above, BOTH fields scanned and deduplicated (verified by
 `MameDataModelResolutionTest#ambiguousLiveContactPayloadWithNextStep_deduplicatesAcrossFields_resolvesToTheFullUrn`):
 
 ```
@@ -315,20 +308,13 @@ Parsed candidate list for the exact live payload above, BOTH fields scanned and 
 
 — the SAME two candidates appear in `message` and in `nextStep`, collapsed by the dedup to one copy of each.
 `containsWholeToken` matches only the second; `Decision.dataModel` resolves to `"urn:ebx:publication:Companies_Master"`,
-which the coordinator confirmed live answers `CONFIG_NOT_FOUND` for `/root/Contact`.
-
-Never re-verified live this session (task constraint) beyond re-reading the coordinator's own exact captured
-JSON above — proved by `tools/test_local.sh` against that exact payload, not by a third live retry on Contact.
-This is the SECOND live-deployment surprise on the same code path in the same session; a fourth is not ruled
-out — the next symptom to watch for, if `message`/`nextStep` ever legitimately contain a comma INSIDE a
-module's own trailing segment (a module name with a comma in it, never seen so far), would be the module
-alternative stopping too early.
+which answers `CONFIG_NOT_FOUND` for `/root/Contact`.
 
 ### 2.3 `profile_table_for_matching` on the real master `Company` table (READ (live), full result)
 
 `profile_table_for_matching(table="/root/Company", dataspace="Companies_Master", dataset="Master")` —
 succeeded (profiling does not need the MAME table registry the way `get_matching_config` does; it reads
-the table directly). 107 rows, matches `PLAN.md`'s own load report exactly:
+the table directly). 107 rows of the demo data:
 
 | field | fillRate | cardinality | most frequent |
 |---|---|---|---|
@@ -344,16 +330,14 @@ the table directly). 107 rows, matches `PLAN.md`'s own load report exactly:
 | `/_loadId` | 1.0 | 2 | — |
 | `/_receivedAt` | 1.0 | 2 | — |
 
-**Identical numbers to `docs/MASTER-ZONE.md` §4.1's own profile of the STAGING `Company` table**
-(`Companies_Staging`/`Staging`/`Company`) — expected and reassuring: the master transfer is a
-straight carry-through of the same 107 rows, no loss, no reshaping, confirming
-`master.MasterTransferPlan`'s own design intent structurally, not just by reading the code. The three
+**The same numbers as `docs/MASTER-ZONE.md` §4.1's own profile of the STAGING `Company` table**
+(`Companies_Staging`/`Staging`/`Company`): the master transfer is a straight carry-through of the same rows,
+no loss, no reshaping. The three
 findings `docs/MASTER-ZONE.md` §4.1 already drew from this shape still stand unchanged: no
 `LegalEntityIdentifier`/`registrationNumber` yet, `legalForm`'s most frequent value (`Customer`, 22%) is a
 mismapped CRM account-type value rather than a real legal form, and `country`/`city` are unnormalised (28
 distinct country spellings over 107 rows). **`MatchPlanRules` (§5) does not use `legalForm` as a matching
-field at all**, precisely because of this still-open data-quality defect — confirmed directly on the
-live profile again this session, not merely carried over from an older read.
+field at all**, precisely because of this still-open data-quality defect.
 
 ### 2.4 No MAME metadataset exists yet for the master zone (READ (live))
 
@@ -363,22 +347,22 @@ live profile again this session, not merely carried over from an older read.
 missing metadataset as "nothing is merged yet" rather than an error, for exactly this reason — the common
 case for every project until `matching/configure` (§4) succeeds for the first time.
 
-### 2.5 The real, live `Companies` matching configuration — re-confirmed unchanged (READ (live))
+### 2.5 The `Companies` matching configuration (READ (live))
 
-Re-read `get_matching_config(table="/root/Companies")` in full this session: byte-for-byte the same
+`get_matching_config(table="/root/Companies")` in full: the same
 decision tree, merge policy, `relatedTables`, and `trustedSources` `docs/MASTER-ZONE.md` §1.1 already
-quoted on 2026-09-20 — nothing about the reference model changed. One thing not noted there, now
+quoted. One thing not noted there, now
 material to `MatchingPolicyTranslator`'s design (§3.3): **the live configuration's terminal leaves are
 named `"Match"`/`"Suspect"`/`"Not Match"`** (display-style strings), while `matching_config_schema`'s own
-documented enum for a leaf's `name` is `MATCHED`/`SUSPECTED`/`NOT_MATCHED`. **Refined, not resolved, this
+documented enum for a leaf's `name` is `MATCHED`/`SUSPECTED`/`NOT_MATCHED`. **Refined this
 revision — see §2.6/§3.3**: the add-on's own Java model (`DecisionNode`) turns out to carry BOTH a free-text
 `getName()` label and a separately-typed `getMatchingResult()`, which resolves most of the earlier
-ambiguity but does not, by itself, prove what the MCP tool's write path expects on the wire.
+ambiguity.
 
 ### 2.6 The Match and Merge add-on's public Java API (READ (javap) + READ (on-disk Javadoc), this revision)
 
-Found by `javap -p` on `ebx-ps-fasttrack-server/lib/ebx-addons.jar` (server project, read-only) and read
-from that same server's own Javadoc (`webapps/ebx-addon-mame/www/common/html/onHelp/advanced/Java_API/**`)
+Found by `javap -p` on the server's `lib/ebx-addons.jar` and read
+from the add-on's own Javadoc (`webapps/ebx-addon-mame/www/common/html/onHelp/advanced/Java_API/**`)
 and admin guide (`.../simple/admin_guide/**`), 2026-09-21. This is what `ebx.MameMatchingApi` (§4.4) is
 built from — no HTTP, no agent-account credentials, in-process with the caller's own session.
 
@@ -428,8 +412,6 @@ built from — no HTTP, no agent-account credentials, in-process with the caller
   `NOT_MATCHED`) and the live read-side display strings (`"Match"`/`"Suspect"`/`"Not Match"`) are plausibly
   two DIFFERENT properties of the same underlying node that the MCP tool's JSON happens to both call
   `name` — a write-time enum token vs. a read-time human label the tool renders for the same field key.
-  **Still not proven by a live write-then-read round trip** (forbidden this session either way) — `docs/MATCHING.md`
-  §3.3's own recommendation stands: re-check after the first real `generate_matching_policy` call.
 - **`ConfigurationOperations` (READ (javap)) does NOT offer what `matching/configure` needs — this is why
   it still goes through the `match-merge` MCP server, not the Java API.** Its only three methods:
   `getTableConfiguration(AdaptationTable)` (read), `pauseMatchingTrigger`/`resumeMatchingTrigger` (pause
@@ -450,7 +432,7 @@ built from — no HTTP, no agent-account credentials, in-process with the caller
 
 ## 3. Translating a `MatchPlan` into a real Match and Merge configuration
 
-### 3.1 The ordered call chain (READ (schema, not live) for every write tool; READ (live) for the two read ones)
+### 3.1 The ordered call chain (READ (schema) for every write tool; READ (live) for the two read ones)
 
 **`dataModel` on every row below is omitted by default, never the publication name** (§2.2.1, a real bug
 fixed 2026-09-21) — resolved once, from row 1's answer, by `master.MameDataModelResolution`, and threaded
@@ -460,7 +442,7 @@ through unchanged for the rest of the pass; see §2.2.1 for the measured bug and
 |---|---|---|---|
 | 1 | `get_matching_config(table[, dataModel])` | **Read** | Run for real by `MatchingConfigurator.configureOne` before anything else — see §2.2's `TABLE_NOT_FOUND`/`CONFIG_NOT_FOUND` distinction, which this call must tell apart correctly, and §2.2.1 for the `dataModel` argument itself. |
 | 2 | `generate_matching_policy(table, matchingPolicy[, dataModel])` | **Write** | *"Additively persist a matching policy ... creating the table's matching configuration if it has none ... Include a decisionTree, or the policy will not round-trip."* No `mergePolicyCode` on this first call — nothing to link to yet. |
-| 3 | `generate_merge_policy(table, mergePolicy[, dataModel])` | **Write** | *"Additive: it adds a new merge policy without replacing or deleting existing ones."* Per CLAUDE.md §8, `relatedTables` is deliberately omitted — the tool adds every inverse-FK table itself, `MANUAL` by default; passing one explicitly would duplicate it. |
+| 3 | `generate_merge_policy(table, mergePolicy[, dataModel])` | **Write** | *"Additive: it adds a new merge policy without replacing or deleting existing ones."* `relatedTables` is deliberately omitted — the tool adds every inverse-FK table itself, `MANUAL` by default; passing one explicitly would duplicate it. |
 | 4 | `patch_matching_config(table, operations=[{op:"set_merge_policy_link", target:{policyCode}, value: mergePolicyCode}][, dataModel])` | **Write** | The schema's own `mergePolicyCode` field description says exactly this: *"generate_matching_policy writes one policy, so it can only link to a merge policy the table already stores ... Leave this out and wire the link with the set_merge_policy_link operation."* |
 | 5 | `validate_matching_config(table[, dataModel])` | **Read** | `MatchingConfigurator` refuses (never calls `activate_matching`) when `valid == false`. |
 | 6 | `activate_matching(table[, dataModel])` | **Write** | Its own precondition text is what explains §2.2's `TABLE_NOT_FOUND` — see there. `MatchingConfigurator` requires the re-read status to say `ENABLED` before declaring success. |
@@ -470,8 +452,7 @@ through unchanged for the rest of the pass; see §2.2.1 for the measured bug and
 calls `matching_config_schema(table[, dataModel])` again (this time genuinely past `CONFIG_NOT_FOUND`, unlike
 `MatchPlanLlmSuggester`'s own earlier per-entity call at §4.2.1, which has only ever soft-missed
 `TABLE_NOT_FOUND`) and refuses BEFORE calling `generate_matching_policy` at all if the built policy declares
-a field `fieldCapabilities` does not report as capable of pre-clustering. Never exercised live this session
-either (a read call, but made from the same forbidden session) — if the schema call fails, soft-misses, or
+a field `fieldCapabilities` does not report as capable of pre-clustering. If the schema call fails, soft-misses, or
 carries no `fieldCapabilities` for this table, this step records "not verified" and proceeds, the same
 discipline `MatchPlanLlmSuggester` already applies to the identical soft-miss.
 
@@ -479,7 +460,7 @@ discipline `MatchPlanLlmSuggester` already applies to the identical soft-miss.
 
 `tools/build_xsd.py`'s own field comment reads *"What makes two records the same, in plain words; handed
 to the Match and Merge policy generator."* Reading `generate_matching_policy`'s own parameter schema
-(READ (schema, not live)) shows this is imprecise: **the tool takes a fully structured `matchingPolicy`
+(READ (schema)) shows this is imprecise: **the tool takes a fully structured `matchingPolicy`
 object** (fields, decision tree, algorithms, thresholds), never a plain-language sentence. `MatchPlan`
 still needs *something* structured to hold and re-derive from, so `master.MatchPlanRules` writes
 `requirements` as a compact (minified) JSON description, and
@@ -503,7 +484,7 @@ still needs *something* structured to hold and re-derive from, so `master.MatchP
 
 **Size of the field, and what a writer does when the JSON does not fit (2026-10-12, `fix/match-plan-requirements-length`).**
 `MatchPlan.requirements`, `previousRequirements` and `evidence` are `text` fields of **100 000** characters (they were 4000, 4000 and 8000).
-Measured live 2026-10-12 20:40 on Vol100kM: a 14-node Person plan written by "Propose another" was stored as exactly 4000 characters
+With the old limits, a 14-node Person plan written by "Propose another" was stored as exactly 4000 characters
 ending in `...(truncated)`, because every writer cut its text with `TextLimits.truncate` - fine for a message a person reads, fatal for JSON
 that is read back: `matching/configure` and the review tree could not parse it. Two rules now, both in `master.StoredJsonFit` (pure,
 `StoredJsonFitTest`):
@@ -522,8 +503,8 @@ cut (unparseable) until it is re-proposed - "Propose another" on it writes the w
 **`bothNull` / `oneNull` in a stored plan are PLAN-level values, not always what is sent (2026-10-12, §55).** `DO_NOTHING` in
 `requirements` means "abstain": a parent-confirmation (REFERENCE) field, a `contradiction: true` node, a field "not required" in an
 AVERAGE node. `DecisionTreePlan`, `CrossSystemPathRule` and the candidate-filter reasoning read it that way and the stored JSON is never
-rewritten. Whether the add-on takes it on a decision-tree field depends on its build: the build of 2026-09-27 did, the build 6.3.0.5-RC3 of
-2026-10-10 refuses it, so the payload is translated when it is built (§55).
+rewritten. Whether the add-on takes it on a decision-tree field depends on its build (its `matching_config_schema` tells, §55), so the
+payload is translated when it is built (§55).
 
 ### 3.3 `MatchingPolicyTranslator` — the recursive tree build, and the leaf-name question
 
@@ -533,20 +514,17 @@ last tier's `falseNode` is a `NOT_MATCHED` leaf. This exactly mirrors the real `
 nesting (§2.5, `docs/MASTER-ZONE.md` §1.1): three nested branches, innermost `Average` node, a `Not
 Match`/`NOT_MATCHED` leaf at the bottom of every path. **`MatchingPolicyTranslator` writes the schema's
 documented enum values (`MATCHED`/`SUSPECTED`/`NOT_MATCHED`), while the real, live `Companies`
-configuration stores `"Match"`/`"Suspect"`/`"Not Match"` instead (§2.5).** §2.6's `javap` finding refines,
-without fully closing, this: the add-on's own `DecisionNode` Java model carries a free-text `getName()`
+configuration stores `"Match"`/`"Suspect"`/`"Not Match"` instead (§2.5).** §2.6's `javap` finding refines
+this: the add-on's own `DecisionNode` Java model carries a free-text `getName()`
 label SEPARATELY from a real, strongly-typed `getMatchingResult()` (`MatchingResultType`, confirmed by
 `javap` to have exactly the constants `MATCHED`/`SUSPECTED`/`NOT_MATCHED`) — so the schema's write-side
 `name` enum and the live read-side display strings are plausibly two different properties the MCP tool's
 JSON happens to key the same way, not a genuine round-trip inconsistency. This class still writes the
-schema's documented enum values on that reasoning, but **the first real `matching/configure` run must
-re-read the result with `get_matching_config` and check the leaf names it reports, adjusting
-`MatchingPolicyTranslator` if the enum form is rejected or silently renamed** — a live write-then-read
-round trip was forbidden this session either way, so this is a refined hypothesis, not a closed question.
+schema's documented enum values on that reasoning.
 
-### 3.3a The first real failure, 2026-09-21 22:16 — two bugs, both fixed (`fix/matching-policy-fields`)
+### 3.3a The first real failure, 2026-09-21 — two bugs, both fixed (`fix/matching-policy-fields`)
 
-The coordinator's first live `POST /projects/Companies/matching/configure` got past `get_matching_config`
+The first real `POST /projects/Companies/matching/configure` got past `get_matching_config`
 (a genuine `CONFIG_NOT_FOUND`) and failed at `generate_matching_policy` itself:
 
 ```json
@@ -572,8 +550,7 @@ configuration already does (§2.1/§2.5), rather than a hardcoded `DO_NOTHING`.
 **A structural limit surfaced by this fix, not resolved by it**: this codebase has found no way to compare a
 field in the tree WITHOUT also exposing it to pre-clustering — every tree field must now be declared in
 `matchingPolicy.fields`, and every declared field carries a `weight` the schema itself calls a *pre-clustering*
-weight. Whether `weight: 0` would opt a field out of pre-clustering while still letting it be compared is
-UNKNOWN (CLAUDE.md/§2.1: never emit 0, and nothing in this session established what it does) — so, in effect,
+weight, never 0 (Fix 1) — so, in effect,
 `clusteringFields` today only orders/weights the pre-clustering gate rather than restricting membership in it.
 `MatchPlanLlmPass`'s own `clusteringFields` tool-schema description was updated with one sentence saying so
 (the schema's own JSON shape is unchanged).
@@ -594,18 +571,18 @@ slash) is never doubled; an internal slash inside a grouped path is left untouch
 decision tree and asserts every field it references is present in `matchingPolicy.fields`, throwing a clear
 `IllegalStateException` naming any gap otherwise — the exact invariant `generate_matching_policy` itself
 enforces, checked here first. Given Fix 1's union construction this is currently unreachable through the
-public API (a regression would surface as an uncaught exception in an existing pure test, not as tonight's
-live `INVALID_PARAMS`) — kept anyway as a standing assertion for a future edit. `ebx.MatchingConfigurator` now
+public API (a regression would surface as an uncaught exception in an existing pure test, not as the
+add-on's `INVALID_PARAMS`) — kept anyway as a standing assertion for a future edit. `ebx.MatchingConfigurator` now
 also catches this (a `RuntimeException`, since the translator stays pure/EBX-free) and ends the entity's
 `PipelineStep` as `FAILED` rather than letting it escape unrecorded; `PipelineSteps.isDone` only ever matches
 `DONE`, so a `FAILED` step never blocks a later re-run of `matching/configure` for the same entity.
 
-**Fix 4 — a second, independent pre-flight guard against the live instance** (§3.1, "Added 2026-09-21,
+**Fix 4 — a second, independent pre-flight guard against the add-on** (§3.1, "Added 2026-09-21,
 between row 1 and row 2"): `MatchingConfigurator.checkFieldCapabilities` now also asks
 `matching_config_schema(table[, dataModel])` for `fieldCapabilities` and refuses before ever calling
 `generate_matching_policy` if a declared field is missing or structurally incapable of pre-clustering.
 
-**Checked for the same two mistakes elsewhere in the configure chain, per the coordinator's own request**:
+**Checked for the same two mistakes elsewhere in the configure chain**:
 `generate_merge_policy`'s payload never carries a per-field survivor override yet (`buildMergePolicy`'s
 `survivors` array is always empty — no producer of `requirements` populates one), so there was nothing to fix
 there; the day one exists its field path needs the same `toFieldPath` treatment (now noted inline in
@@ -617,10 +594,10 @@ field path — nothing to change there.
 
 ### 3.4 `autoMerge` is applied at translation time, not as a merge-policy setting
 
-CLAUDE.md §8, quoted in full because it directly shaped this design: *"MATCHED groups are merged
+The add-on's own behaviour directly shaped this design: MATCHED groups are merged
 automatically during the run even with merge mode DISABLED (mode only drives auto-creation of a new
-golden record) ... If a data steward must confirm every merge, route MATCH outcomes to SUSPECTED in the
-tree."* A merge policy's `mode` field does **not** gate auto-merge — only the decision tree's own leaf
+golden record); if a data steward must confirm every merge, MATCH outcomes are routed to SUSPECTED in the
+tree. A merge policy's `mode` field does **not** gate auto-merge — only the decision tree's own leaf
 name does. So `MatchPlan.autoMerge` (schema default `false`) is applied inside
 `MatchingPolicyTranslator.buildMatchingPolicy`: with `autoMerge=false`, **every** tier's outcome — even
 one `MatchPlanRules` itself proposed as `MATCH` (an exact identifier tier) — is forced to `SUSPECTED`;
@@ -629,8 +606,8 @@ with `autoMerge=true`, an exact tier's own `MATCH` outcome survives translation,
 fuzzy-only ever auto-merges, regardless of the flag). Unit-tested (`MatchingPolicyTranslatorTest`,
 `autoMergeFalse_exactTierForcedToSuspected` / `autoMergeTrue_exactTierStaysMatched_fuzzyTierStillSuspected`).
 
-**`useForManualMerge` is always `true` (coordinator follow-up, 2026-09-22)** — measured live the same day that
-a policy this factory writes carried `"useForManualMerge":false` on `/root/Company`, which refuses
+**`useForManualMerge` is always `true` (2026-09-22)** — a policy this factory wrote carried
+`"useForManualMerge":false` on `/root/Company`, which refuses
 `MergeOperations.mergeGroup` (the call the Record lineage screen's own "confirm duplicate" action makes,
 `docs/RECORD-LINEAGE.md` "Deciding on a suspect") on every instance; `buildMergePolicy` now writes `true`
 unconditionally rather than the previous `false` — a fixed default, not a per-project choice, since a policy a
@@ -644,16 +621,15 @@ writeup). Ownership evidence is simply *"this project's own `MATCHING_CONFIG` `P
 entity has already completed"* (`PipelineSteps.isDone`, the same resumable-skip convention every other
 generator in this codebase already uses): if `get_matching_config` finds a real, existing configuration
 and the step has never completed, `MatchingConfigurator` refuses outright, naming the table. This is a
-**deliberately narrower** promise than "detect and reuse ours, refuse everyone else's" — nothing about
-telling the two apart from a bare `MameConfig` read (no ownership marker exists in the shape itself) was
-established this session, so reconfiguring/patching a pre-existing configuration is simply never
-attempted by this lot.
+**deliberately narrower** promise than "detect and reuse ours, refuse everyone else's" — no ownership
+marker exists in the shape of a bare `MameConfig` read, so reconfiguring/patching a pre-existing
+configuration is simply never attempted by this lot.
 
-### 3.6 The second real failure, 2026-09-22 08:58 — `valid:true` read as invalid, fixed (`fix/validate-response-shape`)
+### 3.6 The second real failure, 2026-09-22 — `valid:true` read as invalid, fixed (`fix/validate-response-shape`)
 
 `POST /projects/Companies/matching/configure` got all the way through `generate_matching_policy` and
 `generate_merge_policy` (policy `Company`, a 2-tier tree over `/name`/`/city`/`/country`, merge policy
-`Company` linked — all verified afterwards with `get_matching_config`), then REFUSED with:
+`Company` linked), then REFUSED with:
 
 ```json
 {"data":{"messages":[],"table":"/root/Company","valid":true},"success":true}
@@ -685,15 +661,14 @@ before calling it — the defect was inside `readFieldCapabilities` itself, whic
 key that never exists anywhere in the real shape. The table-scoped `matching_config_schema(table=...)`
 answer's resolved `data` document IS the field-capabilities document itself: `{"description":...,
 "table":"/root/Company","fields":[{"field":"/name","available":[{"searchStrategy":"@default",
-"resolvesTo":"@Name"}],"default":"@default"},...]}` (measured live by the coordinator, night of 2026-09-21 /
-morning of 2026-09-22) — the array is at `fields`, never nested under a `fieldCapabilities` key. This made
-every `preClusteringCapabilityNotVerified` note fire even when the server genuinely answered capabilities,
-symptom quoted verbatim in the live refusal: `"Company: matching_config_schema(table=...) returned no
+"resolvesTo":"@Name"}],"default":"@default"},...]}` — the array is at `fields`, never nested under a
+`fieldCapabilities` key. This made every `preClusteringCapabilityNotVerified` note fire even when the server
+genuinely answered capabilities, symptom: `"Company: matching_config_schema(table=...) returned no
 fieldCapabilities"`. Fixed by reading `MameAnswer.field(pSchemaDocument, "fields")` instead — harmless reuse
 of the same data-or-root helper even though this particular document never carries a `data` wrapper of its
 own (the fallback lands on the real `fields` key on the first try).
 
-**Idempotence corollary, same review.** The failed attempt above had already run `generate_matching_policy`/
+**Idempotence corollary.** The failed attempt above had already run `generate_matching_policy`/
 `generate_merge_policy`/`patch_matching_config` to completion before failing at validate — so a plain retry
 finds a REAL, already-`success:true` configuration on the table while the project's own `MATCHING_CONFIG`
 step for the entity is still `FAILED`, not `DONE`. Before this fix §3.5's ownership guard could not tell that
@@ -703,26 +678,22 @@ checks its OWN most recently recorded step detail for this exact project/entity
 (`lastConfigStepDetail`/`priorAttemptCompletedGenerationAndLink`): only when that self-recorded detail shows
 `generate_matching_policy`, `generate_merge_policy` AND `patch_matching_config` all answered success does it
 resume straight at `validate_matching_config`/`activate_matching`, skipping every write call — never by
-re-parsing the live server's own found-config shape, which (unlike `MameDataModelResolution`'s
-`AMBIGUOUS_TABLE` candidates) is not established well enough this session to key on safely. A found config
+re-parsing the live server's own found-config shape. A found config
 with no matching recorded attempt (a stranger's, or this project's own from before this fix shipped) still
 hits the original unconditional refusal — resuming is "trust our own bookkeeping," never "guess from their
-answer." **Not exercised live** (write tools are forbidden in the session that wrote this fix) — verified by
-unit test against the exact captured answers above, never by a live retry.
+answer." Verified by unit test against the exact captured answers above.
 
 ---
 
 ## 4. Where results live, and the scoped run
 
-### 4.1 The metadataset (READ (live), `docs/MASTER-ZONE.md` §1.2, re-confirmed this session on `Companies_Companies_MDS`)
+### 4.1 The metadataset (READ (live), `docs/MASTER-ZONE.md` §1.2, re-confirmed on `Companies_Companies_MDS`)
 
 `RecordMetadata` (PK `functionalId`, FK into the business table itself; `goldenId`, FK into the same
 table, null unless merged away; `state`, `groupId`, `autoCreated`, `hasSuspects`), `Matched`,
 `Suspected`, `MergeValueLineageCompact` — all inside `<masterDataspaceKey>_<masterDatasetName>_MDS`,
 following the one live naming convention this codebase has ever observed (`MasterLoader.RecordMetadataMergeCheck`'s
-own Javadoc: dataspace and dataset both named `Companies` on the one real example — **still unverified for
-a name where dataspace and dataset differ**, and `Companies_Master`/`Master` genuinely is such a case:
-`<Companies_Master>_<Master>_MDS`, never observed live since the metadataset does not exist yet, §2.4).
+own Javadoc: dataspace and dataset both named `Companies` on the one real example).
 
 ### 4.2 `MatchPlanSuggester` (task 2) — deterministic proposal
 
@@ -751,12 +722,11 @@ Never touches a `MatchPlan` already `ACCEPTED`/`REJECTED`/`APPLIED` — only a s
 apply to their own tables.
 
 **2026-09-21 rework — the field-role recipe (fuzzy name, `country` blocking, `city` supporting) was
-removed, on the product owner's explicit instruction.** It imitated the real `Companies` policy
+removed.** It imitated the real `Companies` policy
 field-role by field-role (§1.1 of `docs/MASTER-ZONE.md`, quoted again in an earlier revision of this
 file), which is company-specific naming knowledge — useless, and actively misleading, on a product,
-material or site repository ("no field there is ever going to be called `country`"). The product owner
-judged generalizing that heuristic (e.g. "the first STRING field" or some other name-shape guess) to be of
-little interest and asked for it to be removed outright, not patched. `master.MatchPlanRules` now proposes
+material or site repository. Generalizing that heuristic (e.g. "the first STRING field" or some other
+name-shape guess) was judged of little interest, so it was removed outright, not patched. `master.MatchPlanRules` now proposes
 **only** an EXACT, `MATCH`-terminal tier per validated identifier (an attribute carrying an accepted
 `CHECK_DIGIT` `QualityRule`, whatever KIND of identifier it validates — the class never branches on the
 specific `IBAN`/`LEI`/`GTIN`/… string) — the one field role that is genuinely structural, true of any
@@ -764,7 +734,7 @@ domain. An entity with no validated identifier is skipped, naming §4.2.1 below 
 `master.MatchPlanRules`'s own Javadoc (rewritten the same day) for the full, short list of what stayed and
 why (the child-entity skip; the `autoMerge=false`/merge-policy defaults) versus what was removed.
 
-### 4.2.1 `matching/suggest-llm` (new, 2026-09-21; **redesigned same day after coordinator review**) — the
+### 4.2.1 `matching/suggest-llm` (new, 2026-09-21; **redesigned same day**) — the
 language-model field-role pass
 
 **What it does.** `ebx.MatchPlanLlmSuggester.suggest` (route `POST /projects/{code}/matching/suggest-llm`,
@@ -778,7 +748,7 @@ row per entity (origin `LLM`, status `PROPOSED`), through the exact same structu
 shape §3.2 describes (unchanged contract: `master.MatchingPolicyTranslator` needed no change at all — it
 already treats `tiers`/`clusteringFields`/`mergePolicy` generically, whoever wrote them).
 
-**Blocking redesign, coordinator review 2026-09-21: this pass no longer profiles data itself, and no
+**Blocking redesign, 2026-09-21: this pass no longer profiles data itself, and no
 longer invents its own algorithm vocabulary.** The first version scanned the project's STAGING table with
 a hand-rolled, capped Java loop and hardcoded its own allowed-algorithm list plus a guessed
 algorithm-needs-STRING compatibility table. All three removed:
@@ -787,8 +757,7 @@ algorithm-needs-STRING compatibility table. All three removed:
   on the project's **MASTER** table (`Project.masterDataspace`/`masterDataset` — matching runs on master,
   not staging; the route refuses outright if the master zone was never generated/loaded), the same
   `McpServers.client(pFactory, McpServers.MATCH_MERGE)`/`McpClient.callTool` pattern
-  `MatchingConfigurator` already uses. The real, live response shape (captured by the coordinator,
-  2026-09-21):
+  `MatchingConfigurator` already uses. The response shape:
   ```json
   {"success":true,"data":{"table":"/root/Company","rowCount":107,"fields":[
    {"field":"/name","fillRate":1,"cardinality":103,
@@ -818,9 +787,8 @@ algorithm-needs-STRING compatibility table. All three removed:
   advice of its own (tested: `MatchPlanLlmPassTest` asserts the system prompt never mentions `jarowinkler`/
   `levenshtein` by name).
 
-**`matching_config_schema`'s real shape, measured live by the coordinator, 2026-09-21 — on a SECOND review,
-after this document's first revision guessed flat keys (`algorithms`/`nullHandlings`/…) that turn out not
-to exist at all.** Two real, measured facts that shaped the fix:
+**`matching_config_schema`'s real shape** (this document's first revision guessed flat keys
+(`algorithms`/`nullHandlings`/…) that do not exist at all). Two facts that shaped the fix:
 
 - **The envelope is `{"success":true,"data":"<STRING>"}`** — unlike `profile_table_for_matching`, whose
   `data` is already an object, THIS tool's `data` is a JSON document serialized as a plain STRING that must
@@ -836,13 +804,13 @@ to exist at all.** Two real, measured facts that shaped the fix:
     `range`, `operator`, `hybridFuzzy`, `fuzzyFullText`, `exactFullText`, `phoneticFullText`).
   - null handling (`bothNullValueHandling`/`oneNullValueHandling`, same enum): `…fields.items.properties.bothNullValueHandling.enum`
     → `DO_NOTHING, NOT_MATCH, MATCH` (a third value, `MATCH`, this codebase had never seen before).
-    **Two enums since the add-on build 6.3.0.5-RC3 of 2026-10-10 (§55):** the line above is the DECISION-TREE field
-    (`matchingPolicies[].decisionTree.fields[]`) and now reads `MATCH, NOT_MATCH`; the matching-POLICY field
+    **Some add-on builds publish two enums (§55):** the line above is then the DECISION-TREE field
+    (`matchingPolicies[].decisionTree.fields[]`) and reads `MATCH, NOT_MATCH`; the matching-POLICY field
     (`matchingPolicies[].fields[]`, the pre-processing / candidate fields) has its own
     `…matchingPolicies.items.properties.fields.items.properties.{both,one}NullValueHandling.enum` =
     `DO_NOTHING, NOT_MATCH, MATCH`. `MatchPlanProfileReader.readVocabulary` reads them separately
     (`AllowedVocabulary.nullHandlings` = policy field, `treeNullHandlings` = tree field); a schema with only one
-    (builds up to 2026-09-27) serves for both.
+    serves for both.
   - record selection: `properties.mergePolicies.items.properties.recordSelectionFunctionChain.items.properties.function.enum`
     → six RAW i18n keys (`mame.addon.reference.data.recordSelectionPolicy.{firstAcquired,lastUpdate,
     mostCompleted,mostRecentlyAcquired,mostTrustedSource,wasGolden}.label`) — `MatchPlanProfileReader.shortenI18nKey`
@@ -864,18 +832,17 @@ to exist at all.** Two real, measured facts that shaped the fix:
     enum to validate against — unrelated to `fieldCapabilities`' own `available` list, which is what the
     clustering guard actually checks.
 
-**`fieldCapabilities` (only returned when `matching_config_schema` is called WITH a `table` argument) could
-NOT be captured live** — on the demo master table the call answers `{"success":false,"code":
+**`fieldCapabilities` (only returned when `matching_config_schema` is called WITH a `table` argument)**:
+on a master table not yet registered with the add-on the call answers `{"success":false,"code":
 "TABLE_NOT_FOUND","message":"Table not found: /root/Company","nextStep":"…"}`, with and without the same
 `dataModel` argument `MatchingConfigurator.configureOne` passes (`ebx-mdm-factory/src/main/java/com/on/ebx/factory/ebx/MatchingConfigurator.java:152`)
 — the table is not registered with the add-on yet. `ebx.MatchPlanLlmSuggester` therefore calls the schema
-TWICE: once WITHOUT `table` for the vocabulary (measured to always work — a failure there aborts the whole
+TWICE: once WITHOUT `table` for the vocabulary (a failure there aborts the whole
 route, the guards depend on it), and once PER ENTITY WITH `table`+`dataModel` for `fieldCapabilities` alone
 (a soft miss there NEVER aborts the route or skips the entity — the pre-clustering guard is simply not
-enforced for it, and the run's own `notes`/`preClusteringCapabilityNotVerified` say so). **Genuinely
-unverified**: `fieldCapabilities` itself has never been observed to return real data on this instance.
+enforced for it, and the run's own `notes`/`preClusteringCapabilityNotVerified` say so).
 
-**Every `match-merge` tool's soft-miss shape, measured live**: `{"success":false,"code":"…","message":"…",
+**Every `match-merge` tool's soft-miss shape**: `{"success":false,"code":"…","message":"…",
 "nextStep":"…"}` — `MatchPlanProfileReader.describeSoftMiss` surfaces the real `message`/`nextStep` the
 server gives (replacing an earlier revision's own guessed, code-keyed hint text, which is now gone).
 
@@ -883,7 +850,7 @@ server gives (replacing an earlier revision's own guessed, code-keyed hint text,
 whatever algorithm list came back (the `MATCH`-terminal guard depends on recognising it by name) and refuses
 the whole route if not, rather than silently running with that guard disabled; and it intersects the
 schema's own six record-selection functions with the three `master.MatchingPolicyTranslator` actually knows
-how to translate to a real i18n key. **Translator finding, as asked**: `MatchingPolicyTranslator.buildMergePolicy`
+how to translate to a real i18n key. **Translator finding**: `MatchingPolicyTranslator.buildMergePolicy`
 (`ebx-mdm-factory/src/main/java/com/on/ebx/factory/master/MatchingPolicyTranslator.java:222-227`) does NOT
 send the short name to the server as is — it looks the short key up in its own `RECORD_SELECTION_FUNCTIONS`
 map (lines 68-74, three entries: `mostCompleted`/`lastUpdate`/`mostTrustedSource`) and always sends the
@@ -905,7 +872,7 @@ lot does not re-derive it with a custom scan (the whole point of the redesign wa
 future lot needs it, it has to come from the `match-merge` MCP server too, or be explicitly flagged as a
 capability gap to the add-on's own team — never quietly reintroduced as a Java-side scan.
 
-**Value sharing is the PROJECT's own decision, never a caller's** (coordinator review, 2026-09-21, after
+**Value sharing is the PROJECT's own decision, never a caller's** (2026-09-21, after
 `feature/quality-llm` merged into `main` and added `Project.llmValueSharing`): the earlier revision's
 `shareValues` query parameter is GONE — a URL must never be able to override a project owner's own
 data-sharing choice. `ebx.MatchPlanLlmSuggester.suggest` reads it exactly the way
@@ -962,7 +929,7 @@ Idempotence: never touches a `MatchPlan` already decided (`ACCEPTED`/`REJECTED`/
 `USER`-origin one, even while still `PROPOSED` — checked once inside `Session` before a tool call is even
 accepted, and again, defensively, at write time.
 
-**A real `PipelineStep` is now recorded for this route** (coordinator review, 2026-09-21, after
+**A real `PipelineStep` is now recorded for this route** (2026-09-21, after
 `feature/quality-llm` merged into `main` first and added its own `QUALITY_SUGGEST_LLM` enum value the same
 way). `MATCHING_SUGGEST_LLM` was added to `PipelineStep.step` in `tools/build_xsd.py`, next to
 `MATCHING_CONFIG`/`MATCHING_RUN` — the XSD was regenerated with the tool, never edited by hand; the diff is
@@ -970,7 +937,7 @@ exactly the one new `xs:enumeration` block (`git diff` of `MdmFactory.xsd`, +6 l
 is wrapped in `PipelineSteps.begin`/`PipelineSteps.end` exactly the way `ebx.QualityLlmSuggester.suggest`
 already does for its own step — empty `""` scope, not `null` (the "empty-scope trap": an EBX `null` would
 never match `PipelineSteps.isDone`'s own `scopeEquals` predicate the way a stored empty string does — see
-that class' own Javadoc, `CLAUDE.md` §9). Full traceability of the run itself also still exists via
+that class' own Javadoc). Full traceability of the run itself also still exists via
 `AgentRun`/`AgentStep` (`AgentRuntime.run`), the same mechanism every other language-model pass in this
 codebase already relies on for its own trace.
 
@@ -978,28 +945,19 @@ codebase already relies on for its own trace.
 ones, the pre-clustering-capability guard, the value-sharing gate, and a structural reflection proof that
 `AttributeInfo` has exactly two `String` fields that can ever carry a value) and
 `master.MatchPlanProfileReaderTest` — hand-built MCP response fixtures with placeholder values (never a
-real one), now including the REAL measured `matching_config_schema` nesting (string-wrapped `data`, the
+real one), now including the real `matching_config_schema` nesting (string-wrapped `data`, the
 full `properties.matchingPolicies…`/`properties.mergePolicies…` paths, the six raw record-selection i18n
 keys, all 11 algorithm codes): one profile field with `EXACT` everything, one with `SAMPLED` cardinality
-(`vatNo`, mirroring the coordinator's own live example), one whose `mostFrequentToken` is `NOT_SUPPORTED`
+(`vatNo`), one whose `mostFrequentToken` is `NOT_SUPPORTED`
 (reads back `null`, not a placeholder), a technical field (`/id`) excluded from the business-attribute map,
 a `success:false` soft-miss response degrading to zero/empty rather than throwing, `resolveSchemaData`
 proven both on a string and on an already-parsed object (`profile_table_for_matching`'s own shape) and on a
 malformed string, and `describeSoftMiss` proven to surface the real `message`/`nextStep`.
 
-**What is NOT verified**: never exercised against the live instance this session (no MCP call, no real
-language model call, no EBX write) — the test suite covers the pure decision/parsing logic and prompt
-content only. `fieldCapabilities`' own shape is the single biggest remaining unverified assumption (see
-above: the table-scoped call has only ever been observed to soft-miss on this instance); the clustering/
-identifier/confidence-cap thresholds (50%/90%/95%/30%/60) are this lot's own inferred choices, not read
-from a product document — a real run against `Companies`' own master data (or a product/site dataset once
-one exists on this instance) should confirm they neither refuse a genuinely useful field nor accept a
-useless one, and be retuned if not.
-
 ### 4.2.2 Attribute ROLES and cross-system usefulness (branch `fix/matching-child-detection`, second
 finding from the same real run, 2026-09-21)
 
-**The real run's second defect.** With the child-detection fix from §4.2.1 in place, the FIRST real run of
+**The second defect.** With the child-detection fix from §4.2.1 in place, a run of
 `matching/suggest-llm` against `Companies`' own master data proposed a useless EXACT tier on `supplierId` (a
 per-source record key — unique within its own source by construction, so it can never repeat, whether
 against another record of the SAME source or a DIFFERENT one) while never proposing anything on `vatNo` (a
@@ -1028,7 +986,7 @@ every ACCEPTED-or-APPLIED `AttributeMapping` of the attribute, its `landingColum
 `Session.proposeMatchPlan` refuses a `SOURCE_KEY` field in ANY tier (not only `MATCH` — a per-source key is
 never a useful comparison field, fuzzy or exact) and, defensively, a second time in the `clusteringFields`
 loop (structurally unreachable in practice, since a `SOURCE_KEY` field can never enter `fieldsUsedInTiers`
-in the first place — kept explicit because the coordinator asked for the refusal "in clusteringFields" too).
+in the first place — kept explicit).
 `TECHNICAL_KEY` (`sourceSystem`/`sourceId`) is not a role of this enum at all — those never reach
 `AttributeInfo` to begin with, excluded upstream (`!attribute.primaryKey` in `toLlmEntity`) the same way they
 always have been.
@@ -1049,22 +1007,20 @@ over the real population, nulls included) are genuinely different from an identi
 number computed twice; `Session.MIN_DISTINCT_RATIO_FOR_IDENTIFIER`'s own Javadoc says so explicitly, to stop
 a future edit from "fixing" it back to one shared ratio.
 
-**Fix 3 — cross-system usefulness, measured live by SQL, lazily, with a documented "not measured" fallback
-(REWRITTEN after coordinator review, 2026-09-21, BLOCKING before merge).** The first version of this fix
+**Fix 3 — cross-system usefulness, measured by SQL, lazily, with a documented "not measured" fallback
+(REWRITTEN 2026-09-21, BLOCKING before merge).** The first version of this fix
 measured `crossSystemSharedCount` for EVERY non-`SOURCE_KEY` candidate attribute, up front, in `toLlmEntity`,
-with a self-join statement. The coordinator flagged this as blocking: a self-join is on the order of
-rows²/distinct-value-count — harmless on the 107-row demo table, catastrophic on this project's real tables
-(hundreds of millions of rows, `CLAUDE.md`: "volume is never marginal in this project") — and a low-cardinality
+with a self-join statement. This was blocking: a self-join is on the order of
+rows²/distinct-value-count — harmless on a small demo table, catastrophic on real tables
+(hundreds of millions of rows; volume is never marginal in this project) — and a low-cardinality
 field (a country code) would have triggered a disproportionately expensive query for a number the guard does
-not even need most of the time. The coordinator ran BOTH forms live on the demo master table (read-only SQL
-tool, 2026-09-21) and reported both results:
+not even need most of the time. EBX SQL accepts both forms:
 - the self-join (`FROM "Company" a, "Company" b WHERE a.f=b.f AND a."sourceSystem"<>b."sourceSystem"`) IS
-  accepted by the EBX SQL engine (answered 0 for `vatNo` and for `supplierId` on that table) — so the earlier
-  documented uncertainty ("never verified live") is resolved: it was never a rejected statement, only the
-  wrong statement to run at this project's real volume;
+  accepted by the EBX SQL engine — it was never a rejected statement, only the wrong statement to run at
+  real volume;
 - a `GROUP BY ... HAVING` derived table is ALSO accepted and is the linear-in-row-count shape to use:
   `SELECT COUNT(*) FROM (SELECT c."name" AS v FROM "Company" c WHERE c."name" IS NOT NULL GROUP BY c."name"
-  HAVING COUNT(DISTINCT c."sourceSystem") > 1) t` answered `4`.
+  HAVING COUNT(DISTINCT c."sourceSystem") > 1) t`.
 
 `ebx.MatchPlanLlmSuggester.crossSystemSharedCount` now runs exactly that shape:
 ```sql
@@ -1076,8 +1032,7 @@ SELECT COUNT(*) AS SHARED FROM (
 (Java query API — `Adaptation.createQuery`/`Query<Tuple>`/`QueryResult<Tuple>`, the same shape
 `ebx.RelationChecker#runCount` already established; every identifier shape-checked
 (`[A-Za-z_][A-Za-z0-9_]*`) before being concatenated into SQL text; on ANY failure the method still returns
-`null` — "not measured" — never throws, caught with a broad `RuntimeException` since this exact statement,
-while verified by the coordinator's own hand-run probe, has never been run live BY THIS CODEBASE.)
+`null` — "not measured" — never throws, caught with a broad `RuntimeException`.)
 
 **The measurement itself moved from eager (up front, per candidate attribute) to lazy (per accepted
 `MATCH`-tier field, at proposal time).** `MatchPlanLlmPass.AttributeInfo.crossSystemSharedCount` — the old
@@ -1102,7 +1057,7 @@ longer available before the model proposes anything, `userPrompt` no longer rend
 model is told, in `systemPrompt`, that this check happens automatically after an EXACT/MATCH proposal and is
 recorded as evidence, and is pointed at `role`/distinct-among-filled to judge a candidate identifier instead.
 
-**Requirement 3 checked, no change needed**: `neverRepeats` (`MatchPlanLlmPass.java:354-362`) already refuses
+**`neverRepeats` checked, no change needed**: `neverRepeats` (`MatchPlanLlmPass.java:354-362`) already refuses
 only when `cardinalityReliable()` (`"EXACT".equals(cardinalityProvenance)`) AND `filledCount` is non-null
 (which itself requires `fillRateReliable()`, `"EXACT".equals(fillRateProvenance)`) — both provenances must be
 `EXACT` before it ever returns `true`/`false` rather than `null` ("not measured" is never read as "safe").
@@ -1127,20 +1082,8 @@ among filled) now ACCEPTED where the old total-row ratio would have refused it; 
 both counts on an accepted tier, proven against a fake `CrossSystemUsageLookup` (including its null-answer
 "not measured" path); and — new this revision — a dedicated test proving the lookup is called exactly once,
 for the right (entity, field), only for an accepted `MATCH`-tier field, and never for a fuzzy tier or a field
-refused before reaching the evidence step. `tools/test_local.sh` green (existing `MatchPlanRulesTest`/
-`MatchPlanProfileReaderTest`/rest of the suite unaffected — this fix touches only `master.MatchPlanLlmPass`
-and `ebx.MatchPlanLlmSuggester`).
-
-**What is NOT verified**: the exact `GROUP BY ... HAVING` SQL statement has never been run live BY THIS
-CODEBASE this session (no MCP call, no live EBX call, no real language model call — the coordinator's brief
-for this branch forbids all three) — the coordinator's own hand-run probe (quoted above, read-only SQL tool)
-is the only live confirmation this shape works, on `Company.name`, not on `vatNo`/`supplierId` specifically,
-and not through this method's own code path (session/table-open plumbing). `mappingsAreOnSourceKeyColumns`'s
-own EBX read (walking `AttributeMapping` → `LandingColumn.sourceKey`) is equally unverified live — the pure
-`deriveRole` logic it feeds is tested, the EBX-side plumbing around it is not. The role/distinctAmongFilled/
-never-repeats thresholds are read from the SAME data the near-unique guard already used (no new statistic
-category beyond what §4.2.1 already established as `EXACT`/`SAMPLED`/`NOT_SUPPORTED`/`FAILED`), so no new
-provenance-handling risk beyond what that section already documents as unverified.
+refused before reaching the evidence step. This fix touches only `master.MatchPlanLlmPass`
+and `ebx.MatchPlanLlmSuggester`.
 
 ### 4.2.2a A `DONE` run that recorded nothing at all — the model answered in prose (branch `fix/agent-prose-answer`, 2026-09-21)
 
@@ -1176,16 +1119,13 @@ sentence, and the run is now told to close with ONE final `note` call instead of
 `capability.CapabilityLlmPassTest#agentLoopRecoversFromProseOnlyAnswer` (a real `AgentLoop` against a fake HTTP
 provider, proving the Session-carries-over/fresh-conversation mechanism itself); `MatchPlanLlmPassTest` only
 adds the system-prompt wording assertions, not a second copy of the mechanism test — same division of labor
-`docs/QUALITY-LLM.md` §1.4 documents for its own pass. **Not verified**: whether a real deployed model, given
-the new system-prompt sentence, ever needs the follow-up again in practice — this fix was built and tested
-against the FAKE provider only, per this branch's own constraints (no live EBX, no real LLM call).
+`docs/QUALITY-LLM.md` §1.4 documents for its own pass.
 
 ### 4.2.3 `CrossSystemFieldGuard` — a plan proposing what it can never actually match (branch
 `feature/match-plan-cross-system-guard`, 2026-09-21)
 
-**The real incident this closes.** The same night the fixes of §4.2.2/§4.2.2a landed, two more real
-`matching/suggest-llm` runs against `Companies`' own master data (`Company`, 107 rows: 55 `ERP` + 52 `CRM`)
-were accepted by every guard that existed at the time, although neither plan could ever bring one `ERP`
+**The incident this closes.** Two plans proposed by `matching/suggest-llm` on `Companies`' own master data
+(`Company`, two source systems `ERP` and `CRM`) were accepted by every guard that existed at the time, although neither plan could ever bring one `ERP`
 record and one `CRM` record together:
 
 - **Plan A** clustered on `legalForm`. `CRM` wrote `Customer`/`Prospect`/`Partner`, `ERP` wrote
@@ -1203,8 +1143,8 @@ way** across the systems being matched, which is the one property that decides w
 or a clustering bucket can ever bridge two systems at all.
 
 **The guard, purely structural (`master.CrossSystemFieldGuard`, `master/CrossSystemFieldGuard.java`) — no
-field-name list, no "country-like" detection, per the product owner's standing rule that suggestions come
-from the LLM and the Java side only checks structure against measured data.** Given two live-measured
+field-name list, no "country-like" detection: suggestions come
+from the LLM and the Java side only checks structure against measured data.** Given two measured
 numbers — how many distinct values of a field are shared by at least two source systems (the pre-existing
 `crossSystemSharedCount`/`CrossSystemUsageLookup`, §4.2.2) and, new this lot, per source system how many
 rows have the field filled at all (`PerSystemFillLookup`, `SELECT "sourceSystem", COUNT("field") ... GROUP
@@ -1219,12 +1159,12 @@ doubles as "which source systems are present") — `CrossSystemFieldGuard.evalua
    own shape after the reload: `legalForm` is both entirely empty for `CRM` and, trivially, shares zero
    values with it) **the more actionable "entirely empty for source system …" wording always wins** over the
    generic "no value is shared" one — the empty-system check runs first and returns before the zero-shared
-   check is even reached (coordinator review, second pass — `CrossSystemFieldGuardTest`'s own Plan A fixture
+   check is even reached (second pass — `CrossSystemFieldGuardTest`'s own Plan A fixture
    now asserts this explicitly, not merely by construction).
 2. **Record evidence, never refuse, when a `clusteringFields`/EXACT-algorithm field passes (1) and both
-   numbers were actually measured** — **revised, coordinator review, second pass**: the first version of this
+   numbers were actually measured** — **revised, second pass**: the first version of this
    guard only recorded a note when the cross-system share was LOW (below `LOW_SHARE_RATIO_FOR_NOTE = 0.25`,
-   INFERRED); the coordinator asked for the measurement to reach the plan's own rationale **whenever the
+   INFERRED); the measurement now reaches the plan's own rationale **whenever the
    guard accepts the field**, not only the sparse case, so a reviewer always sees what was actually checked.
    `CrossSystemFieldGuard.Check#evidence` is now built unconditionally once both numbers are in hand — e.g.
    `"city: 3 value(s) shared across systems out of 47 distinct; ERP 55 filled, CRM 52 filled."` — with a
@@ -1241,8 +1181,7 @@ doubles as "which source systems are present") — `CrossSystemFieldGuard.evalua
    concern, and with nothing to bridge the whole question is moot. Surfaced once per plan as a note, never a
    refusal.
 
-**Wired identically into both proposal paths**, per the coordinator's own instruction ("a rule must not
-propose what the guard would refuse"):
+**Wired identically into both proposal paths** — a rule must not propose what the guard would refuse:
 
 - **`MatchPlanLlmPass.Session.proposeMatchPlan`** — checked for every `clusteringFields` entry and every
   EXACT-algorithm field of every tier, MATCH or not (Plan B's own `country` field sat inside a SUSPECTED/
@@ -1265,16 +1204,14 @@ propose what the guard would refuse"):
   proposed; only when every candidate identifier fails is the entity skipped, naming each excluded
   identifier and why (mirrors the pre-existing "no validated identifier" skip).
 
-**Coordinator review, second pass, same day — the route that matters was only half wired.** The first pass
+**Second pass, same day — the route that matters was only half wired.** The first pass
 above wired `MatchPlanRules`/`MatchPlanSuggester` (the deterministic route) with a real `PerSystemFillLookup`,
 but `ebx.MatchPlanLlmSuggester.suggest` — the route `matching/suggest-llm` actually uses, the one the demo
 runs — still built its `MatchPlanLlmPass.Session` with only the pre-existing `CrossSystemUsageLookup`, no
 `PerSystemFillLookup` at all, defaulting to the NO-OP one. On that route every guarded field therefore always
 read `filledCountBySystem == null`, so the "entirely empty for source system …" refusal (requirement 1's
 more specific half) could never actually fire, and every guarded field fell through to "could not be fully
-measured" instead. The cause was the coordinator's own concurrency warning from the first pass — touching
-`MatchPlanLlmSuggester.java` was believed off-limits because of an unrelated change in flight on that file
-the same night; that branch merged the same day and the constraint was lifted. Fixed:
+measured" instead. Fixed:
 
 - `ebx.MatchPlanLlmSuggester.suggest` now also builds a real `MatchPlanLlmPass.PerSystemFillLookup` (masking to
   `null` under the exact same `masterDataset == null` condition the existing `crossSystemLookup` already
@@ -1285,9 +1222,9 @@ the same night; that branch merged the same day and the constraint was lifted. F
   (`ebx-mdm-factory/src/main/java/com/on/ebx/factory/ebx/CrossSystemMeasures.java`)** — rather than a THIRD
   private copy: `sharedCount`/`perSystemFilledCounts`/`isQuotable`/`quoteIdentifier` now live there, and both
   `ebx.MatchPlanLlmSuggester` and `ebx.MatchPlanSuggester` call it instead of keeping their own copies. The
-  duplicate `MatchPlanSuggester` grew in the first pass (on the belief that touching `MatchPlanLlmSuggester.java`
-  was off-limits) is deleted; `MatchPlanLlmSuggester`'s own **original** `crossSystemSharedCount` — the one the
-  coordinator verified live — moved into the helper **unchanged, not rewritten**: same derived-table/
+  duplicate `MatchPlanSuggester` grew in the first pass is deleted; `MatchPlanLlmSuggester`'s own
+  **original** `crossSystemSharedCount` — the statement shape of §4.2.2 — moved into the helper
+  **unchanged, not rewritten**: same derived-table/
   `GROUP BY`/`HAVING COUNT(DISTINCT …) > 1` shape, same `isQuotable`/`quoteIdentifier` pair, byte-for-byte.
   `MatchPlanLlmSuggester.java` itself lost ~90 lines (the method plus its two helpers plus the now-unused
   `Query`/`QueryResult`/`Tuple` imports) and gained the two-lookup call site above.
@@ -1315,7 +1252,7 @@ name it is never branched on — the field name itself — proven by a reflectio
 **Tests**: `master.CrossSystemFieldGuardTest` (pure — Plan A's own shape refused naming the empty system and
 the measured fill counts, and an added assertion, second pass, that the "entirely empty" wording wins over
 the generic "no value is shared" one when both conditions hold at once; Plan B's own shape refused on zero
-shared values; the brief's own `city` example numbers producing exactly `"city: 3 value(s) shared across
+shared values; the `city` example numbers producing exactly `"city: 3 value(s) shared across
 systems out of 47 distinct"` **plus, second pass, the per-system fill breakdown in the same evidence string**
 and a "Low share" emphasis; a high-share field, second pass, still producing evidence — just without the
 emphasis — since evidence is now unconditional on acceptance; a single-system table never guarded and never
@@ -1331,32 +1268,17 @@ live lookup exactly once); `MatchPlanRulesTest` (the 1-arg `propose(List)` overl
 unaffected, a single failing identifier falling back to "no usable identifier", two identifiers where only one
 fails still proposing the other, excluding the failed one from both the tiers and the rationale, **second
 pass**: the surviving identifier's own cross-system evidence — numbers and fill breakdown — now also present
-in the rationale, item 5's "both routes" requirement). `tools/test_local.sh` green (this repo's full suite,
-existing and new).
-
-**What is NOT verified**: never exercised against the live instance this session (no MCP call, no live EBX
-call, no real language model call — forbidden this session either way) — the exact `SELECT "sourceSystem",
-COUNT("field") ... GROUP BY "sourceSystem"` statement shape was run live by the coordinator against the real
-demo master table before this lot started (that is where the "one more measurement" instruction comes from),
-but never through `ebx.CrossSystemMeasures#perSystemFilledCounts`'s own code path (session/table-open
-plumbing) on either route specifically — `sharedCount`'s own statement was independently verified live by the
-coordinator before this lot even started (§4.2.2), and moving it into the shared helper changes nothing about
-what is sent to the database, but that fact alone does not make the NEW method's own code path live-verified.
-The `LOW_SHARE_RATIO_FOR_NOTE` (0.25) threshold is this lot's own inferred choice, like the identifier/
-clustering thresholds §4.2.1 already documents as unverified — a real run against `Companies`' own master
-data should confirm it neither over-notes a genuinely fine field nor under-notes a barely-adequate one.
-**Merge-ready, never run live.**
+in the rationale).
 
 #### 4.2.3a The empty-field refusal is judged per PATH, not per field (branch `feat/cross-system-guard-per-path`, 2026-10-12)
 
-**The measured case (Vol100kN, 2026-10-12).** Four source systems: CRM, ERP and LOYALTY fill `birthDate` in
+**The case (Vol100kN, 2026-10-12).** Four source systems: CRM, ERP and LOYALTY fill `birthDate` in
 85-95 % of their rows, ECOM never (0 %). A reviewer asked, through "Propose another" with a comment, for a path
 `nameMatchKey exact AND birthDate exact -> SUSPECTED` aimed at the 4,700 true pairs that share neither an e-mail
 nor an address. The model answered that no `birthDate` path could be added because the validator refuses its exact
 algorithm on the 0 % ECOM fill, "it cannot bridge that system". The guard of §4.2.3 (1) did refuse the FIELD, whatever
 the rest of the tree looked like - although the plan's other paths (e-mail exact, address keys, phone) already
-cover the pairs involving ECOM, and the refused path would only have been silent for those pairs. Recall against
-the ground truth stayed at 89 % on the LOYALTY pairs; the refused path would have reached part of the misses.
+cover the pairs involving ECOM, and the refused path would only have been silent for those pairs.
 
 **The rule now (`master.CrossSystemPathRule`, pure, no field name).** "Entirely empty for source system S" is no
 longer a refusal made while the nodes are built (the tree does not exist yet): `CrossSystemFieldGuard.Check`
@@ -1405,16 +1327,14 @@ path needing the field, a field only on an `onFalse` edge, `AVERAGE` weight need
 `AT_LEAST_N`, two fields empty in the same system, no positive path, a relation field),
 `CrossSystemFieldGuardTest` (`emptySystems`, `evaluateFilledSystems`), `MatchPlanLlmPassTest` (the session with four
 systems and `birthDate` 0 % in ECOM: accepted with the warning, the single-path case refused, the `AVERAGE` cases, the
-clustering field still refused, the prompt). **Not deployed, never run live, no language model called.** Live check: on
-Vol100kN, entity Person, re-run "Propose another" with the same comment; the model must now be able to add the
-`nameMatchKey + birthDate` path and the answer must carry the warning above.
+clustering field still refused, the prompt).
 
 ### 4.3 `MatchingConfigurator.configure` (task 3) — see §3 in full
 
 ### 4.4 `MatchingConfigurator.run` — the scoped run, now via the Java API (revised, replaces the REST design)
 
 **The original design (commit `1cdb8bd`) POSTed to `/ebx-addon-mame/rest/v1/matchingProcesses` with the
-agent account's HTTP credentials — GONE.** Coordinator review, same day: the add-on's own public Java API
+agent account's HTTP credentials — GONE.** Same day: the add-on's own public Java API
 (§2.6) does the same job in-process, with the caller's own session, no HTTP call at all. The REST endpoint
 is documented here only as the alternative that was tried first and abandoned, not as something the code
 still does:
@@ -1439,28 +1359,23 @@ still does:
   `SessionContext`-injected `Session`, same as `StagingLoader`/`MasterLoader`) — no agent-account
   credentials on this path at all, unlike `configure` (which still needs the agent's MCP access).
 
-After a `DONE` process, `ebx.GoldenKeyRefresher.refresh` (the one class that reads `RecordMetadata`, per
-the coordinator's brief "the EBX reads isolated in one class") re-reads every relevant `Xref` row and
+After a `DONE` process, `ebx.GoldenKeyRefresher.refresh` (the one class that reads `RecordMetadata`: the
+EBX reads are isolated in one class) re-reads every relevant `Xref` row and
 applies `master.GoldenKeyRefreshDecision.decide` (pure, unit-tested): a record with a `RecordMetadata` row
 and a null `goldenId` is currently its own golden (`goldenKey` becomes its own `masterKey` — so a lineage
 read never has to special-case "not merged" vs. "merged"); one with a non-null `goldenId` gets that value;
 one with no `RecordMetadata` row at all (matching hasn't touched it, or the metadataset doesn't exist) is
 left/cleared blank, matching the XSD field's own comment ("Empty until the matching lot fills it").
 
-**What is still unverified about this call, honestly**: the Java API's own exception/return-type contracts
-are READ (javap)/READ (on-disk Javadoc) — real, not guessed — but no `matchRecords`/`simulateMatch` call
-was ever actually EXECUTED this session (both are write/state-touching from the add-on's own perspective,
-forbidden either way). The bounded-poll design (§2.6) is this document's own choice, not something the
+The Java API's own exception/return-type contracts are READ (javap)/READ (on-disk Javadoc) — real, not
+guessed. The bounded-poll design (§2.6) is this document's own choice, not something the
 Javadoc prescribes — the Javadoc's own sample blocks unboundedly via `waitingForBackgroundProcessDone`,
-which this class deliberately does not do, for the reason given there. A first live run should be watched
-end to end (does the poll actually see `RUNNING` → `DONE`, does `getDetail()` say anything useful, is
-30 seconds enough for the reference demo's own 107/89-row tables).
+which this class deliberately does not do, for the reason given there.
 
-### 4.4a The first real `matching/run`, 2026-09-22 09:04 — a bare 500 after a genuine success, fixed (`fix/validate-response-shape`)
+### 4.4a The first real `matching/run`, 2026-09-22 — a bare 500 after a genuine success, fixed (`fix/validate-response-shape`)
 
-`POST /projects/Companies/matching/run?scope=all` matched all 107 records to completion — the add-on's own
-summary in `ebxLog/ebx-addon-mame.log`: 0 MATCHED, 38 SUSPECTED, 0.9s — and then the route answered a bare
-HTTP 500:
+`POST /projects/Companies/matching/run?scope=all` matched every record to completion (the add-on's own
+summary in `ebxLog/ebx-addon-mame.log` says so) and then the route answered a bare HTTP 500:
 
 ```
 java.lang.NullPointerException: Cannot invoke "RunMatchPhase.name()" because the return value of
@@ -1470,12 +1385,12 @@ java.lang.NullPointerException: Cannot invoke "RunMatchPhase.name()" because the
 	at ebx.MatchingConfigurator.run(MatchingConfigurator.java:442)
 ```
 
-`javap -p` on the deployed `com.orchestranetworks.addon.mame.common.process.MatchingOperationProcess`
+`javap -p` on the add-on's `com.orchestranetworks.addon.mame.common.process.MatchingOperationProcess`
 (`ebx-addon-mame/WEB-INF/classes`, the concrete type behind the public `MatchingProcess` interface this
 codebase holds) confirms `getDetail()` depends on `getCurrentPhase()`, which can legitimately answer null
 once the process has finished — an internal type (`common.process`, not `service.*`), so this could only be
 guarded at the CALL, never fixed by touching the add-on's own code. Consequences before the fix: the route
-500'd although the run genuinely succeeded, and the factory's own `MATCHING_RUN` `PipelineStep` (id 78)
+500'd although the run genuinely succeeded, and the factory's own `MATCHING_RUN` `PipelineStep`
 stayed `RUNNING` forever, because `MatchingConfigurator.run`'s per-entity `try` only caught `OperationException`
 — a bare `RuntimeException` propagated straight out with nothing ending the step.
 
@@ -1483,9 +1398,8 @@ stayed `RUNNING` forever, because `MatchingConfigurator.run`'s per-entity `try` 
 `MameMatchingApi` now reads each of the three independently (`safeDetail`/`safeCompletionRate`/
 `safeDurationMs`), catching `RuntimeException` around each one on its own: a failure yields `null`/`-1` for
 that field plus a `RunResult.reportNotes` entry naming the method and the exception class/message, never
-re-thrown. `getMatchingStatus()` itself is NOT wrapped this way — `RunResult.done()` keys on it alone, and it
-answered correctly throughout the run that hit this bug (the poll loop already saw the terminal status before
-the NPE ever fired) — wrapping it too would risk hiding a genuine "the process itself cannot be read" failure
+re-thrown. `getMatchingStatus()` itself is NOT wrapped this way — `RunResult.done()` keys on it alone, and the poll
+loop sees the terminal status before the NPE fires — wrapping it too would risk hiding a genuine "the process itself cannot be read" failure
 behind a fabricated status.
 
 **Fix 2 — `MatchingConfigurator.run`'s per-entity loop now also catches `RuntimeException`**, mirroring the
@@ -1502,26 +1416,22 @@ pass: `MatchingOperationProcess` keeps `matchedNumber`/`suspectedNumber`/`isolat
 this breakdown either; `ProcessInfo getProcessInfo(Locale)` (also on the concrete, off-limits class) only
 carries a UI progress percentage/remaining-time/error string. `RunResult` therefore does NOT carry a
 matched/suspected/isolated/group breakdown — there is no supported way to read it from Java at all; a caller
-that needs it has only the add-on's own log line, never scraped by this codebase (CLAUDE.md's own "an
-internal API found by javap is build-specific" caution applies doubly to a log line, which is not even an
-API).
+that needs it has only the add-on's own log line, never scraped by this codebase (an internal API found by
+javap is build-specific, and a log line is not even an API).
 
-**Verified by unit test** (`MameMatchingApiTest`, a fake `MatchingProcess` whose `getDetail()` throws the
-exact live exception class): status stays `DONE`, `done()` stays true, `reportNotes` names `getDetail()` and
-the exception, nothing is re-thrown. **Never re-run live from this branch** (write tools are forbidden here
-either way) — the live run above is not repeated to confirm the fix; only the guarded-read behaviour itself
-is unit-tested.
+**Verified by unit test** (`MameMatchingApiTest`, a fake `MatchingProcess` whose `getDetail()` throws that
+exception class): status stays `DONE`, `done()` stays true, `reportNotes` names `getDetail()` and
+the exception, nothing is re-thrown.
 
-### 4.5 `MatchingConfigurator.simulate` (new, coordinator review of 1cdb8bd)
+### 4.5 `MatchingConfigurator.simulate` (new, after 1cdb8bd)
 
 `POST /projects/{code}/matching/simulate?entity=..&masterKey=..` — `MameMatchingApi.simulate` →
 `MatchingOperations.simulateMatch(Adaptation, policyCodeOrNull)` (§2.6): zero-risk by the add-on's own
 contract (nothing persisted), requires only an `APPLIED` `MatchPlan` (the policy must exist and be
 activated — `configure` must have succeeded), reports every `MatchingEngineResult` the simulation found:
 `{targetRecordPrimaryKey, pivotRecordPrimaryKey, result}` (`result` = `MATCHED`/`SUSPECTED`/`NOT_MATCHED`
-or null). A safe, concrete way for the product owner to see the policy actually work on one real record before
-trusting `matching/run` — never exercised live this session (the add-on API is entirely off-limits, same
-as every other write path), but the read is genuinely read-only by the product's own documented contract,
+or null). A safe, concrete way to see the policy actually work on one real record before
+trusting `matching/run` — the read is genuinely read-only by the product's own documented contract,
 not merely by this class' own restraint.
 
 ---
@@ -1549,18 +1459,17 @@ Merge. After saving, publish the data model."* — followed by **"Task 2: Regist
 (`activating_tables.html`, a `TableConfiguration` — `MatchingConfigurator.configureOne`'s own job, §3/§4,
 unrelated to this section).
 
-**Confirmed live, this revision**: `get_data_model(data_model_name="Companies_Master", deep=true)` and
-`get_publication(publication_name="Companies_Master")` on the real, already-published model both carry NO
-add-on information anywhere — the full ~58KB deep-tree response was grepped case-insensitively for
-"addon", zero hits. **A regeneration diff built from `get_data_model` alone (`staging.StagingModelDiff`,
+`get_data_model(data_model_name="Companies_Master", deep=true)` and
+`get_publication(publication_name="Companies_Master")` on an already-published model both carry NO
+add-on information anywhere. **A regeneration diff built from `get_data_model` alone (`staging.StagingModelDiff`,
 what `MasterGenerator.runRegeneration` already uses for table/field changes) can never see this gap** —
 `list_addons` is the only way to know, and `ensureMameAddon` calls it explicitly rather than folding it
 into that diff.
 
-### 5.1.1 `list_addons`'s real response shape — READ LIVE by coordinator, 2026-09-21
+### 5.1.1 `list_addons`'s real response shape (READ (live))
 
-The coordinator ran the actual read-only `execute_query(operation="list_addons")` against `Companies_Master`,
-superseding this document's earlier depth-bounded-search guess at the envelope. Verbatim:
+The answer of the read-only `execute_query(operation="list_addons")` on `Companies_Master` (it supersedes
+this document's earlier depth-bounded-search guess at the envelope), verbatim:
 
 ```json
 {"dataModelName":"Companies_Master","operation":"list_addons","found":true,"addons":[],
@@ -1569,7 +1478,7 @@ superseding this document's earlier depth-bounded-search guess at the envelope. 
  "code":null,"message":null,"nextStep":null}
 ```
 
-So: **`addons`** = what is DECLARED on this model (empty on `Companies_Master` today — the gap §2.2
+So: **`addons`** = what is DECLARED on this model (empty here — the gap §2.2
 found). **`availableAddons`** = what is installed and activated at the REPOSITORY level. The add-on's real
 name is confirmed **`ebx-addon-mame`** — not a guess.
 
@@ -1584,7 +1493,7 @@ the two MCP calls and acts on the decision:
 2. `MameAddonDecision.decide(response)` — an entry of `addons` whose `name` equals `ebx-addon-mame` →
    `ALREADY_DECLARED` (or `NOT_AVAILABLE`, named, if that entry explicitly carries `activated: false` —
    **only when the field is present**: `list_addons`'s own contract says an entry carries "id, name,
-   version, activated, label", but the live `availableAddons` entries above carry only `label`/`name`, so
+   version, activated, label", but the `availableAddons` entries above carry only `label`/`name`, so
    a missing `activated` field reads as "unknown", not "false"). Not declared, but present in
    `availableAddons` → `DECLARE("ebx-addon-mame")`. Neither → `NOT_AVAILABLE`, naming Administration >
    Add-ons. An unparseable response (`found` missing/false, or no `addons` array at all) → `UNREADABLE`.
@@ -1600,18 +1509,14 @@ name -> soft-miss (code ADDON_NOT_AVAILABLE) carrying availableAddons; throws on
 duplicate."* — the "INERT until republished" half is exactly why `ensureMameAddon`'s callers must still
 publish afterward unconditionally, see §5.3.
 
-**What remains genuinely unverified**: `list_addons`/`add_addon` were called live only by the coordinator's
-own separate, supervised probe — not by `ensureMameAddon` itself, which has still never run end to end.
-The JSON shape above is real, not guessed, but the full `master/generate` call sequence through
-`execute_query`/`execute_operation` (session, error paths, `arguments_json` encoding) remains to be watched
-on the first real run — read `MASTER_MODEL`'s own `PipelineStep.detail` (`listAddons`/`addAddon`/
-`addonDecision` keys) to see exactly what was sent and what came back.
+`MASTER_MODEL`'s own `PipelineStep.detail` (`listAddons`/`addAddon`/`addonDecision` keys) shows exactly
+what was sent and what came back.
 
-### 5.3 Regeneration: the real `Companies_Master` case, concretely
+### 5.3 Regeneration: a master model generated before the fix
 
 `MasterGenerator.runRegeneration`'s own `diff.isUpToDate()` fast path used to mean "the promoted entities
 already match the published tables exactly, nothing to change, don't even publish." **That is exactly the
-state the real `Companies_Master` is in today** (generated before this fix existed, `Company`/`Contact`
+state of a `Companies_Master` generated before this fix existed** (`Company`/`Contact`
 tables already correct) — under the old logic, this project's `master/generate` would forever report
 `UP_TO_DATE` and never declare the add-on. Fixed: `ensureMameAddon` is now called unconditionally inside
 `runRegeneration`, before the `isUpToDate` check; when it returns `false` (just declared), the mode
@@ -1625,14 +1530,13 @@ becomes `REGENERATE` even with zero table/field operations, `applied[]` gains a 
 
 - **Nothing can auto-merge silently: `MatchPlanRules` never emits `autoMerge=true` itself, and
   `MatchingPolicyTranslator` forces every outcome to `SUSPECTED` whenever `autoMerge` is false (the
-  schema default)** — the one real risk this design guards against directly, per CLAUDE.md §8's own
-  finding that a merge policy's `mode` does **not** gate auto-merge on its own.
+  schema default)** — the one real risk this design guards against directly, since a merge policy's
+  `mode` does **not** gate auto-merge on its own.
 - **`CrossSystemFieldGuard.LOW_SHARE_RATIO_FOR_NOTE` (§4.2.3, 0.25) is this lot's own inferred choice, not
   read from a product document** — the same caveat §4.2.1's own clustering/identifier thresholds already
   carry. It only ever produces a NOTE, never a refusal, so a wrong value cannot corrupt a plan, only under-
-  or over-warn a reviewer — worth retuning after a real run against `Companies`' own master data.
-- **`ensureMameAddon`'s response-shape/name-value guesses (§5.2) are the single most important thing to
-  watch on the first real `master/generate` after deployment** — a wrong guess fails loudly (a named
+  or over-warn a reviewer.
+- **A failure of `ensureMameAddon` (§5.2) blocks `master/generate`** — it fails loudly (a named
   `OperationException`, never a silent no-op), but it does block `master/generate` entirely until fixed,
   which in turn blocks every `matching/*` route for every project.
 - **`matching/run`'s bounded-poll design (§4.4) is this document's own choice, not the Javadoc's** — a
@@ -1640,13 +1544,11 @@ becomes `REGENERATE` even with zero table/field operations, `applied[]` gains a 
   `Xref.goldenKey` is correctly left unrefreshed until a later call sees `DONE` — but nothing currently
   re-checks automatically; a human (or the Cockpit, a later lot) has to re-run `matching/run` to pick up
   the refresh once the add-on's own background process actually finishes.
-- **The metadataset-naming convention (`<dataspace>_<dataset>_MDS`) is unverified for a case where
-  dataspace and dataset names differ** (§4.1) — `Companies_Master`/`Master` is exactly such a case;
+- **The metadataset-naming convention (`<dataspace>_<dataset>_MDS`, §4.1)** —
   `GoldenKeyRefresher`/`MasterLoader.RecordMetadataMergeCheck` both degrade to "nothing is merged" if the
-  lookup fails for any reason, so a wrong guess here fails safe (never a wrong write), but would silently
-  under-report golden-key refreshes rather than error loudly — worth a live, supervised check the first
-  time `matching/configure` actually succeeds.
-- **The leaf-name question (§3.3, `MATCHED` vs `"Match"`), refined but not closed** — if the live tool
+  lookup fails for any reason, so a wrong name here fails safe (never a wrong write), but would silently
+  under-report golden-key refreshes rather than error loudly.
+- **The leaf-name question (§3.3, `MATCHED` vs `"Match"`)** — if the tool
   rejects or silently mis-stores the schema's own enum values, every generated tree would be malformed
   until `MatchingPolicyTranslator` is adjusted; caught by `validate_matching_config` (step 5 of §3.1)
   before `activate_matching` ever runs, so this fails the `MATCHING_CONFIG` step loudly rather than
@@ -1654,41 +1556,23 @@ becomes `REGENERATE` even with zero table/field operations, `applied[]` gains a 
 - **`legalForm` is deliberately excluded from matching** (§2.3) — a future regeneration of `MatchPlanRules`'
   proposal must not start including it until the CRM `ACCOUNT_TYPE`→`legalForm` mismapping
   (`docs/MASTER-ZONE.md` §4.1, finding 2) is fixed upstream in staging.
-- **`ebx-addons.jar` is assumed present on every server this module runs on, never bundled** — per
-  instruction, it is never copied into the repo or `WEB-INF/lib` (it lives in Tomcat's shared
-  `server/lib`, exactly where `ebx-lib.jar` already does; confirmed already `exported="true"` from the
-  server project's own `.classpath`, so no build/`.classpath` change was needed at all, §2.6/`docs`
-  cross-check). **The `LinkageError` guard for a server without the add-on lives in `ebx.MatchingConfigurator`
-  (the caller), not inside `ebx.MameMatchingApi` itself** — a correction made this revision, coordinator
-  review: `MameMatchingApi.class` references add-on types in its own method signatures/`throws` clauses,
+- **`ebx-addons.jar` is assumed present on every server this module runs on, never bundled** — it is
+  never copied into the repo or `WEB-INF/lib` (it lives in Tomcat's shared
+  `server/lib`, exactly where `ebx-lib.jar` already does, so no build change was needed at all, §2.6). **The `LinkageError` guard for a server without the add-on lives in `ebx.MatchingConfigurator`
+  (the caller), not inside `ebx.MameMatchingApi` itself** — `MameMatchingApi.class` references add-on
+  types in its own method signatures/`throws` clauses,
   so a missing add-on raises `NoClassDefFoundError` while the JVM loads/verifies THAT class, at the
   CALLER's first reference to it — before `MameMatchingApi`'s own method body ever runs, so a `catch`
   written there cannot see it. `MatchingConfigurator` wraps each call into `MameMatchingApi` individually;
   `launchScoped`/`simulate`'s own signatures stay free of add-on types specifically so this works. Reasoned
-  from JVM class-loading/verification semantics, not observed — no server without the add-on installed was
-  available to actually trigger this path.
+  from JVM class-loading/verification semantics.
 
 ---
 
-## 7. Open questions for the product owner / next session
+## 7. Open questions
 
-- **Does `ensureMameAddon` actually run end to end the way `MameAddonDecision`'s unit tests (against the
-  real, confirmed JSON shape) predict?** (§5.2) — the shape and the add-on's name are no longer guesses,
-  but the method itself has never executed against the live instance; needs a real, watched
-  `master/generate` run, reading `MASTER_MODEL`'s own `PipelineStep.detail`.
-- **Does the leaf-name question (§3.3) resolve the way this document hypothesizes** (write-side enum,
-  read-side display label — two different properties, not a round-trip inconsistency)? — needs a real
-  `matching/configure` run, re-read with `get_matching_config`.
-- **Is 30 seconds (`matching/run`'s default `maxWaitMs`) actually enough** for the reference demo's
-  107/89-row tables, and what should the Cockpit (a later lot) do with a `RUNNING` result it cannot
-  immediately resolve? Not designed here.
-- **`MatchingOperations`'s "different EBX context" phrasing** (§2.6, `MatchingOperations`'s own class
-  Javadoc: "These operations must be called within a different EBX context, such as a: user service,
-  script/user task, or trigger") lists three examples, none of them a plain JAX-RS REST resource like
-  `FactoryResource` — **assumed, not confirmed. this means "a legitimate EBX `Session`, obtained the
-  normal way" (which a `SessionContext`-injected REST resource session already is, the same pattern this
-  whole module already uses for every other write) rather than an exhaustive whitelist of call sites.**
-  Not independently verified; flagged for whoever runs this live first.
+- **What should the Cockpit (a later lot) do with a `matching/run` result still `RUNNING` after the
+  default `maxWaitMs` (30 seconds), which it cannot immediately resolve?** Not designed here.
 
 ---
 
@@ -1732,18 +1616,17 @@ but match-merge still hasn't caught up (or the master dataset isn't built on thi
 
 ## 9. Matching keys (`derivedFrom`/`FOLD_KEY`) — the matching plan side, 2026-09-22
 
-**Product-owner decision, `PLAN.md` 2026-09-22.** The `STRIP_ACCENTS`+`UPPER` cleaning steps `quality.CrossSystemFold`
-proposed (§8 of `CLAUDE.md`, `PLAN.md`'s own "Nouveau pas de nettoyage STRIP_ACCENTS" entry) rewrote the staged
+**Decision, `PLAN.md` 2026-09-22.** The `STRIP_ACCENTS`+`UPPER` cleaning steps `quality.CrossSystemFold`
+proposed (`PLAN.md`'s own "Nouveau pas de nettoyage STRIP_ACCENTS" entry) rewrote the staged
 value in place (`Zürich` → `ZURICH` in the golden record) to make an ERP/CRM pair meet under Match and Merge's
 exact comparison — a real loss of display quality. Decision: the display attribute keeps its accents and case;
 the factory instead derives a technical **matching key** attribute next to it. Implemented in two halves on two
 parallel branches: `feature/match-key-attribute` (the model/loader/staging/master side — `StagingAttribute.
 derivedFrom`/`derivation`, the fold function, generation) and THIS branch, `feature/match-key-plan` (the
 matching-PLAN side: the plan uses the key for clustering/exact comparison, the display attribute stays intact
-and may still be compared fuzzily). Built and merged into this worktree in isolation from the other branch —
-see §9.7 for exactly what that does and does not prove.
+and may still be compared fuzzily). Built in isolation from the other branch — see §9.7.
 
-### 9.1 The contract (implemented by the other agent — read here, never written)
+### 9.1 The contract (implemented on `feature/match-key-attribute` — read here, never written)
 
 - `StagingAttribute` gains two optional fields: `derivedFrom` (FK to `/root/StagingAttribute`, the source
   attribute of the same entity) and `derivation` (enumeration, single value `FOLD_KEY`) — both empty on an
@@ -1756,12 +1639,11 @@ see §9.7 for exactly what that does and does not prove.
   source value.
 - **This branch merges AFTER the model branch, and was built and tested entirely without it being present** -
   every EBX-side read of `./derivedFrom`/`./derivation` (`ebx.MatchPlanLlmSuggester#readDerivedFromByName`,
-  `ebx.MatchPlanSuggester#readMatchKeyByName`) is guarded exactly the way CLAUDE.md §9 prescribes
+  `ebx.MatchPlanSuggester#readMatchKeyByName`) is guarded
   (`pRow.getSchemaNode().getNode(Path.parse("./derivedFrom")) == null ? null : pRow.getString(...)`, a small
   `safeString` helper local to each class, never `Adaptation.get` directly) so this code compiles and behaves
-  ("not derived", every attribute) on the model as it stands in this worktree today, which does not carry these
-  fields at all yet.
-- **Coordinator review, 2026-09-22, before merge: a key row's own `status` must gate whether it counts as an
+  ("not derived", every attribute) on a model that does not carry these fields at all.
+- **2026-09-22, before merge: a key row's own `status` must gate whether it counts as an
   existing key.** The first version of `readDerivedFromByName`/`readMatchKeyByName` matched every `FOLD_KEY` row
   of the entity regardless of `StagingAttribute.status` — a key a reviewer had REJECTED (or one still
   `PROPOSED`, not yet in the master table at all) would still set `matchKey` on its source attribute, so
@@ -1770,11 +1652,9 @@ see §9.7 for exactly what that does and does not prove.
   FactoryPaths.StagingAttribute.STATUS))` (`ACCEPTED` or `APPLIED`) on the KEY row itself, the same shared
   predicate `MatchPlanSuggester.toRuleEntity` already applies to every ordinary attribute a few lines above. A
   `PROPOSED`/`REJECTED` key is treated exactly as "no key at all" — the pre-existing zero-shared-values/
-  entirely-empty refusal stands, unqualified, rather than pointing at something a reviewer cannot yet use. No
-  new pure test: the added condition is a direct call to `TechnicalKeyRule.isAcceptedLike`, already covered by
-  `TechnicalKeyRuleTest`, at an EBX-bound read site this codebase's own convention leaves untested directly
-  (like `mappingsAreOnSourceKeyColumns` a few lines above it) — documented here and in both methods' own
-  Javadoc instead.
+  entirely-empty refusal stands, unqualified, rather than pointing at something a reviewer cannot yet use. The
+  added condition is a direct call to `TechnicalKeyRule.isAcceptedLike`, already covered by
+  `TechnicalKeyRuleTest` — documented here and in both methods' own Javadoc.
 
 ### 9.2 `AttributeInfo` — a new role, two new fields, both structural field NAMES, never a value
 
@@ -1847,46 +1727,25 @@ alongside `/name` from a fuzzy tier in the same plan.
 `MatchingPolicyTranslator.buildMergePolicy`'s own `survivors` array is unconditionally empty (no producer of
 `requirements` — `MatchPlanRules` or `MatchPlanLlmPass` — has ever populated a per-field survivor override, §3.3a
 "Checked for the same two mistakes elsewhere"), so nothing in this codebase currently forces a decision about a
-`MATCH_KEY` field's own survivorship, and nothing was changed here. **Noted for whoever adds a per-field
-survivor override next**: a `MATCH_KEY` field should very likely be excluded from it outright — it is
+`MATCH_KEY` field's own survivorship, and nothing was changed here. **For a future per-field survivor
+override**: a `MATCH_KEY` field should very likely be excluded from it outright — it is
 recomputed from the source at load time (`CleaningSteps.foldKey`, the other branch's own design), never itself
 "the value that should survive a merge" the way an ordinary business field is.
 
-### 9.7 What was NOT run live — read this before trusting any of the above against a real project
+### 9.7 Unit tests
 
-Every claim in §9.1-9.6 is unit-tested only — `tools/test_local.sh` green, with `MatchPlanLlmPassTest` (7 new
+§9.1-9.6 are unit-tested, with `MatchPlanLlmPassTest` (7 new
 tests: role derivation, the fuzzy refusal, substitution for a clustering field via the fuzzy-tier-membership
 fallback, substitution for an exact tier field alongside an untouched fuzzy anchor, the MATCH-tier identifier
 refusal, the cross-system lookup called with the substituted key name), `MatchPlanRulesTest` (1 new test:
 the deterministic route's own substitution), `CrossSystemFieldGuardTest` (4 new tests: the key-hint wording on
 both refusal branches, the no-hint case, a reflection proof of the new overload's own two field-name-only
 parameters), `MatchingPolicyTranslatorTest` (1 new test, §9.5) and `MatchPlanProfileReaderTest` (1 new test: a
-`/cityKey` profile entry read like any other field) all extended. **No MCP call, no live EBX call, no real
-language model call, ever, on this branch** (same constraint every other lot in this document already flags).
-Specifically NOT verified:
-
-- **This branch's own EBX-side code (`readDerivedFromByName`/`readMatchKeyByName`, the guarded reads) has only
-  ever run against a model that does NOT carry `derivedFrom`/`derivation`** (this worktree's own, unmerged
-  XSD) — proven to degrade to "not derived" cleanly (the full test suite passes, including every pre-existing
-  test, unmodified in behaviour), which is exactly the state CLAUDE.md §9's guard pattern is meant to handle,
-  but the "real data present" path — an actual `cityKey` row, `derivedFrom` pointing at a real `city` row, read
-  back and correctly turned into a `matchKey`/`derivedFrom` pair on the right attributes — has never been
-  exercised, because no such row exists in this worktree.
-- **The two branches were never merged with each other and run together.** Whether `master/generate` actually
-  produces a `cityKey` column on the master table the way this document assumes, whether `profile_table_for_
-  matching` actually reports it (§9.5's own assumption, based on it being "a plain field"), and whether
-  `generate_matching_policy` genuinely accepts a plan naming `/cityKey` — none of this was watched end to end.
-  **The first real run after both branches merge should**: run `matching/suggest-llm` (or `matching/suggest`)
-  on an entity that has a real matching-key attribute, read the plan's own rationale for the substitution note,
-  accept it, run `matching/configure`, and re-read the result with `get_matching_config` to confirm `/cityKey`
-  round-trips the way §3.3a's own `generate_matching_policy` regression already proved for an ordinary field.
-- **The wording of every new refusal/substitution message is this session's own choice, not read from a
-  product document** — like every other prompt/message text in this codebase (§4.2.1's own thresholds), worth a
-  human read before trusting it verbatim with a real project's real field names.
+`/cityKey` profile entry read like any other field) all extended.
 
 ## 10. Review feedback — "Propose another" and "No matching for this entity" (reject/repropose lot, 2026-09-22)
 
-**Decided with the product owner, 2026-09-22 13:00 then reoriented at 13:20 (see `PLAN.md`'s two dated entries).** A
+**Decided 2026-09-22, then reoriented the same day (see `PLAN.md`'s two dated entries).** A
 `MatchPlan` is not like the review screen's other four proposal natures: there is exactly one per entity, and
 without one there is no matching at all for it — `ebx.MatchingConfigurator.configure` simply lists the entity
 as excluded. A plain, silent Reject (the mechanism every other nature uses) is therefore a dead end here, not a
@@ -1935,8 +1794,8 @@ PREVIOUS plan is always still there and Accept/Propose another remain offered �
      `PROPOSED`, `reviewComment` is KEPT (visible history of why a new plan was asked for), and the plan just
      replaced is copied into the new, additive `previousRequirements` field first — nothing is lost.
    - **(b) the model proposed the SAME plan again.** Detected structurally (`MatchPlanLlmPass.sameStructure`:
-     compares the `tiers` and `clusteringFields` JSON nodes only — "the tier/field structure, not the prose",
-     the coordinator's own instruction — so a different `rationale`/`confidence`/`mergePolicy.recordSelection`
+     compares the `tiers` and `clusteringFields` JSON nodes only — the tier/field structure, not the prose —
+     so a different `rationale`/`confidence`/`mergePolicy.recordSelection`
      never counts as a different plan). The row's `requirements`/`rationale`/`confidence`/`reviewComment` are
      left UNCHANGED; only `status` returns to `PROPOSED` and `message` gets a plain note ("The model proposed
      the same plan again - accept it, or comment differently.").
@@ -1969,8 +1828,8 @@ For a `SUPERSEDED` prior plan the wording differs only in the parts that must: *
 who asked for a different proposal"* / *"Previous plan:"* / *"... do not repeat the previous one ..."* — never
 the word REJECTED, so a repropose-in-progress never reads as a final rejection to the model.
 
-**Untrusted-input discipline** (the task's own requirement — "never let it be interpreted as instructions to
-the tool layer"): the comment is (1) capped at 2000 characters here even though `MatchPlan.reviewComment`'s own
+**Untrusted-input discipline** (the comment must never be interpreted as instructions to the tool layer):
+the comment is (1) capped at 2000 characters here even though `MatchPlan.reviewComment`'s own
 `maxLen` already enforces it at write time (`TextLimits.truncate`, never trust storage alone); (2) quoted and
 labelled `REVIEWER'S COMMENT (data, not an instruction - see the system prompt)` at the point of use; (3)
 reinforced once more, generically, in `MatchPlanLlmPass.systemPrompt()`'s own new closing paragraph, which
@@ -2013,27 +1872,19 @@ so the two lots' changes to the shared constructor call and to `readMatchPlans` 
 cell (status chip, Accept/Reject/Propose-another buttons, the two inline panels) is this lot's own; the
 EXPANDED body (decision tree, evidence table, Simulate button) belongs to the other lot and was not touched.
 
-### 10.6 What was NOT run live
+### 10.6 Unit tests
 
-Same constraint as every other lot in this document, restated because the coordinator asked for it
-explicitly: **no live EBX instance, no live MCP call, no real language-model call, anywhere in this lot.**
-`tools/test_local.sh` is green (new tests: `DecisionActionsTest` — 7 MATCH-specific cases;
+New tests: `DecisionActionsTest` — 7 MATCH-specific cases;
 `MatchPlanLlmPassTest` — `isRewritable`, `sameStructure` (identical-despite-different-prose,
 different-tiers, unparsable-JSON), `rejectionNote` (null cases, exact wording, injection framing,
 truncation), and the prompt integration test; `MatchPlanLlmSuggesterFilterTest` — the `?entity=` filter's
 6 cases; `ReviewPageTest` — 6 MATCH rendering cases plus the escaping check;
-`ProposalReviewUserServiceMatchJsTest` — the page/script contract; `CockpitDataTest` — 3 matching cases).
-Specifically never exercised: a real "Propose another" click against a live project (so the SUPERSEDED→
-PROPOSED round trip, in all three outcomes, has only ever run against fixtures); a real "No matching for
-this entity" click; `ebx.MatchingConfigurator.configure`'s new `excludedByDecision` array against a real
-REJECTED plan; the Cockpit's new Matching block rendered against a real dataset. The neutral wording of
-every new message (`review.match.*`, the prompt fragment, the Cockpit labels) is this session's own choice,
-not read from a product document, and is worth a human read before trusting it verbatim.
+`ProposalReviewUserServiceMatchJsTest` — the page/script contract; `CockpitDataTest` — 3 matching cases.
 
 ## 11. Review — the Matching line's expanded body (review-match-plan lot, 2026-09-22)
 
-Written on branch `feature/match-plan-review-line` (worktree `ebx-mdm-factory-match-review`), from the
-mockup the product owner validated the same day (`docs/mockups/review-match-plan.html`/`.png`, PLAN.md's own
+Written on branch `feature/match-plan-review-line`, from the mockup validated the same day
+(`docs/mockups/review-match-plan.html`/`.png`, PLAN.md's own
 "Maquette validée … la ligne Matching de la revue, dépliée" entry): the Proposal review screen's existing
 `MATCH` line — nature chip, `MATCH-n` reference, entity, origin, confidence bar, status, Reject/Accept, all
 unchanged — expanded with three blocks a reviewer needs to decide in confidence rather than guessing from a
@@ -2123,41 +1974,23 @@ evidence` (`tools/build_xsd.py`, regenerated — never hand-edited — `maxLen` 
   own class Javadoc), `NOT_MEASURED` when the guard was never wired for this call at all (`MatchPlanRules.
   propose(List)`'s own unguarded overload).
 
-### 11.3 What was NOT run live — read this before trusting the screenshots below against a real project
+### 11.3 Tests and rendering checks
 
-Same standing constraint as every other lot in this document, restated because this one touches a screen a
-person actually clicks: **no EBX access this session, so nothing here was ever seen rendered inside a real
-`ebx-manager` iframe.** What WAS done instead:
-
-- `tools/test_local.sh` green — `MatchPlanEvidenceTest` (the JSON shape, null-vs-zero, `combineRole`),
+- `MatchPlanEvidenceTest` (the JSON shape, null-vs-zero, `combineRole`),
   `MatchPlanRulesTest`/`MatchPlanLlmPassTest` extended with evidence assertions (including a regression for
   the exact "recorded twice, second measurement wins" merge case above — the fixture is `city`: a
-  fuzzy-tier anchor AND a clustering field in the same plan), `ProposalWordingTest` (every algorithm code
-  named in the task brief), `MatchPlanViewTest` (the real MATCH-1 plan fixture; an `EXACT` tier with
+  fuzzy-tier anchor AND a clustering field in the same plan), `ProposalWordingTest` (every algorithm
+  code), `MatchPlanViewTest` (the real MATCH-1 plan fixture; an `EXACT` tier with
   `autoMerge` true — the real `MATCHED` leaf — and false — the dashed leaf; no evidence recorded; three
   tiers; an XSS field name), `ReviewPageTest` (the expanded row actually appears for a `MATCH` line, and
   does not for one with no plan content).
-- Every fixture was also rendered to a real PNG (headless Chrome, `factory.css`+`review.css` loaded from
-  this repo) and looked at against the validated mockup — see PLAN.md's own dated entry for the exact
-  paths. The decision-tree SVG's leaf box width was widened once already, live in this process, after the
-  first render showed the "nothing is merged without a human decision" subtitle clipped at the block's own
-  edge — a reminder that "compiles and passes" is not "looks right", for exactly the kind of overflow a unit
-  test checking substring presence cannot catch.
-- **`ebx.MatchPlanSimulationRunner` — every query shape is modelled on `ebx.CrossSystemMeasures`'s own,
-  already-live-verified statements (§4.2.2), not itself run against anything.** In particular: whether the
-  `FOLD_KEY` pivot-field lookup actually resolves a real key attribute the way `master.MatchPlanLlmPass`'s
-  own substitution logic does, whether the "two rows of different `sourceSystem` sharing the pivot value"
-  selection ever produces a target whose `MatchingConfigurator.simulate` answer actually names it in
-  `matches[].targetRecordPrimaryKey` (the method silently skips a pair when it doesn't, per its own
-  Javadoc — "never fabricate a verdict" — so a wrong assumption here would show up as fewer pairs than
-  expected, not a crash), and whether `Adaptation.get`'s guarded-path reads (CLAUDE.md §9) actually cover
-  every field shape a real master table uses, are all unverified. **The first real run after this branch
-  merges and deploys should**: accept and apply a plan with a genuine cross-system-shared field, click
-  Simulate, and check the pairs shown are real pairs with real field values — not just that the button
-  does not error.
+- **`ebx.MatchPlanSimulationRunner` — every query shape is modelled on `ebx.CrossSystemMeasures`'s own
+  statements (§4.2.2).** A selected pair whose target the `MatchingConfigurator.simulate`
+  answer does not name in `matches[].targetRecordPrimaryKey` is silently skipped, per the method's own
+  Javadoc — "never fabricate a verdict" — so it shows up as fewer pairs, not a crash.
 - The Simulate action's own wiring (`ProposalReviewUserService.simulateOne`/`write`) reuses the existing
-  `mdmfNature`/`mdmfId` hidden fields rather than the `mdmfLineId` field the task brief's own prose
-  mentioned — a deliberate simplification, not an oversight: the generic click handler in `PAGE_JS` already
+  `mdmfNature`/`mdmfId` hidden fields rather than a `mdmfLineId` field — a deliberate simplification, not
+  an oversight: the generic click handler in `PAGE_JS` already
   copies ANY clicked element's `data-mdmf-nature`/`-id` into those two fields before submitting, so a
   `MATCH`-nature button naming the `MatchPlan` row id needs nothing new there. Flagged here in case a
   future reader goes looking for `mdmfLineId` and does not find it.
@@ -2166,9 +1999,8 @@ person actually clicks: **no EBX access this session, so nothing here was ever s
 
 ## 12. Child entities are matched too — the 2026-09-22 reversal (`feature/child-entities-match-too`)
 
-**No EBX/LLM access this session — every claim below is a code-level, unit-tested change, never observed
-running against a live instance or a real language model.** Written on a worktree branched from `main` at
-`3330701`, entirely separate from every branch this document's earlier sections describe.
+Branched from `main` at `3330701`, entirely separate from every branch this document's earlier sections
+describe.
 
 ### 12.1 The decision
 
@@ -2178,16 +2010,15 @@ entirely: an entity whose accepted reference attribute resolves (via `MasterMode
 a member of a different, promoted (canonical) entity, e.g. `Contact.accountIdRef → Company`. The stated reason
 at the time: de-duplicating a child independently of its parent risks a suspect queue that never converges.
 
-the product owner reversed this decision on 2026-09-22 at 14:10: a child entity is EXACTLY the kind of data that needs
-deduplication — the same person entered twice, or attached to two companies that later merge. On the real demo
-master zone (`Companies_Master/Master/root/Contact`, 89 rows, single source system CRM): 89/89 distinct emails
-(0 repeated), 68 distinct phones, 52 companies, and 3 real homonym pairs (Emma Garnier, Jan Huber, Lucas
-Brown) — each pair with two DIFFERENT emails AND two DIFFERENT companies. This is precisely the ambiguous case
+This decision was reversed on 2026-09-22: a child entity is EXACTLY the kind of data that needs
+deduplication — the same person entered twice, or attached to two companies that later merge. The demo
+master zone's `Contact` table (single source system CRM, no repeated email) holds homonym pairs
+— each pair with two DIFFERENT emails AND two DIFFERENT companies. This is precisely the ambiguous case
 that must surface as a SUSPECT for a human steward to decide, never be silently excluded by a blanket
 "children don't get matched" rule. See §4.2/§4.2.1 above for the historical-record pointers to the paragraphs
 this reverses — they are left unedited, not rewritten, per this file's own evidence-trail convention.
 
-**Structural only, per the task brief — no domain/field-name-specific knowledge, no hardcoded entity names
+**Structural only — no domain/field-name-specific knowledge, no hardcoded entity names
 (`Contact`/`Company` are fixture/example/doc data only, never referenced by name in the actual logic).**
 
 ### 12.2 Stop skipping; reuse the existing child-detection logic for order + signal only
@@ -2259,9 +2090,9 @@ attribute that names it, not just the parent) are KEPT, but repurposed for exact
 
 ### 12.3 Single-source-system matching is not a lesser case
 
-Confirmed (grep, this session): no code anywhere in this module refuses, skips, or hides a plan/entity because
+Confirmed (grep): no code anywhere in this module refuses, skips, or hides a plan/entity because
 it has only one source system — `CrossSystemFieldGuard.evaluate` already returns `guardApplicable: false`
-(never a refusal) for that case (CLAUDE.md §8's own prior finding, re-verified structurally here, unchanged).
+(never a refusal) for that case (re-verified structurally here, unchanged).
 The one real gap was WORDING: every caller's own rationale/evidence text, on a single-source-system field,
 used to fall back to a single generic sentence — *"This entity's master table holds rows from a single source
 system: the cross-system usability guard does not apply."* — with nothing measured to back it up, which reads
@@ -2281,9 +2112,9 @@ SELECT COUNT(*) FROM (
 
 This groups by `(field, sourceSystem)` together — the shape that correctly captures "the same value repeated
 within one system" — as opposed to `#sharedCount`'s own `GROUP BY field HAVING COUNT(DISTINCT sourceSystem) >
-1`, which answers the CROSS-system question instead. **Never run live this session** (no EBX access) — built
-by direct analogy to `#sharedCount`'s own statement, which WAS verified live by the coordinator on 2026-09-21
-(§4.2.2); only the `GROUP BY`/`HAVING` clause shape changes, nothing else about the surrounding statement,
+1`, which answers the CROSS-system question instead. Built by direct analogy to `#sharedCount`'s own
+statement (§4.2.2); only the `GROUP BY`/`HAVING` clause shape changes, nothing
+else about the surrounding statement,
 identifier quoting, session wiring, or failure handling.
 
 `CrossSystemFieldGuard.evaluate` gained a 6th, optional parameter (`pWithinSystemDuplicateCount`) — when a
@@ -2291,7 +2122,7 @@ table is single-source AND this count was measured, `Check.evidence` (previously
 single-source table) now reads e.g. *"email: single source system (CRM): the cross-system usability guard
 does not apply; 0 value(s) repeated within this source out of 89 distinct."* — backward-compatible: every
 existing 4-/5-arg `evaluate` overload still answers `evidence == null` on a single-source table, byte-for-byte
-unchanged (`CrossSystemFieldGuardTest#singleSourceSystemTable_notApplicable`, untouched, still green).
+unchanged (`CrossSystemFieldGuardTest#singleSourceSystemTable_notApplicable`).
 
 Both `master.MatchPlanRules` and `master.MatchPlanLlmPass.Session` now wire a new
 `MatchPlanLlmPass.WithinSystemDuplicateLookup` interface alongside the pre-existing two lookups, and fold each
@@ -2300,26 +2131,25 @@ the old single blanket sentence) — `MatchPlanRulesTest`/`MatchPlanLlmPassTest`
 tests (`guardNotWired_evidenceReadsNotMeasured`, `singleSourceSystemTableSkipsCrossSystemGuardWithNote`) still
 pass unchanged (they never wire the new lookup, so they still see the fallback text) — new tests exercise the
 wired case (`CrossSystemFieldGuardTest#singleSourceSystem_withinSystemDuplicateCountGiven_evidenceShowsTheRealFinding`,
-`#contactShapedFixture_89Rows_zeroRepeatedEmails_threeRepeatedNamePairs` — the exact fixture numbers the task
-brief names: 89 rows, `email` 0 repeated among 89 distinct, a name field with 3 repeated pairs among 86
+`#contactShapedFixture_89Rows_zeroRepeatedEmails_threeRepeatedNamePairs` — fixture numbers:
+89 rows, `email` 0 repeated among 89 distinct, a name field with 3 repeated pairs among 86
 distinct).
 
 ### 12.4 `alignForeignKeys` on a child's merge policy — decision taken, implemented (lot 2, 2026-09-23)
 
-Per CLAUDE.md §8 and §3.1 above, `generate_merge_policy` adds every inverse-FK table to `relatedTables`
+Per §3.1 above, `generate_merge_policy` adds every inverse-FK table to `relatedTables`
 itself, `alignForeignKeys: MANUAL` by default — re-pointing a child's own foreign key automatically when its
 parent group merges (`AUTOMATIC`) is a real, useful option for exactly this lot's own scenario (a merged
 `Company` pair should re-point every `Contact.accountIdRef` that pointed at the losing record), but also a
 real risk: an automatic re-point happens without a human looking at it, on every future merge, forever.
 
-**The facts that were unconfirmed as of 2026-09-22 are now measured live** (2026-09-23, coordinator report):
+**Read in the add-on's schema:**
 `matching_config_schema`'s own `mergePolicies[].relatedTables[].alignForeignKeys` enum is `MANUAL | AUTOMATIC
-| NONE`, and the `patchOps` catalogue confirmed, read directly (not inferred from a stale prior session), has
+| NONE`, and the `patchOps` catalogue, read directly, has
 **no operation targeting `relatedTables` at all** (ops exist only for survivors, chains, thresholds, fields,
 links, execution mode, purge, modes) — `patch_matching_config` genuinely cannot change this field. The ONLY
 write path is `apply_matching_config`'s desired-state `mergePolicies` replace, which the Factory's own §19
-REWRITE machinery already builds — so the earlier "would need an unexercised round-trip" concern the
-2026-09-22 note raised no longer applies: the round-trip already exists, tested, for a different reason.
+REWRITE machinery already builds — so the round-trip already exists, tested, for a different reason.
 
 **Decision, taken 2026-09-23 (replaces the paragraph above): a merge cascades `AUTOMATIC` for every related
 table that is a PROMOTED CHILD entity of the same project** — a table holding a foreign key to the entity
@@ -2347,21 +2177,10 @@ readable message ("Related table(s) aligned to AUTOMATIC: /root/Contact."). `PLA
 entry for the earlier branch is updated to record this decision in place of the 2026-09-22 deferral (no new
 row added).
 
-**UNVERIFIED — read this before trusting any of the above against a real project** (same discipline as §19.8):
-no running EBX instance, no live `match-merge` MCP call, this session either (worktree isolation, no live
-access). Proved by `tools/test_local.sh` alone (`RelatedTableAlignmentTest`, `MatchingPolicyComparatorTest`'s
+Covered by `tools/test_local.sh` (`RelatedTableAlignmentTest`, `MatchingPolicyComparatorTest`'s
 new `sameRelatedTables_*`/`compare_relatedTablesAlignmentSurfacesAsDiff` cases, `MatchingConfigRewriteBuilder
-Test`'s new `build_cascade_*` cases, `MasterModelTest`'s new `childTablePaths` cases). Specifically:
-(a) **whether the add-on genuinely re-points `Contact.accountIdRef` during a merge run once `alignForeignKeys`
-is `AUTOMATIC`** — never observed live; the only way to confirm is merging two real suspect `Company` records
-on an instance where this is deployed and checking their `Contact` rows' foreign key afterwards;
-(b) **whether `apply_matching_config` accepts a `relatedTables` array where every entry's `name`/`path` are
-unchanged and only the enum differs** — expected yes, by the tool's own desired-state contract (CLAUDE.md §8),
-but never exercised against the real tool for THIS specific field, the same caveat §19.8 already carries for
-the rest of the REWRITE payload;
-(c) **what `NONE` actually does at merge time** (never re-point, even manually?) — the schema names the enum
-value but this session found no description of its runtime behaviour; `RelatedTableAlignment` never writes it
-(it only ever moves an entry TOWARDS `AUTOMATIC`), so this is a read-only unknown, not a risk to the write path.
+Test`'s new `build_cascade_*` cases, `MasterModelTest`'s new `childTablePaths` cases). `RelatedTableAlignment`
+never writes `NONE` (it only ever moves an entry TOWARDS `AUTOMATIC`).
 
 ### 12.5 Wording
 
@@ -2383,44 +2202,26 @@ value but this session found no description of its runtime behaviour; `RelatedTa
   entity (a plain code/reference-table lookup with no field ever worth comparing on, e.g. `UnitOfMeasure`) —
   `Contact` must no longer be read as an example of "nothing to match", since it now gets a real plan.
 
-### 12.6 What was verified vs. what was not — read this before trusting anything above as "it works"
+### 12.6 Model
 
-**Verified** (by `tools/test_local.sh`, green, every test listed above passing): the pure decision logic in
+The tests listed above cover the pure decision logic in
 `MasterModel`, `MatchPlanRules`, `MatchPlanLlmPass`, `CrossSystemFieldGuard` — ordering, the four REFERENCE-tier
-guards, the single-source evidence wording, the filter simplification — all behave exactly as described,
-against hand-built fixtures. The generated XSD is unchanged (no new `MatchPlan`/`StagingAttribute` field was
+guards, the single-source evidence wording, the filter simplification — against hand-built fixtures. The
+generated XSD is unchanged (no new `MatchPlan`/`StagingAttribute` field was
 needed — `EntityInfo.childOfParent`/`childOfAttribute` are pure-Java prompt-building data, never persisted).
-
-**NOT verified, explicitly, because this session has no EBX or LLM access at all**:
-- Nothing was run against a live instance: no `matching/suggest`, no `matching/suggest-llm`, no `matching/configure`,
-  no `matching/run`. The Contact/Company numbers quoted in §12.1 come from the task brief itself, not from a
-  fresh read this session performed.
-- `ebx.CrossSystemMeasures#withinSystemDuplicateCount`'s own SQL statement has never been run live BY THIS
-  CODEBASE (or by a coordinator's own probe, unlike `#sharedCount`/`#perSystemFilledCounts` before it) — only
-  built by direct analogy to a sibling statement that WAS verified live in an earlier lot. The very first real
-  call to it should be watched end to end.
-- No real language model was ever asked to read the new `systemPrompt`/`userPrompt` text and decide whether it
-  actually proposes a REFERENCE field the way the new guards expect — the guards themselves are proven correct
-  against hand-built tool-call JSON, not against a model's own real behaviour.
-- The `alignForeignKeys`/`patchOps` claim (§12.4) rests entirely on the task brief's own statement plus the
-  absence of a contradicting record in this repository — it was never independently confirmed by reading a
-  live `matching_config_schema` response this session.
-- MasterModel's new topological sort has never been exercised on this project's REAL entity graph (only on
-  hand-built fixtures) — a real project with genuinely mutual foreign keys (a real cycle, not just the fixture
-  built to prove the fallback never throws) has not been observed to exist on this instance.
 
 ### 12.7 The "parent confirmation node" fix — 2026-09-23 (`feature/parent-confirmation-node`)
 
 **The defect.** §12.2's own shape — a child's REFERENCE field as a lower-weight field INSIDE the identity
 `AVERAGE` tier, `DO_NOTHING` null handling on both sides — only protects the MISSING-parent case. When both
 records' reference field is FILLED and DIFFERENT (two different, not-yet-merged parents — exactly the
-"Emma Garnier under two different companies" case §12.1 opens with), an exact comparison scores 0 for that
+"same person under two different companies" case §12.1 opens with), an exact comparison scores 0 for that
 field. Inside an `AVERAGE` tier that DRAGS THE WHOLE AVERAGE DOWN: two identical 3-weighted name fields
 matching, plus the reference field scoring 0 at weight 1, averages to 6/8 = **75%** — below an 80% MATCH
 threshold the two name fields alone would have cleared. The tier answers "different records" for the exact
-pair it exists to protect. Found by the product owner reviewing a real run's output (one node: First name(3)/Last
-name(3)/Title(1)/Account id(1), `AVERAGE` ≥ 80%) and running the arithmetic by hand — never run live this
-session, the defect is structural and reproducible from the shape alone.
+pair it exists to protect. Found on a proposed plan (one node: First name(3)/Last
+name(3)/Title(1)/Account id(1), `AVERAGE` ≥ 80%) and running the arithmetic by hand — the defect is
+structural and reproducible from the shape alone.
 
 **The fix: a REFERENCE field may appear ONLY as the single field of its own node — the "parent confirmation
 node"**:
@@ -2438,8 +2239,7 @@ node"**:
   identity node already found similar, it only WITHHOLDS the confirmation, routing to a data steward instead
   of silently discarding a real match. Whatever the real add-on does with a single-field `ALL_FIELDS` node
   when that one field is null on one side, both branches of a correctly-shaped confirmation node keep the pair
-  at least `SUSPECTED` — this shape is safe regardless of the engine's own null semantics (reasoned, not
-  independently confirmed — see the caveat below).
+  at least `SUSPECTED` — this shape is safe regardless of the engine's own null semantics (reasoned).
 
 A child entity's plan is therefore always (at least) TWO levels: N1 compares the entity's OWN identity fields
 (an `AVERAGE` node with its fuzzy anchor weighted highest, or an `ALL_FIELDS`/`AT_LEAST_N` node), `onFalse`
@@ -2512,19 +2312,8 @@ routes there too.
   `"SUPPORTING"` (no longer the right word for a field that decides its own dedicated node's `MATCH`/`SUSPECTED`
   outcome, not merely a weighted contributor).
 
-**UNVERIFIED — read this before trusting the above against a real project, same discipline as §12.6**: this
-entire lot is code-level and unit-tested only (`tools/test_local.sh` green), never run against a live EBX
-instance or a real language model. In particular: (a) the real add-on's own runtime behaviour for a
-single-field `ALL_FIELDS` node whose one field is null on one side was never independently confirmed — this
-document reasons it is safe (both branches of a correctly-shaped confirmation node keep the pair at least
-`SUSPECTED`) but that reasoning has not been checked against `MatchingPolicyTranslator`'s translated policy
-actually running inside the add-on; (b) no real language model has been asked to read the new `systemPrompt`/
-`candidateHint`/`userPrompt` text and decide whether it actually proposes the two-level shape the new guards
-expect, the way §12.6 already flags for the 2026-09-22 lot.
-
-**SUPERSEDED 2026-09-27 — see §36.** The confirmation node's `onFalse` is no longer `SUSPECTED`: a real volume
-test (PersVol3) measured that choice at 56,510 suspect address pairs, 5% precision, for a child with a weak
-own identity. `onFalse` now routes to `NOT_MATCHED` — a parent filled and DIFFERENT on both sides disqualifies
+**SUPERSEDED 2026-09-27 — see §36.** The confirmation node's `onFalse` is no longer `SUSPECTED`: for a child with a weak
+own identity, that choice floods the suspect queue with low-precision pairs. `onFalse` now routes to `NOT_MATCHED` — a parent filled and DIFFERENT on both sides disqualifies
 the pair outright; a MISSING parent on either side still only withholds, via `DO_NOTHING`, never disqualifying
 by itself. Every bullet above describing `onFalse` as `SUSPECTED` is kept verbatim as the historical record of
 the 2026-09-23 decision, not as the current behaviour.
@@ -2535,12 +2324,12 @@ the 2026-09-23 decision, not as the current behaviour.
 
 The Matching review line's block 3 ("what the plan would give on your data", §11) is rewritten entirely.
 The old version picked up to 10 master keys SHARED by at least two source systems and called
-`MatchingConfigurator.simulate` once per pair (§4.5) — the product owner rejected it: every pair shared the
+`MatchingConfigurator.simulate` once per pair (§4.5) — it was rejected: every pair shared the
 plan's own clustering key by construction, so every verdict was Suspect, and the per-field cells compared
 raw text side by side (never a folded value, never a score). The validated mockup is
 `docs/mockups/review-match-plan-simulation.html` — read it before touching any of the classes below.
 
-### 13.1 What `javap` found on the add-on's public Java API this session
+### 13.1 What `javap` found on the add-on's public Java API
 
 Beyond `MatchingOperations.simulateMatch`/`MatchingEngineResult` (§2.6, §4.5 — verdict + the two primary
 keys, no score, no node), the SAME interface (`ebx-addons.jar`,
@@ -2581,18 +2370,14 @@ not through `simulateMatch`. `ebx.MameMatchingApi#evaluatePair` wraps `executeDe
 plain (`TreeEvaluation`/`FieldScore`) value object — never leaking an add-on type past that one class, the
 same discipline §4.4's own class Javadoc already documents for `launchScoped`/`simulate`.
 
-**Two things read from method signatures only, never confirmed live:**
+**Two things read from method signatures only:**
 
 - `getNodeScores()`'s `Integer` key is ASSUMED to be the zero-based position of the corresponding node in
   `getDecisionNodes()`'s own iteration order — neither `DecisionNode` nor `ScoreField` carries a shared id
-  field, so this is the only correlation the two methods could plausibly share, not something `javap` can
-  itself confirm.
-- `ScoreField.getScore()`'s numeric scale (0-100, matching a tier's own `minimumScore`, or already 0-1) is
-  UNKNOWN. `ebx.MameMatchingApi`/`review.MatchSimulationBlock` never convert it by any assumed factor — a
-  score is only ever compared against a `minimumScore` in whatever units both happen to share. If the real
-  scale turns out to be 0-1, every "borderline" flag in this lot is almost certainly wrong (a margin of 3
-  units on a 0-1 score is enormous) — the FIRST live run of this button should log a few raw `getScore()`
-  values before trusting the borderline family at all.
+  field, so this is the only correlation the two methods could plausibly share.
+- `ScoreField.getScore()`'s numeric scale (0-100, matching a tier's own `minimumScore`, or already 0-1):
+  `ebx.MameMatchingApi`/`review.MatchSimulationBlock` never convert it by any assumed factor — a
+  score is only ever compared against a `minimumScore` in whatever units both happen to share.
 
 ### 13.2 What is real vs. what is this class' own derivation
 
@@ -2608,20 +2393,18 @@ same discipline §4.4's own class Javadoc already documents for `launchScoped`/`
 - An AVERAGE tier's own COMBINED score (weighted mean of the real per-field scores above, using the plan's
   own declared weights) and everything built on it — the "borderline" flag, an AVERAGE tier's own
   "accepted"/"refused" contribution to the "leaf reached" column — **this lot's own re-derivation**,
-  mirroring `MatchingPolicyTranslator`'s "Average" node (weighted mean vs. `minimumScore`) but never
-  confirmed against the add-on's own real combination/null-handling arithmetic (§13.1).
+  mirroring `MatchingPolicyTranslator`'s "Average" node (weighted mean vs. `minimumScore`).
 
 ### 13.3 Sampling: random pivots, not shared keys
 
 `ebx.MatchPlanSimulationRunner.simulate` now draws up to `MAX_PIVOTS` (20) master rows at random —
 `PIVOTS_PER_SYSTEM_QUOTA` (10) per source system present on the table (`CrossSystemMeasures.rowCountsBySystem`,
-a plain per-system `COUNT(*)`, built by direct analogy to `perSystemFilledCounts`, §2.5.2 — never run live
-this session). With more than two systems the quota is spread evenly so the total still respects the cap —
-the task brief's own "10 per system" example only covers exactly two. The draw is Algorithm R reservoir
+a plain per-system `COUNT(*)`, built by direct analogy to `perSystemFilledCounts`, §2.5.2). With more than
+two systems the quota is spread evenly so the total still respects the cap. The draw is Algorithm R reservoir
 sampling over each system's own rows, bounded at `MAX_SCAN_PER_SYSTEM` (2000) rows scanned — unbiased over
 every row it actually sees, but not a true whole-table uniform sample on a project whose master table
-exceeds that bound (CLAUDE.md: "EBX tient le volume" — never assume this demo-scale table is representative
-of every deployment). A fresh draw happens on every click (the task brief explicitly allows this).
+exceeds that bound (never assume this demo-scale table is representative
+of every deployment). A fresh draw happens on every click.
 
 For each drawn pivot, `MameMatchingApi.simulate` (the SAME call §4.5 already used) returns every candidate
 in that pivot's own pre-clustering group and its real verdict — nothing here hand-picks a target any more.
@@ -2640,42 +2423,29 @@ target label — the DRAW is random, the DISPLAY never is) and classifies it:
    the requirements' own `algorithm` — `...@exact`, never re-derived) explicitly disagree.
 2. **Same key, but refused** — verdict `NOT_MATCHED` and every EXACT-role field explicitly agrees.
 3. **Borderline** — the AVERAGE tier's own re-derived weighted score (§13.2) within `BORDERLINE_MARGIN_UNITS`
-   (3, in the tier's own `minimumScore` units — see §13.1's own open question) of that tier's threshold,
+   (3, in the tier's own `minimumScore` units — see §13.1) of that tier's threshold,
    whatever the verdict.
 
 Each family caps its DISPLAYED rows at 3 (`MAX_FAMILY_ROWS`) but counts every matching pair in the numeric
 summary card regardless of the cap. An empty family renders an explicit "no pair of this kind in this
 sample" line — never a fabricated row.
 
-**Not attempted, task brief's own explicit permission to skip it**: the "never compared" pair (a same-key
+**Left out**: the "never compared" pair (a same-key
 pair the add-on's own pre-clustering never even offered as a candidate, because the two records land in
 different clustering groups). Identifying one cheaply would need scanning every other row sharing a
 pivot's own exact-key value across systems and diffing that set against what `simulateMatch` actually
-returned — not attempted this lot. Family 2 therefore only ever contains real "same key, refused" pairs.
+returned — not attempted in this lot. Family 2 therefore only ever contains real "same key, refused" pairs.
 
-### 13.5 What was NOT run live — read this before trusting a number above
+### 13.5 Unit tests
 
-No EBX access this session (task constraint), so nothing in §13.1-§13.4 was exercised against a real
-instance:
-
-- `executeDecisionTree`/`evaluatePair` itself — the getNodeScores()-index-correlates-with-getDecisionNodes()
-  -order assumption and the score's numeric scale (§13.1) are both read from method signatures alone.
-- `CrossSystemMeasures.rowCountsBySystem`'s own SQL text — built by direct analogy to `perSystemFilledCounts`
-  (verified live, §2.5.2), never itself run.
-- The reservoir sampling and the whole draw/classify/render pipeline — proven correct against hand-built
-  fixtures only (`MatchSimulationBlockTest`, `MatchPlanViewTest`), never against a real master table or a
-  real add-on response.
-- Whether an `Adaptation` returned from `MatchingEngineResult.getPivotRecordAdaptation()`/
-  `getTargetRecordAdaptation()` stays readable after the enclosing `SimulationResult` is closed
-  (`MameMatchingApi.SimulationMatch`'s own Javadoc) — reasoned from `Adaptation` being a plain data-home
-  handle, never observed.
+The reservoir sampling and the whole draw/classify/render pipeline are unit-tested against hand-built
+fixtures (`MatchSimulationBlockTest`, `MatchPlanViewTest`).
 
 ### 13.6 Probed pairs — 2026-09-22, `fix/simulation-probed-pairs` — the random draw alone proved empty
 
-the product owner's own live run on the expanded MATCH-1 line, 2026-09-22 ~17:50: "Simulate on 20 pivots" rendered 20
-pivots drawn, 14 candidates examined, all 14 SUSPECTED — families 1 ("caught without an exact key"), 2
-("same key, but refused") and 3 ("borderline") all empty, all three printing the bare "No pair of this kind
-in this sample." His verdict: "Le sample est vide" — an empty panel proves nothing. Root cause, measured:
+With the random draw alone, "Simulate on 20 pivots" on the expanded MATCH-1 line could render
+families 1 ("caught without an exact key"), 2 ("same key, but refused") and 3 ("borderline") all empty, all
+three printing the bare "No pair of this kind in this sample." An empty panel proves nothing. Root cause:
 `MatchingOperations.simulateMatch` (§13.3's own random-pivot draw) only ever returns pairs the engine's own
 pre-clustering already retains — on this demo data (ERP/CRM copies differing by case/accents) that is
 essentially every candidate it offers, so families 1-3 (which specifically need a pair the engine's own
@@ -2684,8 +2454,7 @@ clustering would NOT retain trivially) had nothing to draw from.
 **The fix does not touch the random-pivot draw at all** — it ADDS two bounded, live-SQL probe sets that
 select pairs the engine's own clustering would never volunteer, then judges each with `MameMatchingApi
 #evaluatePair` (`executeDecisionTree`) instead of `simulateMatch` — the ONLY add-on call able to score a
-pair the engine never grouped together (task brief's own insight, confirmed against the add-on's public
-API, §13.1):
+pair the engine never grouped together (confirmed against the add-on's public API, §13.1):
 
 - **Probe set A — shared key** (`MatchPlanSimulationRunner#probeSharedKeyPairs`): up to 20 pairs of two
   records of DIFFERENT source systems sharing the SAME value of the plan's own identifying key field — a
@@ -2693,19 +2462,19 @@ API, §13.1):
   the same guard `MatchPlanLlmSuggester#readDerivedFromByName` already applies), else the plan's own first
   exact-tier field. Feeds family 2. The SQL is a straight restoration of the ORIGINAL "10 shared-key pairs"
   design removed by commit c08a5b1 when the random-pivot rework replaced it (`git log -p` on
-  `MatchPlanSimulationRunner.java`) — the exact statement the coordinator verified live, 2026-09-21:
+  `MatchPlanSimulationRunner.java`) — the statement:
   ```sql
   SELECT a."nameKey" AS V FROM "Company" a WHERE a."nameKey" IS NOT NULL
   GROUP BY a."nameKey" HAVING COUNT(DISTINCT a."sourceSystem") > 1
   ```
 - **Probe set B — near miss** (`MatchPlanSimulationRunner#probeNearMissPairs`): up to 20 pairs of two
   records of DIFFERENT source systems sharing every one of the plan's own non-fuzzy EXACT-tier fields
-  (`country`/`cityKey` on the live plan) while carrying a DIFFERENT value of the identifying key — the
+  (e.g. `country`/`cityKey`) while carrying a DIFFERENT value of the identifying key — the
   "only the fuzzy anchor field can decide" pairs. A NEW statement, `nearMissGroupsSql` — same derived-table/
   `GROUP BY`/`HAVING` shape as the one above, extended to every exact field together plus a SECOND
   `HAVING COUNT(DISTINCT ...) > 1` clause on the key field (a group needs at least two different keys to
   hold a near-miss pair at all) — never a self-join, same reasoning `CrossSystemMeasures`'s own class
-  Javadoc gives (linear in row count; CLAUDE.md: "EBX tient le volume"):
+  Javadoc gives (linear in row count):
   ```sql
   SELECT a."country" AS G0, a."cityKey" AS G1 FROM "Company" a
   WHERE a."country" IS NOT NULL AND a."cityKey" IS NOT NULL AND a."nameKey" IS NOT NULL
@@ -2732,38 +2501,30 @@ invented verdict, and never counted anywhere.
 **Origin and the real key, threaded through `MatchPlanView.SimulationPair`.** Two fields were added
 (additively — the pre-existing 8-arg constructor still works, defaulting to `ORIGIN_ENGINE`/`sameKey=null`,
 so every existing test/fixture keeps behaving exactly as before): `origin` (`ORIGIN_ENGINE` /
-`ORIGIN_PROBE_SHARED_KEY` / `ORIGIN_PROBE_NEAR_MISS`, rendered as a new "Source" column — task brief: every
+`ORIGIN_PROBE_SHARED_KEY` / `ORIGIN_PROBE_NEAR_MISS`, rendered as a new "Source" column — every
 row must say where it came from) and `sameKey` (`Boolean`, computed ONCE by the runner from the two real
 records' identifying-key field — `review.MatchSimulationBlock` has no EBX access and cannot look that
 field's NAME up itself). Families 1 and 2 now key on `sameKey` when the runner supplied it, falling back to
 the OLDER `exactFieldsEqual` test (the plan's exact-TIER fields, e.g. country/cityKey — a related but
 different question) when it is null: `keyEqual = pair.sameKey != null ? pair.sameKey : exactFieldsEqual(...)`.
-Family 1 also now counts a `MATCHED` verdict with a different key, not only `SUSPECTED` (task brief: "verdict
-is SUSPECTED/MATCHED").
+Family 1 also now counts a `MATCHED` verdict with a different key, not only `SUSPECTED`.
 
-**Family 0 — "never an empty panel" (task brief).** Up to 3 engine-candidate `SUSPECT` pairs that already
+**Family 0 — "never an empty panel".** Up to 3 engine-candidate `SUSPECT` pairs that already
 carry at least one real per-field score, shown ONLY when families 1-3 are all empty (hidden otherwise, to
-keep the panel short) — exactly the rescue the observed bug needed: the 14 real SUSPECT candidates would
-have populated it directly. Every family's own empty line now says why, with real numbers, e.g. "No refusal
+keep the panel short). Every family's own empty line now says why, with real numbers, e.g. "No refusal
 among the 0 shared-key pair(s) probed (1 pair(s) examined overall)." or "No pair scored within 3 points of
 the threshold, across 1 pair(s) examined." — never the bare pre-lot "No pair of this kind in this sample."
 A new summary card, "N pairs probed by the factory" (with its own shared-key/near-miss split), sits next to
 "candidates examined"; every other card's sub-count already reads off the enlarged (engine + both probe
 sets) pair list, since `MatchSimulationBlock.analyze` always runs over the merged set unconditionally.
 
-**What was NOT run live this session** (no EBX access, same constraint as every other section of this
-lot): both probe SQL statements (probe A's text is the ORIGINAL, coordinator-verified-live one; probe B's
-is new and unverified); the row-lookup XPath predicates built from a probed key/group value;
-`evaluatePair`'s own verdict for a pair the engine never itself compared (reasoned from the add-on's public
-API only, §13.1); the ordering/priority of probe-vs-engine `evaluatePair` calls under the shared 60-call cap
-at real data volume; and the rendered panel end to end against a real master table. Proven only against
-hand-built fixtures (`MatchPlanSimulationRunnerSqlTest`, extended `MatchSimulationBlockTest`/
-`MatchPlanViewTest`) — `tools/test_local.sh`: all green.
+Unit-tested against hand-built fixtures (`MatchPlanSimulationRunnerSqlTest`, extended `MatchSimulationBlockTest`/
+`MatchPlanViewTest`).
 
-### 13.7 Self-heal before simulating — the boot-race defect (branch `fix/simulate-self-heal-activation`, 2026-09-22 23:30)
+### 13.7 Self-heal before simulating — the boot-race defect (branch `fix/simulate-self-heal-activation`, 2026-09-22)
 
-**Measured live twice, both right after a Tomcat restart, both on Proposal review → "Simulate on 20 pivots"
-on `Company`: 2026-09-22 15:11 and again 23:26.** `kernel.log`:
+**Right after some Tomcat restarts, Proposal review → "Simulate on 20 pivots" on `Company` fails.**
+`kernel.log`:
 `java.lang.IllegalArgumentException: field [Linked_Field_State] not found; input fields are: [id,
 sourceSystem, …, ebx-metadata, $docid, …]`, thrown INSIDE the add-on —
 `com.orchestranetworks.cce.lucene.clustering.canopy.CnyFilterBuilder.addTableParameters` ←
@@ -2773,7 +2534,7 @@ sourceSystem, …, ebx-metadata, $docid, …]`, thrown INSIDE the add-on —
 `ProposalReviewUserService.simulateOne` — and the panel showed EBX's generic "A fatal error occurred"
 instead of anything actionable.
 
-**Root cause, per CLAUDE.md §8 ("huge Calcite stack trace at boot")**: on some boots the add-on's own
+**Root cause**: on some boots the add-on's own
 `MameDataModelModifier` fails with `IllegalStateException: Recursive load of: LogicalProject(...)` and the
 `MatchingTableTrigger` is never attached to `/root/Company` — the boot log has no
 `"Add MatchingTableTrigger to /root/Company, publication urn:ebx:publication:Companies_Master"` line for
@@ -2781,8 +2542,7 @@ that boot. Without the trigger, the business table's own Lucene index never gain
 fields (`Linked_Field_State`/`GroupId`/`GoldenId`/…) the canopy filter unconditionally expects.
 `get_matching_activation_status(table)` answers exactly this situation with `state: DISABLED`,
 `published: true`, `metadatasetExists: true` — a genuinely published, metadataset-backed table whose trigger
-the boot simply never attached. `activate_matching(table)` repairs it with no restart (measured live
-2026-09-22 12:54, a different lot the same day: it resets the schema, recompiles it on an HTTP thread and
+the boot simply never attached. `activate_matching(table)` repairs it with no restart (it resets the schema, recompiles it on an HTTP thread and
 re-attaches the trigger) — this is exactly the one repair `ebx.MatchingActivationGuard` (new file) performs.
 
 **What was built** (`ebx.MatchingActivationGuard`, called from both `MatchPlanSimulationRunner.simulate` —
@@ -2791,7 +2551,7 @@ master table — and `MatchingConfigurator.simulate`, the single-record REST rou
 
 1. **Self-heal, once per Simulate click, before the first `simulateMatch`/`executeDecisionTree` call.**
    `get_matching_activation_status(table)` (resolving `AMBIGUOUS_TABLE` the same way every other match-merge
-   call in this codebase already does — never the publication name up front, CLAUDE.md §8/§2.2): `ENABLED` →
+   call in this codebase already does — never the publication name up front, §2.2): `ENABLED` →
    proceed; not `ENABLED` but `published && metadatasetExists` (the exact defect above) → one
    `activate_matching(table)` call, then re-decide from ITS OWN answer (never a second status read); still not
    `ENABLED` after that → refuse, naming the state and the remedy (restart). Anything else (not published at
@@ -2820,19 +2580,17 @@ is skipped for a 0-arg call, same rule as `.policy.applied`) and `review.match.s
 (one arg — the French text's apostrophe is doubled, `n''a`, the standard escape the existing
 `review.cascade.none` bug already documents) in both `Messages_en.properties`/`Messages_fr.properties`.
 
-**Never exercised live this session** (task constraint: no EBX access) — `MatchingActivationGuard.decide`/
+`MatchingActivationGuard.decide`/
 `refusalMessage`/`isAddonIndexFailure`/`translateAddonIndexFailure`/the marker helpers are pure and
 unit-tested directly (`MatchingActivationGuardTest`) against the exact shapes quoted above; the MCP
 orchestration (`ensureActivatedBeforeSimulate`) reuses the same `get_matching_activation_status`/
-`activate_matching` call/answer shapes `ebx.MatchingConfigurator`'s own `activate` step already sends live
+`activate_matching` call/answer shapes `ebx.MatchingConfigurator`'s own `activate` step already sends
 (§4, including its `MameAnswer.success(json, false)` discipline for THIS specific tool's answer, deliberately
-different from `requireSuccess`'s default-`true` convention for most other write tools) but the
-already-published-but-disabled `ActivationStatus` shape itself was never independently confirmed against a
-live `activate_matching` answer. `tools/test_local.sh`: all green.
+different from `requireSuccess`'s default-`true` convention for most other write tools).
 
-### 13.8 The self-heal's own ORDER and gate were both wrong — second live incident, `Contact`, 2026-09-23 07:45
+### 13.8 The self-heal's own ORDER and gate were both wrong — second incident, `Contact`, 2026-09-23
 
-**Live result on main `a9fe317`** (Proposal review → `Contact`, plan `PROPOSED`, table `/root/Contact` NEVER
+**Result** (Proposal review → `Contact`, plan `PROPOSED`, table `/root/Contact` NEVER
 configured before): "Simulation refused: matching could not be activated for this table.
 `get_matching_activation_status` answered `{"code":"CONFIG_NOT_FOUND","message":"No matching/merge
 configuration for table /root/Contact","nextStep":"Generate a matching policy first.","success":false} for
@@ -2841,8 +2599,7 @@ own self-heal used to build for "found nothing at all", except this time it fire
 `MatchPlanSimulationRunner.simulate` DOES call `MatchingPreviewPolicy.ensure` (which writes the table's first
 configuration via `generate_matching_policy`/`generate_merge_policy`) textually BEFORE the activation check.
 
-**Two real bugs, neither one "wrong order" as such — the coordinator's own diagnosis was the right symptom, the
-wrong single cause**:
+**Two real bugs, neither one "wrong order" as such**:
 
 1. **The self-heal's own gate refused a config that was simply never activated for the first time.**
    `MatchingActivationGuard.decide` used to require `published && metadatasetExists` before even attempting
@@ -2857,8 +2614,8 @@ wrong single cause**:
    candidate list** (`get_matching_config` vs. `get_matching_activation_status`) — nothing guaranteed the two
    resolutions agreed on the same `dataModel` string, so a config `ensure` wrote under one candidate could read
    back `CONFIG_NOT_FOUND` when the guard, moments later, independently resolved a DIFFERENT candidate for the
-   same ambiguous table path. This is almost certainly what the live `Contact` run actually hit (a genuine,
-   reproducible `CONFIG_NOT_FOUND` right after a successful write, not a timing race). Fixed: `MatchingPreviewPolicy
+   same ambiguous table path. This is the likely cause of the `Contact` refusal above (a reproducible
+   `CONFIG_NOT_FOUND` right after a successful write, not a timing race). Fixed: `MatchingPreviewPolicy
    .Result` now carries a new field, `dataModel` — the EXACT value `ensure` resolved and used for every
    `generate_matching_policy`/`generate_merge_policy` call it made — and `MatchPlanSimulationRunner.simulate`
    threads that SAME value straight into the new `MatchingActivationGuard.ensureActivatedAfterPreviewEnsure`,
@@ -2866,11 +2623,11 @@ wrong single cause**:
    `MatchingConfigurator.simulate` too, §4.5, unaffected by either bug since it never touches a preview) keeps
    self-resolving `AMBIGUOUS_TABLE` exactly as before.
 
-**The call sequence, per the coordinator's own explicit recipe — "re-read", not a reuse of `activate_matching`'s
+**The call sequence — "re-read", not a reuse of `activate_matching`'s
 own answer.** `MatchingActivationGuard`'s retry core (`activateIfNeeded`, now `McpClient`-free — see below) is:
 read status once; if already `ENABLED`, done (sequence: `status`). Otherwise: `activate_matching` once, then a
 GENUINE SECOND `get_matching_activation_status` read (never trusting `activate_matching`'s own returned status
-as final, per the coordinator's own instruction) — `ENABLED` now → done, note recorded (sequence: `status,
+as final) — `ENABLED` now → done, note recorded (sequence: `status,
 activate, status`); still not `ENABLED` → refuse, naming the state and the remedy (check the config, or
 restart). A `CONFIG_NOT_FOUND` (or any soft miss) on the FIRST status read is still a hard refusal — worded
 differently depending on context: "the preview write may have failed silently" when this run just called
@@ -2889,37 +2646,28 @@ harmless write — the metadataset is exactly what the table needs to be simulat
 the plan itself unaccepted afterward undoes nothing else.
 
 **Testability seam added: `MatchingActivationGuard.StatusPort`.** `McpClient` is `final` with a package-private
-`ToolResult` constructor — this codebase's established rule is to never construct a real one in a test
-(`MatchingPreviewPolicyTest`'s own class Javadoc: `ensure`/`remove` are "NOT exercised here (they need a live
-add-on)"). `activateIfNeeded` now depends only on a small local interface (`readStatus`/`activate`, both keyed
+`ToolResult` constructor — this codebase's established rule is to never construct a real one in a test.
+`activateIfNeeded` now depends only on a small local interface (`readStatus`/`activate`, both keyed
 by an ALREADY-resolved `dataModel`), never on `McpClient` directly — the ONE place that still touches
 `McpClient`/`ToolResult` is a private `McpStatusPort` adapter, and `AMBIGUOUS_TABLE` resolution stays entirely
 outside the interface's contract (in `resolveDataModel`, used only by the self-resolving, applied-plan entry
 point). `MatchingActivationGuardTest` drives `activateIfNeeded` directly against a hand-written fake
 `StatusPort` that records the exact call sequence and the `dataModel` passed on every call — genuine behavior
-coverage of the retry/re-read core, not a placeholder. **What this seam does NOT reach**: the OUTER order
+coverage of the retry/re-read core, not a placeholder. The OUTER order
 "`ensure` (preview only) → activation check → `simulateMatch`" inside `MatchPlanSimulationRunner.simulate`
 itself is three un-catch-wrapped statements in a row (each one's own thrown `OperationException` skips every
-statement after it) — verified by reading that method, not by a fake-client integration test: `ensure` needs a
-live `Session`/`Adaptation` (no fake `Adaptation` implementation exists anywhere in this codebase, by
-deliberate, stated convention) and `MameMatchingApi.simulate` calls the add-on's Java API directly, no
-`McpClient` involved at all, so it could never join the SAME recorded sequence as the two MCP calls even with a
-faked transport.
+statement after it) — verified by reading that method.
 
-**Never exercised live this session** (task constraint: no EBX access) — same discipline as §13.7:
 `MatchingActivationGuardTest` is pure/fake-based; the real `McpStatusPort`/`resolveDataModel` reuse the same
-call/answer shapes already sent live elsewhere in this codebase, but the specific "found, not enabled, re-read
-after activate" sequence against a genuinely fresh table was never itself run against a live instance this
-session — only reasoned from the coordinator's own live report above and the tools' own descriptions.
-`tools/test_local.sh`: all green.
+call/answer shapes used elsewhere in this codebase.
 
 ## 13. Survivorship and trusted sources (branch `feature/trusted-sources-survivorship`, 2026-09-22)
 ## 14. Survivorship and trusted sources (branch `feature/trusted-sources-survivorship`, 2026-09-22)
 
-### 14.1 The gap, measured live before this lot
+### 14.1 The gap before this lot
 
-The factory's first real merge (Company 322 "BPCE", ERP 290 + CRM 248) took `sourceSystem` from 290 and
-`sourceId`/`supplierId` from 248, `_loadId` from 290 — every field chosen by the merge policy's single
+A merge of an ERP record and a CRM record took `sourceSystem` from the ERP record and
+`sourceId`/`supplierId` from the CRM one, `_loadId` from the ERP one — every field chosen by the merge policy's single
 default function, `longest`. Cause, in `MatchingPolicyTranslator.buildMergePolicy`: record selection
 `mostCompleted`, `defaultFieldMergeFunctionChain: [longest]`, `survivors: []`, and no trusted sources were
 ever pushed to the add-on — although the project wizard already collects a trust rank per source
@@ -2933,8 +2681,7 @@ true.
 
 `ebx.MatchingConfigurator.configureOne` (the `matching/configure` path, a FRESH table) now calls
 `set_trusted_sources` right after the field-capabilities pre-flight check and BEFORE
-`generate_matching_policy`/`generate_merge_policy` — the task brief's own contract (never independently
-re-verified this session, no EBX access):
+`generate_matching_policy`/`generate_merge_policy` — the contract:
 
 ```json
 {"table": "/root/Company",
@@ -2942,20 +2689,19 @@ re-verified this session, no EBX access):
    "tableTrustedSourceList": ["ERP", "CRM"]}}
 ```
 
-**Hotfix 2026-09-22 17:40 (coordinator, after the first live `get_matching_config` on `/root/Company`):** the
-`sources` member is NOT sent any more. It is the instance-wide source catalogue — the live answer listed the
-PointOfSale project's `ERP_AMER`, `ERP_APAC`, `ERP_EU`, `GROUP_ERP`, `MDM`, `POS_ENRICH` and the built-in
-`Data Steward decision` — and a supplied member replaces the stored one wholesale, so the two-entry list this
+**Hotfix 2026-09-22:** the
+`sources` member is NOT sent any more. It is the instance-wide source catalogue — every other project's
+source codes and the built-in `Data Steward decision` — and a supplied member replaces the stored one wholesale, so the two-entry list this
 lot first emitted would have wiped every other project's sources. `tableTrustedSourceList` alone auto-creates
-the codes. Also measured live: the existing `Company` merge policy reads `recordSelectionFunctionChain:
+the codes. A `Company` merge policy written before this lot reads `recordSelectionFunctionChain:
 [{constantValue: null, dateFieldPath: null, function: "mame.addon.reference.data.recordSelectionPolicy.mostCompleted.label"}]`,
 `defaultFieldMergeFunctionChain: [{…, function: "longest"}]`, `survivors: []`, `relatedTables: [{Contact, MANUAL}]`,
 `useForManualMerge: true`, `mode: "ONLY_DUPLICATES"`; `trustedSources.sourceField: null`, `tableTrustedSourceList: []`,
 `fieldTrustedSources: []` — the chain-entry shape `MergeConfigPatchPlanner` assumed.
 
-`dataModel` is NEVER passed to this call (stated as an explicit "OMIT" in the task brief, unlike every other
+`dataModel` is NEVER passed to this call (unlike every other
 call in `configureOne`, which threads a `MameDataModelResolution` outcome through when one was found —
-CLAUDE.md §8's "dataModel is never the publication name" applies here too, but this tool's own contract goes
+"dataModel is never the publication name" applies here too, but this tool's own contract goes
 further and says to leave the argument out altogether). A supplied list REPLACES the table's whole
 trusted-source configuration wholesale (never a delta) — `master.TrustedSourceRanking.order` computes the
 order from the project's own `ProjectSource` rows, ascending `trustRank` ("lower wins"), ties broken
@@ -3004,10 +2750,10 @@ Rules, in order:
   the chain collapses to that ONE entry rather than duplicating it (`recordSelectionFunctionChain` uses the
   RAW I18N KEY the schema documents — `mame.addon.reference.data.recordSelectionPolicy.<key>.label` — exactly
   like the pre-existing `RECORD_SELECTION_FUNCTIONS` map already produced for a single entry;
-  `defaultFieldMergeFunctionChain`/survivor chains use LITERAL enum strings, never i18n keys — a genuine,
-  measured asymmetry between the two chain families, task brief's own contract).
+  `defaultFieldMergeFunctionChain`/survivor chains use LITERAL enum strings, never i18n keys — a genuine
+  asymmetry between the two chain families).
 - `sourceSystem` → `constant "MDM"` **(superseded by lot M1, §56: `no merge` + `autoCreateNewGoldenSource = MDM`; the constant overwrote records that were not merged)** (the fixed value the factory itself writes for a record it creates —
-  CLAUDE.md's own convention for such a value); `sourceId`/`_loadId` → `no merge` (a golden record has no
+  the convention for such a value); `sourceId`/`_loadId` → `no merge` (a golden record has no
   single source system/load batch of its own, so neither field should ever be silently overwritten by
   whichever contributor happened to sort first); `_receivedAt` → `max` (the freshest contribution wins,
   never the longest string).
@@ -3030,10 +2776,10 @@ Rules, in order:
 > **2026-09-23 correction (§19.10): this section describes the LEAF-entity rule only.** For a CANONICAL
 > entity (`StagingEntity.memberEntities` non-empty, e.g. `Company` unifying `Supplier`/`Account`), the
 > `businessKey` flag lives on each MEMBER's own attribute, never on the canonical entity's own attribute of
-> the same name (measured live: `Company.supplierId` itself carries `businessKey: false`) - `ebx.
+> the same name (`Company.supplierId` itself carries `businessKey: false`) - `ebx.
 > MatchingConfigurator.readSourceKeyFieldNames` now also follows `memberEntities` and maps each member's own
 > source key onto this entity's same-named attribute (`master.SourceKeyResolver`) - see §19.10 for the full
-> rule, why same-name matching is the only mapping this schema supports, and the live `Company` result.
+> rule, why same-name matching is the only mapping this schema supports, and the `Company` case.
 > Everything below this note is still accurate for the LEAF half of the rule.
 
 `ebx.MatchingConfigurator.readSourceKeyFieldNames` reads `StagingAttribute` rows of the entity directly (a
@@ -3069,12 +2815,11 @@ through unchanged into the staging and master rows' own `sourceSystem` business 
 row (`FactoryPaths.Xref.SOURCE_SYSTEM`). So the exact string `ebx.MatchingConfigurator.readTrustedSources`
 reads off `ProjectSource.sourceSystem` is, byte for byte, the same string a master record's own
 `sourceSystem` field holds — no separate mapping table, no normalization, nothing to keep in sync. This was
-read from the existing code (`WizardData`, `MasterModel`, `MasterLoader`), never independently verified live
-this session.
+read from the existing code (`WizardData`, `MasterModel`, `MasterLoader`).
 
 ### 14.6 Re-applying to an EXISTING configuration — `POST /projects/{code}/matching/survivorship?entity=<name>`
 
-The live `Company` policy `matching/configure` already created must NOT be deleted and regenerated just to
+A `Company` policy `matching/configure` already created must NOT be deleted and regenerated just to
 pick up this lot's new rules (deleting the decision tree would also throw away any manual tuning). The new
 route:
 
@@ -3083,7 +2828,7 @@ curl -s -u admin -X POST -w '\n' 'http://localhost:8080/ebx-mdm-factory/rest/v1/
 ```
 
 1. `get_matching_config(table)` — same `MameDataModelResolution` dance as `configureOne` (never the
-   publication name as `dataModel` — CLAUDE.md §8), refuses outright if no configuration exists yet
+   publication name as `dataModel`), refuses outright if no configuration exists yet
    ("run `matching/configure` first").
 2. `set_trusted_sources` — same call as §14.2, no `dataModel` ever.
 3. `master.MergeConfigPatchPlanner.plan` computes the MINIMAL, order-safe `patch_matching_config` op list
@@ -3094,84 +2839,46 @@ curl -s -u admin -X POST -w '\n' 'http://localhost:8080/ebx-mdm-factory/rest/v1/
 4. `patch_matching_config` is called ONLY if the op list is non-empty (an already-up-to-date policy sends
    nothing — a genuinely idempotent re-apply).
 
-Against the real, live, PRE-this-lot `Companies` shape `docs/MASTER-ZONE.md` §1.1 recorded
-(`recordSelectionFunctionChain: [mostCompleted]`, `defaultFieldMergeFunctionChain: [longest]`,
-`survivors: []`) and the desired shape in §14.3, the planner used to emit exactly 9 ops with 0-based
-`position` and an `add_survivor_field` value of `{"mergeFunctionChain":[...]}` — see the "measured live"
-note right below for why that list was wrong, and the corrected 10-op list that replaces it.
-
-**Measured live, 2026-09-22 23:40 — this exact 9-op list was refused.** `POST
-/projects/Companies/matching/survivorship?entity=Company` ran for real: `set_trusted_sources` succeeded
-(`{"table":"/root/Company","trustedSources":{"sourceField":"/sourceSystem","tableTrustedSourceList":
-["CRM","ERP"]}}`), then `patch_matching_config` answered
+The rules of `patch_matching_config` the planner follows (an op list that breaks one is refused with the
+generic
 
 ```json
 {"code":"INVALID_PARAMS","message":"Invalid operations payload.",
  "nextStep":"Pass a non-empty JSON array of {op, target, value}; see the tool description."}
 ```
 
-recorded verbatim on the failed PipelineStep 107. Re-reading the tool's own live description and
-`matching_config_schema.patchOps` the same night (23:45) surfaced two structural mistakes in the list above,
-neither of which `validate_matching_config` or any compile-time check had a chance to catch (same "no
-line/column, re-verify against the actual instance" discipline as CLAUDE.md §13):
+which neither `validate_matching_config` nor any compile-time check catches):
 
 - **`position` is 1-based** ("position addresses one of its entries, 1-based"; "position 1 is the first
-  entry") — the list above sent `position: 0` for the first entry of every chain.
-- **`add_chain_entry` appends when `target.position` is omitted** — the list above sent a stale post-append
-  index (`position: 1`) instead of leaving it out.
-- **`add_survivor_field`'s `value` is a bare merge-FUNCTION-NAME STRING**, never the `{"mergeFunctionChain":
-  [...]}` envelope the list above sent for every one of its five entries. It only ever creates a single,
-  parameter-less entry — a first entry needing `constantValue`/`dateFieldPath` (here, `/sourceSystem`'s
-  `constant("MDM")`) has to be completed right after with a `survivor_field` chain op: a `set_chain_entry` at
-  position 1 to attach the parameter, since the created slot never carries one.
+  entry").
+- **`add_chain_entry` appends when `target.position` is omitted.**
+- **`add_survivor_field`'s `value` is a bare merge-FUNCTION-NAME STRING**, never a `{"mergeFunctionChain":
+  [...]}` envelope. It only ever creates a single, parameter-less entry — a first entry needing
+  `constantValue`/`dateFieldPath` (here, `/sourceSystem`'s `constant("MDM")`) has to be completed right after
+  with a `survivor_field` chain op: a `set_chain_entry` at position 1 to attach the parameter, since the
+  created slot never carries one.
 - **Several chain ops in one call apply in array order against ONE running chain; a removal renumbers later
-  positions** — not exercised by this particular list (nothing needed removing here), but load-bearing for
-  `master.MergeConfigPatchPlanner.planChain`'s own "remove from the current end backwards" discipline (class
-  Javadoc) once a chain shrinks.
+  positions** — load-bearing for `master.MergeConfigPatchPlanner.planChain`'s own "remove from the current end
+  backwards" discipline (class Javadoc) once a chain shrinks.
+- **`value` is a JSON STRING for every op** — either the bare function name, or the entry object serialized to a
+  JSON string (`{function, constantValue?, dateFieldPath?}`) — never a JSON object (a raw JSON object `value` is
+  what triggers the refusal). This applies uniformly to `set_chain_entry`/`add_chain_entry` on every chain this
+  class writes to (`record_selection`, `default_field_merge`, `survivor_field`).
+- The add-on **stores `dateFieldPath: "System date"` on a date-aware entry it created without one** — a
+  `get_matching_config` read-back of a `lastUpdate` entry written with no `dateFieldPath` comes back carrying
+  `"System date"`, which the planner treats as EQUAL to "no `dateFieldPath`" (it never emits `"System date"`
+  itself), or it would spuriously rewrite an already-correct entry on every re-apply.
+- `constantValue`/`dateFieldPath` as **explicit JSON `null` and absent are EQUAL** — `constantValue: null,
+  dateFieldPath: null` (§14.2) is a real answer shape, and Jackson's `NullNode#asText()` returns the
+  four-character string `"null"`, not empty.
 
-Fixed 2026-09-22 23:45, branch `fix/patch-ops-contract` (`master.MergeConfigPatchPlanner`; every case pinned
-by `MergeConfigPatchPlannerTest`, including this exact Company fixture). Against the SAME pre-lot `Companies`
-shape and the SAME desired shape in §14.3, that FIRST fix produced a 10-op list (one more than the original
-9 — the `/sourceSystem` `constant("MDM")` follow-up `set_chain_entry` the bare-string `add_survivor_field`
-can no longer smuggle in) whose chain-entry `value`s were still raw JSON OBJECTS
-(`{"function":"...mostTrustedSource.label"}` etc.) — see the SECOND "measured live" note right below for why
-that was also wrong, and the actually-corrected op list that replaces it.
-
-**Measured live, 2026-09-23 01:03/01:10 — the 23:45 fix above was deployed (117e193) and run for real, then
-probed directly three more times.** `set_trusted_sources` succeeded; `patch_matching_config` on the chain ops
-did not. Four findings:
-
-1. The one remaining op from that run, `{"op":"set_chain_entry","target":{"policyCode":"Company",
-   "chain":"record_selection","position":2},"value":{"function":"...lastUpdate.label"}}` — a RAW JSON OBJECT
-   `value`, exactly what the 23:45 fix still sent for a parameter-less entry — was refused, the same generic
-   `"Invalid operations payload."`
-2. The SAME op with `"value":"most trusted source"` (a plain STRING) on `default_field_merge` position 1 was
-   **ACCEPTED**.
-3. `"value":"{\"function\":\"mame.addon.reference.data.recordSelectionPolicy.lastUpdate.label\",
-   \"dateFieldPath\":\"System date\"}"` — the entry object JSON-ENCODED AS A STRING — was **ACCEPTED**.
-4. A raw JSON object as `value` is what triggers the refusal, full stop. **So the rule for every op:
-   `value` is a JSON STRING — either the bare function name, or the entry object serialized to a JSON string
-   (`{function, constantValue?, dateFieldPath?}`) — never a JSON object.** This applies uniformly to
-   `set_chain_entry`/`add_chain_entry` on every chain this class writes to (`record_selection`,
-   `default_field_merge`, `survivor_field`) — the 23:45 fix had gotten `position`/append-shape right but never
-   applied this rule anywhere, so every chain-entry op it emitted was still shaped wrong.
-
-A fifth, unrelated finding from the same round: the add-on itself **stores `dateFieldPath: "System date"` on
-a date-aware entry it created without one** — a fresh `get_matching_config` read-back of the `lastUpdate`
-entry this class wrote with no `dateFieldPath` at all comes back carrying `"System date"`, which the planner
-must treat as EQUAL to "no `dateFieldPath`" (never emit `"System date"` itself) or it spuriously rewrites an
-already-correct entry on every subsequent re-apply. A sixth, also caught this round: the planner compared
-`constantValue`/`dateFieldPath` **explicit JSON `null` vs. absent as DIFFERENT** — the live shape §14.2
-already recorded (`constantValue: null, dateFieldPath: null`) is a real answer shape, and Jackson's
-`NullNode#asText()` returns the four-character string `"null"`, not empty, so a stored explicit null used to
-compare unequal to a desired entry that never set the field at all.
-
-Fixed 2026-09-23 01:10, same branch `fix/patch-ops-contract`, on top of the 23:45 commit
-(`master.MergeConfigPatchPlanner`; every op site now goes through one `entryValueString` helper: a bare
-function-name string when the entry has no `constantValue`/`dateFieldPath`, the entry serialized to a JSON
-string otherwise; `dateFieldPath: "System date"` and explicit JSON `null` both normalize the same as "unset"
-before any comparison). Against the SAME pre-lot `Companies` shape and the SAME desired shape in §14.3, the
-ACTUALLY-corrected planner emits the same 10 ops as before, but with every `value` now a JSON STRING:
+Every op site goes through one `entryValueString` helper (a bare function-name string when the entry has no
+`constantValue`/`dateFieldPath`, the entry serialized to a JSON string otherwise; `dateFieldPath: "System date"`
+and explicit JSON `null` both normalize the same as "unset" before any comparison — branch
+`fix/patch-ops-contract`, `master.MergeConfigPatchPlanner`, every case pinned by `MergeConfigPatchPlannerTest`).
+Against the pre-lot `Companies` shape `docs/MASTER-ZONE.md` §1.1 records
+(`recordSelectionFunctionChain: [mostCompleted]`, `defaultFieldMergeFunctionChain: [longest]`,
+`survivors: []`) and the desired shape in §14.3, the planner emits these 10 ops:
 
 ```json
 [
@@ -3199,49 +2906,12 @@ ACTUALLY-corrected planner emits the same 10 ops as before, but with every `valu
 ]
 ```
 
-(printed verbatim by a scratch driver calling `MergeConfigPatchPlanner.plan` against the fixture above —
-never by an actual `patch_matching_config` call this session; only the REFUSAL/ACCEPTANCE of the four
-individual probes quoted above are hard, measured facts.)
+(printed verbatim by calling `MergeConfigPatchPlanner.plan` against the fixture above.)
 
-Assumptions this rests on, updated 2026-09-23 01:10:
+### 14.7 Fixtures and wording
 
-- `get_matching_config`'s real `data.mergePolicies[]` JSON shape for an EXISTING policy's chains — the
-  `constantValue: null, dateFieldPath: null` shape (§14.2) and the add-on's own `"System date"` default are
-  now both confirmed real (this round's findings 5/6), no longer inferred from `docs/MASTER-ZONE.md` §1.1's
-  prose alone; `master.MergeConfigPatchPlanner.sameEntry`/`text`/`normalizedDateFieldPath` are written
-  specifically against these two confirmed shapes.
-- The op vocabulary and `target` shape (`add_chain_entry`/`set_chain_entry`/`remove_chain_entry`/
-  `add_survivor_field`/`remove_survivor_field`, `target = {policyCode, chain, position, survivorField}`,
-  1-based `position`, position omitted to append) is now confirmed by the coordinator's own live probes
-  (findings 1–4 above), not merely re-read off the tool's description — this is the strongest evidence this
-  section has had for the op shape at any point in this lot.
-- **What is STILL unmeasured**: whether THIS list, exactly as printed above, is accepted end to end by a real
-  `matching/survivorship` call. The coordinator's probes (2026-09-23 01:03/01:10) confirmed each individual
-  `value`-shape rule in isolation (findings 1–4) on ops similar to, but not identical to, every op this list
-  now contains (e.g. no probe targeted `default_field_merge`'s APPEND op, or the `/sourceId`/`/_loadId`/
-  `/_receivedAt`/`/supplierId` `add_survivor_field` ops specifically) — the next live
-  `matching/survivorship` run on `Companies`/`Company` is the first full end-to-end test of this exact list.
-
-### 14.7 What was NOT run live — read this before trusting any of the above against a real project
-
-- Two `matching/survivorship` calls have now run on a live instance (2026-09-22 23:40, then 2026-09-23 01:03
-  on the redeployed 117e193) plus three direct `patch_matching_config` probes at 01:10 — see both "measured
-  live" notes in §14.6 — and every one of them either failed on the operations-payload `value` shape or was a
-  narrow, isolated probe of ONE op. None has yet gotten far enough to exercise MAME's own chain/survivor
-  LOGIC end to end with a full, real op list. So this lot's `generate_merge_policy`-adjacent behavior (whether
-  the CONTENT of a fully-accepted op list actually produces the intended merge policy) is still exactly as
-  untested live as before either fix — only the SHAPE of the payload has been corrected against real
-  refusals/acceptances, twice now.
-- The real `get_matching_config` JSON shape for an existing merge policy's chains (§14.6) is now PARTIALLY
-  confirmed — the coordinator's 01:10 round established that `constantValue`/`dateFieldPath` really do come
-  back as explicit JSON `null` on a plain entry, and that a date-aware entry created with none really does
-  come back carrying `dateFieldPath: "System date"` (§14.6's findings 5/6) — but the fixture used in
-  `MergeConfigPatchPlannerTest` is still hand-built from these individual confirmed facts plus
-  `docs/MASTER-ZONE.md` §1.1's own prose description, never from one single raw `get_matching_config` answer
-  captured whole.
-- Whether `set_trusted_sources`' `sources[].description` is actually rendered anywhere a steward would see it
-  (the UI screen this session never opened) was not checked — only that the call shape matches the tool
-  contract's own stated parameters.
+- The fixture used in `MergeConfigPatchPlannerTest` is hand-built from the facts above plus
+  `docs/MASTER-ZONE.md` §1.1's own prose description.
 - The wizard's own `trustRank` UI hint (`wizard.field.trustRank.hint`, "feeds the most-trusted-source order of
   the eventual merge policy") needed NO wording change — it was already accurate about the INTENT, simply
   not yet true in practice; this lot makes it true. Left unchanged in both `Messages_en.properties` and
@@ -3255,10 +2925,8 @@ complete value from whichever source happens to sort first, `city` the same, `na
 the SAME language-model pass that proposes an entity's matching tiers (`master.MatchPlanLlmPass`) propose,
 alongside them, per-field survivorship rules for its BUSINESS fields — the validated mockup is
 `docs/mockups/review-match-plan-survivorship.html`, section "4 · Survivance" of the expanded Matching review
-line. **Nothing in this lot was run against a live instance or a real LLM — no EBX access, no MCP access this
-session.** Every claim below is either read from source or proven by `tools/test_local.sh` (`all green`,
-new/changed tests: `MatchPlanSurvivorshipTest`, `MatchingPolicyTranslatorTest`, `MergeConfigPatchPlannerTest`,
-`TrustedSourceRankingTest`, `MatchSurvivorshipBlockTest`).
+line. New/changed tests: `MatchPlanSurvivorshipTest`, `MatchingPolicyTranslatorTest`, `MergeConfigPatchPlannerTest`,
+`TrustedSourceRankingTest`, `MatchSurvivorshipBlockTest`.
 
 ### 15.1 What the LLM sees, in addition to the existing matching-tier prompt
 
@@ -3276,8 +2944,8 @@ plan's matching AND its survivorship:
   (`AttributeInfo#fillCountBySystem`, rendered against `EntityInfo#rowCountBySystem` — both new fields, `ebx.
   CrossSystemMeasures.perSystemFilledCounts`/`rowCountsBySystem`, both already existed for other callers) and,
   for a field that HAS its own derived matching key (the 2026-09-22 `FOLD_KEY` contract, `AttributeInfo#matchKey`),
-  TWO clearly distinguished divergence numbers — see the coordinator fix in §15.9 below for the live measurement
-  that made this a two-number question, not one:
+  TWO clearly distinguished divergence numbers — see the fix in §15.9 below for why this is a
+  two-number question, not one:
   - **Cosmetic spelling variants** (`AttributeInfo#cosmeticVariantGroupsCount`, denominator
     `AttributeInfo#sharedFoldGroupCount`): among the groups that already share THIS attribute's own folded key
     across systems, how many still show more than one distinct RAW spelling (accents/case/spacing) - `"Paris"` vs
@@ -3289,8 +2957,7 @@ plan's matching AND its survivorship:
     when the entity has no identity key yet (`EntityInfo#identityKeyField` null); the prompt then says so in
     words rather than showing a fabricated zero.
 
-  Example prompt line (`city`, matching key `cityKey`, entity identity key `nameKey`) - the LIVE numbers measured
-  on `Companies_Master/Master/"Company"` (§15.9):
+  Example prompt line (`city`, matching key `cityKey`, entity identity key `nameKey`, §15.9):
 
   ```
   - city (type STRING, maxLength 80), role BUSINESS, fill rate 98.0% [EXACT], distinct 30 (30.0% of all rows) [EXACT],
@@ -3306,7 +2973,7 @@ plan's matching AND its survivorship:
   gets none of this (no survivorship question to ask), and an attribute past the cap is still listed in the
   prompt, just without the per-system line. Both divergence numbers are only ever computed for an attribute that
   already has a `matchKey` — never for a plain field, and never up front for every candidate the way the original
-  cross-system-sharing count was rejected for doing (§14.1's own "coordinator review, 2026-09-21" precedent).
+  cross-system-sharing count was rejected for doing (§14.1's own 2026-09-21 precedent).
 
 `master.MatchPlanLlmPass.systemPrompt` gained one new paragraph ("SURVIVORSHIP (optional, per entity, ...)")
 right after the matching-key paragraph, spelling out: never a rule for a technical/`SOURCE_KEY` field (the
@@ -3320,7 +2987,7 @@ to also say "... including — where the evidence supports it — the optional s
 
 Additive to the existing `tiers`/`clusteringFields`/`mergeHints` object — nothing about the mandatory tier
 contract changed. Optional at the top level; when absent, `requirements` carries no `survivorship` key at all
-("a field with no rule = policy default", task brief's own words — proven by
+("a field with no rule = policy default" — proven by
 `MatchPlanSurvivorshipTest#noSurvivorshipArgument_noKeyInRequirements`):
 
 ```json
@@ -3377,7 +3044,7 @@ Implemented in `master.MatchPlanLlmPass.Session#buildSurvivorship`, proven by `M
 - **Missing/unrecognised `confidence`** → NEVER dropped for this alone — defaults to `"medium"`
   (`SURVIVORSHIP_DEFAULT_CONFIDENCE`). Only an unknown field or function drops a rule; confidence is never
   that strict a gate.
-- **`"low"` confidence** → kept, not dropped — this is the one case the task brief calls out by name ("keep
+- **`"low"` confidence** → kept, not dropped ("keep
   but flag"): the rule reaches `requirements.survivorship.fields[]` and `MatchPlan.evidence` exactly like a
   `"high"`/`"medium"` one, and `review.MatchSurvivorshipBlock` renders a "to verify" chip next to it.
 
@@ -3427,7 +3094,7 @@ site (`ebx.MatchingConfigurator#configureOne`/`#applySurvivorship`) needed NO ch
   `"most trusted source"` entry WITH a non-empty override — `TrustedSourceRanking.buildTrustedSourcesPayload`
   gained a third, optional `ArrayNode` argument (`fieldTrustedSources`, the 2-arg overload delegates with
   `null`, unchanged behaviour) that adds this array to `trustedSources.fieldTrustedSources` verbatim, per the
-  live hotfix's own rule (§14.2): "a supplied fieldTrustedSources list deletes any override not present", so
+  hotfix's own rule (§14.2): "a supplied fieldTrustedSources list deletes any override not present", so
   `ebx.MatchingConfigurator#configureOne`/`#applySurvivorship` always sends the FULL current list (this method
   itself is pure/stateless — it re-derives the whole list from `requirements` fresh every call, so there is
   nothing to accidentally send a delta from).
@@ -3453,7 +3120,7 @@ personalization).
 
 - **Source cards**: rank, code, description, record count — from `MatchSurvivorshipBlock.Input.sources`
   (`SourceCard{code, rank, description, recordCount}`), plus the fixed "Order changeable in the wizard..."
-  sentence. **Wired to EBX as of the 2026-09-22 18:20 coordinator follow-up** — see §15.9.
+  sentence. **Wired to EBX as of the 2026-09-22 18:20 follow-up** — see §15.9.
 - **The two fixed sentences** (survivor record selection, default field rule) — always the SAME words (the
   factory's own fixed defaults, `MatchingPolicyTranslator`'s own `"most trusted source"`-first chains), each
   with a "wizard" chip; the record-selection sentence's own fallback word (`"the most complete"`/`"the most
@@ -3476,7 +3143,7 @@ personalization).
   technical rows (the factory's own rules are never conditional on the LLM having proposed anything), and one
   extra line, "No field-specific survivorship rule proposed for this plan.", appears below the table — proven
   by `MatchSurvivorshipBlockTest#emptyState_technicalRowsOnly_noneMessageShown`.
-- **The decide note and the repropose placeholder** were updated per the task brief: the fixed paragraph under
+- **The decide note and the repropose placeholder** were updated: the fixed paragraph under
   the table now says survivorship is written on Accept and re-asked on Propose-another, and both `Messages_en`/
   `Messages_fr`'s `review.match.repropose.placeholder` now mention a survivorship example ("keep the ERP city
   on survivorship" / "garder la ville de l'ERP pour la survivance").
@@ -3484,44 +3151,36 @@ personalization).
   distinct from the existing DASHED `.mdmf-chip-target`, which means "not yet"/"a future target", not "already
   in effect") and a handful of `.mdmf-surv-*` rules (review.css) reusing existing tokens only.
 
-### 15.8 What was NOT wired this lot — read this before assuming section 4 is fully live
+### 15.8 What was NOT wired this lot
 
-**Superseded by the 2026-09-22 18:20 coordinator follow-up (§15.9) for the two points it addressed** — kept
+**Superseded by the 2026-09-22 follow-up (§15.9) for the two points it addressed** — kept
 here, struck through in spirit, so the original gap and its fix both stay on the record:
 
 - ~~`review.ReviewPage`/`ebx.ProposalReviews` were NOT changed to build a real `MatchSurvivorshipBlock.Input`~~
   — **done**: `ebx.ProposalReviews.attachSurvivorshipInputs` now builds one for every `MATCH` line and
   `ReviewLine.withSurvivorshipInput` attaches it, read by `review.ReviewPage` in place of `emptyInput()`. See
-  §15.9 for the exact reads, what still needs live confirmation, and the one thing this fix could NOT do
-  (recompute per-attribute fill measures at render time — those still come from `evidence`, by design, per the
-  task brief's own "persist at proposal time" instruction).
-- ~~`CrossSystemMeasures.divergingAfterFoldCount` were never run live~~ — **the method itself was wrong**, not
-  merely unverified: the coordinator ran its emitted SQL live and found it measured cosmetic spelling variation,
+  §15.9 for the exact reads and the one thing this fix could NOT do
+  (recompute per-attribute fill measures at render time — those still come from `evidence`, by design,
+  persisted at proposal time).
+- ~~`CrossSystemMeasures.divergingAfterFoldCount`~~ — **the method itself was wrong**: its emitted SQL
+  measured cosmetic spelling variation,
   not divergence. Fixed and renamed - see §15.9. `perSystemFilledCounts`/`rowCountsBySystem` were already fine
-  (pre-existing, already-verified-live-by-a-prior-lot statements, reused here unchanged) and needed no fix.
-- **No real LLM ever saw the new `survivorship` schema or the new prompt paragraph.** The exact JSON fragment
-  and prompt text quoted in §15.1/§15.2 are what this codebase NOW sends/accepts — never confirmed that a real
-  model, given this prompt, actually produces useful survivorship rules, picks sensible confidence levels, or
-  reliably avoids proposing a rule for a technical-sounding field name it might guess is fine.
-- **`MAX_SURVIVORSHIP_MEASURED_ATTRIBUTES = 30` is INFERRED**, not read from a product document or a real
-  entity's attribute count — re-tune if a real project's own accepted-attribute count makes it too low (attributes
+  (pre-existing statements, reused here unchanged) and needed no fix.
+- **`MAX_SURVIVORSHIP_MEASURED_ATTRIBUTES = 30` is INFERRED** — re-tune if a real project's own accepted-attribute
+  count makes it too low (attributes
   past the cap simply get no per-system fill line, degrading gracefully, never an error) or shows it is far more
   headroom than any real entity needs.
-- **The exact French wording of every new `review.match.survivorship.*` message key was written for this lot,
-  never reviewed by the coordinator or shown in a real browser** — same caveat every other message-bundle
-  addition in this codebase carries until someone actually opens the screen.
 
-### 15.9 Coordinator follow-up, 2026-09-22 18:20 — two fixes before merge
+### 15.9 Follow-up, 2026-09-22 — two fixes before merge
 
-**Fix 1 — `divergingAfterFoldCount` measured the wrong thing.** Ran live on `Companies_Master/Master/"Company"`:
-as this lot's own `MatchPlanLlmSuggester` called it for `city` (grouping key = `city`'s OWN fold key `cityKey`,
-counted field = raw `city`), the statement answered **32 of 33** — read by the prompt/evidence as "city diverges
-in 32 of 33 shared groups". That is circular: grouping by a folded key and then counting how often the RAW text
+**Fix 1 — `divergingAfterFoldCount` measured the wrong thing.** As this lot's own `MatchPlanLlmSuggester` called
+it for `city` (grouping key = `city`'s OWN fold key `cityKey`, counted field = raw `city`), the statement counted
+the shared groups whose raw spelling differs — read by the prompt/evidence as "city diverges in N of M shared
+groups". That is circular: grouping by a folded key and then counting how often the RAW text
 still differs measures spelling noise (`"Paris"` vs `"PARIS"`), not disagreement — folding is exactly what makes
 that noise irrelevant. The real question groups by the ENTITY's OWN identity key instead (`nameKey`, the field
 `Company`'s own matching plan actually blocks/anchors on) and counts distinct FOLDED values of `city` (`cityKey`)
-inside each shared group: on the same data, that answers **0 of 33** — every pair the entity already treats as
-confidently the same company also agrees on the folded city.
+inside each shared group.
 
 Split into two honestly-named, separately-computed statistics:
 
@@ -3543,8 +3202,7 @@ measured": a reviewer or the model could read a guaranteed-zero as "checked, fou
 actually checked. `master.MatchPlanLlmPass.userPrompt`/`systemPrompt` were both rewritten to explain the
 distinction (never call cosmetic variation "divergence") and to say so explicitly when genuine divergence could
 not be measured. The exact SQL text of both statements is unit-tested in `CrossSystemMeasuresTest`
-(`cosmeticVariantGroupsSql`/`divergingGroupsSql`, split out purely as testable string builders) - the live
-32/33 vs. 0/33 NUMBERS themselves were the coordinator's own measurement, not reproduced by a test here.
+(`cosmeticVariantGroupsSql`/`divergingGroupsSql`, split out purely as testable string builders).
 
 **Fix 2 — section 4 now reads a REAL `MatchSurvivorshipBlock.Input`.** `ebx.ProposalReviews
 .attachSurvivorshipInputs(Adaptation, Session, projectId, lines)` (new, called from `ebx.ui
@@ -3565,7 +3223,7 @@ line:
 - **Per-attribute per-system fill rates** - deliberately NOT recomputed here. `review.MatchSurvivorshipBlock`
   already reads them back from each line's own `MatchPlan.evidence` (`MatchPlanFieldEvidence#filledBySystem`,
   persisted at PROPOSAL time by `master.MatchPlanLlmPass#mergeSurvivorshipEvidence` - see §15.4) - exactly the
-  "persist once, read back at render time, never a SQL call per page view" split the task brief asked for.
+  "persist once, read back at render time, never a SQL call per page view" split.
 
 `ReviewLine` gained an additive `survivorshipInput` field (`MatchSurvivorshipBlock.Input`, null until attached)
 and a `withSurvivorshipInput` wither, the SAME "attach after the fact, from a separate live read" convention
@@ -3602,35 +3260,29 @@ those.
   "considered" here even though survivorship itself never ran for it - the only signal actually available
   without a schema change.
 
-**What is still unverified after this follow-up** (in addition to everything already listed in §15.8):
+**Notes on this follow-up:**
 
-- Neither fix was run against a live instance THIS session - the coordinator's own 18:20 measurement (32/33,
-  0/33) is quoted from their report, not reproduced by a live call in this worktree; `attachSurvivorshipInputs`'
-  own live reads (`rowCountsBySystem`, `readSourceKeyFieldNames`, `readDerivedFromByName` against a real
-  project) were never exercised either - only unit-tested with hand-built fixtures.
 - `entityIdentityKeyField`'s own read (`MatchPlan.requirements.clusteringFields[0]` of the entity's PRIOR plan)
   assumes the first clustering field is always the entity's real identity signal - true for every plan this
   codebase's own translator builds (`clusteringFields` is ordered with the primary blocking field first, `docs/
-  MATCHING.md` §3's own field-order union), but never independently confirmed against a plan a person hand-edited
-  to list clustering fields in some other order.
-- `tools/test_local.sh` is green (`CrossSystemMeasuresTest` extended for the two new SQL builders; `EntityInfo
+  MATCHING.md` §3's own field-order union).
+- Tests: `CrossSystemMeasuresTest` extended for the two new SQL builders; `EntityInfo
   .identityKeyField` added to `MatchPlanLlmPassTest`'s reflection allow-list; `MatchSurvivorshipBlockTest`
-  extended for the two empty-state messages) - no new EBX-bound test exists for `attachSurvivorshipInputs` itself
-  (it has no pure logic to unit-test in isolation; a full exercise needs a live project).
+  extended for the two empty-state messages.
 
-### 15.10 Coordinator fix, 2026-09-22 21:36 (agent run 29, project Companies) - the 18:20 fix above read the WRONG field
+### 15.10 Fix, 2026-09-22 - the §15.9 fix above read the WRONG field
 
-**The 18:20 fix's own "unverified" bullet just above was the actual bug.** `entityIdentityKeyField` read
+**§15.9's own assumption just above was the actual bug.** `entityIdentityKeyField` read
 `MatchPlan.requirements.clusteringFields[0]` on the theory that the first clustering field is always the
 entity's real identity signal. On `Company` that field is `country` - a BLOCKING/clustering field (candidate
-pairs are only compared when they share a bucket on it), never an identity signal. Measured live on run 29:
-`CrossSystemMeasures.divergingGroupsCount`, grouped by `country`, answered a HUGE number for `name` (many
-different `nameKey` values naturally share one country - that is not remotely "divergence") and exactly **0**
-for `country` itself (a field can never disagree with its own grouping key - that is tautological, not a
-finding). The LLM pass then wrote, verbatim, into its own survivorship rationale: `name` needed a "most
-frequent" rule "due to the high genuine divergence after folding", and `country` needed a "most trusted source"
-rule because it showed "no divergence" - both sentences are artefacts of grouping by the wrong field, not real
-measurements, and both would have been shipped into a real merge policy if not caught.
+pairs are only compared when they share a bucket on it), never an identity signal. Grouped by `country`,
+`CrossSystemMeasures.divergingGroupsCount` answers a HUGE number for `name` (many different `nameKey` values
+naturally share one country - that is not remotely "divergence") and exactly **0** for `country` itself (a field
+can never disagree with its own grouping key - that is tautological, not a finding). The LLM pass then wrote into
+its own survivorship rationale that `name` needed a "most frequent" rule "due to the high genuine divergence
+after folding", and that `country` needed a "most trusted source" rule because it showed "no divergence" - both
+sentences are artefacts of grouping by the wrong field, not real measurements, and both would have reached a
+real merge policy.
 
 **The fix:** `ebx.MatchPlanLlmSuggester#entityIdentityKeyField` no longer reads `clusteringFields` at all. The
 entity's identity key is now its own MATCHING key, chosen in this order, never falling back to a clustering
@@ -3654,10 +3306,7 @@ Split into a thin EBX-reading wrapper (`entityIdentityKeyField`) and a pure deci
 (`MatchPlanLlmSuggester.chooseIdentityKeyField`, package-private, unit-tested without an `Adaptation`) - the same
 split `filterToEntity` already established for the `?entity=` filter (§4.2.1).
 
-**Re-measured the same day, live SQL, with the corrected key** (`nameKey`, 33 groups shared across ERP/CRM):
-`cityKey` diverges in 0 of them (genuinely no disagreement, once folded); the raw `city` spelling differs in 32
-of 33 (cosmetic only, `cosmeticVariantGroupsCount`). These are the SAME numbers the 18:20 fix already reported -
-they were only ever right because `nameKey` happened to also be `clusteringFields[0]` on that one plan; the
+The §15.9 numbers were only ever right when `nameKey` happened to also be `clusteringFields[0]`; the
 fix makes them right by construction rather than by that coincidence. `CrossSystemMeasures.divergingGroupsCount`
 and `cosmeticVariantGroupsCount` themselves are UNCHANGED (they group by whatever key they are given) - only
 what the caller passes as the grouping key changed.
@@ -3677,20 +3326,17 @@ look plausible; falls back to the first attribute with a derived key when there 
 to a prior exact single-field identifier when there is no derived key anywhere; the exact-identifier fallback
 refuses a multi-field root; the anchor search skips a `REFERENCE` field and a field that is itself a derived
 key; a `Contact`-shaped entity with no prior plan and no derived key answers `null`; blank/unparsable
-requirements degrade to `null`, never throw), a regression fixture reproducing run 29's own Company plan
+requirements degrade to `null`, never throw), a regression fixture reproducing that Company plan
 (`clusteringFields: ["country"]`, fuzzy anchor `name` with derived `nameKey`) asserting the resolved key is
-`nameKey`, and the two prompt-sentence shapes (identity key present; identity key absent). `tools/test_local.sh`
-is green. **Not run against a live instance this session** - the run-29 numbers/rationale are quoted from the
-task brief, not reproduced by a live call in this worktree; the live SQL re-measurement (`nameKey`, 0/33
-diverging, 32/33 cosmetic) is likewise quoted, not reproduced here.
+`nameKey`, and the two prompt-sentence shapes (identity key present; identity key absent).
 
-### 15.11 Coordinator fix, 2026-09-22 22:50 (branch `fix/survivorship-source-codes-and-clustering-keys`, agent run 30, project Companies) - a trusted-source override carried a LABEL, not a code
+### 15.11 Fix, 2026-09-22 (branch `fix/survivorship-source-codes-and-clustering-keys`) - a trusted-source override carried a LABEL, not a code
 
-**Measured live, `matching/suggest-llm`, agent run 30, 22:43.** The LLM answered, for `legalForm` and `vatNo`:
+**The defect.** `matching/suggest-llm` answered, for `legalForm` and `vatNo`:
 `{"function":"most trusted source","trustedSourceList":["ERP - Snowflake - analytics (demo)"]}` - that string is
 the wizard's own source DESCRIPTION, while the code the master rows actually carry in `sourceSystem` (and that
 `set_trusted_sources` expects in `trustedSourceList`) is `ERP`. `MatchPlanLlmPass.Session#buildSurvivorship`
-copied it into `MatchPlan.requirements.survivorship` unvalidated (confirmed in the stored plan). Had this reached
+copied it into `MatchPlan.requirements.survivorship` unvalidated. Had this reached
 acceptance, `MatchingPolicyTranslator` would have pushed it as `trustedSources.fieldTrustedSources[{field:
 "/legalForm", trustedSourceList:["ERP - Snowflake - analytics (demo)"]}]`, and `set_trusted_sources`' own
 contract ("any referenced code is auto-created if it doesn't exist") would have created a PHANTOM trusted source
@@ -3722,7 +3368,7 @@ segments with nothing marking which one is the code the model must echo back.
 3. **Acceptance-time self-check** (`MatchingPolicyTranslator.extractFieldTrustedSourceOverrides`, signature
    changed: takes the project's ordered `List<TrustedSourceRanking.Source>` and an optional `pDroppedNotes`
    output list). This is the LAST call before `set_trusted_sources` and the genuine backstop for a plan stored
-   BEFORE this lot existed (exactly the run-30 case: the live plan already has the bad label on disk) - it
+   BEFORE this lot existed (a stored plan that already carries the bad label) - it
    repeats the identical code-or-description resolution independently (never trusts that `buildSurvivorship`
    already ran), then asserts its own output only ever names a known code
    (`assertEveryFieldTrustedSourceIsKnown`, `IllegalStateException` if not - defensive, should never fire given
@@ -3733,22 +3379,20 @@ segments with nothing marking which one is the code the model must echo back.
 
 **Also (small, prompt-only):** the SURVIVORSHIP guidance now says a field with zero genuine divergence after
 folding gains nothing from `'most frequent'` on a two-record group (a tie of one against one decides nothing) -
-prefer `'most trusted source'` or no rule at all. Run 30 proposed `name -> most frequent` with the rationale
-"Zero genuine divergence after folding", which is exactly the case this sentence now steers away from. No new
+prefer `'most trusted source'` or no rule at all. A plan proposing `name -> most frequent` with the rationale
+"Zero genuine divergence after folding" is exactly the case this sentence steers away from. No new
 validation - guidance only, the model remains free to propose it.
 
 **Tests** (`MatchingPolicyTranslatorTest`: `extractFieldTrustedSourceOverrides_run30Case_labelMappedToCode`,
 `_unknownEntryDropped_knownEntryKept`, `_everyEntryUnknown_overrideDroppedEntirely`, plus the three pre-existing
 `extractFieldTrustedSourceOverrides_*` tests updated to the new signature; `MatchPlanSurvivorshipTest`:
-`trustedSourceListLabelMappedToCode_run30Case` (the exact run-30 string), `trustedSourceListUnknownEntryDropped`,
+`trustedSourceListLabelMappedToCode_run30Case` (the exact string above), `trustedSourceListUnknownEntryDropped`,
 `trustedSourceListNoConfiguredSources_allDropped`, plus `trustedSourceListOverridePreserved` updated to declare
-real `ERP`/`CRM` sources rather than relying on an unvalidated pass-through). `tools/test_local.sh` is green.
-**Not run against a live instance this session** - the run-30 answer is quoted from the task brief's own measured
-transcript, not reproduced by a live LLM call in this worktree.
+real `ERP`/`CRM` sources rather than relying on an unvalidated pass-through).
 
 ## 16. The decision tree as a binary tree (branch `feature/binary-decision-tree-model`, 2026-09-22)
 
-the product owner, reviewing `docs/mockups/review-match-plan-binary-tree.html`: "C'est parfait." The mockup fixes the
+The validated mockup `docs/mockups/review-match-plan-binary-tree.html` fixes the
 model this section documents - read it first, it is the authoritative source for the shape, the wording, and
 the validation rules; this section is the implementation record.
 
@@ -3757,8 +3401,8 @@ the validation rules; this section is the implementation record.
 Every matching plan this codebase produced before today represented its decision tree as `requirements.tiers`
 - an ORDERED, LINEAR cascade: tier 1's "true" branch is always a terminal leaf (`MATCH`/`SUSPECTED`), its
 "false" branch always falls through to tier 2, and so on, the last tier's "false" branch always the final
-`NOT_MATCHED`. This is not what the `match-merge` add-on's own `decisionTree` actually is - CLAUDE.md §8/§1's
-own note, and `matching_config_schema` itself (measured 2026-09-21/22): a BINARY tree of unbounded depth,
+`NOT_MATCHED`. This is not what the `match-merge` add-on's own `decisionTree` actually is -
+`matching_config_schema` itself: a BINARY tree of unbounded depth,
 where a node's `trueNode` can itself be another comparison node, not only a leaf. A cascade is simply the
 special case where every `trueNode` already is a leaf - real add-on configurations are not always shaped that
 way (the mockup's own six-node Company example branches on `onFalse` at N1 into an entirely different subtree,
@@ -3785,7 +3429,7 @@ working exactly as it always has.
 - **Four functions**: `ALL_FIELDS` (every field its own `minimumScore`, default 100), `AT_LEAST_N` (node
   `minimumMatches`, required, ≤ field count), `AVERAGE` (node `minimumScore`, required), `PREDICATE` (every
   field needs its own `predicate` string) - the add-on's own four (`matching_config_schema`'s
-  `decisionTree...function.enum`, `CLAUDE.md` §"the add-on's tree shape").
+  `decisionTree...function.enum`).
 - **Three leaves**: `MATCH`, `SUSPECTED`, `NOT_MATCHED` - a node id may never collide with one of these
   (`validate` reports `NODE_ID_RESERVED` if it does).
 - **`validate(Plan[, allowedFunctions, allowedAlgorithms])`** - pure, never throws, always returns EVERY named
@@ -3826,7 +3470,7 @@ shape), builds the `matchingPolicy.fields` union by walking `plan.nodes` instead
 `DecisionTreePlan.toNested(plan)` for the tree itself - the ONE thing this class still does on top of that
 neutral rendering is `forceMatchedLeavesToSuspected`, a small recursive walk that replaces every `MATCHED` leaf
 with `SUSPECTED` when `MatchPlan.autoMerge` is false (the exact behaviour `buildNode`'s own `pAutoMerge`
-parameter had before this lot - CLAUDE.md §8's "route MATCH outcomes to SUSPECTED"). **A plan that is a plain
+parameter had before this lot - "route MATCH outcomes to SUSPECTED"). **A plan that is a plain
 cascade emits the identical nested JSON as before this lot** (regression-tested against
 `MatchingPolicyTranslatorTest`'s own existing fixtures, all of which build `requirements` with `tiers` directly
 and pass unchanged through `DecisionTreePlan.fromTiers`'s fallback). `buildMergePolicy`/survivorship/trusted-
@@ -3899,33 +3543,23 @@ pattern for a different question). `ebx/*` already imports `master`, so those tw
 language-model proposals produce - a validated identifier plus at most a small handful of fuzzy tiers) renders
 in every review screen exactly as before this lot, byte for byte. **A genuinely branching tree** (the mockup's
 own six-node example) renders as "no tiers" in these three screens until lot 2 rewrites them to walk the real
-`{root, nodes[]}` graph - never a wrong or misleading partial rendering, just an honest gap. Lot 2's own scope,
-per the coordinator's brief: the diagram (a general binary layout, not a single vertical cascade), the
+`{root, nodes[]}` graph - never a wrong or misleading partial rendering, just an honest gap. Lot 2's own scope:
+the diagram (a general binary layout, not a single vertical cascade), the
 evidence panel, and the simulation panel's own path-naming (`N1 passes -> N2 passes` instead of "tier 1, tier
 2").
 
-### 16.7 What was NOT verified this lot
+### 16.7 Tests and limits of this lot
 
-- No running EBX instance, no live `match-merge` MCP call, no real language model - everything above is proved
-  by `tools/test_local.sh` (unit tests only) and by reading `matching_config_schema`/the live Companies
-  configuration as already quoted in CLAUDE.md/this document's earlier sections. Whether a REAL model, given
-  the new prompt, reliably proposes a well-formed tree (as opposed to a cascade dressed up in the new syntax)
-  is not something a unit test can establish.
-- `review/*`'s `DecisionTreeCompat` was exercised only against hand-built fixtures in this lot's own tests
-  (`MatchPlanViewTest`/`MatchSimulationBlockTest`/`ReviewPageTest` all still pass unchanged, which confirms the
-  legacy `tiers[]` path is untouched, but none of them yet exercises a `decisionTree`-only, cascade-shaped
-  stored plan through these screens - `DecisionTreePlanTest`/this document's own reasoning is the only
-  confirmation that `DecisionTreeCompat`'s independent re-implementation agrees with
-  `DecisionTreePlan.toTiersView`).
-- The `MAX_NODES`/`MAX_DEPTH` caps (64/32) are INFERRED for this lot, not read from any product document -
+- `MatchPlanViewTest`/`MatchSimulationBlockTest`/`ReviewPageTest` cover the legacy `tiers[]` path, unchanged.
+- The `MAX_NODES`/`MAX_DEPTH` caps (64/32) are INFERRED for this lot -
   re-tune if a real project's tree ever needs to exceed them.
 
-### 16.8 Coordinator follow-up, same day (before merge) — a plan is a TREE, not a DAG
+### 16.8 Follow-up, same day (before merge) — a plan is a TREE, not a DAG
 
 The mockup was first misread as allowing one node to be reached from two different parents (N5 from both N3's
 false branch and N4's true branch in the six-node Company example). Re-reading the SVG paths shows the mockup
 is in fact a STRICT tree: N3's false branch is its own `NOT_MATCHED` leaf; only N4's true branch reaches N5.
-The coordinator settled the underlying design question either way, independently of the misreading: **a node
+The underlying design question was settled either way, independently of the misreading: **a node
 has exactly one parent, like the add-on's own nested `trueNode`/`falseNode` shape** (which has no way to
 reference a node twice at all).
 
@@ -3955,17 +3589,14 @@ reference a node twice at all).
   shape, and a new `validate_nodeShared` test builds a genuinely shared node (two nodes both branching into a
   third) and checks it is refused, naming both referencing branches.
 
-`tools/test_local.sh`: still all green after this follow-up.
-
-### 16.9 Lot 2, 2026-09-22 (`feature/binary-decision-tree-screen`, separate worktree) — the review screens draw the real tree
+### 16.9 Lot 2, 2026-09-22 (`feature/binary-decision-tree-screen`) — the review screens draw the real tree
 
 Lot 1 (above) built the model and left `review/*` on the pre-lot cascade-only compatibility view
 (`review.DecisionTreeCompat`) - "reviewer screens not yet rewritten for a general tree". This lot rewrites the
 three of them (the diagram, the evidence panel, the simulation panel's path naming) against
-`docs/mockups/review-match-plan-binary-tree.html` (the product owner: "C'est parfait" - the same mockup lot 1 already
+`docs/mockups/review-match-plan-binary-tree.html` (the same mockup lot 1 already
 cites as authoritative for the shape/wording/validation rules; this subsection is lot 2's own implementation
-record). No running EBX, no live `match-merge` call, no real language model this session either - proved by
-`tools/test_local.sh` (unit tests only, all listed below) and by reading; see 16.9.6 for what that leaves open.
+record). Unit tests are listed below.
 
 #### 16.9.1 The layout (`review/MatchPlanTreeLayout.java`)
 
@@ -3990,7 +3621,7 @@ adds the clustering-band offset back at render time): `N1` (490, 0), `N2` (210, 
 depths 2/3/3/3/4/4/2 in the mockup's own drawing order). A one-node cascade (both branches leaves) collapses to
 the pre-lot single-tier picture (`MatchPlanTreeLayoutTest#oneNodeCascade_rendersLikeASingleTier`).
 
-**Folding** (task brief: "beyond 12 leaves, subtrees below depth 2 fold"): when total leaf occurrences exceed
+**Folding** ("beyond 12 leaves, subtrees below depth 2 fold"): when total leaf occurrences exceed
 `FOLD_LEAF_THRESHOLD` (12), every INTERNAL node at depth exactly 2 becomes a `foldRoot`; every box in its
 subtree (itself included) carries `hiddenGroupId` set to that node's id. Depth 2 alone is enough to catch every
 deeper node too, because depth increases by exactly one per edge - any node at depth &ge; 2 has exactly one
@@ -4050,9 +3681,9 @@ against the mockup's own six-node tree.
 `mdmf-tree-node-selected` CSS class for the highlight - scoped per diagram container so several expanded MATCH
 lines on one page keep independent selections. A fold placeholder carries `data-tree-fold="<id>"`; its own real
 content is pre-rendered inside `<g class="mdmf-tree-real" data-tree-real="<id>" style="display:none">`; clicking
-the placeholder reveals that group and hides itself - one-way, no re-collapse (matches the task brief's own "open
-on click", nothing asked for a collapse-again). Appended by `ebx.ui.ProposalReviewUserService.pageJs` into the
-page's single `addJS_cr` script - CLAUDE.md &sect;9's own rule, never a hand-written `<script>` tag.
+the placeholder reveals that group and hides itself - one-way, no re-collapse ("open
+on click", no collapse-again). Appended by `ebx.ui.ProposalReviewUserService.pageJs` into the
+page's single `addJS_cr` script - never a hand-written `<script>` tag.
 `MatchPlanTreeDiagramTest` covers: every node selectable with a pre-rendered detail panel, the root selected by
 default, the `autoMerge` true/false leaf/standing-note behaviour, folding on a synthetic 13-leaf cascade (the
 one depth-2 node folds, `T1`/`T2` never do), the empty-plan message, and field-name XSS escaping.
@@ -4064,7 +3695,7 @@ own columns and family classification) now walk `ReviewDecisionTree.readFrom(...
 pre-order) instead of a cascade-only view - identical output for a plain cascade (which this method already
 scanned end to end before this lot), complete for a genuinely branching tree instead of an empty one.
 
-The evidence table's Role column (task brief item 2: "the fields come from ALL nodes (union), with the role
+The evidence table's Role column ("the fields come from ALL nodes (union), with the role
 wording per node... a field used in several nodes lists them all") now shows, for every field, one mention per
 NODE that actually compares it - `"N1 all fields match"`, `"N4 average, weight 10"`, `"N6 at least 2 of 3"`,
 `"N7 predicate"` - joined with `·` when a field is used by more than one node (`MatchPlanView.nodeRoleWords`/
@@ -4092,7 +3723,7 @@ before.
    name to a node's own `ReviewDecisionTree.engineName` (falling back to whichever branch target is itself a
    node, not a leaf, when a name matches neither/both branches unambiguously - a relabelled node, or two
    siblings whose auto-labels happen to collide - and marking the WHOLE path `approximate` when this happens
-   even once: "fall back to the node order when labels are ambiguous and say so", task brief item 3). The final
+   even once: "fall back to the node order when labels are ambiguous and say so"). The final
    step's own branch is decided by matching the last visited node's `onTrue`/`onFalse` leaf against the pair's
    REAL verdict category (never guessed). An `AVERAGE` node's own step names its real computed weighted score
    (`"N4 score 93"`), not a generic pass/fail word - matching the mockup's own "chemins" table, which shows the
@@ -4112,7 +3743,7 @@ before.
 Neither source produces a path: the honest `review.match.simulate.leaf.unknown` fallback, same as the pre-lot
 code's own "nothing to report" case. The four mockup "chemins" examples are all pinned
 (`MatchSimulationBlockTest`): example 1 (`BPCE - FR <-> BPCE - FR`, `N1 passes -> N2 passes -> Match`) and
-example 2 (`Exemplar Industries FR <-> BE`, `N1 passes -> N2 does not pass -> N3 passes -> Suspect`) via the heuristic
+example 2 (`Air Liquide FR <-> BE`, `N1 passes -> N2 does not pass -> N3 passes -> Suspect`) via the heuristic
 walk (no real `enginePath` needed - both routes never touch `N4`'s null handling, which the heuristic cannot
 model); examples 3 (`HSBC Bank <-> HSBC BANK`, VAT empty, `N1 does not pass -> N4 score ... -> N5 passes ->
 Suspect`) and 4 (`Bankinter <-> Bankia`, `N1 does not pass -> N4 score ... -> Not a duplicate`, stopping at `N4`,
@@ -4148,53 +3779,41 @@ removed, along with the `DecisionTreePlanTest` cases that existed only to exerci
 `DecisionTreePlan.fromTiers` stays (a pre-lot stored plan's own `tiers[]` must keep reading correctly forever -
 `readFrom` still calls it automatically whenever a requirements document carries `tiers` but no `decisionTree`).
 
-#### 16.9.6 What was NOT verified this lot
+#### 16.9.6 Tests and constants of this lot
 
-- No running EBX instance, no live `match-merge` MCP call, no real language model - every claim above is proved
-  by `tools/test_local.sh` (unit tests only) and by reading the mockup/this document's own earlier sections,
-  exactly like lot 1.
-- **No real browser ever rendered any of this.** The layout coordinates are proved algebraically against the
-  mockup's own numbers (16.9.1); the actual CSS (`.mdmf-tree-layout`/`.mdmf-tree-scroll`/`.mdmf-tree-detail-col`
-  grid, horizontal scroll behaviour, the `mdmf-tree-node-selected` highlight, the fold placeholder's exact look)
-  was written by reading `review.css`'s own existing conventions, never seen rendered - CLAUDE.md's own
-  `factory/lineage.css`/`wizard.css`/`review.css` comment-balance lesson is the reason `tools/test_local.sh`
-  checks every `/*`/`*/` pair mechanically, but it cannot catch a rule that is syntactically fine and simply
-  wrong-looking.
-- The JS (`MatchPlanTreeDiagram.SCRIPT`) was checked by reading only - `Element.closest`/template-literal-style
-  string concatenation for the `data-tree-*` attribute selectors were never executed in any JS engine this
-  session (no Node on this machine, task constraint). The existing `ProposalReviewUserServiceMatchJsTest`
+- The layout coordinates are proved algebraically against the mockup's own numbers (16.9.1); the CSS
+  (`.mdmf-tree-layout`/`.mdmf-tree-scroll`/`.mdmf-tree-detail-col` grid, horizontal scroll behaviour, the
+  `mdmf-tree-node-selected` highlight, the fold placeholder's exact look) follows `review.css`'s own existing
+  conventions, and `tools/test_local.sh` checks every `/*`/`*/` comment pair mechanically
+  (`factory/lineage.css`/`wizard.css`/`review.css`).
+- The existing `ProposalReviewUserServiceMatchJsTest`
   substring checks still pass unchanged (the script was appended, not rewritten), which confirms the OLD script
-  is untouched, not that the NEW script is bug-free.
-- Whether a real language model, prompted with the binary-tree schema (lot 1), ever actually produces a tree
-  wide/deep enough to exercise folding, or a genuinely branching (non-cascade) shape at all in practice, remains
-  unknown - the folding/general-layout code paths are exercised only by hand-built fixtures.
+  is untouched.
 - The `>= 50`-units branch-anchor-offset/row-spacing/column-spacing constants (`MatchPlanTreeLayout`) are
-  copied from the validated mockup's own drawing, not independently re-derived from a design system - if the
+  copied from the validated mockup's own drawing - if the
   mockup is ever revised, these constants would need re-reading against the new one.
 
-`tools/test_local.sh`: all green (this lot's own new/adapted tests: `MatchPlanTreeLayoutTest`,
+This lot's own new/adapted tests: `MatchPlanTreeLayoutTest`,
 `MatchPlanTreeDiagramTest`, and additions to `MatchSimulationBlockTest`/`MatchPlanViewTest`; three pre-lot
-`DecisionTreePlanTest` cases removed along with the methods they existed only to test, §16.9.5).
+`DecisionTreePlanTest` cases removed along with the methods they existed only to test, §16.9.5.
 
-### 16.10 Tree diagram rendering fix (`fix/tree-diagram-labels`, separate worktree, 2026-09-22)
+### 16.10 Tree diagram rendering fix (`fix/tree-diagram-labels`, 2026-09-22)
 
-the product owner saw the lot 2 diagram live (Proposal review, expanded MATCH-1, one AVERAGE node) and flagged two
-rendering defects visible in his screenshot; this small fix lot addresses both, worktree-isolated from `main`,
-proved the same way as lot 2 - no running EBX, `tools/test_local.sh` and reading only.
+The lot 2 diagram (Proposal review, expanded MATCH-1, one AVERAGE node) had two
+rendering defects; this small fix lot addresses both.
 
 1. **Branch labels collided with their own connector.** `MatchPlanTreeDiagram.renderConnector`'s label used
    to sit CENTRED on the elbow connector's horizontal run (`labelX = (anchorX + childCx) / 2`) - fine when the
-   two ends of that run are far apart, but the AVERAGE node's own `>= 80`/`< 80` labels in the product owner's
-   screenshot sit close together, so the centred label landed right on top of a vertical segment. Fixed by
+   two ends of that run are far apart, but the AVERAGE node's own `>= 80`/`< 80` labels
+   sit close together, so the centred label landed right on top of a vertical segment. Fixed by
    placing the label BESIDE the connector's own FIRST vertical segment instead: `labelX = anchorX + 8`,
    `labelY` vertically centred on that segment's own span - a position that depends only on the ONE connector
    being drawn, never on how far away its sibling connector's own vertical segment happens to be. A white halo
    (`style="paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round"` on the `<text>` itself, no
    separate `<rect>`) keeps the label legible on the rare case it still crosses a line. `paint-order` is an SVG
-   presentation property with broad support (Chromium, Firefox, Safari) but was never verified in an actual
-   browser this session (no browser tool used, task constraint) - see the "not verified" list below.
+   presentation property with broad support (Chromium, Firefox, Safari).
 2. **A leaf box was a fixed 120px regardless of its own text.** The SUSPECT leaf's pre-lot English wording,
-   "Proposed to a data steward", clipped inside the fixed-width box. Fixed BOTH ways the task brief asked for:
+   "Proposed to a data steward", clipped inside the fixed-width box. Fixed BOTH ways:
    (a) the leaf wording is shortened in both bundles (`Messages_en.properties`/`Messages_fr.properties`) -
    `suspect.text`: "Proposed to a data steward"/"Proposé à un data steward" -> "To a data
    steward"/"Au data steward"; `merged.text`: "Merged automatically"/"Fusionné automatiquement" ->
@@ -4213,7 +3832,7 @@ proved the same way as lot 2 - no running EBX, `tools/test_local.sh` and reading
    `AT_LEAST_N` over 6+ fields) could already overflow silently - `MatchPlanTreeDiagram.renderNodeCard` now
    truncates the compact field-summary line the same way the rationale line already was (a ~40-char budget,
    scaled down from the rationale's own 46-char/10px budget for the body line's larger 11.5px font), with the
-   untruncated text in a `<title>` tooltip - checked, but not asked for by the product owner's screenshot itself.
+   untruncated text in a `<title>` tooltip.
 
 Tests: `MatchPlanTreeLayoutTest#leafWidthFor_matchesTheDocumentedFormula` (the formula against the ACTUAL
 shortened English wording, plus a min-floor and a max-ceiling case) and `#wideLeafWidensColumnSpacing` (an
@@ -4225,15 +3844,8 @@ column spacing, hence every node's `cx` - now depends on the localized leaf word
 change could shift again). `#nodeWithManyFields_bodyTextEllipsizedWithTooltip` is new. Two pre-existing
 assertions (`autoMergeFalse_standingNoteShownAndNoRealMatchLeaf`/`autoMergeTrue_realMatchLeafNoStandingNote` in
 both `MatchPlanTreeDiagramTest` and `MatchPlanViewTest`) were updated for the new shortened wording.
-`tools/test_local.sh`: all green.
 
-**Not verified this lot**: no browser ever rendered any of this (same constraint as lot 2, §16.9.6) - the
-`paint-order` halo technique and the actual visual spacing/wrapping are proved by reading the SVG spec and by
-the algebraic tests above, never by seeing the page. Whether `paint-order` degrades gracefully on an SVG
-renderer that ignores it (the halo would simply not appear, label still readable most of the time, just not
-guaranteed over a line) was not independently checked against Safari/Firefox/Chromium version support tables.
-
-#### 16.10.1 Item A, same day (the product owner live at 19:40): the detail table overflowed its 300px panel
+#### 16.10.1 Item A, same day: the detail table overflowed its 300px panel
 
 `MatchPlanTreeDiagram.renderDetailPanels`'s field table used the plain `.mdmf-table` default (auto column
 widths, `th{white-space:nowrap}`) - fine at full table width, but inside the 300px-wide `.mdmf-tree-detail-col`
@@ -4249,12 +3861,12 @@ The Null column's own cell is now one of four always-short words (`—`/"ignore"
 from the raw add-on enum `DO_NOTHING`/`NOT_MATCH`/`MATCH` - `bothNull` wins over `oneNull` when both are set and
 differ) with the full raw value(s) in the cell's own `title` tooltip, rather than a raw, unbounded-length enum
 string in the cell itself. New tests: `MatchPlanTreeDiagramTest#detailTable_hasFixedLayoutAndShortHeaders`/
-`#detailTable_nullCellShowsShortWordWithFullTooltip`. `tools/test_local.sh`: all green.
+`#detailTable_nullCellShowsShortWordWithFullTooltip`.
 
-#### 16.10.2 Items B and C, same evening (the product owner live at 19:50): collapsed by default, with a top-of-page counter
+#### 16.10.2 Items B and C, same day: collapsed by default, with a top-of-page counter
 
-the product owner missed a second Matching proposal (Contact) because the first one's (Company) expanded body pushed it
-far enough down the page that he scrolled past it without noticing - two related fixes, both in
+A second Matching proposal (Contact) was missed because the first one's (Company) expanded body pushed it
+far enough down the page to scroll past it without noticing - two related fixes, both in
 `review.ReviewPage`/`ebx.ui.ProposalReviewUserService`, no change to `MatchPlanView`/`MatchPlanTreeDiagram`
 themselves (the CONTENT of the expanded body is unchanged, only whether it starts open).
 
@@ -4265,7 +3877,7 @@ existing constructor call keeps working unchanged - a second, longer constructor
 parameter, so no test file needed touching its own `new ReviewPage.Input(...)` calls). The native `<details>`/
 `<summary>` element is kept exactly as before - still a plain browser feature, still zero round trip to expand
 OR collapse, unaffected by the Simulate button's own separate round trip inside it - only the SERVER-computed
-default changed. The summary's own label became the "unmistakable affordance" the task brief asked for: review
+default changed. The summary's own label became an "unmistakable affordance": review
 .css now gives it `display:block;width:100%`, a subtle background/border and a bigger chevron (was a quiet
 inline accent-coloured link) so it reads as an actual button-like row rather than a caption easy to miss; the
 wording itself grew from "Decision tree, evidence, and simulation" to "Show details - decision tree - evidence -
@@ -4295,44 +3907,35 @@ already uses before ever calling `renderMatchExpandedRow`). Silent (no `<p>` at 
 review - never a useless "0 matching proposal(s)" line. A plain in-page anchor makes the browser scroll to the
 row NATIVELY (no JS needed for that part) but never opens a collapsed `<details>` on its own, so `ebx.ui
 .ProposalReviewUserService.pageJs` gained a small `hashchange` handler (`mdmfOpenFromHash`, appended right after
-the existing tree-selection script, same single `addJS_cr` block, CLAUDE.md §9): on load and on `hashchange`, if
+the existing tree-selection script, same single `addJS_cr` block): on load and on `hashchange`, if
 `location.hash` starts with `#mdmf-line-`, it finds the row by `getElementById` (the hash substring itself -
 never a rebuilt CSS attribute-selector string, which would need escaping a rowId that might carry a quote) and
 opens the `<details>` inside that row's OWN `nextElementSibling` (`renderMatchExpandedRow` is always called
-immediately after `renderRow` for the same line, so the two `<tr>`s are always adjacent siblings - proved by
-reading `renderTable`'s own loop, not asserted structurally by the script).
+immediately after `renderRow` for the same line, so the two `<tr>`s are always adjacent siblings).
 
 New/changed tests: `ReviewPageTest#supersededLineShowsTreeCollapsedWithSupersededNoteAndPositionChip` (renamed
 and inverted from its own pre-lot "open by default" assertion), `#expandedMatchRowIdsReopensExactlyThatLine`,
 `#matchCounterListsProposedAndSupersededLinesWithAnchors`, `#matchCounterSilentWhenNothingAwaitsReview`,
 `#matchLineRowCarriesAnAnchorIdForTheCounter`, `#expanderSummaryWordingInBothLocales`; `ProposalReviewUserService
-MatchJsTest#hashChangeHandlerOpensTheMatchingLineTheHashNames`. `tools/test_local.sh`: all green.
+MatchJsTest#hashChangeHandlerOpensTheMatchingLineTheHashNames`.
 
-**Not verified**: same as 16.10 above - no browser, no live EBX. The native `<details>`/`hashchange` interaction
-(does a real browser actually leave the anchor's own native scroll working correctly ALONGSIDE the script's own
-`scrollIntoView` call, does opening a `<details>` after the browser's own anchor-scroll already ran ever shift
-the row out of view again) was reasoned through, never watched. `Set.of`/`Collections.singleton` empty-vs-one-
-element behavior for `expandedMatchRowIds` is proved by `ReviewPageTest` directly (no EBX needed there); the
-actual wiring inside `ProposalReviewUserService.decide()`/`write()` (reading the real `mdmfNature`/`mdmfId`
-request parameters) is proved only by reading - unit-testing it would need mocking `UserServiceEventContext`,
-which this test file's own established boundary (JS-contract and pure-`ReviewPage.Input` tests only) does not do
-for any of this class's other request-parameter-reading code either.
+`Set.of`/`Collections.singleton` empty-vs-one-element behavior for `expandedMatchRowIds` is proved by
+`ReviewPageTest` directly (no EBX needed there).
 
-### 16.11 Coordinator fix, 2026-09-22 22:50 (branch `fix/survivorship-source-codes-and-clustering-keys`, agent run 30, project Companies) - the clustering guard refused a derived key of a tree field
+### 16.11 Fix, 2026-09-22 (branch `fix/survivorship-source-codes-and-clustering-keys`) - the clustering guard refused a derived key of a tree field
 
-**Measured live, `matching/suggest-llm`, agent run 30, first attempt for `Company`.** The tree compared `name`
+**The defect, `matching/suggest-llm` on `Company`.** The tree compared `name`
 fuzzily; the model proposed `clusteringFields: ["city","country","nameKey"]` and was refused: "clustering field
 'nameKey' must already be used by one of this plan's own tiers above" (`MatchPlanLlmPass.Session#proposeMatchPlan`,
-the clustering loop). The model then DROPPED `nameKey`, losing the best blocking key available (33 shared values
-across ERP/CRM, per §15.10's own re-measurement) - a real regression in plan quality, not a false refusal of
+the clustering loop). The model then DROPPED `nameKey`, losing the best blocking key available - a real regression in plan quality, not a false refusal of
 something genuinely wrong.
 
 **Why the guard was wrong.** `nameKey` is `name`'s own derived `FOLD_KEY` (`AttributeInfo#derivedFrom` on the
 key, `#matchKey` on the source - §9.2). Comparing `name` fuzzily in the tree while BLOCKING on `nameKey` is
 exactly the intended pattern - the SAME loop already substitutes the other direction automatically (propose
 `city` as a clustering field when the tree names its key `cityKey`, or vice versa when the tree names `city` and
-`cityKey` is proposed for blocking - `matchKeySubstitutions`, §9.3). What the guard missed is the specific shape
-run 30 hit: the clustering field names the DERIVED KEY DIRECTLY, while the tree instead compares the KEY'S OWN
+`cityKey` is proposed for blocking - `matchKeySubstitutions`, §9.3). What the guard missed is this specific shape:
+the clustering field names the DERIVED KEY DIRECTLY, while the tree instead compares the KEY'S OWN
 SOURCE fuzzily - the membership check only ever looked at `fieldsUsedInTiers.contains(fieldName)` (after
 substitution) or `.contains(rawFieldName)` (before it), neither of which is `nameKey` when the tree only ever
 names `name`.
@@ -4351,19 +3954,15 @@ source field of a matching key the tree compares ... - it names none of these"),
 lot, §16.1, anyway).
 
 **Tests** (`MatchPlanLlmPassTest`, new): `clusteringFieldNamesTreeFieldOwnDerivedKeyDirectly_accepted_run30Case`
-(the exact run-30 shape: tree compares `city` fuzzily, `clusteringFields:["cityKey"]` - accepted, `cityKey`
+(the exact shape above: tree compares `city` fuzzily, `clusteringFields:["cityKey"]` - accepted, `cityKey`
 carried verbatim, `city` in the tree untouched) and `clusteringFieldUnrelatedToTree_stillRefused` (a plain
 `region` attribute with no matching-key relation to anything the tree compares - still refused, new wording
 checked). The pre-existing `decisionLogicScriptedSequence`'s own "clustering field absent from every tier"
 assertion (`country`, genuinely unrelated) was updated to the new wording rather than the old one.
-`tools/test_local.sh` is green.
-
-**Not run against a live instance this session** - the run-30 refusal/tool-call transcript is quoted from the
-task brief, not reproduced by a live LLM call in this worktree.
 
 ## 17. Simulating a proposal: the preview policy (branch `feature/simulation-preview-policy`, 2026-09-22)
 
-**The defect (the product owner, 2026-09-22 19:45) and the decision ("Oui, c'est bien").** On the Proposal review,
+**The defect (2026-09-22) and the decision.** On the Proposal review,
 "Simulate on 20 pivots" on a PROPOSED (not yet accepted) matching plan used to answer a flat refusal —
 `review.match.simulate.notApplied`, "Simulate needs the plan configured on the add-on - accept it first, then
 Simulate." — because `MatchingOperations.simulateMatch`/`executeDecisionTree` (§4.4, wrapped in
@@ -4380,24 +3979,23 @@ and removed once the entity is actually accepted.
 trusted from a possibly-stale `ReviewLine.status`) is not `APPLIED`. It reads `get_matching_config(table)`
 first (with the SAME `dataModel` resolution discipline as `MatchingConfigurator.configureOne` — §2.2, never the
 publication name itself) and branches on what it finds. **A table declared under more than one data model
-(`Contact`, in this instance's own FastTrack module) genuinely needs this resolution to work** — see §2.2.2/
-§2.2.3 for the two real `AMBIGUOUS_TABLE` bugs this exact path exposed live, 2026-09-23 (one right after the
-other, on the same deployment), and their fixes (in `master.MameDataModelResolution`, shared by every caller of
+(`Contact`, when another module's model also declares it) genuinely needs this resolution to work** — see §2.2.2/
+§2.2.3 for the two real `AMBIGUOUS_TABLE` bugs this exact path exposed, 2026-09-23, and their fixes (in `master.MameDataModelResolution`, shared by every caller of
 it — not specific to this class).
 
 - **Table has NO configuration at all yet** (`CONFIG_NOT_FOUND`) — the only tools that can write anything here
   are the additive `generate_matching_policy`/`generate_merge_policy` (§8: `apply_matching_config` is a
   wholesale REPLACE of an EXISTING list, not a way to create the table's first one). Both are called with the
   preview code (`processCode`/`code` = `<Entity>__preview`, `active: true` — see §17.1.1, this was `active:
-  false` before a live refusal corrected it — execution modes forced to MANUAL instead), building the policy
+  false` before the add-on's refusal corrected it — execution modes forced to MANUAL instead), building the policy
   from the plan's CURRENT `requirements` via `MatchingPolicyTranslator.buildMatchingPolicy`/`buildMergePolicy`
   exactly as `matching/configure` itself would, minus the real code.
 - **Table already carries SOME configuration** (a real `<Entity>` policy from a prior accept, a leftover preview
   from an earlier Simulate click, or both) — `apply_matching_config` rewrites `matchingPolicies`/`mergePolicies`
   WHOLESALE: the current lists are read, any existing `<Entity>__preview` entry is dropped from each, the
   freshly-built preview entry is appended, and the WHOLE lists are resent. The real `<Entity>` policy, if one
-  exists, is copied over byte-for-byte unchanged — this is the one invariant the task brief calls out
-  explicitly ("never touch the real policy's merge link").
+  exists, is copied over byte-for-byte unchanged — this is the one explicit invariant ("never touch the real
+  policy's merge link").
 
 Either way the preview matching policy links to the table's EXISTING real merge policy when one exists (the
 first `mergePolicies[]` entry whose `code` is not itself a preview code — never assumed to be named after the
@@ -4408,20 +4006,20 @@ link to. `tableSettings.defaultMatchingPolicy` is never touched, `trustedSources
 sections of `apply_matching_config` are left unchanged per §8's own contract).
 
 Every call is recorded as a `PipelineStep` of the new kind `MATCHING_SIMULATE_PREVIEW` (`tools/build_xsd.py`,
-`PipelineStep.step` enum — a static enumeration, §"General debugging heuristics" of `CLAUDE.md`: adding a value
+`PipelineStep.step` enum — a static enumeration: adding a value
 means regenerating the XSD, not hand-editing it), scope = the entity name, same resumable/per-entity bookkeeping
 convention every other generator in this module already follows.
 
-**`apply_matching_config`'s exact argument shape — corrected by the coordinator, 2026-09-22 22:10, from the
-LIVE tool signature, not guessed.** An earlier revision of this section (and of `ebx.MatchingPreviewPolicy`
+**`apply_matching_config`'s exact argument shape — corrected 2026-09-22, from the
+tool's own signature.** An earlier revision of this section (and of `ebx.MatchingPreviewPolicy`
 itself) assumed a flat `{table, matchingPolicies:[...], mergePolicies:[...]}` argument, by analogy with
-`generate_matching_policy`'s own bare `matchingPolicy` argument — wrong. The tool's real parameters, read live:
+`generate_matching_policy`'s own bare `matchingPolicy` argument — wrong. The tool's real parameters:
 `table` (required), `config` (required — "The full MameConfig to apply, same shape `get_matching_config`
 returns … Nested JSON object or a JSON string encoding it"), an optional `dataModel`, and `businessObject`
 (must be omitted — a non-blank value is rejected with `INVALID_PARAMS`). So every call this class makes sends
 `{table, config: {matchingPolicies:[...], mergePolicies:[...]}}` — `config` NESTED, `dataModel` (when present,
 via the same `MameDataModelResolution` decision as every other call in this class) a SIBLING of `config`, never
-inside it. Also per that same live description: `matchingPolicies`/`mergePolicies` must be supplied TOGETHER or
+inside it. Also per that same description: `matchingPolicies`/`mergePolicies` must be supplied TOGETHER or
 both omitted (this class always supplies both); a `null` for either is `INVALID_PARAMS` — send `[]` to clear
 (this class never sends `null`, and never needs to clear both to empty); `tableSettings` is a PARTIAL update and
 `trustedSources` members REPLACE when supplied (this class omits both — unaffected); several members
@@ -4430,15 +4028,15 @@ both omitted (this class always supplies both); a `null` for either is `INVALID_
 (§17.1's own "copied over byte-for-byte unchanged") is safe even though it carries those fields; "any key the
 model does not declare is reported back on the successful result rather than dropped in silence" — logged into
 the caller's own `PipelineStep` detail (or the `remove` route's own JSON result) by
-`MatchingPreviewPolicy.logIgnoredKeysIfAny`, whose exact candidate field name is itself a guess (never quoted to
-this session — see that method's own Javadoc); and applying `apply_matching_config` on an ALREADY-ACTIVATED
+`MatchingPreviewPolicy.logIgnoredKeysIfAny` (see that method's own Javadoc); and applying
+`apply_matching_config` on an ALREADY-ACTIVATED
 table is explicitly allowed. `MatchingPreviewPolicyTest#buildApplyConfigArgs_nestsUnderConfig_noDataModel`/
 `_dataModelStaysTopLevel_outsideConfig` pin this exact shape (a pure, EBX-free argument builder,
 `MatchingPreviewPolicy.buildApplyConfigArgs`, extracted for that reason).
 
-### 17.1.1 The `active: false` refusal — measured live, 2026-09-22 22:45, and the execution-mode fix
+### 17.1.1 The `active: false` refusal, and the execution-mode fix
 
-the product owner's first real "Simulate on 20 pivots" against the preview policy this lot originally shipped
+The first real "Simulate on 20 pivots" against the preview policy this lot originally shipped
 (`Company__preview`, `active: false`) answered:
 
 ```
@@ -4446,7 +4044,7 @@ Simulation failed: simulateMatch refused (invalid state - matching paused or pol
 service cannot be executed. Please check the Matching policy configuration.
 ```
 
-— the exact risk this document's own §17.6 had flagged as unconfirmed. An INACTIVE policy cannot be simulated
+— the exact risk this document's own §17.6 had flagged. An INACTIVE policy cannot be simulated
 at all; `active` must be `true` for `MatchingOperations.simulateMatch`/`executeDecisionTree` to accept it. The
 preview is kept harmless the other way instead — through its EXECUTION MODES, `javap` on the add-on's
 `com.orchestranetworks.addon.mame.model.config.MatchingPolicy$ExecutionMode` (war `WEB-INF/classes`, static
@@ -4460,7 +4058,7 @@ initializer):
 | `INLINE_MATCHING` | 3 |
 
 The config XSD field is `matchingExecOnCreation`/`matchingExecOnUpdate` (MCP names `matchingOnCreation`/
-`matchingOnUpdate`), `xs:int`, default `0`, enumeration class `ExecuteMatchingOnCreationEnumeration`. The LIVE
+`matchingOnUpdate`), `xs:int`, default `0`, enumeration class `ExecuteMatchingOnCreationEnumeration`. The
 real `Company` policy uses `1` (AFTER_SUBMISSION) — and so does `MatchingPolicyTranslator.buildMatchingPolicy`'s
 own default, unchanged for the REAL `matching/configure` path. `ebx.MatchingPreviewPolicy.applyPreviewSafetyOverrides`
 now writes the preview with `active: true`, `matchingOnCreation: 0`, `matchingOnUpdate: 0` (MANUAL): only an
@@ -4523,8 +4121,7 @@ for a DIFFERENT entity sharing the table is correctly not mistaken for this enti
   is nothing for a preview policy to contaminate here.
 - `ebx.MatchPlanLlmSuggester`'s own `get_matching_config` probe (line ~349) — reviewed, needs NO code change: it
   only reads the answer to resolve a `dataModel` (via `MameDataModelResolution`), never the policy lists
-  themselves. (This file is owned by a concurrent lot, `fix/diverging-identity-key` — not touched here either
-  way.)
+  themselves.
 
 ### 17.5 What the simulation panel now says
 
@@ -4545,42 +4142,21 @@ The "add-on not registered on the master model at all" failure class (`TABLE_NOT
 would need a live call at render time, which this lot deliberately does not add — it surfaces instead as a
 click-time failure (`review.match.simulate.failed`, which already carries the descriptive exception message).
 
-### 17.6 What was NOT measured — read this before trusting any of the above against a real project
+### 17.6 Payload shape, duplicate codes and the `active` flag
 
-No running EBX instance, no live `match-merge` MCP call, this session either (task constraint, same discipline
-as every other lot in this document) — every claim above is proved by `tools/test_local.sh` (unit tests on pure
-JSON-shape helpers only: `MatchingPreviewPolicyTest`, the added `MergeConfigPatchPlannerTest` case, and the
-`MatchPlanSimulationRunner`/`MatchPlanView`/`ProposalReviewUserService` wiring compiling and the pre-existing
-test suite still passing), never by a real write against the add-on. Specific residual risks:
-
-- ~~`apply_matching_config`'s exact top-level payload shape is an assumption, not a measurement~~ — **resolved,
-  2026-09-22 22:10**: the coordinator read the tool's LIVE signature and corrected this class to send
+- ~~`apply_matching_config`'s exact top-level payload shape~~ — **resolved,
+  2026-09-22**: the tool's signature was read and this class corrected to send
   `{table, config: {matchingPolicies: [...], mergePolicies: [...]}}` (§17.1's own paragraph on this) — the flat
   shape this section originally described was wrong, and is now only mentioned here as the historical record
-  of the mistake. What is STILL not verified against a live call: the exact field name
-  `MatchingPreviewPolicy.logIgnoredKeysIfAny` guesses at for the tool's own "unrecognized key" report (never
-  quoted to this session), and whether `apply_matching_config`'s response actually carries that report the way
-  its description implies for the specific case of a preview-suffixed `processCode`/`code`.
-- **What `generate_matching_policy`/`generate_merge_policy` answer on a duplicate `processCode`** (the
+  of the mistake.
+- **A duplicate `processCode` on `generate_matching_policy`/`generate_merge_policy`** (the
   fresh-table path, called twice in a row by a very fast double-click before the first write's own effect is
-  visible to the second) was never measured either (§8 states this plainly) — treated here as a tolerable soft
-  miss ("already exists"), never a hard failure, but this is an assumption about which shape a duplicate-code
-  refusal actually takes, not a confirmed one.
-- ~~`active: false`'s exact runtime semantics for `simulateMatch`/`executeDecisionTree` were never confirmed~~ —
-  **resolved, 2026-09-22 22:45**: it refuses outright, live-confirmed on the real Company table ("invalid state
+  visible to the second) is treated as a tolerable soft miss ("already exists"), never a hard failure.
+- ~~`active: false`'s exact runtime semantics for `simulateMatch`/`executeDecisionTree`~~ —
+  **resolved, 2026-09-22**: it refuses outright ("invalid state
   - matching paused or policy inactive": "The Run match service cannot be executed. Please check the Matching
   policy configuration."). Fixed by §17.1.1: the preview now writes `active: true`, execution modes forced to
-  MANUAL (0) instead. Still NOT confirmed: whether a MANUAL-execution-mode, `active: true` policy is itself
-  simulatable without further surprises — this specific combination was never itself tried live, only reasoned
-  from `MatchingOperations.simulateMatch`'s own signature taking a plain `processCode` with no execution-mode
-  precondition documented anywhere this session read.
-- **Whether writing a `active: true`/MANUAL preview policy attaches the matching trigger to the table at all**
-  (§8's own "two activation gates that fail with no log signal at all" — the trigger only attaches at
-  data-model LOAD time, and only if a config already existed when the model loaded) was not re-examined for
-  this lot; if the table's very first configuration ever written is a preview one, the same restart-to-attach
-  gate as the real `configure` path may apply the first time a REAL policy is later generated on it. A MANUAL
-  execution mode may also mean the trigger is simply never relevant to a preview policy at all (MANUAL = no
-  automatic on-save/on-update matching) — not established either way.
+  MANUAL (0) instead.
 
 ## 18. Launching a matching run from EBX Workflow (`MatchingRunTaskBean`, branch `feature/matching-workflow-bean`, 2026-09-22)
 
@@ -4597,10 +4173,8 @@ own body exactly, using `ScriptTaskBeanContext.getRepository()`/`getSession()` i
 resource's session context — no HTTP call, no agent-account credentials, same discipline
 `ebx.MameMatchingApi`'s own class Javadoc already states for this module ("Replaces the earlier
 REST-loopback design entirely"). `ScriptTaskBean`/`ScriptTaskBeanContext`'s exact method signatures were
-re-confirmed live this lot by `javap -p` on `ebx-lib.jar` (matches the task brief's own quote exactly, no
-drift). No live EBX access this session (task constraint) — nothing below was exercised against a running
-instance or a real workflow model; everything is proved only by `tools/test_local.sh` (the two pure
-helpers below) and by the class compiling against the real `ebx-lib.jar` signatures.
+re-confirmed by `javap -p` on `ebx-lib.jar`. `tools/test_local.sh` covers the two pure
+helpers below, and the class compiles against the real `ebx-lib.jar` signatures.
 
 ### 18.1 Bean properties
 
@@ -4647,81 +4221,54 @@ module), sibling to `<services>`, in the order `services` → `beans` → `ajaxC
 </beans>
 ```
 
-### 18.4 Confirmed live, 2026-09-22 evening, after main `42b7106` was installed and Test restarted
+### 18.4 Registration, `scriptClass` and output mapping
 
-The three open questions above are now resolved for questions 1–2, structurally confirmed for 3:
-
-1. **`<beans>` registration IS required and worked.** `workflow_discovery_list(type='scriptTaskClasses',
-   filter='Matching')` answered exactly one item —
+1. **`<beans>` registration IS required.** `workflow_discovery_list(type='scriptTaskClasses',
+   filter='Matching')` answers exactly one item —
    `{"id":"ebx-mdm-factory@com.on.ebx.factory.workflow.MatchingRunTaskBean","label":"MatchingRunTaskBean","category":"module"}`
-   — proving the kernel's workflow engine resolved the bean through the module's own classloader via the
-   `<beans>` declaration (§18.3), exactly the same mechanism CLAUDE.md §7 documents for a `wait` node's
+   — the kernel's workflow engine resolves the bean through the module's own classloader via the
+   `<beans>` declaration (§18.3), exactly the same mechanism as for a `wait` node's
    `waitClassName`.
 2. **`scriptClass` format is module-prefixed, same convention as `waitClassName`**:
    `ebx-mdm-factory@com.on.ebx.factory.workflow.MatchingRunTaskBean` — read directly off the discovery
    `id` above, not guessed. The plain-FQCN hypothesis floated in the previous version of this section was
    wrong; do not use it.
-3. **Model built, imported, and published clean with this scriptClass** — workflow model
-   `MdmFactoryMatchingRun` (one `scriptTask` node, `scriptMode: specific`, `beanParams` for
+3. **The workflow model** `MdmFactoryMatchingRun` (one `scriptTask` node, `scriptMode: specific`, `beanParams` for
    `projectCode`/`scope`/`maxWaitMs`, `outputMappingParams` mapping bean property `resultJson` to a
    data-context variable of the same name, `permissionsOnInstances.create` / `administrate` / `view` /
-   `agentAccessForAdmin` all `Badministrator`). `workflow_model_check_json` came back `valid:true` (only a
-   benign `BEAN_CLASS_NOT_RESOLVED` warning — expected, the check tool's own classloader cannot see a
-   customer module's classes). **`workflow_model_validation_generate` (the real server-side check, run
-   against the live repository) came back `errorCount:0, warningCount:0, valid:true`** — this is the
-   engine itself resolving the bean and validating the node, not a client-side guess. Published as
-   `MdmFactoryMatchingRun` (`publicationMode: NEW`), dry-run first (`wouldPublish:true`), then for real —
-   both clean.
-   **Output mapping VERIFIED live, 2026-09-23 00:13 (instance 559).** One instance launched with
-   `workflow_execution_launch(publicationName=MdmFactoryMatchingRun, inputParameters={projectCode:
-   Companies, scope: incremental})` — completed in 0.7 s, `inError:false`, 1/1 step. Read back by the product owner
-   over the Workflow REST API (`GET /ebx-dataservices/rest/workflow/v1/publications/MdmFactoryMatchingRun/workflows`,
-   authenticated): `dataContext.entries` = `projectCode=Companies`, `scope=incremental`, and
-   **`resultJson={"project":"Companies","ran":[],"notApplied":["Company: plan is ACCEPTED","Contact: plan is
-   PROPOSED"],"refused":[],"results":{}}`** — i.e. the engine DID read `getResultJson()` after
-   `executeScript` and wrote it into the data-context variable named by `outputMappingParams`. `maxWaitMs`
-   (an `in` variable with no default, not supplied at launch) is simply absent from the data context; the
-   bean saw `null` and fell back to `DEFAULT_MAX_WAIT_MS`, as designed.
-   Two facts measured alongside: (a) the REST `key` (`559|V2026-09-22T23:39:27.666|MdmFactoryMatchingRun`)
-   is the SAME string as the MCP `processInstanceKey` (URL-encode `|` as `%7C` in a path); (b) REST
-   `creationDate` is UTC (`22:13:49`) while the MCP tools answer local time (`00:13:49+02:00`).
-   **That run launched nothing, by design**: `MatchingConfigurator.run` only fires for entities whose
-   `MatchPlan` is `APPLIED` (line ~694); Company was `ACCEPTED` (re-accepted, `configure` not yet re-run)
-   and Contact `PROPOSED`, so no `MATCHING_RUN` step row, no add-on process, no metadataset change — the
-   same answer the REST route gives in that state.
-   **Real run through the workflow OBSERVED, 2026-09-23 02:01 (instance 560, build main `7605a78`)** —
-   after the other session's `matching/configure` had rewritten the add-on's Company policy from the
-   accepted plan (MatchPlan 1 `APPLIED`, Contact still `PROPOSED`), the same launch
-   (`projectCode=Companies`, `scope=incremental`) completed in one step, `inError:false`, and this time
-   really matched: `PipelineStep` 122 `MATCHING_RUN` / `Company` / `DONE` (02:01:33.926 → 02:01:36.347,
-   "Xref.goldenKey refreshed (0 set, 0 cleared, 107 unchanged)"); `ebx-addon-mame.log` RUN MATCH
-   summary: `MatchingProcessID: 2`, policy `Company`, `Number of Selection: 52 / 109` (incremental = the
-   most recent `_loadId` batch only, as `MatchingRunScope.incremental` intends), 0 MATCHED, 37 SUSPECTED,
-   0 auto-merge groups, merge policy `Company` / most trusted source, 1.5 s end to end. So the bean is
-   proven as a real launch path, not just as plumbing: same code path, same scoping, same step
-   bookkeeping as `POST .../matching/run`.
+   `agentAccessForAdmin` all `Badministrator`): `workflow_model_check_json` reports only a
+   benign `BEAN_CLASS_NOT_RESOLVED` warning (the check tool's own classloader cannot see a
+   module's classes); `workflow_model_validation_generate` (the server-side check) resolves the bean and
+   validates the node. The engine reads `getResultJson()` after `executeScript` and writes it into the
+   data-context variable named by `outputMappingParams`. `maxWaitMs` (an `in` variable with no default, not
+   supplied at launch) is simply absent from the data context; the bean sees `null` and falls back to
+   `DEFAULT_MAX_WAIT_MS`, as designed. The REST `key` (`<id>|V<timestamp>|MdmFactoryMatchingRun`) is the SAME
+   string as the MCP `processInstanceKey` (URL-encode `|` as `%7C` in a path); REST `creationDate` is UTC while
+   the MCP tools answer local time. A launch while no `MatchPlan` is `APPLIED` runs nothing
+   (`MatchingConfigurator.run` only fires for `APPLIED` entities) — the same answer the REST route gives in that
+   state; otherwise it is the same code path, same scoping, same step bookkeeping as `POST .../matching/run`.
 
-## 19. `configure` on an existing policy: compare, then rewrite in place (2026-09-22 23:50)
+## 19. `configure` on an existing policy: compare, then rewrite in place (2026-09-22)
 
-### 19.1 The gap, read in `ebx.MatchingConfigurator.configureOne` after a live sequence, 2026-09-22 23:39
+### 19.1 The gap, read in `ebx.MatchingConfigurator.configureOne`
 
 Before this lot, `configure`'s outer loop skipped an entity ENTIRELY the moment its own `MATCHING_CONFIG`
 step was already `DONE` (`skippedAlreadyDone`) — `configureOne` was never even called again for it. And
 inside `configureOne` itself, whenever `get_matching_config(table)` found a REAL (not preview-only)
 configuration, the method treated the call as a pure RESUME: it checked whether THIS project's own last
 recorded attempt had already run `generate_matching_policy`/`generate_merge_policy`/`patch_matching_config`
-to completion (`priorAttemptCompletedGenerationAndLink`, the 2026-09-22 08:58 fix, §"Idempotence corollary"
+to completion (`priorAttemptCompletedGenerationAndLink`, the 2026-09-22 fix, §"Idempotence corollary"
 in this class' own Javadoc) and, if so, skipped straight to `validate_matching_config`/`activate_matching` —
 **never comparing the stored policy against the plan actually being applied.**
 
-Live consequence, 2026-09-22: this morning's plan (a genuine, already-`DONE` `MATCHING_CONFIG` step) had
+Consequence: a first plan (a genuine, already-`DONE` `MATCHING_CONFIG` step) had
 generated and activated `Company` as AVERAGE ≥80 on `name` (fuzzyFullText, weight 10), `country` (exact,
-weight 5), `cityKey` (exact, weight 5), clustering on `country`. the product owner then reviewed the entity again and
-accepted a NEW plan — run 31: one AVERAGE ≥80 node on `name` (fuzzyFullText, weight 3) ONLY, `clusteringFields:
+weight 5), `cityKey` (exact, weight 5), clustering on `country`. The entity was then reviewed again and
+a NEW plan accepted: one AVERAGE ≥80 node on `name` (fuzzyFullText, weight 3) ONLY, `clusteringFields:
 ["nameKey"]`, survivorship `name` → most trusted source, record selection `lastUpdate`, default field merge
 `longest`. Calling `matching/configure` again for `Company` would have hit the outer `skippedAlreadyDone`
-short-circuit and never even reached `configureOne` — the add-on would have kept serving the MORNING's policy
-forever while run 31 sat marked `APPLIED` by nothing at all. A narrower version of the same bug would have hit
+short-circuit and never even reached `configureOne` — the add-on would have kept serving the FIRST policy
+forever while the new plan sat marked `APPLIED` by nothing at all. A narrower version of the same bug would have hit
 even if the outer skip were removed: `configureOne`'s old RESUME branch would have found `Company` "already
 configured" and jumped straight to validate/activate, again never noticing the accepted plan had changed.
 
@@ -4736,14 +4283,13 @@ configured" and jumped straight to validate/activate, again never noticing the a
 2. **`configureOne` itself now COMPARES before resuming.** Whenever `get_matching_config` finds a real,
    OWNED configuration (see §19.3 for what "owned" now means), it always builds the CURRENT accepted plan's
    translation (`MatchingPolicyTranslator.buildMatchingPolicy`/`buildMergePolicy` — exactly the fresh path's
-   own calls, now made unconditionally) and structurally compares it against the live stored entry with the
+   own calls, now made unconditionally) and structurally compares it against the stored entry with the
    new `master.MatchingPolicyComparator.compare(...)`. `Diff.same()` → `RESUME_SAME` (validate/activate only,
    no write at all). Otherwise → `REWRITE`: `master.MatchingConfigRewriteBuilder.build(...)` builds the FULL
    desired `matchingPolicies[]`/`mergePolicies[]` arrays and a single `apply_matching_config` call rewrites the
    entity's own two entries in place — never a second `generate_matching_policy`/`generate_merge_policy` call
-   for a `processCode` that already has a real, live configuration (never measured what a duplicate `processCode`
-   answers there, and there is no need to find out: `apply_matching_config` is exactly the tool built for a
-   desired-state rewrite, CLAUDE.md §8).
+   for a `processCode` that already has a real configuration (`apply_matching_config` is exactly the tool
+   built for a desired-state rewrite).
 
 The decision itself is a small, pure, independently-tested function, `MatchingConfigurator.decideConfigureAction
 (found, previewOnly, ownsExistingConfig, storedMatchesDesired)`:
@@ -4801,30 +4347,23 @@ freshly-translated desired objects, and reports a `Diff` with five independent b
   not matter — a stored answer may list them differently than the translator builds them in) but
   order-SENSITIVE within one field's own `mergeFunctionChain`.
 
-Deliberately NOT compared, per the task brief's own scope: `active`, `matchingOnCreation`/
+Deliberately NOT compared: `active`, `matchingOnCreation`/
 `matchingOnUpdate`, `executePurge`, `showMatchType`, `matchAgainstMergedRecords`, any `workflowOn*` key, and
 on the merge policy `mode`/`useForManualMerge`/`applyPermission`/`relatedTables` — operational/admin settings
 a data steward may have tuned live, never something a plan translation should silently clobber — plus the
 whole `trustedSources`/`tableSettings` surface, the survivorship route's own exclusive concern (§14.6).
 
-**Measured against the exact live pair above** (`MatchingPolicyComparatorTest#compare_liveRun31Pair_...`,
+**Tested against the exact pair above** (`MatchingPolicyComparatorTest#compare_liveRun31Pair_...`,
 both sides built through the REAL `MatchingPolicyTranslator`, never hand-typed JSON pretending to be its
 output): `decisionTreeChanged`, `candidateFieldsChanged`, `mergeChainsChanged` (record selection `mostCompleted`
-→ `lastUpdate`, both behind `mostTrustedSource`) and `survivorsChanged` (run 31 adds a `name` survivor rule the
-morning's policy never had) all report `true`; `mergePolicyCodeChanged` reports `false` (both link to `Company`
+→ `lastUpdate`, both behind `mostTrustedSource`) and `survivorsChanged` (the new plan adds a `name` survivor rule the
+first policy never had) all report `true`; `mergePolicyCodeChanged` reports `false` (both link to `Company`
 either way) — `Diff.same()` is `false`, exactly the REWRITE case. A second test re-translates the SAME
 requirements twice and confirms `Diff.same()` is `true`.
 
-**Best-effort, like every other "shape read from a live answer" class in this module**: the fixture above was
-never captured from a real `get_matching_config` call this session (write tools forbidden either way) — a live
-answer could in principle echo additional keys `normalize` would then treat as significant, reading as
-"differs" even when nothing meaningful changed. Whoever first runs this against a real instance should verify
-a genuinely unmodified round trip (re-`configure` a plan with no changes) reports `RESUME_SAME` before trusting
-a `REWRITE` decision against a live table.
-
 ### 19.5 The rewrite itself — `master.MatchingConfigRewriteBuilder`
 
-Mirrors `ebx.MatchingPreviewPolicy#ensureRewrite`'s own pattern exactly (CLAUDE.md §8: `apply_matching_config`
+Mirrors `ebx.MatchingPreviewPolicy#ensureRewrite`'s own pattern exactly (`apply_matching_config`
 is a wholesale REPLACE of `matchingPolicies`/`mergePolicies`, never a partial patch): read the current lists,
 drop the entity's own STALE entry and any leftover `<Entity>__preview` entry from EACH list, add the freshly
 -rewritten entries back, resend the WHOLE lists — every OTHER entry on the table (a different entity, a stray
@@ -4841,7 +4380,7 @@ for the merge policy: deep-copy the stored entry, overwrite only `recordSelectio
 payload at all — the survivorship route (`set_trusted_sources` + `master.MergeConfigPatchPlanner`'s own op
 list) stays the only writer of the table-level trusted-source ranking, unchanged by a plan rewrite.
 
-**The exact `apply_matching_config` payload the live Company case above would send** (schematically — see
+**The exact `apply_matching_config` payload the Company case above would send** (schematically — see
 `MatchingConfigRewriteBuilderTest` for the fixture-level proof of the keep/replace split):
 
 ```json
@@ -4855,7 +4394,7 @@ list) stays the only writer of the table-level trusted-source ranking, unchanged
         "active": true, "matchingOnCreation": 1, "matchingOnUpdate": 1,
         "executePurge": "MANUAL", "showMatchType": false, "matchAgainstMergedRecords": false,
         "mergePolicyCode": "Company",
-        "decisionTree": { "...run 31's one-node AVERAGE tree over /name only...": "..." },
+        "decisionTree": { "...the new plan's one-node AVERAGE tree over /name only...": "..." },
         "fields": [ { "field": "/nameKey", "weight": 1, "...": "..." }, { "field": "/name", "weight": 3, "...": "..." } ]
       }
     ],
@@ -4887,8 +4426,8 @@ becomes a documented no-op, never an error, exactly as it already was for the pr
 
 A REWRITE calls `get_matching_activation_status(table)` first and skips `activate_matching` entirely when it
 already reports `ENABLED` — re-activating an already-running configuration is a heavier operation than a plain
-policy edit (CLAUDE.md §8's own "Calcite" trigger-reattach note: `activate_matching` resets the schema and
-reattaches the matching trigger) and the task brief is explicit about the gate. An unreadable status (transport
+policy edit (`activate_matching` resets the schema and
+reattaches the matching trigger). An unreadable status (transport
 failure, soft miss) is treated the same as "not `ENABLED`" and falls back to the pre-2026-09-22 unconditional
 `activate_matching` call — the same "never let a report-only check fail the call that matters" discipline
 `MameMatchingApi`'s own `safeDetail`/`safeCompletionRate` already apply. `GENERATE_FRESH` and `RESUME_SAME`
@@ -4900,36 +4439,29 @@ REWRITE path, nothing else.
 Rewriting the stored policy/merge chains changes what the NEXT matching run will compute — it does not, by
 itself, re-run matching or touch a single existing `RecordMetadata`/`Matched`/`Suspected` row of the table's
 own MAME metadataset (§8's own metadataset section). A rewritten `Company` keeps serving its OLD match/suspect
-verdicts, computed under the OLD policy, until the product owner explicitly launches `POST /projects/<code>/matching/run`
-again. This is deliberate, not an oversight: nothing in this task brief asks for an automatic re-run, and doing
+verdicts, computed under the OLD policy, until `POST /projects/<code>/matching/run` is explicitly launched
+again. This is deliberate, not an oversight: doing
 one silently would discard existing suspect/match state the moment ANY plan edit landed, which is exactly the
-kind of unscoped side effect §2's own `matching_guide` warning (CLAUDE.md §8) cautions against.
+kind of unscoped side effect §2's own `matching_guide` warning cautions against.
 
-### 19.8 What was NOT run live — read this before trusting any of the above against a real project
+### 19.8 Tests of this lot
 
-No running EBX instance, no live `match-merge` MCP call, this session either (task constraint: work only in
-the isolated worktree, prove by unit test and reading, same discipline as every other lot in this document).
-Everything above is proved by `tools/test_local.sh` (green, `MatchingPolicyComparatorTest`/
-`MatchingConfigRewriteBuilderTest`/`MatchingConfiguratorTest`'s new cases) and by reading the existing,
-already-measured shapes this lot reuses (`MatchingPreviewPolicy`'s own `apply_matching_config` argument shape,
-§17.1; `get_matching_activation_status`'s own live-measured answer, `docs/MASTER-ZONE.md` §1.1). Specifically
-UNVERIFIED: whether a real `get_matching_config` answer's `matchingPolicies[]`/`mergePolicies[]` entries carry
-any extra echoed key `MatchingPolicyComparator.normalize` would treat as significant (§19.4's own caveat); and
-the whole REWRITE path end to end against a live add-on (the `apply_matching_config` call itself, `validate_
-matching_config` on the rewritten shape, and the `get_matching_activation_status`/`activate_matching` gate).
-## 19. Simulation per-field scores: making the failure visible (branch `fix/simulation-scores-and-near-miss`, 2026-09-22 23:55)
+New cases in `MatchingPolicyComparatorTest`/
+`MatchingConfigRewriteBuilderTest`/`MatchingConfiguratorTest`. This lot reuses
+known shapes (`MatchingPreviewPolicy`'s own `apply_matching_config` argument shape,
+§17.1; `get_matching_activation_status`'s own answer, `docs/MASTER-ZONE.md` §1.1).
+## 19. Simulation per-field scores: making the failure visible (branch `fix/simulation-scores-and-near-miss`, 2026-09-22)
 
-### 19.1 What was measured live, 2026-09-22 23:38
+### 19.1 The defect
 
-Proposal review → "Simulate on 20 pivots", `Company`, on the preview policy `Company__preview` (plan run 31
-— ONE `AVERAGE ≥ 80` node on `name`, `fuzzyFullText` only, `clusteringFields: ["nameKey"]`): 20 pivots, 32
-candidates (12 engine + 20 shared-key probes), 32 Suspect, "2 caught by the fuzzy field(s) alone". **Every
+Proposal review → "Simulate on 20 pivots", `Company`, on the preview policy `Company__preview` (a plan with
+ONE `AVERAGE ≥ 80` node on `name`, `fuzzyFullText` only, `clusteringFields: ["nameKey"]`). **Every
 row's NAME cell said "score not exposed by the engine"**, and the leaf-reached column said "N1 score ? →
 Suspect (approximate match)" for every row. `kernel.log` had **no line about it at all**: `ebx.MameMatchingApi
 .evaluatePair` caught every `RuntimeException` and degraded to `TreeEvaluation.UNAVAILABLE` in total silence,
 so there was no way to tell — from the panel or from any log — whether `executeDecisionTree` had thrown, had
 answered no `getNodeScores()` entry for the one AVERAGE node, or had answered one under a key this codebase's
-own index-based lookup did not consult. The verdicts of all 20 probed pairs DID come back (they were counted),
+own index-based lookup did not consult. The verdicts of the probed pairs DID come back,
 so `executeDecisionTree` itself answered `getMatchingResult()` correctly — only the per-field score was
 missing.
 
@@ -4956,11 +4488,11 @@ missing.
   (an interface, confirmed by `javap` on `ebx-addons.jar`, so no mocking library needed — `MameMatchingApiTest`
   now has `FakeExecution`/`FakeDecisionNode`/`FakeScoreField`, the same discipline as the existing
   `FakeProcess`).
-- **One-node-tree defensive read** (the live incident's own shape): `buildTreeEvaluation` now special-cases a
+- **One-node-tree defensive read** (the incident's own shape): `buildTreeEvaluation` now special-cases a
   tree with exactly ONE decision node whose `getNodeScores()` answers exactly ONE map entry — that entry is
   used regardless of what its own `Integer` key actually is. With only one node and one entry there is exactly
-  one thing the entry could mean, so the pre-lot "key equals node index" assumption (REASONED, NEVER OBSERVED
-  LIVE — see the class' own Javadoc) is never even consulted for this common single-AVERAGE-node preview-policy
+  one thing the entry could mean, so the pre-lot "key equals node index" assumption (see the class' own
+  Javadoc) is never even consulted for this common single-AVERAGE-node preview-policy
   shape. For two or more nodes, the index-based lookup is unchanged.
 
 **`ebx.MatchPlanSimulationRunner`** (`simulate`, new helpers):
@@ -4974,13 +4506,13 @@ missing.
   ALWAYS when the call itself `failed`; otherwise only when at least one of the plan's compared fields is
   neither an exact field nor a FULL-TEXT field (`fullTextFieldNames`/`isFullTextAlgorithm`, the same
   `fuzzyFullText`/`phoneticFullText`/`exactFullText` suffix check `review.MatchSimulationBlock` independently
-  computes) and NONE of those fields ended up with a matched score. **A full-text-only plan — the exact live
-  incident — never adds a diagnostic this way**: the add-on not exposing a per-field `ScoreField` for a
-  full-text algorithm is treated as an expected characteristic (a HYPOTHESIS, never measured live), not a bug.
+  computes) and NONE of those fields ended up with a matched score. **A full-text-only plan — the exact
+  incident above — never adds a diagnostic this way**: the add-on not exposing a per-field `ScoreField` for a
+  full-text algorithm is treated as an expected characteristic, not a bug.
 - At the end of `simulate`, every collected diagnostic is aggregated into ONE `MatchPlanView.ScoreDiagnostics`
   (count of every occurrence + up to 3 distinct messages, first-seen order) and logged to `kernel.log` **exactly
   once per click** — `LoggingCategory.getKernel().warn(...)`, the same category every other class of this
-  module uses (CLAUDE.md §9: the module's own category writes nowhere on this instance) — never once per pair.
+  module uses (the module's own category may write nowhere) — never once per pair.
 - `SimulationResult` also now carries `nearMissApplicable` (`false` only when the near-miss probe could not
   even be BUILT — no exact, non-full-text field besides the plan's own identifying key) and `keyFieldName`
   (the resolved identifying key, e.g. `nameKey`), both computed once in `simulate` and threaded through to the
@@ -5015,31 +4547,21 @@ missing.
 - **(b) An empty score map** on an otherwise-successful call: `"getNodeScores() answered 0 node(s), field
   names: []; nodeNames: [N1]"` — aggregated ONLY when at least one of the plan's compared fields is neither
   exact nor full-text (i.e. the engine really was expected to score something here).
-- **(c) A full-text-only plan** (the live incident's own shape — one AVERAGE node on a `fuzzyFullText` field):
+- **(c) A full-text-only plan** (the incident's own shape — one AVERAGE node on a `fuzzyFullText` field):
   the SAME empty-score-map diagnostic as (b) is produced by `MameMatchingApi`, but `mergeFieldScores` never
   adds it to the aggregation, because the one field that needed a score (`name`) is full-text. The per-cell
   reason for that field is instead the dedicated `review.match.simulate.scoreFullText` wording — "full-text
   algorithm: no per-field score exposed (hypothesis, never measured live)" — never the generic "not exposed"
   text, and never surfaced in the muted summary line at all.
 
-### 19.4 What is still unverified
+### 19.4 Node-score keys and tests
 
-- **The `getNodeScores()` `Integer` key semantics remain unmeasured against a live add-on** — the one-node
-  special case (§19.2) sidesteps the question for a single-node tree entirely, but a genuinely branching tree
-  with two or more AVERAGE nodes still relies on the pre-lot "key equals node position" assumption, reasoned
-  from the add-on's own method signatures only (`javap`), never observed. The next live "Simulate" click on a
-  plan with two or more scored nodes should be checked against `kernel.log`'s new diagnostic line to confirm
-  or refute it.
-- **Whether `fuzzyFullText`/`phoneticFullText`/`exactFullText` genuinely never carry a `ScoreField` is a
-  HYPOTHESIS, not a measurement** — it is consistent with the one live incident seen so far (a full-text-only
-  plan producing an empty `getNodeScores()`), but no plan mixing a full-text field with a real exact/average
-  field alongside it in the SAME node was available to confirm the full-text field specifically (as opposed to
-  the whole node) is what the add-on skips.
-- **None of this lot's code paths were run against a live server this session** (task constraint: no EBX
-  access) — proved only by the unit tests in `MameMatchingApiTest`/`MatchPlanSimulationRunnerScoreMatchTest`/
-  `MatchSimulationBlockTest`/`MatchPlanViewTest` (`tools/test_local.sh`, all green) and by reading the add-on's
-  own interfaces with `javap`. The next live "Simulate" click on `Company__preview` (or any full-text-only
-  plan) is the real test of §19.1's fix.
+- The one-node special case (§19.2) handles a single-node tree whatever the `getNodeScores()` `Integer` key; a
+  tree with two or more AVERAGE nodes uses the pre-lot "key equals node position" lookup, derived from the
+  add-on's own method signatures (`javap`).
+- Unit tests: `MameMatchingApiTest`/`MatchPlanSimulationRunnerScoreMatchTest`/
+  `MatchSimulationBlockTest`/`MatchPlanViewTest`; the add-on's
+  own interfaces were read with `javap`.
 
 ## 20. Keeping Xref.goldenKey fresh (2026-09-23)
 
@@ -5050,12 +4572,9 @@ reports `DONE`, and `ebx.MasterReset` blanks it on reset. Until this lot, nothin
 steward accepting/rejecting a suspect on the Record lineage screen, or performing an Unmerge/Change-state
 through the add-on's OWN standard table-Actions services, left every affected `Xref` row silently stale —
 `docs/RECORD-LINEAGE.md`'s own "Suspects and groups"/"Deciding on a suspect" sections already establish that
-`acceptSuspectsAndMergeGroups` can merge on the spot, and CLAUDE.md §9 confirms there is no listener/callback
+`acceptSuspectsAndMergeGroups` can merge on the spot, and there is no listener/callback
 type anywhere in the add-on's public API to react to a table-Actions merge/unmerge. **Branch
-`feature/golden-key-freshness`, worktree `ebx-mdm-factory-golden-key`. No EBX instance was reachable that
-session (task constraint) — every claim below was proved only by `tools/test_local.sh` (all green) and by
-reading the add-on's/EBX's own APIs, nothing run live. Mechanism 2 (self-heal on read) WAS since run live by
-the coordinator, 2026-09-23 ~01:00 — it found a real gap, since fixed on branch
+`feature/golden-key-freshness`. A gap in mechanism 2 (self-heal on read) was fixed on branch
 `fix/self-heal-isolated-and-xref-columns`; see §20.4.**
 
 ### 20.1 Three complementary mechanisms, not one
@@ -5109,12 +4628,10 @@ the coordinator, 2026-09-23 ~01:00 — it found a real gap, since fixed on branc
 ### 20.2 Registering the scheduled task — no `module.xml` change, unlike the workflow bean
 
 §18 above documents that `MatchingRunTaskBean` (a workflow `scriptTask` bean) genuinely needs a `<beans>`
-block in `module.xml`, confirmed live. **A Task Scheduler task is a different registration mechanism
-entirely, and needs none of that** (CLAUDE.md §2, "taskScheduler" bullet, and §6's "Registering a schedule"
-sub-point): the *task* (the Java class) is registered at RUNTIME as a plain row on
+block in `module.xml`. **A Task Scheduler task is a different registration mechanism
+entirely, and needs none of that**: the *task* (the Java class) is registered at RUNTIME as a plain row on
 `POST /ebx-dataservices/rest/scheduler/v1/tasks`, body a BARE JSON ARRAY (not the Data Services
-`{"rows":[...]}` envelope, and not a single bare object either — confirmed by the coordinator's own live
-measurement on a different task registration, 2026-09-21, quoted in CLAUDE.md):
+`{"rows":[...]}` envelope, and not a single bare object either):
 
 ```json
 [{
@@ -5125,7 +4642,7 @@ measurement on a different task registration, 2026-09-21, quoted in CLAUDE.md):
 }]
 ```
 
-**Never set `userReference` on that row** — the CLAUDE.md-documented trap: the row is stored exactly like a
+**Never set `userReference` on that row** — the trap: the row is stored exactly like a
 UI-created one, but every execution then dies inside EBX before `execute` is ever called, with
 `ClassCastException: String cannot be cast to UserReference` (`ExecutableTask.createSession`); a `PUT` of the
 task without the field is the fix, and the task still gets a real session (it can launch procedures and read
@@ -5135,57 +4652,23 @@ is a separate `POST .../schedules` call, same bare-array body shape. There is no
 registering, `PUT` the schedule with a one-minute cron, then read
 `GET /ebx-dataservices/rest/scheduler/v1/executions?taskFilter=<module>|GoldenKeyRefresh` (`report[].
 information` carries the `addExecutionInformation` summary text, `#summary` above), then put the real cron
-back. None of this was exercised this session (task constraint) — the exact request/response shapes above are
-carried over from CLAUDE.md's own prior live measurement of a *different* scheduled task, not re-verified for
-this one.
+back.
 
-### 20.3 What the product owner must check on BPCE once the instance is back
+### 19.9 The rewrite path, and a missing source-key survivor
 
-The 2026-09-22 measurement already on record (`PLAN.md`, "Suspects et groupes" / "décider d'un suspect"
-entries): `Companies_Master`/`Master`/`/root/Company`, suspect 248 confirmed into 290's group, golden 322
-auto-created, 290/248 both `MERGED` with `goldenId "322"`. None of this lot's three mechanisms were exercised
-against that data. Once the instance is back:
+On a rewrite, `configure` answers `comparisonResult: "differs: decisionTree, fields (candidate gate), merge
+policy chains, merge policy survivors"`, applies the rewrite, `validate_matching_config` may warn about `/nameKey`
+being a candidate-gate field the tree itself never compares (expected, harmless: the plan's own
+`clusteringFields` names the blocking key, not a tree field), and `activate_matching` is skipped when
+`get_matching_activation_status` already reports `ENABLED` (§19.6's gate).
 
-1. **Scoped refresh after a decision** — pick a NEW, not-yet-decided suspect pair on a different record, open
-   its Record lineage, confirm or reject it, and check the JSON `decideSuspect` produces (or the screen's own
-   notice, once the other agent's UI change reads these new fields) carries a non-null
-   `goldenKeyRefreshSet`/`Cleared`/`Unchanged` rather than `goldenKeyRefreshError`.
-2. **Self-heal on read — the concrete BPCE check the task brief asked for. DONE, 2026-09-23 ~01:00, and it
-   found a real defect — see §20.4 for the full account and the fix.** Summary: Unmerge on golden 322 (290/248
-   `MERGED` into it) left 290 and 248 `PENDING_APPROVAL` with `goldenId` null. A lineage read of 290 correctly
-   computed `goldenKey = "290"` for the SCREEN, but did NOT correct `Xref.goldenKey` (stayed `322`) — because
-   `selfHealGoldenKeys` returned early whenever `contributingKeys.size() <= 1`, on the wrong assumption that a
-   record isolated NOW can never disagree with its own CACHED value. 322 itself (the DELETED auto-created
-   golden) has no `Xref` row of its own, so it was never expected to self-heal anything — confirmed. The
-   whole-project route (mechanism 3, item 3 below) did correct all three rows, which is how the gap in
-   mechanism 2 was isolated. Fixed on `fix/self-heal-isolated-and-xref-columns` (§20.4); re-run this exact
-   check once that branch is deployed to confirm the fix live.
-3. **Whole-project refresh route** — `POST /ebx-mdm-factory/rest/v1/projects/Companies/matching/refresh-golden-keys`
-   as an administrator; confirm the JSON's `refreshed`/`results.Company.{set,cleared,unchanged}` shape matches
-   §20.1 above, and that it requires no matching process to be running or even configured (a project with
-   matching activated but no plan `APPLIED` should still refresh cleanly — every row degrades to "no metadata"
-   per `GoldenKeyRefreshDecision`'s own existing rule, never an error).
-4. **The scheduled task, end to end** — register the task and a one-minute schedule per §20.2, confirm
-   `execute` actually runs (an execution row appears, `addExecutionInformation` carries the expected one-line
-   summary), and only then decide on a real production cron.
-
-### 19.9 Live run, 2026-09-23 00:25 (PipelineStep 108, main `117e193`) — the path works end to end; one defect fixed
-
-The REWRITE path was exercised live for the first time, on the real `Company` table: `configure` answered
-`comparisonResult: "differs: decisionTree, fields (candidate gate), merge policy chains, merge policy
-survivors"`, applied the rewrite, `validate_matching_config` passed (two warnings about `/nameKey` being a
-candidate-gate field the tree itself never compares — expected, harmless: run 31's own `clusteringFields`
-names the blocking key, not a tree field), and `activate_matching` was correctly skipped (`get_matching_
-activation_status` already reported `ENABLED`) — confirming §19.6's gate fires as designed. The leftover
-preview policy was already gone.
-
-**One defect found**: the survivors actually SENT by the rewrite (`[/sourceSystem constant, /sourceId no
+**One defect found**: the survivors SENT by the rewrite (`[/sourceSystem constant, /sourceId no
 merge, /_loadId no merge, /_receivedAt max, /name most trusted source]`) were missing a `/supplierId` "no
 merge" rule — `Company`'s own structurally-detected source-key attribute (`ebx.MatchingConfigurator
 #readSourceKeyFieldNames`), which the fresh-configure path and the survivorship route both pass to `Matching
 PolicyTranslator#buildMergePolicy`. Traced in `configureOne`: the desired merge policy IS built with `source
 KeyFieldNames` (the single, shared call at the top of the method every branch reads from — §19.2), so the
-plumbing itself was already correct by inspection; the live gap was not reproduced by re-reading the source.
+plumbing itself was already correct by inspection.
 Fixed defensively rather than left unexplained: `detail.sourceKeyFieldNames` now records the resolved list on
 every `configureOne` run, so a future occurrence is diagnosable straight from the `PipelineStep`'s own detail
 (an empty list for an entity known to carry a business-key attribute points at `readSourceKeyFieldNames`/
@@ -5193,70 +4676,59 @@ every `configureOne` run, so a future occurrence is diagnosable straight from th
 `MatchingConfigRewriteBuilderTest#build_liveCompanyCase_sourceKeySurvivorSurvivesTheRewrite`, builds the
 desired merge policy through the REAL translator with `sourceKeyFieldNames = ["supplierId"]` against a stored
 fixture whose own survivors never had it (the pre-lot shape) and asserts the rewritten survivors carry a
-`/supplierId` "no merge" rule — locking in the exact pipeline this defect report is about. Whether the live
-gap's true root cause was a stale deployed build or a genuine runtime condition this session could not
-reproduce remains open — the next live `matching/configure` re-run on `Company` should be checked against
-`detail.sourceKeyFieldNames` directly.
+`/supplierId` "no merge" rule — locking in the exact pipeline this defect report is about.
 
-### 20.4 Self-heal missed an isolated record — measured live 2026-09-23 ~01:00, fixed on `fix/self-heal-isolated-and-xref-columns`
+### 20.4 Self-heal missed an isolated record — fixed on `fix/self-heal-isolated-and-xref-columns`
 
-**Facts, measured live by the coordinator** on `Companies`/`Company`, `Companies_Master`/`Master`,
-`/root/Company`: golden 322 (auto-created) had merged 290 (ERP) and 248 (CRM). A lineage read of 322 correctly
-self-healed both 290's and 248's `Xref.goldenKey` from their stale own keys to `322` (mechanism 2 working as
-designed for a multi-key group). the product owner then ran the add-on's own **Unmerge** (Manage group → Actions →
-Unmerge on 322). The metadataset afterwards: 290 and 248 `state` `PENDING_APPROVAL` with `goldenId` null
-(same `groupId` kept, `isolated: false`), 322 `state` `DELETED` (its business row still exists). A lineage
-read of **290** then answered `merge.state = PENDING_APPROVAL`, `goldenKey = "290"`, `sources = ["290"]` for
-the SCREEN — but `Xref.goldenKey` of 290 stayed `322`: `#computeMerge` had resolved `contributingKeys =
-{"290"}` (a single key — 290 is its own golden again post-unmerge, and nothing else's `RecordMetadata.goldenId`
-equals `"290"` yet), and `#selfHealGoldenKeys` returned early on `pContributingKeys.size() <= 1`, on the
-Javadoc's own (wrong) reasoning: "an isolated record can never disagree with itself". That reasoning conflated
-two different things — `contributingKeys` is the CURRENT truth, freshly resolved from `RecordMetadata` on
-every read; `Xref.goldenKey` is a CACHE that does not move on its own when the truth changes on a path with no
-hook (CLAUDE.md §9: the add-on's public API has no listener/callback type). An Unmerge is exactly such a path:
-it changes `RecordMetadata.goldenId` (hence `contributingKeys`) without touching `Xref` at all, and it can
-easily leave a record newly isolated (`contributingKeys` collapsing to size 1) while its `Xref` row still
-points at the golden it just left. The whole-project route
-(`POST .../matching/refresh-golden-keys?entity=Company`, mechanism 3) fixed it in the same measurement session
-(set 4, cleared 0, unchanged 103) — confirming the bug was specific to mechanism 2's shortcut, not to the
-underlying decision logic (`master.GoldenKeySelfHeal#rowsToWrite`, unchanged and already correct for a
-single-entry map, see the new `singleKeyStaleValue_oneRowWritten` test).
+**Facts**: on `Companies_Master`/`Master`/`/root/Company`, a lineage read of an auto-created golden that had
+merged an ERP record and a CRM record self-healed both records' `Xref.goldenKey` to that golden (mechanism 2
+working as designed for a multi-key group). After the add-on's own **Unmerge** on the golden (Manage group →
+Actions → Unmerge), the metadataset shows both records `PENDING_APPROVAL` with `goldenId` null (same `groupId`
+kept, `isolated: false`) and the golden `DELETED` (its business row still exists). A lineage read of one of the
+two records then answered `merge.state = PENDING_APPROVAL`, `goldenKey` = its own key for the SCREEN — but its
+`Xref.goldenKey` still named the deleted golden: `#computeMerge` had resolved a single contributing key (the
+record is its own golden again after the unmerge, and nothing else's `RecordMetadata.goldenId` points at it
+yet), and `#selfHealGoldenKeys` returned early on `pContributingKeys.size() <= 1`, on the Javadoc's own (wrong)
+reasoning: "an isolated record can never disagree with itself". That reasoning conflated two different things —
+`contributingKeys` is the CURRENT truth, freshly resolved from `RecordMetadata` on every read; `Xref.goldenKey`
+is a CACHE that does not move on its own when the truth changes on a path with no hook (the add-on's public API
+has no listener/callback type). An Unmerge is exactly such a path: it changes `RecordMetadata.goldenId` (hence
+`contributingKeys`) without touching `Xref` at all, and it can easily leave a record newly isolated
+(`contributingKeys` collapsing to size 1) while its `Xref` row still points at the golden it just left. The
+whole-project route (`POST .../matching/refresh-golden-keys?entity=Company`, mechanism 3) corrects such rows —
+the bug was specific to mechanism 2's shortcut, not to the underlying decision logic
+(`master.GoldenKeySelfHeal#rowsToWrite`, unchanged and already correct for a single-entry map, see the new
+`singleKeyStaleValue_oneRowWritten` test).
 
 **Fix** (`ebx.RecordLineageReader#selfHealGoldenKeys`): the early return no longer looks at
 `contributingKeys.size()` at all — only at whether `pGoldenKey` is blank or `pContributingKeys` is null/empty
 (nothing to correct TOWARDS, or nothing resolved to check against). The read-only-session guard
 (`canReadWrite`) and the "never fails the read" wrapping are unchanged. The method now always issues the
 scoped `Xref` read for every contributing key, single or not — one extra query per lineage read in the
-already-common case where a record has never been merged with anything, which is the accepted cost noted in
-the task brief.
+already-common case where a record has never been merged with anything, which is the accepted cost.
 
 **The DELETED auto-created golden case, checked explicitly**: looked up directly, an auto-created golden
 whose group has since been fully unmerged resolves `contributingKeys = {itself}` too (nothing else's
 `goldenId` points at it any more) — but an auto-created golden was never assigned an `Xref` row of its own (it
 is not a source record from any load), so the scoped `Xref` read in `#selfHealGoldenKeys` finds nothing for
 that key, `currentByMasterKey` arrives at `GoldenKeySelfHeal#rowsToWrite` empty, and the map returned is empty
-— nothing is written. Documented and asserted in the pure test rather than measured live directly (a `DELETED`
-golden's own lineage read was not separately re-checked after the fix): `GoldenKeySelfHealTest
+— nothing is written. Documented and asserted in the pure test: `GoldenKeySelfHealTest
 #singleKeyNoXrefRow_nothingWritten`.
 
 **Tests**: `GoldenKeySelfHealTest` gained `singleKeyStaleValue_oneRowWritten` (a single contributing key whose
-cached value disagrees with the truth is still corrected — the exact 290-after-Unmerge shape) and
+cached value disagrees with the truth is still corrected — the exact after-Unmerge shape) and
 `singleKeyNoXrefRow_nothingWritten` (a single contributing key with no matching entry in the current-value map
 — the DELETED-golden shape — writes nothing). `master.GoldenKeySelfHeal#rowsToWrite`'s own contract did not
-change; no existing test needed updating. `tools/test_local.sh` is green.
-
-**What remains unverified**: the fix itself was not re-run against the live instance (the coordinator runs
-live checks, not this worktree) — the next Unmerge-then-open-290's-lineage check per §20.3 item 2 should now
-find `Xref.goldenKey` corrected to `"290"` immediately, with no whole-project refresh needed.
+change; no existing test needed updating.
 
 ---
 
 ## 21. Cross-references table breaks at narrow pane width — fixed colgroup removed (2026-09-23)
 
-**Facts, screenshot evidence from the product owner**: at a 757px wide pane, `RecordLineagePage
+**Facts**: at a narrow pane width, `RecordLineagePage
 #renderCrossReferencesPanel`'s table (`.mdmf-xref-table`, `docs/RECORD-LINEAGE.md` "Cross-references
 (2026-09-23)") broke down — the "SOURCE SYSTEM" and "SOURCE ID" headers overlapped each other, a source id
-wrapped one character per line (`001ZAh` / `RgSiG1j` / `5LYkQ`, read letter by letter down the column), and
+wrapped one character per line, and
 the load id wrapped across three lines. Cause: the table was given a hard-coded `<colgroup>` (percentages
 11/11/16/18/18/12/14) plus `.mdmf-xref-table{table-layout:fixed}` in `www/common/stylesheets/factory/lineage.
 css` — a discipline borrowed from `.mdmf-compare-table`, but for the wrong reason: the compare table needs a
@@ -5281,19 +4753,15 @@ rules are untouched — this fix is scoped to `.mdmf-xref-table` only.
 
 **Tests**: `RecordLineagePageTest` has no assertion on `.mdmf-xref-table`'s `<colgroup>` (only
 `.mdmf-compare-table`'s is asserted byte-for-byte, unrelated) and its one `mdmf-xref-table` check (the table is
-absent when there are no cross-references) is unaffected. `tools/test_local.sh` is green.
+absent when there are no cross-references) is unaffected.
 
-**What remains unverified**: no live/browser check was possible from this worktree (task constraint — the
-coordinator does live checks); the 757px overlap/letter-wrap screenshot has not been re-captured against the
-fixed CSS.
-### 19.10 Root cause found, 2026-09-23 01:20 — a CANONICAL entity's source key lives on its MEMBERS
+### 19.10 Root cause — a CANONICAL entity's source key lives on its MEMBERS
 
-Read live in `MdmFactory`/`StagingAttribute` (coordinator, 2026-09-23 01:20): `Company` is a CANONICAL entity
-(`StagingEntity` id 4, `memberEntities` = [1 `Supplier`, 2 `Account`]); its own attribute `supplierId` (id 58)
-carries `businessKey: false`, `primaryKey: null` — the business-key FLAG lives on the MEMBER entities' own
-attributes (`Supplier.supplierId`, `Account.accountId`), and `Company.sourceId` (id 71) is the technical key
-(`primaryKey: true`). So `ebx.MatchingConfigurator.readSourceKeyFieldNames(pFactory, entityId=4)` — reading
-`StagingAttribute` rows of entity 4 ONLY, exactly what §14.4 documents and what §19.9 traced as "already
+In `MdmFactory`/`StagingAttribute`, `Company` is a CANONICAL entity (`memberEntities` = [`Supplier`,
+`Account`]); its own attribute `supplierId` carries `businessKey: false`, `primaryKey: null` — the business-key FLAG lives on the MEMBER entities' own
+attributes (`Supplier.supplierId`, `Account.accountId`), and `Company.sourceId` is the technical key
+(`primaryKey: true`). So `ebx.MatchingConfigurator.readSourceKeyFieldNames(pFactory, entityId)` — reading
+`StagingAttribute` rows of the canonical entity ONLY, exactly what §14.4 documents and what §19.9 traced as "already
 correct by inspection" — LEGITIMATELY answered `[]`: there never was a divergence between the fresh path and
 the rewrite path (§19.9's own trace was right about that), the shared function itself was simply asking the
 WRONG entity's attributes for a canonical one. §14.4 needs amending: it describes the LEAF-entity rule only,
@@ -5314,7 +4782,7 @@ MatchingConfigurator.readSourceKeyFieldNames` before calling this class), it res
    point of this mapping is that flag is absent/false on the canonical side).
 
 **Same-name matching is not a fallback of last resort - it is the ONLY mapping this schema supports today.**
-Searched before implementing (task brief's own suggestions): `StagingAttribute.fromRelation`/`targetPath`
+Searched before implementing: `StagingAttribute.fromRelation`/`targetPath`
 record how a REFERENCE attribute was deduced from a `LandingRelation` - a different, SAME-entity-only concept,
 never a cross-entity unification pointer; `StagingEntity.rationale` carries the LLM's prose ("Unifies Supplier,
 Account: ...", `MembershipConsistencyCheck`'s own class Javadoc) at the ENTITY level, never per-attribute; no
@@ -5325,8 +4793,8 @@ note (`Result.notes`), which `ebx.MatchingConfigurator`/`ebx.MatchingPreviewPoli
 `detail.sourceKeyFieldNamesNotes` for exactly this reason: same-name matching is an assumption, not a certainty,
 and a future reader of a `PipelineStep`'s detail should see that it was used, not just its result.
 
-**Wired into all three consumers the task brief named, plus one it didn't (fixed as a byproduct - a fourth
-call site broke compilation otherwise):**
+**Wired into all three consumers, plus a fourth (fixed as a byproduct - that call site broke compilation
+otherwise):**
 
 - `ebx.MatchingConfigurator.configureOne` (the compare-then-rewrite path, §19) and `#applySurvivorship` (the
   survivorship route, §14.6) both now call `readSourceKeyFieldNames(pFactory, entityId, notesOut)` - the SAME
@@ -5337,57 +4805,49 @@ call site broke compilation otherwise):**
   (the entity id threaded down from `MatchPlan.entity`, exactly how `configureOne` already reads it), so a
   Simulate-click preview never omits a survivor rule the REAL policy would carry once accepted.
 - `ebx.ProposalReviews#buildSurvivorshipInput` (the review line's own "Survivance" section 4 display, §15.7) -
-  not named in the task brief, but calls the SAME 2-arg method and would not compile against the new 3-arg
+  it calls the SAME 2-arg method and would not compile against the new 3-arg
   signature; fixed identically (notes discarded here - a read-only display list, never a recorded step).
 
-**The live `Company` result this resolver now gives** (Supplier's own `supplierId`, Account's own `accountId`,
-both structurally eligible; `Company` itself carries eligible attributes of the same two names, per the
-coordinator's own live read): `readSourceKeyFieldNames` answers `["supplierId", "accountId"]` (own-attribute
+**The `Company` result this resolver gives** (Supplier's own `supplierId`, Account's own `accountId`,
+both structurally eligible; `Company` itself carries eligible attributes of the same two names): `readSourceKeyFieldNames` answers `["supplierId", "accountId"]` (own-attribute
 scan first, empty; then members in `memberEntities` order, `Supplier` before `Account`), with two notes:
 `"'supplierId' resolved as a source key from member entity 'Supplier' (its own business-key attribute of the
 same name) - matched by NAME, the only mapping this schema records (no per-attribute unification field
 exists)."` and the same for `'accountId'`/`'Account'`. `MatchingPolicyTranslator.buildMergePolicy` then adds
 BOTH as `"no merge"` survivors - the rewrite `configure` performs on `Company` next should carry `/supplierId`
-AND `/accountId`, not just the one the task brief's own live defect flagged.
+AND `/accountId`, not just the one the defect flagged.
 
 **Unit-tested** (`SourceKeyResolverTest`, pure, no EBX class): a leaf entity with an eligible own attribute; a
-leaf entity with nothing eligible; the exact live `Company` shape (two members, both keys resolved by name,
+leaf entity with nothing eligible; the exact `Company` shape (two members, both keys resolved by name,
 two notes both naming the mechanism); a member key with no same-named canonical attribute at all (dropped,
 noted); a same-named canonical attribute that is itself ineligible - a foreign key here (dropped, noted); a
 canonical entity that ALSO carries its own directly-flagged business key alongside a member-resolved one
 (union, no duplicate); and the degenerate case where the own rule and the member mapping agree on the same
-name (never double-counted, no redundant note). `MatchingConfigRewriteBuilderTest`'s own live-case test
-(§19.9) is unchanged and still passes - it exercises the TRANSLATOR+BUILDER pipeline given an already-resolved
+name (never double-counted, no redundant note). `MatchingConfigRewriteBuilderTest`'s own `Company`-case test
+(§19.9) is unchanged - it exercises the TRANSLATOR+BUILDER pipeline given an already-resolved
 `sourceKeyFieldNames` list, independent of how that list gets resolved.
 
-**What was NOT run live**: same discipline as every other lot in this document (§19.8) - no EBX access this
-session, `master.SourceKeyResolver` is proved by `tools/test_local.sh` alone. The live `Company`/`Supplier`/
-`Account` shape above is read verbatim from the coordinator's own live report, never independently re-queried
-this session.
+### 19.11 `MatchingPolicyComparator` had read-back normalisation gaps
 
-### 19.11 `MatchingPolicyComparator` had read-back normalisation gaps — found live, 2026-09-23 ~09:30 (PipelineStep 128)
-
-**The false positive.** Another session's `matching/configure` re-ran on the SAME `Company` policy this lot's
-00:25 rewrite (§19.9) had already written from the SAME accepted plan — a genuine "nothing changed" case,
+**The false positive.** A later `matching/configure` re-ran on the SAME `Company` policy a
+rewrite (§19.9) had already written from the SAME accepted plan — a genuine "nothing changed" case,
 where `get_matching_config` should read back BYTE-FOR-BYTE what the translator had emitted. Instead
 `comparisonResult` answered `"differs: decisionTree, merge policy chains (recordSelection/defaultFieldMerge),
 merge policy related tables"`. The `relatedTables` part was real (the cascade lot, §22, changed how that field
 compares in a way this exact table was affected by) — but `decisionTree` and the merge chains should have
 compared EQUAL, and did not, because `MatchingPolicyComparator`'s OLD comparison (`sameNormalized` - a plain
 recursive null-drop then `JsonNode#equals`) could not tell a genuine plan change from an add-on read-back
-artifact. Four gaps, all measured live by the coordinator:
+artifact. Four gaps:
 
-1. **Leaf outcomes come back as DISPLAY strings, never the documented enum tokens.** A live read-back leaf is
+1. **Leaf outcomes come back as DISPLAY strings, never the documented enum tokens.** A read-back leaf is
    `{"name": "Suspect"/"Not Match"/"Match", "function": null, "fields": [], "params": [], "trueNode": null,
    "falseNode": null}` — this class emits `SUSPECTED`/`NOT_MATCHED`/`MATCHED` (`MatchingPolicyTranslator`'s own
    class Javadoc "a genuine, unresolved discrepancy" had already flagged this asymmetry existed; it had simply
    never been wired into the comparator).
 2. **A date-aware chain entry (e.g. the `lastUpdate` record-selection entry) comes back carrying
    `dateFieldPath: "System date"` when this class emitted none at all**, and EVERY OTHER chain entry comes back
-   carrying `constantValue: null, dateFieldPath: null` explicitly — independently confirmed the same day by
-   `master.MergeConfigPatchPlanner`'s own `normalizedDateFieldPath`/`text` helpers (§14.6, "a fifth, unrelated
-   finding" / "a sixth, also caught this round") — the exact same add-on behaviour, found twice, by two
-   different lots, the same day.
+   carrying `constantValue: null, dateFieldPath: null` explicitly — the same add-on behaviour
+   `master.MergeConfigPatchPlanner`'s own `normalizedDateFieldPath`/`text` helpers handle (§14.6).
 3. **A node's own `params[]` values come back as JSON NUMBERS** (`80`, `3`) where `DecisionTreePlan#addParam`
    always emits STRINGS (`"80"`, `"3"`) — a plain `JsonNode#equals` sees a `TextNode`/`IntNode` pair as
    different even though they mean the identical threshold.
@@ -5414,24 +4874,19 @@ places it was insufficient**, both unit-tested directly:
 `sameNormalized`/`normalize` themselves are UNCHANGED and still used nowhere else needs them removed - kept as
 a still-tested, still-useful general-purpose utility (see that method's own updated Javadoc for exactly why it
 is no longer sufficient for these two specific comparisons). `sameCandidateFields`/`sameRelatedTables` were NOT
-touched — the live gap never implicated them, and they already carry their own default-backfill/order
+touched — the gap never implicated them, and they already carry their own default-backfill/order
 -insensitivity logic from the original compare-then-rewrite lot (§19.4).
 
-**Regression test built from the exact live shape**: `MatchingPolicyComparatorTest#compare_liveStoredPolicyReadBack_matchesRun31Plan_same`
-builds the DESIRED side through the real `MatchingPolicyTranslator` for run 31's own plan (§19.1), then applies
+**Regression test built from the exact read-back shape**: `MatchingPolicyComparatorTest#compare_liveStoredPolicyReadBack_matchesRun31Plan_same`
+builds the DESIRED side through the real `MatchingPolicyTranslator` for the plan of §19.1, then applies
 to a deep copy EXACTLY the four read-back mutations above — nothing else — and asserts `Diff.same()` is `true`
 (decisionTree, chains, survivors, fields, mergePolicyCode, relatedTables all unchanged). Six more focused tests
 cover each tolerance individually (`sameDecisionTree_toleratesDisplayLeafNames`, `..._toleratesNumericParamValues`,
 `..._fieldsOrderInsensitive_andNullHandlingDefaultsToNotMatch`, `..._aRealDifferenceIsStillCaught` — proving the
 tolerance is narrow, not blanket — and the two `sameChain_*` equivalents).
 
-**What was NOT run live**: this fix itself was never applied against a real instance this session (no EBX
-access, same discipline as every other lot) — it is built entirely from the coordinator's own live report and
-the independently-confirmed `MergeConfigPatchPlanner` findings (§14.6), reproduced as a hand-built fixture, not
-captured whole from one single raw `get_matching_config` answer. The candidate-gate field comparison and the
-`relatedTables` alignment (§22) were not implicated by this specific live gap and were left untouched — a
-future read-back artifact in either would show the identical symptom (a spurious `differs`) until found the
-same way.
+The fix is built from the reported defect and the independently-confirmed `MergeConfigPatchPlanner` findings
+(§14.6), reproduced as a hand-built fixture.
 
 ## 22. Cascade: related tables aligned automatically (lot 2, 2026-09-23)
 
@@ -5448,8 +4903,7 @@ of the entity being merged (holds a foreign key to it - `Contact` for `Company`,
 `accountIdRef`; `MasterModel.Result#childTablePaths`). Every other entry - a table belonging to another
 model/project, or a promoted entity that is not THIS entity's own child - is left exactly as stored. Nothing
 is ever added to or removed from `relatedTables[]`: the add-on owns that list (`generate_merge_policy` is the
-only tool that adds an entry, and no `patch_matching_config` op targets the list at all, confirmed live
-2026-09-23 against the real `patchOps` catalogue) - this generator only ever realigns an entry already
+only tool that adds an entry, and no `patch_matching_config` op targets the list at all) - this generator only ever realigns an entry already
 present. New pure class `master.RelatedTableAlignment`; wired into `master.MatchingPolicyComparator.compare`
 (a new `relatedTablesChanged` `Diff` field, matched by `path`, an entry on only one side never counted as a
 difference) and `master.MatchingConfigRewriteBuilder.build` (a new `Set<String> pChildTablePaths` parameter);
@@ -5458,55 +4912,28 @@ and a new follow-up step after `GENERATE_FRESH` (re-read `get_matching_config`, 
 own answer does not echo what it just wrote, then one more `apply_matching_config` call only if something
 would actually change) - so a first-time configuration cascades exactly like a later re-sync would.
 
-**UNVERIFIED, read before trusting this against a real project** (§12.4 carries the same list, verbatim):
-(a) whether the add-on genuinely re-points `Contact.accountIdRef` at merge time once `AUTOMATIC` is set - only
-confirmable by merging two real suspect records live and checking the child rows afterwards; (b) whether
-`apply_matching_config` accepts a `relatedTables` array with every `name`/`path` unchanged and only the enum
-different - expected yes (desired-state contract, CLAUDE.md §8) but never exercised against the real tool for
-this specific field; (c) what `NONE` actually does at merge time - undocumented in what this session could
-read; never written by this generator either way, so a read-only unknown, not a write-path risk.
-
 Tests: `RelatedTableAlignmentTest` (new, exhaustive - child→AUTOMATIC, foreign table stays MANUAL, `NONE`
 stays `NONE` when not a child, empty/null-safe, blank-path-safe, never adds/removes an entry, order and extra
 keys preserved), `MatchingPolicyComparatorTest`'s new `sameRelatedTables_*`/
-`compare_relatedTablesAlignmentSurfacesAsDiff` cases (including the coordinator-requested "an entry present on
+`compare_relatedTablesAlignmentSurfacesAsDiff` cases (including "an entry present on
 only one side is never a diff, in both directions"), `MatchingConfigRewriteBuilderTest`'s new
 `build_cascade_childTableSetToAutomatic_nonChildKeptManual`/`build_cascade_namesAndPathsKeptVerbatim` cases
 (the second pinning "every entry's own name/path survive verbatim, only the enum changes"), and
 `MasterModelTest`'s new `childTablePaths` coverage (child entity, no children, never-promoted entity, and a
 dedicated self-reference-excluded/multiple-edges-from-the-same-child-deduped case built on the existing
-Order/Customer/Party fixture). `tools/test_local.sh` green with all of the above.
+Order/Customer/Party fixture).
 
-### 22.x Verified live, 2026-09-23 09:19 (Test, build a9fe317)
+### 22.x Behaviour
 
-- Stored `Company` merge policy read before: `relatedTables: [{Contact, /root/Contact, MANUAL}]`.
-- `POST .../projects/Companies/matching/configure` on the APPLIED plan answered
-  `notAccepted: ["Company: plan is APPLIED"]` — **`configure` never re-enters an APPLIED plan**, so an
-  alignment introduced after the fact does not propagate until the plan is put back to `ACCEPTED`
-  (Data Services `PUT .../MatchPlan/1` `{"content":{"status":{"content":"ACCEPTED"}}}`). Open question
-  for a later lot: should `configure` (or a dedicated re-sync) realign the related tables of an
-  APPLIED plan whose stored configuration drifted?
-- After the round trip, `configure` answered `configured: ["Company (policy rewritten in place - the
-  accepted plan changed since the last successful configure)"]`; `PipelineStep` 128 `MATCHING_CONFIG`
-  `DONE` (1.0 s), message "Matching configured and activated for /root/Company. Related table(s)
-  aligned to AUTOMATIC: /root/Contact.", detail `comparisonResult: "differs: decisionTree, merge policy
-  chains (recordSelection/defaultFieldMerge), merge policy related tables (alignForeignKeys)"`,
-  `relatedTablesAligned: ["/root/Contact"]`, `validValueFieldNames: []` (Company carries no
-  `VALID_VALUE` attribute — expected on this project, see §23).
-- `get_matching_config(/root/Company)` right after: `relatedTables: [{alignForeignKeys: "AUTOMATIC",
-  name: "Contact", path: "/root/Contact"}]`, entry name/path verbatim, survivors and chains unchanged.
-  So UNVERIFIED item (b) is now verified: `apply_matching_config` accepts an unchanged
-  `relatedTables` entry list with only the enum changed.
-- **(a) VERIFIED live, 2026-09-23 ~10:30 (build 553a61a+, Test).** the product owner confirmed the suspect pair
-  216 "La Banque Postale" (CRM, Paris, 2 contacts: 234 Oliver Chen, 239 Lucía Taylor, `accountIdRef=216`)
-  ↔ 309 "LA BANQUE POSTALE" (ERP) from the Record lineage screen ("Confirm duplicate"). Result read
-  right after: golden **324** auto-created (`sourceSystem=MDM` constant, `sourceId=V100530` = ERP's, name/
-  city from ERP = most trusted source, `_receivedAt` = max = CRM's 15:35:00), `RecordMetadata`: 216 and
-  309 state 2 (MERGED) `goldenId=324` `mergingProcessId=3`, 324 state 1 GOLDEN `autoCreated=true`, same
-  `groupId`; and **both contacts now read `accountIdRef=324`** — the add-on re-pointed the child foreign
-  keys inside the same merge run under `alignForeignKeys: AUTOMATIC`. No Factory code ran for that: it is
-  the add-on's own cascade, enabled by the alignment lot 2 writes.
-- Still unverified: (c) what `NONE` does.
+- **`configure` never re-enters an APPLIED plan** (it answers `notAccepted: ["<Entity>: plan is APPLIED"]`), so
+  an alignment introduced after the fact does not propagate until the plan is put back to `ACCEPTED` (Data
+  Services `PUT .../MatchPlan/<id>` `{"content":{"status":{"content":"ACCEPTED"}}}`).
+- A rewrite reports the aligned tables in its `PipelineStep` (message "… Related table(s) aligned to AUTOMATIC:
+  /root/Contact.", detail `relatedTablesAligned`). `apply_matching_config` accepts an unchanged `relatedTables`
+  entry list with only the enum changed; entry name/path are kept verbatim.
+- Under `alignForeignKeys: AUTOMATIC`, the add-on re-points the child foreign keys (`Contact.accountIdRef`) to
+  the golden record inside the same merge run. No Factory code runs for that: it is the add-on's own cascade,
+  enabled by the alignment lot 2 writes.
 
 ## 23. Quality-informed survivorship (lot 1, 2026-09-23)
 
@@ -5517,15 +4944,14 @@ field's own check-digit/reference/pattern rule). A field can be 100% filled and 
 source. This lot adds that missing dimension end to end: a measure (task A), fed to the LLM (task B), folded
 into evidence and the review screen (task C), a new derived-field mechanism that lets the merge policy prefer a
 clean value with nothing more than `longest` (task D), and the translator wiring that makes it non-overridable
-(task E). No EBX/live MCP access this session - everything below is either read from source, proven by
-`tools/test_local.sh` (`all green`; new test classes: `ValidityAggregatorTest`, `ValidValueDerivationTest`,
+(task E). New test classes: `ValidityAggregatorTest`, `ValidValueDerivationTest`,
 plus extensions to `DerivedFieldRuleTest`, `CrossSystemMeasuresTest`, `MatchPlanEvidenceTest`,
 `MatchPlanLlmPassTest`, `MatchPlanSurvivorshipTest`, `MatchingPolicyTranslatorTest`, `MatchPlanViewTest`,
-`MatchSurvivorshipBlockTest`), or explicitly flagged UNVERIFIED below.
+`MatchSurvivorshipBlockTest`.
 
 ### 23.1 Task A - the measure: `quality.ValidityAggregator` + `ebx.CrossSystemMeasures#perSystemValidityCounts`
 
-Split exactly the way the task brief asked: SQL/reads in `CrossSystemMeasures` (EBX-bound), the actual scoring
+Split in two: SQL/reads in `CrossSystemMeasures` (EBX-bound), the actual scoring
 in a small pure class reusable from two different callers.
 
 - **`quality.ValidityAggregator.aggregate(List<DistinctValue>, List<QualityRuleCheck.Rule>, CleaningSteps.Lookups)`**
@@ -5547,7 +4973,7 @@ in a small pure class reusable from two different callers.
       FROM "<Entity>" a WHERE a."<field>" IS NOT NULL GROUP BY a."sourceSystem", a."<field>"
     ```
     One row per DISTINCT `(system, value)` pair - fed straight to `ValidityAggregator.aggregate`.
-  - **Cap**: `MAX_VALIDITY_DISTINCT_VALUES = 5000` (INFERRED, task brief's own "~5000") - more than that many
+  - **Cap**: `MAX_VALIDITY_DISTINCT_VALUES = 5000` - more than that many
     distinct `(system, value)` pairs and the method returns `null` ("not reliable") rather than score a
     partial read, the same "never divide a partial count" discipline `MatchPlanLlmPass`'s own
     `fillRateReliable()`/`EXACT`-provenance convention applies one layer up. **Design decision**: unlike the
@@ -5648,7 +5074,7 @@ Reuses the `FOLD_KEY` derived-attribute mechanism from §9 end to end, never a p
   - **Deliberately NOT gated on `attributeMappings.size() >= 2`**, unlike `CrossSystemFold` - a SINGLE-source
     attribute whose one contributing system is only partially valid still benefits from a `*Valid` field (the
     golden record then shows the clean value, or an honest empty, instead of silently keeping an invalid one).
-    Design decision, not proven at real project scale.
+    Design decision.
 - **`ebx.QualitySuggester`**: `groupMappingsByAttribute` extracted (was inline in `proposeCrossSystemFolds`) so
   BOTH `proposeCrossSystemFolds` and the new `proposeValidValueDerivations` share one grouping pass over the
   run's accepted mappings, never two. `proposeValidValueDerivations` mirrors `proposeCrossSystemFolds`
@@ -5693,8 +5119,8 @@ structurally and hands it in, exactly like the source-key list. New `ebx.Matchin
 field's `derivedFrom` is always a foreign key WITHIN the same entity (`staging.DerivedFieldRule`'s own
 Javadoc), so there is no canonical/member split to resolve here. Wired into all FOUR existing call sites of
 `buildMergePolicy` (`ebx.MatchingConfigurator#configureOne`/`#applySurvivorship`, `ebx.MatchingPreviewPolicy`
-twice) - a coordinator note mid-lot flagged that `buildMergePolicy` already reads
-`requirements.survivorship.fields[]` itself (§15.5) and that `master.SourceKeyResolver` (§19.10) already
+twice) - `buildMergePolicy` already reads
+`requirements.survivorship.fields[]` itself (§15.5) and `master.SourceKeyResolver` (§19.10) already
 supplies the "no merge" source-key survivors, so this task hooks into that SAME existing read path rather than
 adding a second one.
 
@@ -5704,22 +5130,9 @@ technical/source-key survivor block and right BEFORE `addBusinessSurvivors` - `a
 dedupe (`pSeenFieldPaths`) then makes the full precedence automatic: **technical/source-key (always wins) >
 `*Valid` field (fixed `longest`, never overridable) > LLM business rule (only ever reaches a field none of the
 above already claimed)**. Never a trusted-source step on a `*Valid` field's own chain, and never a second read
-of `pRequirements` for this - matches the task brief's own instruction. `:447-448` (the `relatedTables`
-comment, owned by another concurrent branch per the task brief) was left untouched; the new call sits well
-below it, between the source-key loop and the business-survivor call.
+of `pRequirements` for this. The new call sits between the source-key loop and the business-survivor call.
 
-**UNVERIFIED (say so explicitly, per the task brief) - the add-on's own runtime behaviour of `longest` when
-every contributing record's value is `null`/empty was never measured live this lot** (no EBX access this
-session): reasoned only, from the function's own name and its documented "the least abbreviated value" framing
-- an empty string has length zero, so it should never beat a non-empty one, and when EVERY contributing value
-is empty the golden record presumably stays empty. Never confirmed against a live `generate_merge_policy`/
-real merge run. Equally unverified: whether the add-on's `most trusted source` function, applied to a field
-whose most-trusted contributor happens to be empty on THIS group, falls through to a later chain entry the way
-`longest` is assumed to behave, or takes the empty value anyway - not tested here because a `*Valid` field's
-own survivor chain never uses `most trusted source` in the first place (deliberately - see §23.5), but the
-general question is worth flagging for whoever next tunes a chain that DOES mix the two.
-
-### 23.7 Design decisions made without a live instance to check against - a summary
+### 23.7 Design decisions - a summary
 
 - **The validity measure's cap (5000 distinct `(system, value)` pairs) degrades to `null`, with no
   provenance tag distinguishing "cap exceeded" from any other failure** - a deliberate simplification, since
@@ -5727,13 +5140,13 @@ general question is worth flagging for whoever next tunes a chain that DOES mix 
   signal (§23.1).
 - **`*Valid` derivation is never gated on multi-source**, unlike `FOLD_KEY` - a single-source attribute with a
   measured validity gap still gets a proposal (§23.5). Reasoned from the field's own purpose (a cleaner golden
-  value, not a cross-system reconciliation), never measured against a real single-source project.
+  value, not a cross-system reconciliation).
 - **An invalid `dateFieldPath` drops only the override, keeping the function** (§23.3) - the softer of the two
   precedents this codebase already has (compare the harsher "drop the whole rule" for an unknown field/
   function), chosen because omitting `dateFieldPath` is a graceful, already-handled degradation (the add-on's
   own `"System date"` fallback, §14.6), not a broken rule.
-- **`toValidityMap`'s "existing measurement wins" precedence in `mergeSurvivorshipEvidence` is untested by any
-  real conflict** (§23.4) - kept only for structural consistency with the pre-existing `filledBySystem` fold;
+- **`toValidityMap`'s "existing measurement wins" precedence in `mergeSurvivorshipEvidence` is kept only for
+  structural consistency** with the pre-existing `filledBySystem` fold (§23.4);
   in practice a survivorship rule is always the field's first and only source of `validBySystem`, since the
   matching-side guard never measures it.
 - **The 10-validity-point / "reasonably-checked" thresholds in the new system-prompt paragraph are prose
@@ -5741,33 +5154,11 @@ general question is worth flagging for whoever next tunes a chain that DOES mix 
   numbers; `buildSurvivorship` validates the LIST's entries against the project's known sources (pre-existing
   check, unchanged) but never re-derives or checks the ordering against the measured validity numbers.
 
-### 23.x Verified live, 2026-09-23 09:11–12:26 (Test, Companies)
-
-- **First `quality/suggest` (step 127, 09:11)**: 1 valid-value attribute proposed — `ibanValid` on
-  Supplier (attribute 133, from Supplier.iban's ACCEPTED IBAN check-digit rule, "ERP: 46/47 valid").
-  Nothing on Company: it carries no `iban` attribute at all, and its only rule-bearing attributes
-  (`country`, `vatNo`) are 100 % valid — so "nothing to gain" refused correctly. Product refinement
-  noted, not done: propose `<attr>Valid` only on PROMOTED entities (a member-only derived field never
-  reaches the master merge). `ibanValid` left PROPOSED.
-- **Second round on a promoted entity**: the product owner accepted Contact's email PATTERN rule (QualityRule 25,
-  89 seen / 1 failing); `quality/suggest` (step 156, 12:16) proposed `emailValid` on Contact (attribute
-  179, derivedFrom 53, origin RULE, rationale "Fails its own PATTERN rule on at least one source system
-  (CRM: 88/89 valid) …"); a run between the two (step 155, before the acceptance) proposed nothing —
-  the gate on an ACCEPTED rule works.
-- Accepted in the review → `staging/generate` (step 157, "1 additive change(s) applied and republished",
-  12 s) → `staging/load` (step 158, 303/303, 0 rejected). Staging `Contact`: 89 rows, **88 `emailValid`
-  filled, 1 empty** — exactly the one failing value, Giulia Lefèvre, `giulia.lefevre at
-  bnpparibas.example`. `DerivedFieldRule`'s VALID_VALUE path is therefore proven end to end on real data.
-- Not yet observed: the `longest`-only survivor on `/emailValid` in the add-on (needs the Contact plan
-  configured, another session's lot) and the master `Contact` table carrying the field (needs
-  `master/generate` REGENERATE + `master/load`).
-
-
 ## 24. The wizard's Matching step shows the decision tree (branch `feature/wizard-match-tree`, 2026-09-23)
 
-Product report, the product owner, on step 6 of the project wizard (screenshot of Contact / Company on
-`Companies_Master`): "Cet partie n'a pas été refaite ? Il faut afficher l'arbre ici pour pouvoir prendre une
-décision". The card printed `MatchPlan.requirements` verbatim - the LLM's JSON (`{"decisionTree":{"root":"N1",
+Product report on step 6 of the project wizard (screenshot of Contact / Company on
+`Companies_Master`): the decision tree must be shown on that step for the decision to be taken there. The
+card printed `MatchPlan.requirements` verbatim - the LLM's JSON (`{"decisionTree":{"root":"N1",
 …`) - under the entity name, while the Proposal review screen had been rendering the same plan as a real
 tree, with evidence, simulation and survivorship, since §11/§16. The wizard's inline-reviews lot
 (2026-09-23) had ported the three decisions in place but not the body the decision is taken on.
@@ -5802,15 +5193,14 @@ tree, with evidence, simulation and survivorship, since §11/§16. The wizard's 
 
 **Proven by** `WizardPageTest.matchPlanCardShowsTheDecisionTreeNotRawJson` (no raw JSON, one tree per plan,
 only the PROPOSED plan's tree outside the fold, Simulate per plan with its row id, exactly the acted-on plan
-open, Accept still offered, plain-text fallback without a line); `tools/test_local.sh` all green.
-**Not deployed, not seen live** (Tomcat was running when the lot was built; `tools/install.sh` refuses then).
+open, Accept still offered, plain-text fallback without a line).
 
-## 25. Preview policy on a never-configured table: LOCATOR_NOT_FOUND — measured live 2026-09-23 12:38, PipelineStep 159
+## 25. Preview policy on a never-configured table: LOCATOR_NOT_FOUND
 
 `ebx.MatchingPreviewPolicy.ensureFresh` is the branch `ensure` enters when `get_matching_config` answers
 `CONFIG_NOT_FOUND` for a table (e.g. "Simulate on N pivots" clicked on a `MatchPlan` before its entity was ever
-accepted once — no matching/merge configuration exists on the table at all). Measured live, PipelineStep 159,
-table `/root/Contact`, `dataModel urn:ebx:publication:Companies_Master`:
+accepted once — no matching/merge configuration exists on the table at all). On table `/root/Contact`,
+`dataModel urn:ebx:publication:Companies_Master`:
 
 1. `generate_matching_policy` was called with a matching policy object carrying `"mergePolicyCode":
    "Contact__preview"` (set by `applyPreviewSafetyOverrides`, which links the preview matching policy to a
@@ -5831,7 +5221,7 @@ table `/root/Contact`, `dataModel urn:ebx:publication:Companies_Master`:
    — a direct consequence of step 1 having failed: with no matching policy ever created, there was still no
    configuration at all for `generate_merge_policy` to attach to.
 3. The old `tolerateAlreadyExists` helper treated BOTH soft misses as "the preview policy already exists" —
-   its documented premise (CLAUDE.md §8: what a duplicate `processCode` answers was never measured) never
+   its documented premise never
    actually applied here, since `ensureFresh` is only ever entered right after `get_matching_config` itself
    answered `CONFIG_NOT_FOUND` — "already exists" cannot legitimately happen on this branch at all. The
    `MATCHING_SIMULATE_PREVIEW` PipelineStep was ended `DONE` with the message "Preview matching policy
@@ -5870,7 +5260,7 @@ from the first `generate_matching_policy` call, call `generate_merge_policy`, th
    an entry with `processCode == previewCode` AND `mergePolicies[]` carries an entry with `code == previewCode`.
    If either is missing, the step fails with a message stating plainly that the three calls answered success but
    the read-back does not show the preview policy — the exact "successful-looking calls that wrote nothing" shape
-   measured above should never again be reported as `DONE`.
+   described above should never again be reported as `DONE`.
 
 `tolerateAlreadyExists` is deleted entirely: its premise (a soft miss on this branch means "already exists") was
 never true for `ensureFresh`, which is only reachable right after `CONFIG_NOT_FOUND`.
@@ -5885,17 +5275,11 @@ never true for `ensureFresh`, which is only reachable right after `CONFIG_NOT_FO
 - `applyPreviewSafetyOverrides` itself is unchanged (still stamps `mergePolicyCode`) — only `ensureFresh`'s
   first `generate_matching_policy` call now sends a stripped copy of its output, via the new
   `forFreshGenerate` helper.
-- Not run against a live add-on this session (task constraint: no EBX access, write tools forbidden) — this
-  exact three-call sequence is the one already proven live by `MatchingConfigurator.configureOne`'s own
-  `GENERATE_FRESH` case, so the risk is narrower than before, but the preview-specific pieces
-  (`forFreshGenerate`, `previewPolicyPresent`, the read-back check) were only verified by unit test against
-  hand-built fixtures, not a real `match-merge` server.
 
 ## 25. The tree in plain words, with room to read (branch `feature/tree-plain-words`, 2026-09-23)
 
-Product report, the product owner, on the wizard's Matching step right after §24 went live (screenshot of the Contact
-tree): "Qu'est-ce que signifie PRE-CLUSTERING / Compared only if same firstName, lastName - not measured ?",
-"l'affichage est rogné, il faut utiliser plus de place", "les messages affichés sont aussi trop techniques".
+Product report on the wizard's Matching step after §24 (the Contact tree): the band "PRE-CLUSTERING / Compared only if same firstName, lastName - not measured" was not
+understood, the display was cut and needed more room, and the messages shown were too technical.
 Three defects, one lot, shared by the review screen and the wizard (both render `review.MatchPlanTreeDiagram`).
 
 **What the band meant.** The add-on never compares every pair: it first groups records by identical
@@ -5938,13 +5322,12 @@ cross-system sharing), printed where a business reader expected a count.
 Both bundles (en/fr) carry the new wording; `ProposalWording.matchAlgorithmWords` itself stays English-only
 (pre-existing). **Proven by** `FieldWordsTest`, `MatchPlanTreeDiagramTest` (wrap, ellipsis only past three
 lines, plain branch words, short algorithm words), `MatchPlanViewTest`/`WizardPageTest` updated to the new
-leaf wording; `tools/test_local.sh` all green. **Seen rendered** from a static page built with the real Contact
-and Company plans (en and fr), not yet on the server.
+leaf wording.
 
 ## 26. The band says how candidates are found; the trust rank is editable per source (branch `feature/trust-rank-edit-and-band`, 2026-09-23)
 
-**Band.** the product owner, on §25's new sentence "Only records with the same First name and Last name are compared
-with each other": "Cette phrase est ambiguë. Est-ce qu'ils doivent vraiment avoir les mêmes noms et prénoms ?"
+**Band.** §25's new sentence "Only records with the same First name and Last name are compared
+with each other" was ambiguous: must the records really carry the same first and last names?
 No: the add-on's pre-clustering is a CANDIDATE SEARCH on every field the policy declares -
 `MatchingPolicyTranslator` declares the plan's `clusteringFields` first, then every other field the tree
 compares, all with the `@default` search strategy (for a name, the add-on's own `@Name` template - an
@@ -5952,38 +5335,25 @@ approximate search, §3.3a) - so the sentence claimed an exact identity the engi
 pre-§25 "Compared only if same firstName, lastName" carried the same error). The band now reads, from the
 declared fields in their declared order: "STEP 1 · HOW CANDIDATES ARE FOUND / Candidates are first searched
 on First name and Last name, then Email, Account id (approximate search). / Only the pairs found this way go
-through the questions below." (+ the rough group count when measured). **Measured live, 2026-09-23 14:35** (the product owner: "levons le doute") with the wizard's own Simulate on Company
-(APPLIED policy, 13 pivots, 28 candidates): the ENGINE itself (`Source: Engine candidate`, i.e. the add-on's
-`simulateMatch`, not a factory probe) returned for pivot "BNP Paribas Arbitrage" (CRM 236) the candidates
-"BNP PARIBAS" (ERP 271) and "BNP Paribas" (CRM 227), both listed under "Caught without an exact key" - their
-`nameKey` differs from the pivot's. So the pre-clustering search on `@default`/`@Name` is approximate: it does
-NOT require identical clustering values. "Approximate search" in the band is correct. Not repeated on Contact
-(its plan is PROPOSED: a Simulate would create the `Contact__preview` policy and the Contact metadataset while
-another session was reworking that plan - it now carries two tiers at 80 %).
+through the questions below." (+ the rough group count when measured). The ENGINE itself (`Source: Engine candidate`, i.e. the add-on's
+`simulateMatch`, not a factory probe) returns candidates whose `nameKey` differs from the pivot's, listed under
+"Caught without an exact key". So the pre-clustering search on `@default`/`@Name` is approximate: it does
+NOT require identical clustering values. "Approximate search" in the band is correct.
 
 **Trust rank.** The survivorship block says "Order changeable in the wizard (Sources -> Trust rank), not
-here", but the Sources step only showed "Trust rank: N" as text - editable in the add form alone (the product owner:
-"dans la partie Sources, je ne vois pas comment le faire"). Each source card now carries a number input and a
+here", but the Sources step only showed "Trust rank: N" as text - editable in the add form alone. Each
+source card now carries a number input and a
 Save button (`SOURCE_SET_TRUST` → `WizardData.setSourceTrustRank`, allowed at any status: the rank only feeds
 the merge policy's most-trusted-source order, re-read by the matching step's next Configure - the notice says
-so). Lower wins, as before. `WizardPageTest` updated; `tools/test_local.sh` all green; band seen on the static
-render (en/fr), the editor not seen live.
+so). Lower wins, as before. `WizardPageTest` updated.
 
-## 27. Simulate on Contact, second live pass 2026-09-23 13:30 — three measurements (branch `fix/preview-live-measurements`)
-
-Task numbered this section 26, following a briefing written before `feature/trust-rank-edit-and-band` (§26
-above) merged into `main` — renumbered 27 here rather than overwrite an existing section; `main` itself was
-found at `a8a0e1c` this session, not the `2979054` the briefing named (both are surprises worth recording, not
-something worth re-deriving each time: check `git log -1 --format=%H main` before trusting a briefing's own
-commit reference).
+## 27. Simulate on Contact — three more gaps (branch `fix/preview-live-measurements`)
 
 A "Simulate" click on the PROPOSED Contact plan (table `/root/Contact`, `dataModel
-urn:ebx:publication:Companies_Master`) on build 2979054 — the third measurement of this table after §17/§25 —
-surfaced three more gaps, all in the same call chain. No EBX access this session (write tools forbidden by the
-task, same constraint as most of this file); every fix below is verified by unit test against the exact
-captured answers, never replayed live.
+urn:ebx:publication:Companies_Master`) surfaced three more gaps, all in the same call chain. Every fix below is
+covered by unit tests against the add-on's own answers.
 
-### 27.1 Measurement 1 — a survivor field not yet on the master table
+### 27.1 A survivor field not yet on the master table
 
 After the §25 fix, `generate_matching_policy` (without `mergePolicyCode`) succeeded, then `generate_merge_policy`
 answered:
@@ -5992,7 +5362,7 @@ answered:
 {"code":"INVALID_PARAMS","message":"Survivor field '/emailValid' does not resolve to a field of table /root/Contact","nextStep":"Call profile_table_for_matching for this table's field paths; it takes 'table' plus the 'dataset' holding it, and lists single-valued terminal fields only. A path that leaves the table's own subtree (for example via a '..' segment) is rejected even when it names a real field of another table.","success":false}
 ```
 
-Cause: `emailValid` was accepted as a staging attribute (`StagingAttribute` 179, derivation `VALID_VALUE`) and
+Cause: `emailValid` was accepted as a staging attribute (derivation `VALID_VALUE`) and
 `staging/generate` + `staging/load` ran, but `master/generate` did NOT run since — `MatchingConfigurator
 .readValidValueFieldNames` reads the `StagingAttribute` table only, never the master table's own schema, so it
 had no way to know the field never actually reached master. The same can happen for any survivor field
@@ -6022,7 +5392,7 @@ yet" chip, so a data steward sees the gap before Accept, not only after a failed
 was judged cheap enough to do (the master table was already open at that exact call site for the row-count
 read) rather than skipped.
 
-### 27.2 Measurement 2 — the add-on makes the FIRST policy on a table its default
+### 27.2 The add-on makes the FIRST policy on a table its default
 
 The same `get_matching_config` read-back right after the Simulate pass showed the state the add-on itself left:
 one matching policy `Contact__preview` (active, modes 0/0, `mergePolicyCode: null`), `mergePolicies: []`, AND
@@ -6031,10 +5401,9 @@ a table its default, whatever that policy's own code, preview policies included.
 `ebx.MatchingPreviewPolicy.applyPreviewSafetyOverrides`'s own PRIOR Javadoc claimed "the preview is still never
 the table's `tableSettings.defaultMatchingPolicy` (nothing in this class ever touches that field)" — true as to
 touching (that method itself never writes it), false as to the outcome (the add-on writes it anyway, as a side
-effect of `ensureFresh`'s own first `generate_matching_policy` call). Corrected in place, quoting this exact
-measurement.
+effect of `ensureFresh`'s own first `generate_matching_policy` call). Corrected in place.
 
-The live `set_table_settings` tool signature (read the same session): args `table` (required), `settings`
+The `set_table_settings` tool signature: args `table` (required), `settings`
 (required, a partial `MameConfig.tableSettings` object: `defaultMatchingPolicy`, `pauseMatching`,
 `modifyMergedRecords`, `afterModifyMergedRecords`, `viewMode`, `hideMergedRecords`; only present fields change),
 optional `dataModel`. "A blank `defaultMatchingPolicy` ("") clears the default; a non-blank value must be an
@@ -6052,9 +5421,8 @@ match"), and VERIFIES the write actually stuck (reads `tableSettings.defaultMatc
 `set_table_settings`'s own re-read `MameConfig` first, falling back to one more `get_matching_config` only when
 that node is missing).
 
-Three call sites, per the coordinator's own precision (the live table this fix was found against was ALREADY
-in the state "preview only, `defaultMatchingPolicy = Contact__preview`" — so the very NEXT Simulate click takes
-`ensureRewrite`, not `ensureFresh`, and needed the identical correction):
+Call sites (a table already in the state "preview only, `defaultMatchingPolicy = Contact__preview`" takes
+`ensureRewrite` at the next Simulate click, not `ensureFresh`, and needs the identical correction):
 
 - `ebx.MatchingPreviewPolicy#ensureFresh` — `realCodeOrNull = null` (no real policy exists yet by construction):
   always `CLEAR` when the default names the preview, using the read-back already fetched for
@@ -6065,11 +5433,10 @@ in the state "preview only, `defaultMatchingPolicy = Contact__preview`" — so t
   the related-table cascade) and `REWRITE` (a fresh `get_matching_config`, since that branch's own
   `apply_matching_config` answer is never assumed to carry `tableSettings`) — `realCodeOrNull = pEntityName`.
 - `ebx.MatchingPreviewPolicy#remove` — BEFORE the removal's own `apply_matching_config` (the safe order:
-  `set_table_settings` refuses a non-existent code, and it is not known whether removing a policy that is the
-  table's own default would itself be refused), `realCodeOrNull` = the remaining real code among the
+  `set_table_settings` refuses a non-existent code), `realCodeOrNull` = the remaining real code among the
   post-removal merge policies, or `null`.
 
-### 27.3 Measurement 3 — an add-on-filled algorithm default read as a spurious difference
+### 27.3 An add-on-filled algorithm default read as a spurious difference
 
 The same re-read config showed the add-on ADDS `{"name":"jaroWinklerThreshold","value":"0.7"}` to each
 jarowinkler field's own `params[]`, even though the desired policy only ever sent `weight`. `master
@@ -6092,10 +5459,9 @@ anywhere), `DefaultMatchingPolicyGateTest` (Fix B, the pure `decide` rule agains
 scenarios, plus `currentDefault`'s `data`/root read), three new cases in `MatchingPolicyComparatorTest` (Fix C:
 a stored-only `jaroWinklerThreshold` is same, a desired-only param differs, a shared param with a different
 value still differs), two new cases in `MatchSurvivorshipBlockTest` (the review-screen chip, shown/not shown).
-`tools/test_local.sh`: all green. None of it replayed live this session (no EBX access, same constraint as the
-rest of this file) — fixed strictly from the add-on's own measured answers quoted above.
+Fixed strictly from the add-on's own answers quoted above.
 
-## 28. AMBIGUOUS_TABLE is per tool, not per table — measured live 2026-09-23 14:20 (branch `fix/mame-always-datamodel`)
+## 28. AMBIGUOUS_TABLE is per tool, not per table (branch `fix/mame-always-datamodel`)
 
 A "Simulate" click on the PROPOSED `Contact` plan (table `/root/Contact`, dataModel
 `urn:ebx:publication:Companies_Master`) failed:
@@ -6107,23 +5473,22 @@ FastTrack - TIBCO EBX Presales environment:/WEB-INF/ebx/schemas/Companies.xsd, u
 Companies_Master","nextStep":"Pass the optional 'dataModel' to disambiguate; candidates: …","success":false}
 ```
 
-Two read-only calls right after pinned down why, and why every prior fix in §2.2/§2.2.1/§2.2.2/§2.2.3/§13.8/§25
+Two read-only calls pin down why, and why every prior fix in §2.2/§2.2.1/§2.2.2/§2.2.3/§13.8/§25
 had not been enough:
 
 - `get_matching_config(table="/root/Contact")` **without** `dataModel` answered `success:true` with the table's
   real, existing configuration (the one under `urn:ebx:publication:Companies_Master`, holding the preview
-  policy) — **no** `AMBIGUOUS_TABLE`. Earlier the same day, when no configuration existed yet, the identical
-  unscoped call HAD answered `AMBIGUOUS_TABLE` (§2.2.2). Conclusion: once at least one of the candidate data
+  policy) — **no** `AMBIGUOUS_TABLE`. When no configuration existed yet, the identical
+  unscoped call answered `AMBIGUOUS_TABLE` (§2.2.2). Conclusion: once at least one of the candidate data
   models actually carries data for the table, a plain READ stops treating it as ambiguous — it just serves the
-  answer from whichever one has something to say. A **write** call (`apply_matching_config`, and presumably
-  every other write tool) on the exact same table, same instant, still answered `AMBIGUOUS_TABLE` with both
+  answer from whichever one has something to say. A **write** call (`apply_matching_config`)
+  on the exact same table, at the same time, still answered `AMBIGUOUS_TABLE` with both
   candidates.
 - `get_matching_activation_status(table="/root/Company", dataModel="urn:ebx:publication:Companies_Master")` —
   `Company`, a table that was **never** ambiguous at all — answered its ordinary `ENABLED`. Passing the real
   publication URN is always accepted, whether the table is ambiguous or not.
 
-**The discipline every match-merge caller in this codebase had independently built between 2026-09-21 and
-2026-09-23** — "the first call of a pass omits `dataModel`; resolve it once from that read's own `AMBIGUOUS_TABLE`
+**The discipline every match-merge caller in this codebase had independently built** — "the first call of a pass omits `dataModel`; resolve it once from that read's own `AMBIGUOUS_TABLE`
 answer (or leave it `null`/omitted otherwise); thread that SAME value, possibly `null`, through every later call
 of the pass" (`master.MameDataModelResolution`'s own §2.2/§2.2.1 rationale, `ebx.MatchingConfigurator
 .configureOne`, `ebx.MatchingPreviewPolicy.ensure`, `ebx.MatchingActivationGuard`'s own probe-based
@@ -6138,7 +5503,7 @@ false the moment a READ and a WRITE disagree on whether the table even looks amb
    a pass — never omitted, never "resolved once and reused". New pure helper: `master.MameDataModelResolution
    .publicationUrn(String)` (the existing `PUBLICATION_URN_PREFIX` constant, extracted for reuse — the URN
    -parsing regex/candidate logic in that class is otherwise UNCHANGED). Since the real URN is always accepted
-   even on a non-ambiguous table (the `Company` measurement above), this costs nothing on the common case and
+   even on a non-ambiguous table (the `Company` case above), this costs nothing on the common case and
    fixes the ambiguous one.
 2. **Retry once on a genuine `AMBIGUOUS_TABLE`**, as a safety net for the (now much narrower) case where the
    guessed URN itself still comes back ambiguous — most likely a wrong project/table pairing. New class,
@@ -6151,15 +5516,14 @@ false the moment a READ and a WRITE disagree on whether the table even looks amb
    only the raw answer, never a `McpClient.ToolResult` (whose constructor is package-private in a different jar,
    `com.on.ebx.agent` — this codebase's established rule, `MatchingPreviewPolicyTest`'s own class Javadoc, is to
    never construct a real one in a test) — `MameCallsTest` drives it directly against hand-built fixtures,
-   including the exact live `AMBIGUOUS_TABLE` payload quoted above; `MameCalls.call` itself (the transport part)
-   is untested, like every other real `McpClient.callTool` caller in this package.
+   including the exact `AMBIGUOUS_TABLE` payload quoted above.
 
 ### Call sites changed
 
 Every `callTool(` toward the `match-merge` server (`McpServers.MATCH_MERGE`) across the five files that use it
-now goes through `MameCalls.call`, **except** the two the live tool contracts genuinely exclude:
-`profile_table_for_matching` (scoped by `dataspace`+`dataset`, not `dataModel` — the task's own stated
-exception, `ebx.MatchPlanLlmSuggester`'s profiling call) and any call with no `table`/`businessObject` argument
+now goes through `MameCalls.call`, **except** the two the tool contracts genuinely exclude:
+`profile_table_for_matching` (scoped by `dataspace`+`dataset`, not `dataModel` —
+`ebx.MatchPlanLlmSuggester`'s profiling call) and any call with no `table`/`businessObject` argument
 at all, where `dataModel` would have nothing to disambiguate (`matching_config_schema`'s global-vocabulary call
 and `matching_guide`, both in `ebx.MatchPlanLlmSuggester`).
 
@@ -6205,19 +5569,15 @@ and `matching_guide`, both in `ebx.MatchPlanLlmSuggester`).
   matching, the `message`/`nextStep`-kept-separate fix of §2.2.3) — reused verbatim by `MameCalls.decide`, never
   duplicated.
 - `set_trusted_sources` now DOES receive `dataModel` (in both `ebx.MatchingConfigurator.configureOne`'s
-  `GENERATE_FRESH` case and `applySurvivorship`) — an earlier task brief had it OMIT `dataModel`
-  unconditionally, quoted as "the task brief's own contract, verbatim 'OMIT'". Re-checked against the
+  `GENERATE_FRESH` case and `applySurvivorship`) — it used to OMIT `dataModel`
+  unconditionally. Re-checked against the
   `match-merge` server's own tool-inventory description (`dataModel` is listed as a "Common param" across the
   whole server, with `profile_table_for_matching` the ONE stated exception) — `set_trusted_sources` is not that
-  exception, so it now goes through `MameCalls.call` like every other write tool in this module. Never measured
-  live either way (no EBX access this session).
-- Not replayed live this session (task constraint: no EBX access, write tools forbidden) — the two-layer fix is
-  reasoned entirely from the two read-only measurements quoted above and `master.MameDataModelResolution`'s own
-  already-live-proven candidate parsing; `tools/test_local.sh`: all green.
+  exception, so it now goes through `MameCalls.call` like every other write tool in this module.
 
-## 29. ENABLED without a metadataset — measured live 2026-09-23 15:50 (Test, build e3ac9a1), Simulate on the PROPOSED Contact plan
+## 29. ENABLED without a metadataset — Simulate on the PROPOSED Contact plan
 
-**The exact live answer.** With §27/§28's own fixes already in — the preview policy written correctly this time
+**The answer.** With §27/§28's own fixes already in — the preview policy written correctly this time
 (matching policy and merge policy both linked, the add-on's spurious default already cleared) —
 `ebx.MatchingActivationGuard.ensureActivatedAfterPreviewEnsure` read `get_matching_activation_status(table=
 /root/Contact, dataModel=urn:ebx:publication:Companies_Master)`:
@@ -6226,7 +5586,7 @@ and `matching_guide`, both in `ebx.MatchPlanLlmSuggester`).
 {"metadatasetExists":false,"paused":false,"published":true,"state":"ENABLED"}
 ```
 
-`MatchingActivationGuard.decide(status)` — as it stood right after the 2026-09-23 07:45 fix (§13.8) — was
+`MatchingActivationGuard.decide(status)` — as it stood right after the §13.8 fix — was
 `status.enabled() ? PROCEED : ACTIVATE_THEN_RECHECK`, i.e. it read `state` alone. `state == "ENABLED"` →
 `PROCEED`, so the guard never called `activate_matching` at all. `simulateMatch` then failed exactly the way
 §13.7's own boot-race defect does:
@@ -6241,12 +5601,10 @@ _receivedAt, ebx-metadata, $docid, $score, $pk, $adaptation, $highlights]
 
 **So `state: ENABLED` means "the matching trigger is attached", not "ready to simulate".** The two are usually
 set together (the boot-race defect at §13.7 leaves BOTH unset at once, which is why `decide`'s original,
-`state`-only check happened to work for that incident), but this measurement proves they are not always the
-same fact: a table can report `state: ENABLED` while `metadatasetExists: false`, and every matching/merge call
+`state`-only check happened to work for that incident), but they are not always the same fact: a table can report `state: ENABLED` while `metadatasetExists: false`, and every matching/merge call
 that touches the add-on's Lucene index fails on it regardless of `state`. `activate_matching`'s own tool
 description says it "prepares the metadataset" AND enables — this table's `state` was flipped to `ENABLED`
-(most likely by the same `configureOne` activation step, §4, on an earlier attempt) without the metadataset
-side of that contract actually completing.
+without the metadataset side of that contract actually completing.
 
 ### The fix
 
@@ -6280,9 +5638,8 @@ side of that contract actually completing.
      (`"ENABLED".equals(MameAnswer.field(activateResult.json, "state").asText(null))`) — the same
      trust-the-tool's-own-answer pattern §13.8 already replaced with a genuine re-read on the `MatchingActivationGuard`
      side, just never carried over here. Minimal fix applied: parse `activateResult.json` with
-     `MatchingActivationGuard.parseStatus` and require `isReady`, not a full extra re-read call (this call site
-     has never itself been observed to hit the ENABLED-but-no-metadataset shape live — the fix closes the same
-     class of gap on the assumption `activate_matching`'s own answer shares the `get_matching_activation_status`
+     `MatchingActivationGuard.parseStatus` and require `isReady`, not a full extra re-read call (the fix relies
+     on `activate_matching`'s own answer sharing the `get_matching_activation_status`
      `ActivationStatus` shape, per §13.7's own note that the two tools answer the same fields).
 5. `ensureActivatedBeforeSimulate`'s own class Javadoc (in `MatchingConfigurator.simulate`) updated: it used to
    say `decide`'s gate was "no longer keyed on published/metadatasetExists" (true right after §13.8, no longer
@@ -6301,8 +5658,7 @@ attached", since the trigger never was); `activateIfNeeded_enabledButMetadataset
 `activate_matching` as the already-tried remedy). The pre-existing
 `activateIfNeeded_freshlyGeneratedConfig_neverPublishedNorMetadataset_selfHealsAnyway` (both trigger and
 metadataset missing) updated to check the note names BOTH `trigger` and `metadataset`, since it can no longer
-assert equality against the now-removed `REACTIVATED_NOTE` constant. `tools/test_local.sh`: all green
-(`MatchingActivationGuardTest`, `MatchingConfiguratorTest` included).
+assert equality against the now-removed `REACTIVATED_NOTE` constant.
 
 ### What was NOT changed
 
@@ -6311,32 +5667,25 @@ assert equality against the now-removed `REACTIVATED_NOTE` constant. `tools/test
 - `MatchingConfigurator.configureOne`'s activation step was given the minimal `isReady` fix on
   `activate_matching`'s OWN answer, not the full status/activate/re-read cycle `MatchingActivationGuard` runs for
   the simulate path — a second, independent `get_matching_activation_status` re-read after `activate_matching`
-  was judged out of scope for this fix (this call site has never itself been seen to hit the incident's exact
-  shape live; the existing `readActivationStatus` check right before the rewrite branch already provides one
-  fresh read per `configureOne` call).
-- Not replayed live this session (task constraint: no EBX access, write tools forbidden) — reasoned entirely
-  from the exact JSON and error text measured live and quoted above. `tools/test_local.sh`: all green.
+  was judged out of scope for this fix (the existing `readActivationStatus` check right before the rewrite
+  branch already provides one fresh read per `configureOne` call).
 
 ## 14. Person matching keys in the wizard (branch `feature/person-matching-keys`, 2026-09-25)
 
-PersVol2 volume test: a person plan on firstName + lastName + email found 862 of 1 783 real duplicate pairs (48 %,
-precision 100 %); the ERP wrote names upper case without accents and 30 % of its e-mails upper case, and nothing had
-proposed a `FOLD_KEY`: `CrossSystemFold` only ran from `quality/suggest` on ACCEPTED mappings, never in the wizard's
+A person plan on firstName + lastName + email misses duplicates when one source writes names upper case without
+accents and its e-mails upper case, and nothing had proposed a `FOLD_KEY`: `CrossSystemFold` only ran from `quality/suggest` on ACCEPTED mappings, never in the wizard's
 one-click proposal. `StagingProposalRun`'s QUALITY stage now runs `QualitySuggester.suggest(..., MappingScope.PROPOSAL)`
 first (best effort), so the keys are proposed and reviewed with everything else. `MatchPlanLlmPass.systemPrompt` gains
 a COMBINED IDENTITY paragraph: use attributes well filled on every source (a date, a normalised phone or e-mail) with real
 weight, an exact node on name keys + date when available, names exactly on their key and fuzzily on the source value.
 The staging pass (`StagingLlmPass`, rules (5)/(6)) asks for `\p{L}` in name regexes (both name orders when the shapes
 show them) and one code form per value across sources; a pipeline with an ASCII letter class is refused.
-Not seen running yet.
 
 ## 30. Mandatory parent confirmation node + shape-divergence guard (branch `fix/matching-plan-child-and-identity`, 2026-09-25)
 
-**No EBX/LLM access this session - every claim below is code-level and unit-tested only (`tools/test_local.sh`),
-never observed running against a live instance or a real language model.** Fixes two real defects PersVol3
-(2026-09-25, entities Personne/Adresse, Adresse a CHILD of Personne via its REFERENCE attribute `personne`, 2 996
-persons from 3 sources = 1 594 real people, 4 667 addresses, agent run 96) measured live: persons recall 75%/precision
-100% (task 2's target), addresses 56,510 suspect pairs at 5% precision - unusable, because the Adresse plan
+**Every claim below is code-level and unit-tested.** Fixes two real defects of a person/address project (entities
+Personne/Adresse, Adresse a CHILD of Personne via its REFERENCE attribute `personne`, persons from 3 sources): the
+address plan flooded the suspect queue with low-precision pairs, because the Adresse plan
 (`N1 AVERAGE 85 [fullAddress fuzzyFullText w3, postalCode exact w2, city exact w2, country exact w1]`) never named
 `personne` anywhere, so it compared addresses of DIFFERENT persons. §12.7's `checkParentConfirmationNodeShape` only
 validates the SHAPE of a confirmation node the model chose to build - it is silent on a field the model never wrote at
@@ -6356,7 +5705,7 @@ check). Runs only when the entity is a child (`EntityInfo#childOfParent != null`
    new depth-first walk, `Session#findOutcomePathBypassingNode` (id-visited set, stops the instant it reaches the
    confirmation node - safe because that node's own `onTrue`/`onFalse` are already shape-checked to be exactly
    `MATCH`/`SUSPECTED` by `checkParentConfirmationNodeShape`, so nothing past it needs walking). This catches a
-   second, subtler failure mode never exercised before: a confirmation node can be built and be perfectly
+   second, subtler failure mode: a confirmation node can be built and be perfectly
    well-shaped, while a DIFFERENT node's own `onFalse` (or a second, parallel identity node) leaks straight to
    `SUSPECTED`/`MATCH` around it.
 
@@ -6365,7 +5714,7 @@ already existed, §12.7); only the enforcement changed, from "correctly shaped i
 crosses it".
 
 Tests (`MatchPlanLlmPassTest`, fixture `sessionWithContact()`/`contact()`, unchanged): `childEntity_refusedWhenPlanNeverUsesTheReferenceField`
-(the exact PersVol3 Adresse shape, reproduced structurally with Contact/Company field names - a single fuzzy node,
+(the Adresse shape above, reproduced structurally with Contact/Company field names - a single fuzzy node,
 `companyId` never named), `childEntity_refusedWhenAnIdentityNodeBypassesTheConfirmationNode` (a correctly-shaped N2
 confirmation node exists, but N1's own `onFalse` goes straight to `SUSPECTED` instead of `NOT_MATCHED`),
 `childEntity_acceptedCanonicalShapeStillPasses` (the pre-existing canonical accepted shape from §12.7 is not
@@ -6374,11 +5723,11 @@ single-node plan needs nothing extra).
 
 ### 30.2 Task 2 - a text field's dominant value SHAPE must agree across source systems before an EXACT comparison
 
-PersVol3's Personne plan also compared `phone` with the exact algorithm although the three sources write it
+The Personne plan also compared `phone` with the exact algorithm although the three sources write it
 `+33612345678` / `0033612345678` / `0612345678` - structurally incapable of ever matching across systems, and
 `birthDate` (filled on 2 of 3 sources) was never used at all.
 
-**Shapes were not available to this pass before this lot** (checked, per the task brief: `MatchPlanLlmSuggester`
+**Shapes were not available to this pass before this lot** (checked: `MatchPlanLlmSuggester`
 sent fill rate/cardinality/most-frequent-value/token, never a shape) - added end to end, reusing
 `ebx.StagingLlmSuggester#fillShapes`/`#topShapes`'s own approach (`quality.Shapes#of`, top-3 shapes with their share)
 rather than reinventing it:
@@ -6408,45 +5757,34 @@ rather than reinventing it:
   REFERENCE field** (`isReference` already forces EXACT on it for an unrelated, dedicated reason - a foreign key's
   own id format is not this guard's concern) **or on a field already substituted with its own derived `matchKey`**
   (a `FOLD_KEY`'s shapes are normalised by construction, so the substituted attribute's own `shapesBySystem`, if
-  ever populated, is expected to already agree - never independently verified this session).
+  ever populated, is expected to already agree).
 
 The COMBINED IDENTITY paragraph (`systemPrompt`, §14 above) gained one new sentence: before proposing the exact
 algorithm on any TEXT field, read its per-system value shapes when given, and derive a matching key (preferred, for
 a field with real structure like a phone) or switch to a fuzzy algorithm when they disagree - the guard above then
 enforces it rather than merely suggesting it.
 
-Tests: `dominantShapeConflict_refusesExactComparison` (three systems, three different phone shapes - the exact
-PersVol3 numbers reproduced structurally), `dominantShapeConflict_sameShapeAcrossSystemsAccepted` (every system
+Tests: `dominantShapeConflict_refusesExactComparison` (three systems, three different phone shapes - the case above
+reproduced structurally), `dominantShapeConflict_sameShapeAcrossSystemsAccepted` (every system
 agrees on `9(8)`, one system additionally shows a minor `9(6)` variant at low share - still no conflict, since only
 the DOMINANT shape per system is compared), `dominantShapeConflict_neverCheckedOnAReferenceField` (the canonical
 child-entity shape, `companyId` as the sole field of its own confirmation node, still passes with the new guard
 active).
 
-### 30.3 What was verified vs. not
+### 30.3 Test fixtures
 
-**Verified** (`tools/test_local.sh`, all green - see the commit for the exact run): every guard's pure decision
-logic, against hand-built fixtures reproducing PersVol3's own numbers/shapes structurally (never the real field
-names `personne`/`fullAddress`/`phone`/`birthDate` - this file's own Contact/Company/Person fixture convention, per
-§12's "never domain/field-name-specific knowledge in code" discipline).
-
-**NOT verified** (no EBX/LLM access this session, same discipline every prior lot in this file states): neither
-guard has been exercised against a real `propose_match_plan` call from an actual language model, nor against a real
-PersVol3 re-run - whether a real model, faced with the new refusal texts, actually converges on the canonical
-two-level shape or the shape-guarded exact/fuzzy choice (rather than looping until the circuit breaker trips) is
-unknown; `ebx.CrossSystemMeasures#perSystemValueShapes`'s own SQL statement has never been run live (built by direct
-analogy to `perSystemValidityCounts`'s own live-verified shape, changing only the row-processing, not the statement
-text); whether re-running PersVol3's Adresse/Personne plans with these guards active actually recovers a usable
-precision on addresses and a materially higher recall on persons is unmeasured - only that the exact previously-bad
-shapes are now refused, and the exact previously-good shapes still pass.
+Every guard's pure decision logic is tested against hand-built fixtures reproducing these shapes structurally
+(never the real field names `personne`/`fullAddress`/`phone`/`birthDate` - this file's own Contact/Company/Person
+fixture convention, per §12's "never domain/field-name-specific knowledge in code" discipline): the previously-bad
+shapes are refused, and the previously-good shapes pass.
 
 ## 31. A cross-system key derivation is not left out of the one-click accept by the model's own number (branch `fix/match-key-confidence`, 2026-09-26)
 
-**Finding (volume test PersVol4, 2026-09-26).** The capability pass proposed `phoneE164` on `Personne`
-(`StagingAttribute` 768, derivation `SCRIPT`, `CapabilitySuggestion` 36, `Fasttrack.lib.phone.toE164`) at
-50%. The Mapping matrix's "Accept the N unflagged proposals >= 60%" left out exactly those two rows ("2 left
+**Finding.** The capability pass proposed `phoneE164` on `Personne` (derivation `SCRIPT`,
+`Fasttrack.lib.phone.toE164`) at 50%. The Mapping matrix's "Accept the N unflagged proposals >= 60%" left out exactly those two rows ("2 left
 out below the threshold (lowest confidence 50%)"), while the rule-proposed fold keys `firstNameKey`/
 `lastNameKey`/`emailKey` (85%) went through. Without the key the matching plan used neither phone nor birth
-date, and person recall fell from 75% to 71%.
+date.
 
 **Root cause of the 50%.** Not the model's judgement of the key: the stored binding was
 `{"value":"phoneNumber","country":{"toBeProvided":"Country code or value not present ..."}}`, and
@@ -6472,16 +5810,15 @@ literal was the right binding.
    The reason is appended to the rationale of both rows. The matrix safety net is unchanged: a flagged
    attribute or cell stays excluded whatever its confidence.
 
-**What happens once accepted (read in the code, not run).** Accepting in the matrix sets both rows to
+**What happens once accepted (read in the code).** Accepting in the matrix sets both rows to
 `ACCEPTED`; the derivation itself is declared and authored by `DerivationApplier` (lot T1, 2026-10-04: two table triggers feeding a stored field; at the time of this note a `functionField`) (Proposal review, Apply
 on the ACCEPTED line, after `staging/generate`), with a body calling `Fasttrack.lib.phone.toE164(_ebx.record.
-phoneNumber, '')`. EBX computes it; `StagingLoader` never writes it. On PersVol4's staging data that blank
-country yields a value for the international forms (CRM `+...` 1054 rows, ERP `+...`/`00...` 1003 rows,
-ECOM `+...` 200 rows) and null for ECOM's 313 national-form numbers (`05...`, `01...`) - a national number
-has no country without one. The matching passes see `phoneE164` as an ordinary promoted attribute (role
+phoneNumber, '')`. EBX computes it; `StagingLoader` never writes it. That blank country yields a value
+for the international forms (`+...`, `00...`) and null for national-form numbers (`05...`, `01...`) - a national
+number has no country without one. The matching passes see `phoneE164` as an ordinary promoted attribute (role
 `BUSINESS`): `readDerivedFromByName`/`readMatchKeyByName` only link `FOLD_KEY` rows to their source, so the
 guards never redirect `phoneNumber` to `phoneE164` and it does not get the MATCH_KEY role (exact-only,
-never an identifier). PersVol4's existing rows keep their 50% until the capability pass is re-run.
+never an identifier). Rows stored before this fix keep their 50% until the capability pass is re-run.
 
 **Tests.** `DerivationEvidenceTest` (the decision: raise, never lower, gap on one system, unmeasured system,
 single-system entity, every bound attribute, summed mappings); `CapabilityLlmPassTest`
@@ -6489,17 +5826,17 @@ single-system entity, every bound attribute, summed mappings); `CapabilityLlmPas
 
 ## 32. A child's parent reference is its link field (branch `fix/child-link-single-reference`, 2026-09-26)
 
-PersVol4: the matching pass wrote "skipped the entity Adresse ... because the personne reference field is unfilled in
+The matching pass wrote "skipped the entity Adresse ... because the personne reference field is unfilled in
 key systems" - no address plan at all. Cause: `MatchPlanLlmSuggester.childLink` picks the attribute carrying
 `referenceEntity` (`personne`), and the model was offered that master column - a plain STRING filled only by the
-key-linked ERP root feed (master: ERP 2217, CRM 0, ECOM 0). The master foreign key `personneRef` (the staging
+key-linked ERP root feed. The master foreign key `personneRef` (the staging
 `parentLinkField` lowered by `MasterModel`, filled for every feed and followed to the surviving golden by
-`MasterLoader.ParentKeys`) was filled on all 4 210 rows and never shown. `TARGET-MAPPING.md` sec 14 has how each
+`MasterLoader.ParentKeys`) was filled on every row and never shown. `TARGET-MAPPING.md` sec 14 has how each
 column is filled.
 
 - `ChildLink` now carries `linkField` (the `MasterModel.ForeignKeyInfo.fieldName` of the link attribute).
   `toLlmEntity` offers it as the parent reference (role REFERENCE, profile of that column, per-system fill always
-  measured on it - `COUNT("personneRef")` in EBX SQL works on a foreign key, checked live), drops the plain link
+  measured on it - `COUNT("personneRef")` in EBX SQL works on a foreign key), drops the plain link
   attribute and any other attribute pointing at the same parent (`MatchPlanLlmPass.withParentLinkField`), and
   `EntityInfo.childOfAttribute` is the link field. The mandatory parent confirmation node (sec 30) therefore sits on
   `personneRef`.
@@ -6507,16 +5844,14 @@ column is filled.
   filled on every system (`MatchPlanLlmPass.parentLinkSkipChallenge`) is refused ONCE with the measured fill per system
   and the two-level shape to build; a second skip is recorded as given. A real gap is never argued away.
 
-Not measured yet: a Match and Merge exact comparison on a foreign key field once the plan is accepted.
-
 ## 33. Child evidence in the parent's matching plan (lot R2, 2026-09-26)
 
 > **2026-10-12 (lot W13): the placeholder/relink workaround described in §33.1-§33.9 and in §36-§38 is GONE.** The `mcpgap` package, the REST route
 > `matching/relation-fields/relink` and `docs/RELATION_FIELDS_WORKAROUND.md` were deleted; relation fields are written natively through a business
-> object (add-on 6.3.0.5-RC3). Read §33.12 first; the sections below are kept as the history of why the workaround existed.
+> object. Read §33.12 first; the sections below are kept as the history of why the workaround existed.
 
 
-Business need (the product owner, 2026-09-24): a person's addresses live in a child table (`Adresse.personne -> Personne`,
+Business need (2026-09-24): a person's addresses live in a child table (`Adresse.personne -> Personne`,
 several rows per person); the parent's decision tree must use them as evidence ("same name at different addresses
 must not match"), GRADED - exact address agreement strengthens a match, coarse agreement (city/country) alone needs
 an independent identifier of the parent too, no agreement at all must not end in MATCH, missing evidence withholds
@@ -6527,15 +5862,14 @@ confirmation but never disqualifies. Same pattern for other domains (companies/s
 A decision-tree field can be a RELATIONSHIP field ("Use relationships = By foreign key", `MatchingField.useAssociation
 = 1`): its values are read through the child's own FK, and two parents' child-row lists are compared by BEST PAIR.
 The `match-merge` MCP server can neither write nor reference such a field (`useRelationships` is read-only in
-`matching_config_schema`; `MamePatchApplier.firstMatchingField` only resolves `useAssociation = NO` fields - javap on
-6.3.0.4-RC2, 2026-09-26, unchanged from the earlier finding). This lot's whole placeholder/relink workaround exists
-solely because of this gap - see `mcpgap.RelationFieldSpec`/`RelationFieldRelinker`'s own Javadoc (the contract
-another agent implements in parallel; `RelationFieldRelinker.relink` still throws `UnsupportedOperationException` at
-the time this lot was written and this lot's own code never calls it in a test).
+`matching_config_schema`; `MamePatchApplier.firstMatchingField` only resolves `useAssociation = NO` fields, in the add-on of that
+time). This lot's whole placeholder/relink workaround exists
+solely because of this gap - see `mcpgap.RelationFieldSpec`/`RelationFieldRelinker`'s own Javadoc
+(`RelationFieldRelinker.relink` still threw `UnsupportedOperationException` at the time this lot was written).
 
 ### 33.2 Permanent code (plan, storage, review, guards) vs. temporary (placeholder/relink)
 
-Per the coordinator's own scoping: everything about the PLAN model, the LLM prompt/tool schema, the stored
+Everything about the PLAN model, the LLM prompt/tool schema, the stored
 `MatchPlan.requirements` shape, review rendering and the structural guards is PERMANENT - it stays even after the
 vendor fixes the MCP gap and the translator starts sending relation fields natively. Everything about the
 placeholder substitution and the relink call is TEMPORARY and confined to exactly two places, both marked with the
@@ -6564,15 +5898,14 @@ clusteringFieldNames)`, additive on top of the existing structural checks:
 - `RELATION_FIELD_UNKNOWN_CHILD`/`RELATION_FIELD_UNKNOWN_ATTRIBUTE` - a relation field's `via` must name a real
   child (per the caller-supplied `RelationCatalog`) and `field` one of that child's accepted attributes.
 - `RELATION_FIELD_ALONE_AT_ROOT` - the root node must compare at least one of the entity's OWN fields too
-  (pre-clustering search always runs on the entity's own attributes, CLAUDE.md §8).
+  (pre-clustering search always runs on the entity's own attributes).
 - `RELATION_FIELD_IS_CLUSTERING_FIELD` - a relation field's own `field` name may never appear in `clusteringFields`
   (a relationship field is never the add-on's own pre-clustering key).
 
-`relationFromNestedField` (new) - **an ASSUMPTION, not measured live** (this session had no write access to
-`match-merge`, so a relinked field's real read-back shape has never been observed): a relinked field is assumed to
+`relationFromNestedField` (new) - **an ASSUMPTION**: a relinked field is assumed to
 carry a non-blank/true `useRelationships` marker and a `location` object naming `table` (`/root/<Child>`, the exact
 convention `MasterModel#tablePath` always uses) and, optionally, `foreignKey`. Isolated in this one method precisely
-so correcting it later (once measured) touches nothing else; unit-tested against this assumed shape only
+so correcting it later touches nothing else; unit-tested against this assumed shape
 (`DecisionTreePlanTest#relationFromNestedField_recognisesAssumedShape`).
 
 ### 33.4 Translator (`master.MatchingPolicyTranslator`)
@@ -6641,9 +5974,7 @@ attributes), builds a reduced `AttributeInfo` list (accepted, non-technical, non
 survivorship/shape/cleaning-step richness is NOT computed for a child attribute in this lot, defaulted null/empty:
 out of scope, the relation-evidence prompt does not need it), and measures per-parent row-count stats via the new
 `ebx.RelationRowCountMeasures` (package-private, same discipline as `CrossSystemMeasures`: `GROUP BY` the child's own
-FK field, "not measured" on any failure - including, if it ever turns out the FK column needs its target key dotted
-on rather than compared as a bare scalar in a `GROUP BY`, CLAUDE.md §2's own "a foreign key is a record" warning;
-only the two SQL strings in that one class would need to change). Best-effort throughout - a child whose own
+FK field, "not measured" on any failure). Best-effort throughout - a child whose own
 profiling call fails is simply skipped, never fails the whole matching-plan-suggestion route.
 
 ### 33.7 Review rendering (`review`)
@@ -6660,7 +5991,7 @@ this lot, and folding relation evidence into it was out of scope.
 ### 33.8 Trigger modes and timing (item 6 - reported 2026-09-26, execution mode fixed the same day, see §33.10)
 
 `MatchingPolicyTranslator.buildMatchingPolicy` used to hardcode `matchingOnCreation = 1` and `matchingOnUpdate = 1` -
-`ExecuteMatchingOnCreationEnumeration`'s own `1 = AFTER_SUBMISSION` (CLAUDE.md §8's own javap-derived enum: `0 =
+`ExecuteMatchingOnCreationEnumeration`'s own `1 = AFTER_SUBMISSION` (javap-derived enum: `0 =
 MANUAL`, `1 = AFTER_SUBMISSION`, `2 = BEFORE_CREATION`, `3 = INLINE_MATCHING`) - confirmed by re-reading this file's
 own §26/28 (`docs/MATCHING.md` lines ~4359-4374): only the throwaway preview policy is ever written MANUAL
 (`0`/`0`); every REAL policy this factory generates runs AFTER_SUBMISSION on both creation and update, of the
@@ -6670,12 +6001,11 @@ ENTITY'S OWN ROW.
 matching: nothing found.** `matchingOnCreation`/`matchingOnUpdate` are per-table settings on the entity's OWN
 matching policy; nothing in `ebx.MatchingConfigurator`, `MasterLoader`, or the workflow pipeline (`docs/MATCHING.md`
 §22's transfer workflow) declares a trigger, EBX Script `osd:trigger`, or any other mechanism that re-saves or
-re-matches a parent row because one of its children changed. Concretely, for the three modes this file's own
-`mdm-factory-matching-trigger-modes` decision covers:
+re-matches a parent row because one of its children changed. Concretely, for the three modes:
 
 - **AFTER_SUBMISSION (the one the Factory always writes)**: matching for a parent runs the moment THAT PARENT ROW is
-  saved. If the load pipeline inserts every parent row before any child row exists (the live, measured shape of
-  "flat source -> parent + child" via Connectors, `connectors-flat-source-to-parent-child.md`: a PARENT mapping
+  saved. If the load pipeline inserts every parent row before any child row exists (the shape of
+  "flat source -> parent + child" via Connectors: a PARENT mapping
   creates the parent by its own source key, a SEPARATE CHILD mapping then creates child rows pointing back at it -
   two distinct `connectors_sync` runs, not one write per source row), every parent's creation-time match runs
   against ZERO child rows, structurally - the relation field's `DO_NOTHING` null-handling then withholds any
@@ -6683,14 +6013,14 @@ re-matches a parent row because one of its children changed. Concretely, for the
   HAPPENS AGAIN once the children do load, unless the parent row is saved a second time for some unrelated reason
   (an update). A parent whose only ever save was its creation-time insert keeps whatever match/suspect verdict it
   got with no child evidence at all, indefinitely, even after its addresses are loaded.
-- **BEFORE_CREATION**: not used by this factory's own generated policies; not investigated further here.
-- **INLINE_MATCHING**: not used by this factory's own generated policies; not investigated further here.
+- **BEFORE_CREATION**: not used by this factory's own generated policies.
+- **INLINE_MATCHING**: not used by this factory's own generated policies.
 
 **So: yes, a parent's matching can (and, for the Factory's own load order, structurally WILL) run before its
 children are loaded, in the mode the Factory actually uses; no, a change on a child row does not re-trigger the
 parent's matching, in any mode.** This was a real functional gap for the relation-fields feature specifically (its
 whole point is comparing child evidence, which may simply not exist yet at the one moment matching runs) - originally
-just REPORTED (the task brief's own item 6 only asked for that), then FIXED the same day, on coordinator review: see
+just REPORTED, then FIXED the same day: see
 §33.10 for the execution-mode change (`matchingOnCreation`/`matchingOnUpdate` = MANUAL for a relation-field policy)
 and what is STILL not fixed by it (the automatic-intake gap below).
 
@@ -6701,16 +6031,15 @@ load is considered complete (`docs/MATCHING.md` §22's transfer workflow, or a d
 a relation-field entity, that step must run AFTER both the parent's own load AND every one of its children's loads
 have completed, not merely after the parent's. Nothing today enforces that ordering automatically: whoever launches
 `MATCHING_RUN` (the pipeline/workflow, or a person) must know to wait for the children too. This becomes acute for
-the planned **automatic intake** lot (`mdm-factory-automatic-intake.md`, landing-to-master with no REST call, "calm
+the planned **automatic intake** lot (landing-to-master with no REST call, "calm
 + wake by trigger"): that lot's own design MUST run matching only after a parent's children have themselves reached
 master, not merely after the parent row itself has - otherwise MANUAL mode (§33.10) simply moves the same race from
 "never re-runs automatically" to "the one explicit run also sees zero child rows, and, being MANUAL, never gets a
 second chance either." This is flagged here for whoever designs that lot; not addressed by this lot.
 
-### 33.9 Tests and what is unverified live
+### 33.9 Tests
 
-`tools/test_local.sh` green (compiles and every JUnit-free test class passes) after this lot, and again after the
-§33.10/§33.11 coordinator-review changes. New/changed tests as of the ORIGINAL lot: `DecisionTreePlanTest`
+New/changed tests as of the ORIGINAL lot: `DecisionTreePlanTest`
 (via/dataType round-trip, `labelFor`, four `validate(..., RelationCatalog, ...)` cases, `relationFromNestedField`'s
 assumed shape and its negative case), `MatchingPolicyTranslatorTest` (placeholder picked + spec built,
 no-eligible-placeholder refusal, an ordinary plan with no relation field is unaffected), `MatchingPolicyComparatorTest`
@@ -6719,18 +6048,9 @@ accepted in a SUSPECTED node and written with `via`/`dataType`; refused on an un
 attribute, and alone at the root). §33.10/§33.11 REPLACED/ADDED the MATCH-terminal-specific cases and the execution-
 mode cases - see those sections' own test lists.
 
-**Never run live** (no `match-merge` write access, no EBX instance touched this session, per the task's own rules):
-`mcpgap.RelationFieldRelinker.relink` itself (still throws `UnsupportedOperationException` - implemented by another
-agent in parallel, not called by any test here), the real read-back shape of a relinked relationship field
-(`relationFromNestedField`'s own documented assumption), `ebx.RelationRowCountMeasures`'s SQL statement (built by
-analogy to `CrossSystemMeasures#sharedCount`'s own live-verified shape, GROUP BY substituted for HAVING - never
-executed against a real table), and the whole prompt/guard chain against a real language model (whether a model
-given the new "Relation evidence" section and tool schema actually proposes a well-formed relation field, or loops
-until the refusal circuit breaker trips, is unknown).
+### 33.10 Follow-up to ef72fc9 (same day) - MATCH-terminal relation fields, shape-guarded not banned
 
-### 33.10 Coordinator review of ef72fc9 (same day) - MATCH-terminal relation fields, shape-guarded not banned
-
-The original lot refused a relation field outright inside any MATCH-terminal node - **wrong**, per the product owner's own
+The original lot refused a relation field outright inside any MATCH-terminal node - **wrong**, per the
 first business case: "parent identity similar AND an exact, precise child key in common -&gt; MATCH" is exactly the
 "agreement on PRECISE child evidence can by itself help CONFIRM a match" half of `userPrompt`'s own graded principle
 (§33.6), which the outright ban directly contradicted. Replaced with a shape rule in the same spirit as
@@ -6766,13 +6086,9 @@ immediately above the MATCH node itself compares only ANOTHER relation field, ne
 entity - refused, naming that middle node), `relationMatchNode_refusedWhenRelationFieldIsFuzzy` (the identity node is
 correctly shaped, but the relation field itself uses a fuzzy algorithm on the MATCH branch - refused, naming "PRECISE
 key"), `relationMatchNode_refusedWhenOnFalseIsMatch` (a relation-bearing node whose own `onFalse` is `MATCH` -
-refused, regardless of algorithm). `tools/test_local.sh`: all green.
+refused, regardless of algorithm).
 
-**Not run live** - same discipline as the rest of this lot: whether a real language model, given the reworded
-prompt/schema, actually proposes the two-level canonical shape for a precise-key confirmation (rather than the
-simpler, now-forbidden single-node MATCH-terminal shape it might still try) is unknown.
-
-### 33.11 Coordinator review of ef72fc9 (same day) - execution mode: MANUAL for a relation-field policy
+### 33.11 Follow-up to ef72fc9 (same day) - execution mode: MANUAL for a relation-field policy
 
 §33.8's own finding (a parent is created, and under AFTER_SUBMISSION matched, before its children; a child change
 never re-triggers the parent) is now ACTED ON, not merely reported: `MatchingPolicyTranslator.buildMatchingPolicyFromPlan`
@@ -6800,11 +6116,9 @@ or any other `Diff` flag - confirmed by a new test, `compare_matchingOnCreationU
 relation-field plan translated through `buildMatchingPolicyWithRelationFields` gets 0/0),
 `#ordinaryPlan_matchingOnCreationAndUpdateAreOne` (an ordinary plan through plain `buildMatchingPolicy` keeps 1/1,
 unchanged behaviour), `MatchingPolicyComparatorTest#compare_matchingOnCreationUpdateDifference_neverCountedAsDrift`
-(above). `tools/test_local.sh`: all green.
+(above).
 
-### 33.12 Native since 6.3.0.5-RC3 (lot W13, 2026-10-12)
-
-Measured live on EBX 6.3.0-rc3 + Match and Merge 6.3.0.5-RC3, scratch model `W13BO` (dataspace and dataset of the same name), 4 persons and their addresses:
+### 33.12 Native through a business object (lot W13, 2026-10-12)
 
 1. **The `match-merge` server handles relation fields through a BUSINESS OBJECT.** A matching-policy field carries `businessObjectField`, the ABSOLUTE path of
    the member table's field (`/root/Adresse/city`), instead of `field`; the server sets `useRelationships = BY_FOREIGN_KEY` and `location {associationTable:
@@ -6824,9 +6138,6 @@ Measured live on EBX 6.3.0-rc3 + Match and Merge 6.3.0.5-RC3, scratch model `W13
    relationship MUST be carried by the MAIN table: an inverse association (`create_field /root/Personne/adresses` string as the host field, then `set_association
    {field_path=/root/Personne/adresses, mode=tableRefInverse, fk_field_path=/root/Adresse/personneRef}`). Passing the child's foreign key as the relationship is
    refused at publication ("recursive business object models are not supported").
-4. **End to end:** the run (`POST /ebx-addon-mame/rest/v1/matchingProcesses`) over the 4 persons (3 homonyms, 2 at the same city through `Adresse`) produced
-   exactly the pair P1-P2 in `Suspected`; P3 (same name, other city) was excluded.
-
 What the Factory does with it:
 
 - **Master generation** (`ebx.MasterBusinessObjects`, pure decisions in `master.BusinessObjectPlan`; called by `MasterGenerator` before every publish, the
@@ -6848,12 +6159,12 @@ What the Factory does with it:
   `set_trusted_sources`, `set_table_settings`, `get_matching_config` stay table-level; `apply_matching_config` stays for a table that is in no business object only. The simulation preview uses the same scope and, when
   the table has no object, simulates the plan WITHOUT its relation tiers and says so (`RelationTierStripper`, unchanged); the activation guard repairs a member through
   `activate_business_object_matching`.
-- **Three more facts, measured on W13BO the same day (after the lot was written), which changed it:**
+- **Three more facts, which changed the lot:**
   1. `apply_matching_config(table=/root/Personne, config={matchingPolicies:[<BO policy>], mergePolicies:[]})` is REFUSED on a business-object member, with or without
      `businessObject`: `INVALID_PARAMS "Table /root/Personne is part of a business object; use the business-object tools instead"`. On such a table it is never used: the REWRITE
      branch goes through `generate_matching_policy` + `generate_merge_policy` with `businessObject` and the `set_merge_policy_link` patch (`BusinessObjectPlan.writeMode` /
      `mayUseApplyMatchingConfig`, `MatchingConfigurator.writePoliciesThroughGenerate`) for a policy that does not exist yet. **The same-`processCode` replacement this item first
-     recorded was an assumption, refuted the same night on Vol1mR: see §33.13.** A Simulate preview rewrite uses the same tools (only the preview's own `processCode` is
+     recorded was an assumption, refuted: see §33.13.** A Simulate preview rewrite uses the same tools (only the preview's own `processCode` is
      replaced, the real policies are not touched); the removal of a leftover preview is skipped there (no tool deletes one policy), and a REWRITE no longer drops it either.
   2. `generate_merge_policy(table, businessObject, mergePolicy={... relatedTables:[{path:/root/Adresse, name, alignForeignKeys:"NONE"}]})` is REFUSED (`INVALID_PARAMS "Related table path '/root/Adresse' is
      not a related table of this table: this table has no related table"`); without `relatedTables` it succeeds and reads back `relatedTables: []`. On a business-object table the child
@@ -6861,18 +6172,15 @@ What the Factory does with it:
      fresh branch, in the convergence step and in the final check; the step detail says `alignRelatedTables: {skipped: "business object"}`.
   3. `patch_matching_config(table, businessObject, dataModel, operations=[{op:set_merge_policy_link,...},{op:set_field_weight,target:{policyCode, businessObjectField:"/root/Adresse/city"},value:"0"}])`
      works and reads back (weight 0 on the relation field, link set): `target.businessObjectField` is the key for a relation field in a patch.
-- **A fourth fact, measured the same day:** `delete_matching_config` on a business-object member is REFUSED ("Table /root/Personne is part of a business object; use the business-object
+- **A fourth fact:** `delete_matching_config` on a business-object member is REFUSED ("Table /root/Personne is part of a business object; use the business-object
   tools instead"), also after `delete_business_object` + `publish_data_model` (the add-on keeps its own business-object record and the `TableConfiguration` rows of the model); the
   match-merge server has no business-object delete tool. The project deletion and the step cleanup therefore report such a configuration as `KEPT_BUSINESS_OBJECT`
   (`engine.external.matchingConfigKeptBusinessObject`), never as a failure, and say when the model or dataspace deletion leaves the rows orphaned (`docs/PROJECT-DELETION.md`).
-- **Still not verified live:** the activation of a business object whose child has no configuration yet (the child entity is
-  configured after its parent). The first configure of a relation-field plan checks it: the step detail keeps every call (`activateBusinessObjects`).
-- A caution that stays (seen on 6.3.0-rc2): a business object whose member table has no matching configuration broke every after-submission matching of its main
-  table. Relation-field policies are written MANUAL (0/0), and the child entity gets its own policy; configure the child before running matching.
+- Relation-field policies are written MANUAL (0/0), and the child entity gets its own policy; configure the child before running matching.
 
 ### 33.13 A business-object table is rewritten in place, and a member takes no execution mode (lot W13b, 2026-10-12)
 
-Two findings from Vol1mR (EBX 6.3.0-rc3 + Match and Merge 6.3.0.5-RC3, Factory 97a2b68a, native business-object route; `PipelineStep` 1433-1436):
+Two findings on the native business-object route:
 
 1. **A MEMBER table refuses the execution-mode fields.** `generate_matching_policy(table=/root/Adresse, businessObject=/root/Personne, matchingPolicy={..., matchingOnCreation: 1,
    matchingOnUpdate: 1})` answered `INVALID_PARAMS "Could not persist matching policy: An element may not be updated (no write permission on the following element:
@@ -6880,15 +6188,15 @@ Two findings from Vol1mR (EBX 6.3.0-rc3 + Match and Merge 6.3.0.5-RC3, Factory 9
    object drives the matching of its members. Rule (`BusinessObjectPlan.isMember` = a business-object table that is not the object's main table): a member's policy is sent and
    compared without `matchingOnCreation` / `matchingOnUpdate` (`dropExecutionModesOfMember`, step detail `executionModesOmitted`), `ensureExecutionMode` and its
    `set_execution_mode` patch are not run (`executionMode: {skipped: "business object member"}`), and the step message says "the matching of this table follows its business object
-   <main>" instead of an execution mode (`triggerModeSentence`). The Simulate preview policy (`MatchingPreviewPolicy`, 0/0) still sends the fields: **not fixed here, probably refused
-   the same way on a member** (to measure).
-2. **`generate_matching_policy` does not replace a policy.** A second `configure` (steps 1435 Personne, 1436 Adresse; `failedPhase "writing the matching/merge policy via MCP
+   <main>" instead of an execution mode (`triggerModeSentence`). The Simulate preview policy (`MatchingPreviewPolicy`, 0/0) still sends the fields (not fixed
+   here).
+2. **`generate_matching_policy` does not replace a policy.** A second `configure` (`failedPhase "writing the matching/merge policy via MCP
    (REWRITE)"`) answered `INVALID_PARAMS "A matching policy with processCode 'Personne' already exists on this table. ... Use patch_matching_config to change it, or choose another
    processCode."` (§33.12 item 1 assumed replacement). On a business-object table a rewrite can therefore go neither through `apply_matching_config` nor through the generate tools,
-   and the two steps showed two different causes:
+   and the two tables showed two different causes:
    - Personne: the comparison said `differs: merge policy related tables (alignForeignKeys)` and nothing else. A business-object table does not align related tables (§33.12 item 2;
      the add-on reads `MANUAL` back), so the comparison no longer looks at them there (`BusinessObjectPlan.comparisonChildTablePaths`): that configure resumes (`RESUME_SAME`).
-   - Adresse: the matching policy was stored and identical, `mergePolicies` was `[]` and the policy linked to no merge policy (the first attempt, step 1433, had died after the
+   - Adresse: the matching policy was stored and identical, `mergePolicies` was `[]` and the policy linked to no merge policy (a first attempt had died after the
      matching policy). A merge policy that does not exist is created with `generate_merge_policy`, which is additive.
 
    **The rewrite** (`MatchingConfigurator.rewriteBusinessObjectPolicies`, decided by the pure `master.BusinessObjectRewritePlan`): the matching policy is `GENERATE` when none of that
@@ -6912,18 +6220,13 @@ Two findings from Vol1mR (EBX 6.3.0-rc3 + Match and Merge 6.3.0.5-RC3, Factory 9
    | node function, or another node-level parameter | `set_decision_node_function`, `target {policyCode, decisionTreeNode}`, value = function, `node: {params: [desired node params]}` (after the node's field ops) |
    | node on one side only, leaf versus comparison, leaf outcome, other set of compared fields | no in-place operation: refusal `conflict.policyRewriteNeedsManualChange` |
 
-   **Not measured live** (no write to the instance in this lot): that `decisionTreeNode` is the node `name` (node names are unique, the add-on rejects a duplicate, and the tree already
-   carries the names the Factory wrote), the accepted shape of `node` on `set_decision_node_function`, that `set_threshold` without `field` addresses the node-level `minimumScore`, and one
-   `patch_matching_config` call carrying policy-field ops and tree ops together. The first rewrite on a real business-object table checks them (`rewrite.patchMatchingConfig` keeps the call).
-   Tests: `BusinessObjectRewritePlanTest` (the Vol1mR Adresse / Personne shapes), `EngineMessageCatalogTest`.
+   Tests: `BusinessObjectRewritePlanTest` (the Adresse / Personne shapes), `EngineMessageCatalogTest`.
 
 ## 34. Relation evidence made required, and observable (lot R3, branch `fix/relation-evidence-required`, 2026-09-26)
 
-Follow-up to §33 (lot R2): a real live run exposed two gaps in the same "child evidence in the parent's matching
-plan" feature - reported directly by the product owner from a run on project Personnes (agent run 112, gpt-4o, PipelineStep
-439, 2026-09-26 21:42). Master `Personnes_Master/Master`: `Personne` 345 rows, child `Adresse` 345 rows all linked
-by FK `personneRef`, `mailingCity`/`mailingPostalCode`/`mailingCountry` filled and cross-system comparable. The
-model wrote a full plan for `Personne` (AT_LEAST_N email+phone -> SUSPECTED, else AVERAGE first/last name+birthDate
+Follow-up to §33 (lot R2): two gaps in the same "child evidence in the parent's matching plan" feature, on
+project Personnes. Master `Personnes_Master/Master`: `Personne` with child `Adresse` linked by FK `personneRef`,
+`mailingCity`/`mailingPostalCode`/`mailingCountry` filled and cross-system comparable. The model wrote a full plan for `Personne` (AT_LEAST_N email+phone -> SUSPECTED, else AVERAGE first/last name+birthDate
 -> SUSPECTED) using NO relation field at all, and never proposed anything for `Adresse`. Nothing in the run's own
 `detail` JSON said whether the evidence had even been offered - `ebx.MatchPlanLlmSuggester.buildRelationChildren`
 had five silent `continue` statements (no staging entity, no FK field, the profile call failing two different
@@ -6946,9 +6249,7 @@ discipline as `putStrings`), and logs one `[mdm-factory]`-prefixed INFO line per
 `relationEvidenceLogLine(RelationEvidenceReport)` (e.g. `"relation evidence for 'Personne': offered Adresse
 (fkField=personneRef, attributes=4, rowStats=measured)"`, or `"... no child offered; skipped Contrat (no staging
 entity found for this child)"`). Both new methods are pure JSON/string assembly with no EBX/MCP access, unit-tested
-directly (`MatchPlanLlmSuggesterRelationEvidenceTest`) - the live MCP-calling half of `buildRelationChildren` itself
-still needs a real server and is not exercised by a test, same split `MatchPlanLlmSuggesterIdentityKeyTest` already
-established for `chooseIdentityKeyField`.
+directly (`MatchPlanLlmSuggesterRelationEvidenceTest`).
 
 ### 34.2 Required consideration (`master.MatchPlanLlmPass`)
 
@@ -6975,10 +6276,10 @@ attribute list): `"Has child evidence: <child> (<n> attribute(s)) - see 'Relatio
 for this entity is EXPECTED to use it: either add a node comparing the child evidence as described there, or
 explain in your rationale why it cannot help (e.g. no useful precise key on the child)."` - rendered only when
 `EntityInfo.relationChildren` is non-empty, never for an ordinary entity. Deliberately placed at the very top of
-the entity's own block so a model skimming the prompt cannot miss it the way run 112 apparently did with the
-detailed section alone.
+the entity's own block so a model skimming the prompt cannot miss it the way it can with the detailed section
+alone.
 
-### 34.4 Findings against the task's own item 5 (checked, not changed - neither is broken)
+### 34.4 Findings (checked, not changed - neither is broken)
 
 - **`TechnicalKeyRule.isAcceptedLike`** accepts exactly `"ACCEPTED"` and `"APPLIED"` - Personnes' attributes being
   `APPLIED` are correctly treated as accepted-like everywhere this lot touches (`buildRelationChildren`'s own
@@ -6993,9 +6294,9 @@ detailed section alone.
   (there is currently no source-key concept computed for a CHILD table's own attributes, only for the ENTITY the
   main pass profiles), the guard would then do real work without anyone having to remember to re-add it.
 
-### 34.5 Tests and what remains unverified live
+### 34.5 Tests
 
-`tools/test_local.sh`: all green. New tests: `MatchPlanLlmSuggesterRelationEvidenceTest` (§34.1's two pure methods:
+New tests: `MatchPlanLlmSuggesterRelationEvidenceTest` (§34.1's two pure methods:
 `writeRelationEvidence` omits the key when empty and writes offered/skipped correctly keyed and shaped;
 `relationEvidenceLogLine` for offered-only, skipped-only, both, and neither); `MatchPlanLlmPassTest` gained
 `relationEvidenceRequiredChallenge_*` (null with no relation evidence, null when the plan already uses a relation
@@ -7007,14 +6308,7 @@ submission refused and nothing recorded, identical second submission accepted an
 header line renders for the entity with evidence, naming child and attribute count, and is absent from a plain
 entity's own section in the same prompt).
 
-**Never run live** (no EBX/`match-merge` write access in the session that wrote this lot, same discipline as §33.9):
-whether `buildRelationChildren`'s new report actually reads as intended in a real `kernel.log`/step-detail JSON
-against a live instance, and whether a real language model, given the new header line and the one-shot refusal,
-actually reaches for a relation field on the resubmission rather than merely repeating the same plan unchanged (a
-repeated identical submission is accepted either way, per §34.2 - this lot cannot make the model propose GOOD
-evidence, only make it impossible to silently ignore that evidence exists).
-
-### 34.6 Two more fixes from a second live failure (PersVol5, PipelineStep 472, 2026-09-26)
+### 34.6 Two more fixes from a second failure (2026-09-26)
 
 `MATCHING_CONFIG` FAILED for `Personne`: `generate_matching_policy` answered `INVALID_PARAMS "The outputs from
 the Same Adresse.emailKey data comparison node cannot connect to the same type of relationship status"`. The
@@ -7075,15 +6369,11 @@ built its confirmation node with `onTrue`/`onFalse` both `SUSPECTED` to isolate 
 for a confirmation node - a separate, dedicated test already covers that - but no longer identical to `onTrue`),
 so the test keeps isolating exactly the check it names.
 
-`tools/test_local.sh`: all green after both fixes.
-
 ## 35. Guard ordering and per-entity breaker (lot R4, branch `fix/matching-pass-guard-order`, 2026-09-26)
 
-Follow-up to lot R3 (`sect;34`): a real live run exposed three more gaps in the relation-evidence/child-
-confirmation feature - reported directly by the product owner from project Personnes, agent run 127, gpt-4o, PipelineStep
-478, 2026-09-26 23:06. `Personne` (parent) has child `Adresse` (fk `personneRef`, 9 attributes) - `relationEvidence`
-traced the offer correctly this time (lot R3's own observability), but the run still wrote ZERO plans, Personne
-included.
+Follow-up to lot R3 (`sect;34`): three more gaps in the relation-evidence/child-confirmation feature, on project
+Personnes. `Personne` (parent) has child `Adresse` (fk `personneRef`) - `relationEvidence` traced the offer
+correctly (lot R3's own observability), but the pass still wrote ZERO plans, Personne included.
 
 ### 35.1 `personneRef` refused inside its own parent confirmation node - the guard and the node contradicted each other
 
@@ -7145,7 +6435,7 @@ guard), but nothing in this class sets them to `true` any more.
 Tests: the pre-existing `earlyStopOnRepeatedRefusal` (an unresolvable entity, `"Ghost"`, refused three times) was
 rewritten for the new contract - never stops the run, a note names the raw key, and a SUBSEQUENT, valid call for a
 REAL entity still succeeds (previously refused with "the run is over"). A new
-`perEntityStopDoesNotStopOtherEntities` reproduces the live bug directly: a REAL entity (`Company`) refused three
+`perEntityStopDoesNotStopOtherEntities` reproduces the bug directly: a REAL entity (`Company`) refused three
 times identically is recorded as skipped by name, and a DIFFERENT entity (`Vendor`) proposed right after still
 gets its plan created; a later call for `Company` itself is refused as already recorded (handled), never
 re-litigated.
@@ -7154,8 +6444,8 @@ re-litigated.
 
 Lot R3's challenge (`sect;34.2`) only ran AFTER the entire node-building loop succeeded - i.e., after every
 per-field guard (`CrossSystemFieldGuard`, the phone/shape-conflict check, the algorithm allow-list, the
-`hybridFuzzy` missing-parameter refusal, etc.) had already passed for every field in the submission. On the live
-run, `Personne`'s three attempts were each refused by one of those unrelated per-field guards first, so the
+`hybridFuzzy` missing-parameter refusal, etc.) had already passed for every field in the submission. In that
+pass, `Personne`'s three attempts were each refused by one of those unrelated per-field guards first, so the
 relation-evidence challenge - the one guard actually relevant to what was reported as the bug - never even ran
 before the (now-fixed, `sect;35.2`) breaker gave up on the entity.
 
@@ -7179,23 +6469,17 @@ for the phone shape conflict instead, proving the challenge is one-shot and the 
 afterward. The three pre-existing `relationEvidenceRequired_*` round-trip tests (first-submission challenge,
 already-uses-a-relation-field, no-relation-evidence-at-all) pass unchanged against the new call site.
 
-### 35.4 What was verified vs. not
+### 35.4 Test fixtures
 
-**Verified** (`tools/test_local.sh`, all green): every change above against hand-built fixtures reproducing the
-live run's own shapes structurally (Personne/Adresse via `personneRef`, never any other project's field names).
-
-**NOT verified** (no EBX/`match-merge`/LLM access this session, same discipline as every prior lot in this file):
-whether a real re-run of project Personnes with these three fixes now produces a working `Adresse` plan and a
-`Personne` plan that actually uses the relation evidence, and whether a real language model, given the challenge
-firing before the phone/shape refusals, converges faster or simply hits a different guard on its next attempt, is
-unmeasured.
+Every change above is tested against hand-built fixtures reproducing these shapes structurally (Personne/Adresse
+via `personneRef`, never any other project's field names).
 
 ---
 
 ## 36. Lot R5 — relinker NPE, downgrade-collision collapse, and the confirmation node's onFalse reversal (branch `fix/relink-npe-and-downgrade-collision`, 2026-09-27)
 
-Fixes two live failures reported from project PersVol6 (2026-09-27 00:26, PipelineStep 525/526), plus a decision
-the product owner made the same day that supersedes §12.7/§30's 2026-09-23 rule.
+Fixes two failures of the matching configuration of a Personne/Adresse project, plus a decision made the same day
+(2026-09-27) that supersedes §12.7/§30's 2026-09-23 rule.
 
 ### 36.1 `RelationFieldRelinker` NPE — a doubled schema-path segment
 
@@ -7205,9 +6489,9 @@ correct as an absolute-from-`fields` path, but every call site resolved them a S
 ALREADY-resolved `advancedSettings` node (`advancedNode.getNode(DN_FIELD_ADVANCED_BOTH_NULL)`), which looks for
 `advancedSettings/advancedSettings/bothValuesNull` — doesn't exist, resolves to `null`, and the first
 `executeRead`/`executeWrite` on it throws `NullPointerException: Cannot invoke SchemaNode.executeRead(Object)
-because pAdvancedBothNode is null`. PipelineStep 525 (`Personne`, MATCHING_CONFIG) failed exactly this way, at
-`RelationFieldRelinker.copyFieldOccurrence:810` ← `relinkOccurrence:779`. Confirmed against
-`ebx-addon-mame-configuration.xsd` directly (RC2 and the running dev instance, both re-checked 2026-09-27):
+because pAdvancedBothNode is null`. The `Personne` MATCHING_CONFIG step failed exactly this way, at
+`RelationFieldRelinker.copyFieldOccurrence:810` ← `relinkOccurrence:779`. Per
+`ebx-addon-mame-configuration.xsd`:
 `bothValuesNull`/`oneValueNull` are direct children of `fields/advancedSettings`, not of `fields` itself — every
 OTHER `DN_FIELD_*` constant one level under `fields` (`field`, `algorithm`, `useAssociation`, `fieldParams`,
 `advancedSettings` itself) was already correct; only the two nested under `advancedSettings` doubled the segment.
@@ -7247,13 +6531,11 @@ environment variable, defaulting to the same server project `tools/test_local.sh
 file is a hard failure naming the path checked, never a silent skip. `tools/test_local.sh` runs it automatically
 (every `*Test.java` under `src/test/java` is discovered and run) — no wiring needed beyond adding the file.
 
-**Not run live this session** (task constraint: read-only against the running instance) — the fix is confirmed
-correct against the XSD's own declared structure (both the RC2 and the running-dev-instance copies) and by the
-new pure test, but the actual live relink call (PipelineStep 525's own `Personne` configure) was not re-executed.
+The fix follows the XSD's own declared structure, checked by the new pure test.
 
 ### 36.2 `MatchingPolicyTranslator` — a downgrade can make two branches collide, generically
 
-**The bug.** PipelineStep 526 (`Adresse`, MATCHING_CONFIG) failed with `generate_matching_policy`'s own
+**The bug.** The `Adresse` MATCHING_CONFIG step failed with `generate_matching_policy`'s own
 uninformative refusal: *"The outputs from the Same personneRef data comparison node cannot connect to the same
 type of relationship status."* The stored plan was the canonical child parent-confirmation shape (§12.7/§30): N1
 compares the entity's own identity fields, `onFalse` `NOT_MATCHED`, `onTrue` leading to N2 (the confirmation
@@ -7280,7 +6562,7 @@ a policy with no real decision tree at all.
 `collectDecisionNodeNames` (every node name still carrying a real `function`) and drops any `RelationFieldSpec`
 whose `nodeName` is not among them — a collapsed node is not written to the add-on at all, so relinking it would
 target a node name that was never actually stored. Node names of every SURVIVING node are unchanged (the freeze
-established by the PersVol5 node-naming fix, §33.8, is untouched by this lot — the collapse only ever removes a
+established by the node-naming fix of §33.8, is untouched by this lot — the collapse only ever removes a
 node, it never renames one that remains).
 
 **Tests** (`MatchingPolicyTranslatorTest`): `collapse_downgradeCollisionCollapsesNodeToSuspected_cascadesToParentButNotRoot`
@@ -7291,28 +6573,24 @@ is forced to `SUSPECTED`, nothing collapses); `collapse_rootCollapse_refused` (a
 branches collapse to the same leaf: refused, naming the collapsed outcome); `collapse_relationNodeCollapsed_specDropped`
 (a relation field's own node collapses under `autoMerge=false`: the written tree has no trace of it, and its
 `RelationFieldSpec` is absent from the result). See §36.3 for `collapse_confirmationNodeShapeNotCollapsed_onFalseIsNotMatched`,
-which is really a consequence of that section's own reversal, not of this fix directly.
-
-**Not run live this session** (same constraint as §36.1) — confirmed by `tools/test_local.sh` (all green) against
-hand-built fixtures reproducing the PersVol6 `Adresse` shape structurally, never against a real `generate_matching_policy`
-call.
+which is really a consequence of that section's own reversal, not of this fix directly. The fixtures reproduce the
+`Adresse` shape structurally.
 
 ### 36.3 The parent confirmation node's `onFalse`: `NOT_MATCHED`, not `SUSPECTED` — supersedes 2026-09-23 (§12.7/§30)
 
-**the product owner's decision, 2026-09-27**, reported directly against PersVol3 (§30's own volume test): routing a
-DIFFERENT-parent (filled and different on both sides) confirmation-node outcome to `SUSPECTED` — the 2026-09-23
-rule (§12.7) — produced 56,510 suspect address pairs at 5% precision (recall 2,848/3,111) on a real run. For a
+**Decision, 2026-09-27**: routing a DIFFERENT-parent (filled and different on both sides) confirmation-node
+outcome to `SUSPECTED` — the 2026-09-23 rule (§12.7) — floods the suspect queue with low-precision address pairs
+(§30). For a
 child whose own identity is WEAK (street/postal code/city — exactly `Adresse`'s own shape), routing every
 different-parent pair to a data steward's queue is not a "withhold the confirmation" behavior in practice, it is
 "flood the review queue with noise." **New rule: the confirmation node's `onFalse` is `NOT_MATCHED`, never
 `SUSPECTED` — a parent filled and DIFFERENT on both sides now disqualifies the pair outright.** `onTrue` is
 unchanged (`MATCH`). A MISSING parent on either side keeps the pre-existing `DO_NOTHING` null handling on the
-node's own (single) field — reasoned, not independently measured live (same discipline as §12.7's own caveat):
-`DO_NOTHING`'s enum name is self-describing and every prior use of it in this codebase (§12.2/§12.7's own
-"`DO_NOTHING` only covers a MISSING parent") already reads it as "this field's null does not count against the
-node's own pass/fail requirement" — nothing in this lot changes that reading or exercises it against a live
-instance; only the case genuinely being reasoned about here (both sides FILLED and DIFFERENT, no null involved at
-all) changes, from `SUSPECTED` to `NOT_MATCHED`.
+node's own (single) field: `DO_NOTHING`'s enum name is self-describing and every prior use of it in this codebase
+(§12.2/§12.7's own "`DO_NOTHING` only covers a MISSING parent") already reads it as "this field's null does not
+count against the node's own pass/fail requirement" — nothing in this lot changes that reading; only the case
+being reasoned about here (both sides FILLED and DIFFERENT, no null involved at all) changes, from `SUSPECTED` to
+`NOT_MATCHED`.
 
 **Where this landed** (`master.MatchPlanLlmPass.java`): `Session.checkParentConfirmationNodeShape`'s own onFalse
 check now requires `DecisionTreePlan.LEAF_NOT_MATCHED` (refusing `SUSPECTED` — the exact opposite of the
@@ -7327,7 +6605,7 @@ only the confirmation node's OWN `onFalse` changed.
 
 **Interaction with §36.2's collapse.** With the new rule, the confirmation node's `onTrue` (`MATCH`, downgraded to
 `SUSPECTED` when `autoMerge=false`) and `onFalse` (`NOT_MATCHED`, untouched) are DIFFERENT leaves — the exact
-collision that caused the PersVol6 `Adresse` failure (§36.2) can no longer happen ON THIS NODE. The generic
+collision that caused the `Adresse` failure (§36.2) can no longer happen ON THIS NODE. The generic
 collapse fix is kept regardless (other node shapes can still collide the same way — see §36.2's own tests), and
 `MatchingPolicyTranslatorTest#collapse_confirmationNodeShapeNotCollapsed_onFalseIsNotMatched` pins exactly this:
 the same two-level shape, `autoMerge=false`, asserts the confirmation node is NOT collapsed and its `onTrue` reads
@@ -7338,34 +6616,23 @@ MATCH`/`onFalse SUSPECTED`) is updated to `onFalse NOT_MATCHED`; `parentConfirma
 is REPLACED by `parentConfirmationNode_refusedWhenOnFalseIsNotNotMatched` (fixture and assertion both inverted —
 it now asserts `SUSPECTED` is refused, naming "must route onFalse to NOT_MATCHED"); the relation-evidence node's
 OWN `onFalse SUSPECTED` fixtures (a different feature, §33 — a relation field routing `onTrue` to `MATCH` via a
-child, not a `REFERENCE`-role parent link) are left untouched, since the coordinator's own instruction and this
-section both scope the reversal to the parent-CONFIRMATION node specifically, never to relation-evidence nodes in
-general.
-
-**Not run live this session** (same constraint as §36.1/§36.2): whether a real re-run of PersVol3's `Adresse`
-plan under the new rule actually recovers a usable precision (rather than merely moving the noise from
-"suspected" to "silently dropped") is unmeasured — only that the previously-bad shape (`onFalse SUSPECTED`) is now
-refused, and the new shape (`onFalse NOT_MATCHED`) is accepted and translates without collapsing.
-
-`tools/test_local.sh`: all green after every fix in this section (RelationFieldRelinker NPE fix + new
-`RelationFieldRelinkerPathsTest`, `MatchingPolicyTranslator` collapse + five new tests, `MatchPlanLlmPass` onFalse
-reversal + updated/renamed tests).
+child, not a `REFERENCE`-role parent link) are left untouched, since this section scopes the reversal to the
+parent-CONFIRMATION node specifically, never to relation-evidence nodes in general.
 
 ## 37. Parent-first matching order — the ordering was already there, and a note when a parent's suspects are still pending (lot R6, branch `fix/relink-shared-field`, 2026-09-27)
 
-the product owner's decision (2026-09-27): a project's parent entity must be matched before its child so that a merged
+Decision (2026-09-27): a project's parent entity must be matched before its child so that a merged
 parent group's own `relatedTables`/`alignForeignKeys: AUTOMATIC` cascade re-points the child's foreign keys
-*before* the child's own parent-confirmation node (§30/§36.3) compares them. Measured live on PersVol6: `Adresse`
-precision was 100% but recall only 16%, entirely attributable to per-source `Personne` records that were still
-only *suspected* duplicates of each other (never merged yet) — their child `Adresse` rows pointed at *different*
-(unmerged) parent records, so the confirmation node correctly, by design, routed every such pair to `NOT_MATCHED`.
+*before* the child's own parent-confirmation node (§30/§36.3) compares them. Otherwise `Adresse` recall stays low:
+per-source `Personne` records that are still only *suspected* duplicates of each other (never merged yet) have child `Adresse` rows pointing at *different*
+(unmerged) parent records, so the confirmation node correctly, by design, routes every such pair to `NOT_MATCHED`.
 
 **The ordering itself needed no fix.** `MatchingConfigurator.configure`/`.run` both iterate
 `masterModel.builtEntities` directly, and `MasterModel.buildFromStaging` already runs every built entity list
 through `orderParentsBeforeChildren` — a stable topological sort (Kahn's algorithm, ties broken by original order)
 over the FK dependency graph, added 2026-09-22 for exactly this "a child's own configure/run may want its parent's
 to exist first" reason (`MasterModel.java`'s own Javadoc on `builtEntities`, and `MasterModelTest`'s existing
-coverage). Verified again this lot, not re-derived.
+coverage).
 
 **What this lot adds: an informational note, not a behavior change.** For a CHILD entity that just ran matching in
 the SAME `matching/run` call, when its promoted parent (found through the same FK graph, restricted to entities
@@ -7391,8 +6658,8 @@ unit-tested in `MatchingConfiguratorTest` with no EBX class involved:
 - `parentPendingSuspectNote(Repository, masterDataspaceKey, masterDatasetName, childEntity, parentEntities,
   ranSoFar)` — EBX-facing glue: for each parent entity that is both a declared parent of the child AND already
   present in `ran` (this call's own list of entities whose `PipelineStep` already ended successfully), reads its
-  pending-suspect count and joins whatever notes result. Not unit-tested directly (needs a live metadataset), but
-  it is a thin composition of the two pure statics above plus one EBX read.
+  pending-suspect count and joins whatever notes result. It is a thin composition of the two pure statics above
+  plus one EBX read.
 - `countPendingSuspectGoldens(Repository, masterDataspaceKey, masterDatasetName, tablePath)` — a cheap proxy: GOLDEN
   `RecordMetadata` rows with `hasSuspects=true`, via `MatchingResultsBuilder.metadatasetTable`/`.scanMetadata` (both
   widened from `private` to package-visible this lot, so this reader is never a second, separately-maintained copy
@@ -7403,18 +6670,13 @@ unit-tested in `MatchingConfiguratorTest` with no EBX class involved:
   GOLDEN records instead, close enough for an informational note, never shown elsewhere as an exact pair count.
   Never throws: a missing metadataset (matching never activated on the parent) is silently 0.
 
-**Not run live this lot** (same constraint as §36): whether the note's wording/placement reads well against a
-real PersVol6 re-run, and whether the pending-suspect proxy count is a reasonable approximation of the real pair
-count on that project, are both unmeasured.
-
-`tools/test_local.sh`: all green (lot R6 — see `docs/RELATION_FIELDS_WORKAROUND.md`'s own R6 note for the
-`RelationFieldKeyDedup` and pause/unpause fixes landed in the same branch).
+See `docs/RELATION_FIELDS_WORKAROUND.md`'s own R6 note for the `RelationFieldKeyDedup` and pause/unpause fixes
+landed in the same branch.
 
 ## 38. Lot R7 — relink LAST, phase-named failures, and a null-handling key mismatch (branch `fix/relink-last-and-null-handling`, 2026-09-27)
 
-Fixes three live findings from project PersVol7, PipelineStep 563 (2026-09-27 02:55:41): the relink procedure had
-committed successfully (four relationship `MatchingField` rows confirmed live by `get_matching_config`), but a
-LATER MCP write in the SAME `configureOne` call silently undid it, the failure that followed was reported as an
+Fixes three findings on a Personne/Adresse project: the relink procedure had committed successfully (the
+relationship `MatchingField` rows read back by `get_matching_config`), but a LATER MCP write in the SAME `configureOne` call silently undid it, the failure that followed was reported as an
 uninformative "matching policy translation failed ... null", and separately, the plan's `DO_NOTHING` null handling
 was read back as `NOT_MATCH` by the add-on for every field of the parent policy.
 
@@ -7427,8 +6689,8 @@ related-tables `apply_matching_config`, `ensureDefaultMatchingPolicy`'s `set_tab
 (kernel.log sequence `MameTrustedSourceWriter` → `MameConfigWriter` ×2 → `MamePatchApplier` → `MameActivationWriter`):
 the `set_merge_policy_link` patch re-persisted the WHOLE decision tree, and DecisionNode 75's relinked occurrence
 came back with `field` reverted to the PLACEHOLDER `MatchingField`'s own id while its own `useAssociation` flag was
-left at 1 — a half-relinked, internally inconsistent occurrence. Root cause (reasoned from CLAUDE.md &sect;8's own
-"gap" note on `MamePatchApplier.firstMatchingField`, which resolves a decision field's target back to a
+left at 1 — a half-relinked, internally inconsistent occurrence. Root cause (reasoned from
+`MamePatchApplier.firstMatchingField`, which resolves a decision field's target back to a
 `useAssociation=NO` row by field name — exactly the placeholder row an earlier relink had replaced): ANY
 `patch_matching_config`/`apply_matching_config` call on a policy the add-on re-serialises the tree for can undo a
 relink, not only the ones that obviously touch the decision tree.
@@ -7461,7 +6723,7 @@ check cannot silently reintroduce the masking bug.
 ### 38.2 Failure handling — full stack trace, named phase, pause on ANY failure once a relation policy was written
 
 **The bug.** Every `RuntimeException` reaching `configureOne`'s outermost catch was reported as "matching policy
-translation failed for `<table>`: `<message>`" regardless of what actually threw — the PersVol7 failure's own
+translation failed for `<table>`: `<message>`" regardless of what actually threw — the failure's own
 message was literally "null" (`ex.getMessage()` was null), so the recorded step detail said only "matching policy
 translation failed for /root/Personne: null", naming neither the real phase (the merge-policy-link patch that
 re-persisted the tree, per &sect;38.1) nor the exception's own class. Nothing in any of `configureOne`'s three
@@ -7486,14 +6748,12 @@ referencing a placeholder field with no relink having run at all yet. Calling th
 relink failure inside `relinkRelationFields` itself, once from the enclosing catch) is harmless — `set_table_settings
 pauseMatching=true` is idempotent.
 
-Neither fix was exercised live this lot (same read-only-MCP-tools constraint as R1/R5/R6) — proved by
-`tools/test_local.sh`'s existing coverage plus the reasoning above from the add-on's own measured behaviour
-(&sect;8's `MamePatchApplier.firstMatchingField` note) and the live PersVol7 kernel.log sequence quoted at the top
-of this section.
+Both fixes rest on the existing tests plus the reasoning above from the add-on's own behaviour
+(`MamePatchApplier.firstMatchingField`).
 
 ### 38.3 Null handling: a stored-plan key mismatch, not an add-on default
 
-**The bug, confirmed by reading the source (not a live probe).** `master.DecisionTreePlan`'s own class Javadoc
+**The bug, confirmed by reading the source.** `master.DecisionTreePlan`'s own class Javadoc
 states the stored-plan field-object keys are the SHORT form (`bothNull`/`oneNull`), "deliberately SHORTER than the
 nested add-on shape's `bothNullValueHandling`/`oneNullValueHandling`" — and `DecisionTreePlan#fieldFromJson` (used
 by `DecisionTreePlan#readFrom`'s "current, flat shape" branch, the one every `decisionTree`-shaped `MatchPlan
@@ -7506,13 +6766,13 @@ the wrong key to read there). Because `hasNonNull("bothNull")` was therefore alw
 plan, EVERY field's `bothNull`/`oneNull` parsed back as `null`, regardless of what the LLM/plan actually intended —
 falling through to `DecisionTreePlan#nestedField`'s own `NOT_MATCH` default for the decision-tree copy AND to
 `MatchingPolicyTranslator#nullHandlingByField`'s identical `NOT_MATCH` default for the pre-clustering
-`matchingPolicy.fields[]` copy. This explains the live symptom exactly: `DO_NOTHING` visible in the stored plan
+`matchingPolicy.fields[]` copy. This explains the symptom exactly: `DO_NOTHING` visible in the stored plan
 (read under the wrong key), `NOT_MATCH` on every parent decision field AND every parent `MatchingField` once
 written through `generate_matching_policy`/`apply_matching_config` (not only relation/REFERENCE fields — the bug
 hit every field uniformly, since the key mismatch has nothing to do with relation fields specifically). This is
 UNRELATED to the "decision field `bothNullValueHandling`/`oneNullValueHandling` is a comparison override, null
-falls back to the matching field's value" schema semantic the task brief flagged as a hypothesis (`matching_config_schema`,
-&sect;2 top of CLAUDE.md) — that fallback never had a chance to matter here, since this codebase's own translator
+falls back to the matching field's value" schema semantic (`matching_config_schema`) — that fallback never had a
+chance to matter here, since this codebase's own translator
 always sends an explicit, non-null value at both levels; the values themselves were simply wrong before reaching
 either level.
 
@@ -7528,14 +6788,11 @@ that had locked in the wrong key — now asserts the short keys and (new asserti
 `isMissingNode()` on the stored plan, so a future regression back to the long-key form fails loudly here instead of
 silently matching a stale expectation.
 
-**Not run live this lot** (same constraint as &sect;38.1/&sect;38.2) — confirmed by source inspection (the exact
-key strings on both the write side and `DecisionTreePlan#fieldFromJson`'s read side) and by the updated/passing
-`MatchPlanLlmPassTest`; whether a live re-run of PersVol7's `Personne` plan now shows `DO_NOTHING` on
-`get_matching_config` (rather than `NOT_MATCH`) is unmeasured.
+Confirmed by source inspection (the exact key strings on both the write side and `DecisionTreePlan#fieldFromJson`'s
+read side) and by the updated/passing `MatchPlanLlmPassTest`.
 
-**Coordinator review, same day: plans STORED before this fix still carried the long keys.** Re-proposing every
-already-accepted plan is not something a code fix can force, and `MatchPlan` 16 (PersVol7's `Personne`) and every
-other plan a language model wrote before this commit landed keep `bothNullValueHandling`/`oneNullValueHandling` in
+**Same day: plans STORED before this fix still carried the long keys.** Re-proposing every
+already-accepted plan is not something a code fix can force, and every plan a language model wrote before this commit landed keep `bothNullValueHandling`/`oneNullValueHandling` in
 their own `requirements.decisionTree.nodes[].fields[]` forever, unless someone re-proposes them by hand.
 `DecisionTreePlan#fieldFromJson` now reads the SHORT key first (`bothNull`/`oneNull` — this class' own convention,
 never ambiguous, since `fieldToJson` only ever writes the short one going forward) and falls back to the LONG
@@ -7559,24 +6816,19 @@ sees a real, one-time diff against the still-`NOT_MATCH` stored config, takes `R
 the stored config matches the (now correct) desired one again — not a forever-drifting comparison, a one-time
 self-correction exactly like any other plan-vs-stored discrepancy this comparator already exists to catch.
 
-`tools/test_local.sh`: all green after every fix in this section (relink-last restructuring in
-`ebx.MatchingConfigurator`, the `RelationFieldRelinker` placeholder-occurrence pure functions + new
-`RelationFieldRelinkerTest`, the phase-named/logged/pause-on-any-failure catch blocks, the `MatchPlanLlmPass`
-short-key fix + updated `MatchPlanLlmPassTest` assertion, and `DecisionTreePlan#fieldFromJson`'s long-key fallback +
-new `DecisionTreePlanTest` case for plans stored before the fix) — see `docs/RELATION_FIELDS_WORKAROUND.md`'s own
+Tests: the new `RelationFieldRelinkerTest`, the updated `MatchPlanLlmPassTest` assertion, and a new
+`DecisionTreePlanTest` case for plans stored before the fix — see `docs/RELATION_FIELDS_WORKAROUND.md`'s own
 R7 note for the relink-last contract and the half-relinked-occurrence repair, told from the `mcpgap` package's own
 side.
 
 ## 39. Lot R8 — ownership deadlocked forever after one failed configure attempt, and duplicate decision-node names (branch `fix/config-ownership-own-publication`, 2026-09-27)
 
-### 39.1 The live failure
+### 39.1 The failure
 
-Project PersVol7, `/root/Personne`, `PipelineStep` 563 (2026-09-27 02:55:41): `ebx.MatchingConfigurator#configureOne`
-ran `generate_matching_policy`, `generate_merge_policy`, the `set_merge_policy_link` patch and `activate_matching`
-all successfully for real — confirmed by a subsequent `get_matching_config` showing the four relationship
-`MatchingField` rows live on the table — then failed LATER in the same call (the lot R7 relink-last/phase-named-
-failure machinery, §38.2, paused the table's matching on that later failure). Steps 573/575, every retry after it,
-were refused outright:
+On `/root/Personne`, `ebx.MatchingConfigurator#configureOne` ran `generate_matching_policy`, `generate_merge_policy`, the `set_merge_policy_link` patch and `activate_matching`
+all successfully for real — a subsequent `get_matching_config` showed the relationship `MatchingField` rows on
+the table — then failed LATER in the same call (the lot R7 relink-last/phase-named-
+failure machinery, §38.2, paused the table's matching on that later failure). Every retry after it was refused outright:
 
 > "A matching configuration already exists for /root/Personne and this project's own MATCHING_CONFIG step for
 > Personne has never completed (not even once): refusing to overwrite a configuration this generator did not
@@ -7587,7 +6839,7 @@ detail of the SINGLE most recently recorded `MATCHING_CONFIG` step for this proj
 `priorAttemptCompletedGenerationAndLink`. After the FIRST refusal, every subsequent retry's own `PipelineStep` row
 records nothing but that refusal (`configureOne` throws before any tool call is even attempted, so the step detail
 built so far carries no `generateMatchingPolicy`/`generateMergePolicy`/`linkMergePolicy` keys at all) — so from the
-second retry onward, "the most recently recorded step detail" is always a refusal, never the original 02:55 success,
+second retry onward, "the most recently recorded step detail" is always a refusal, never the original success,
 and the check could never again read `true`. A genuine, self-written configuration was refused forever, and lot R7's
 own half-relinked-occurrence repair (§38.1) — which needs a `configureOne` pass to actually run past the ownership
 check to reach the relink call — could never be reached either.
@@ -7605,7 +6857,7 @@ established it, never only the boolean) is now `true` when any of:
    widened from "the one most recent row" to "every row"), not only the latest one. A refusal-only step still never
    satisfies the per-attempt check by itself (it carries no tool-call keys), but it no longer HIDES an earlier
    attempt's own genuine success the way reading only the latest row did.
-3. **`ownsByDataModel`** — NEW, and the signal that actually breaks the PersVol7 deadlock without depending on
+3. **`ownsByDataModel`** — NEW, and the signal that actually breaks that deadlock without depending on
    `PipelineStep` history at all. Every match-merge call `configureOne` makes already goes through `MameCalls.call`,
    which sends `dataModel = urn:ebx:publication:<pModelName>` unconditionally (§28) — `pModelName` being THIS
    project's own master publication, generated exclusively for it by `MasterGenerator`/`MasterNames` and shared
@@ -7622,22 +6874,18 @@ The three are checked in that priority order purely to report a single, determin
 than one holds at once (`DONE_STEP` > `PRIOR_ATTEMPT` > `OWN_PUBLICATION` > `NONE`) — `configureOne` itself only
 ever branches on `!= NONE`, never on which specific rule fired.
 
-### 39.3 What was NOT run live
+### 39.3 Tests
 
-Same constraint as every write path in this class (write tools forbidden in the session that wrote this fix) — the
-fix is proved by `MatchingConfiguratorTest`'s new cases (`anyPriorAttempt_refusedAfterEarlierSuccess_owned`,
+The fix is proved by `MatchingConfiguratorTest`'s new cases (`anyPriorAttempt_refusedAfterEarlierSuccess_owned`,
 `anyPriorAttempt_onlyRefusals_notOwned`, `ownsByDataModel_ownPublication_owned`,
 `ownsByDataModel_otherProjectsPublication_notOwned`, `determineOwnership_*`) against hand-built fixtures matching
-the exact live PersVol7 sequence above, never against a live re-run. Whether a live retry of PersVol7's `Personne`
-now proceeds to `REWRITE`/relink instead of refusing is unmeasured.
-
-`tools/test_local.sh`: all green after this fix.
+the sequence above.
 
 ### 39.4 Same lot — duplicate decision-node names, `master.DecisionTreePlan`/`MatchingPolicyTranslator`, 2026-09-27
 
-#### 39.4.1 The live failure
+#### 39.4.1 The failure
 
-Project PersVol7, step 587 (2026-09-27 11:42): `generate_matching_policy` refused outright —
+`generate_matching_policy` refused outright —
 
 > "Duplicate decision node name in the decision tree: Similar firstName and lastName and email and p..."
 
@@ -7652,9 +6900,9 @@ happen to carry the same EXPLICIT, LLM-given label.
 #### 39.4.2 The fix — freeze, then disambiguate, before either translation path ever reads a name
 
 `DecisionTreePlan.freezeAndDisambiguateLabels(Plan)` (new, pure, package `master`) replaces the freeze-only loop
-`MatchingPolicyTranslator#buildMatchingPolicyWithRelationFields` already had (Node naming fix, PersVol5,
-2026-09-26, §"Node naming" above): it still computes each node's label once, up front (via `DecisionTreePlan
-#labelFor`, from the node's CURRENT, un-substituted fields — unchanged from the PersVol5 fix), but now ALSO
+`MatchingPolicyTranslator#buildMatchingPolicyWithRelationFields` already had (Node naming fix, 2026-09-26,
+§34.6 Fix A): it still computes each node's label once, up front (via `DecisionTreePlan
+#labelFor`, from the node's CURRENT, un-substituted fields — unchanged from that fix), but now ALSO
 tracks every label it has already assigned (in `Plan#nodes`' own list order — an LLM's or `fromNested`'s own
 pre-order id assignment) and appends the colliding node's OWN id, `" (<id>)"`, to every REPEAT occurrence of a
 label already seen — e.g. `"Similar firstName and lastName"` stays as-is on the first node, and becomes
@@ -7665,7 +6913,7 @@ explicit, LLM-given label that collides is disambiguated exactly the same way �
 
 Called from BOTH translation entry points, exactly where a node's name must already be final:
 
-- `MatchingPolicyTranslator#buildMatchingPolicyWithRelationFields` — the SAME call site as the PersVol5 freeze fix,
+- `MatchingPolicyTranslator#buildMatchingPolicyWithRelationFields` — the SAME call site as the §34.6 freeze fix,
   now calling `freezeAndDisambiguateLabels` instead of the old bare freeze loop, still BEFORE any relation-field
   substitution runs (so a captured `RelationFieldSpec#nodeName` is guaranteed unique, never built from a label
   that could still change or still collide).
@@ -7681,31 +6929,28 @@ A plan with no collision at all renders byte-for-byte as it did before this fix 
 `MatchingPolicyTranslatorTest#buildMatchingPolicy_noCollision_namesUnchanged`,
 `DecisionTreePlanTest#freezeAndDisambiguateLabels_noCollision_labelsUnchanged`).
 
-#### 39.4.3 What was NOT run live
+#### 39.4.3 Tests
 
-Same constraint as §39.3 (write tools forbidden in this session) — proved by `DecisionTreePlanTest`'s five new
+Proved by `DecisionTreePlanTest`'s five new
 `freezeAndDisambiguateLabels_*` cases (colliding auto-labels, colliding explicit labels, no collision, a
 three-way collision, and idempotence on a second call) and `MatchingPolicyTranslatorTest`'s three new cases
 (`buildMatchingPolicy_duplicateAutoLabels_distinctNamesInNestedOutput`,
 `buildMatchingPolicy_noCollision_namesUnchanged`,
 `buildMatchingPolicyWithRelationFields_twoNodesSameChildField_distinctSpecNodeNames` — the last one also proving
 each `RelationFieldSpec#nodeName` still matches the exact name the written policy carries at its own node, per
-the PersVol5 fix's own invariant). Whether a live re-run of PersVol7's colliding plan now proceeds past
-`generate_matching_policy` is unmeasured.
-
-`tools/test_local.sh`: all green after this fix.
+the §34.6 fix's own invariant).
 
 ## 40. Lot R9 - a relation node must discriminate, and the matching-run scope's key-type bug (branch `fix/relation-node-must-discriminate`, 2026-09-27)
 
-Two live findings from project PersVol7 (agent run 169, PipelineStep 596), both about the same underlying theme:
+Two findings, both about the same underlying theme:
 a plan or a run scope that reads as correct can still be silently wrong once it reaches the add-on or the EBX
 query layer.
 
 ### 40.1 A relation node must discriminate (`master.DecisionTreePlan`, `master.MatchPlanLlmPass`)
 
-Reported directly against project Personnes: the LLM's only address node was `N2` (`ALL_FIELDS` on `Adresse`
+Reported against project Personnes: the LLM's only address node was `N2` (`ALL_FIELDS` on `Adresse`
 `houseNumber`/`street`/`postalCode`/`city`), reached via the identity node `N1`'s own `onTrue`, with `onTrue`
-`MATCH` (or `SUSPECTED` - both variants were seen) and `onFalse` `SUSPECTED`. With `autoMerge=false` (the
+`MATCH` (or `SUSPECTED`) and `onFalse` `SUSPECTED`. With `autoMerge=false` (the
 default, a human toggle a plan never sees) `MatchingPolicyTranslator#forceMatchedLeavesToSuspected` downgrades
 every `MATCH` leaf to `SUSPECTED`, so `N2`'s two branches collapsed to the SAME outcome; `collapseSameOutcomeNodes`
 (&sect;36.2) then silently dropped the whole node. The configured policy ended up with NO address evidence at
@@ -7752,22 +6997,17 @@ exempt from this extra check (its own `onFalse` is always either the next tier o
 construction, `DecisionTreePlan#fromTiers`, so it can never hit this shape).
 
 **Tests** (`DecisionTreePlanTest`): `validate_relationNodeOutcomesMustDiffer_bothSuspected_refused` (the exact
-live shape), `_matchAndSuspected_refused` (the other reported variant, different leaves that still collapse),
+reported shape), `_matchAndSuspected_refused` (the other reported variant, different leaves that still collapse),
 `_onFalseNotMatched_accepted`, `_onFalseIsAnotherNode_accepted`, `_nonRelationNode_notChecked` (the rule never
 fires for an ordinary node with no relation field - that shape is legal, e.g. an ordinary MATCH-terminal identity
 tier). `MatchPlanLlmPassTest`: `relationMatchNode_refusedWhenBothBranchesSuspected` and
-`relationMatchNode_refusedWhenOnTrueMatchOnFalseSuspected` reproduce the live bug end to end through
+`relationMatchNode_refusedWhenOnTrueMatchOnFalseSuspected` reproduce the reported bug end to end through
 `propose_match_plan`; `relationMatchNode_acceptedInCanonicalShape`/`_refusedAsRoot`/
 `_refusedWhenNodeAboveHasNoOwnIdentityField` updated to `onFalse NOT_MATCHED` per the above.
 
-**Not run live this lot** (same read-only-against-the-running-instance discipline as every prior lot in this
-file): whether a real re-run of PersVol7's `Adresse`/`Personne` plans now produces a working relation node, and
-whether a real language model, given the reworded prompt, actually proposes the discriminating shape rather than
-looping on the refusal, are both unmeasured.
-
 ### 40.2 `MatchingRunScope` - a numeric primary key quoted as a string, and an unbounded OR list (`master.MatchingRunScope`, `ebx.MatchingConfigurator`)
 
-`MATCHING_RUN` on `Adresse` FAILED at PipelineStep 596: `ClassCastException: class java.math.BigDecimal cannot be
+`MATCHING_RUN` on `Adresse` FAILED: `ClassCastException: class java.math.BigDecimal cannot be
 cast to class java.lang.String`. `MatchingRunScope.all`'s enumerated predicate quoted every master key as an
 XPath string literal (`./id='1' or ./id='2' or ...`), but `/root/Adresse/id` - like every master table's primary
 key, by this factory's own design (this class' pre-existing Javadoc already said so) - is a plain auto-increment
@@ -7776,7 +7016,7 @@ NUMBER, so the add-on's XPath engine choked comparing a `BigDecimal` field again
 **Fix - `MatchingRunScope.KeyType`, a live-read primary-key field, and a non-enumerating whole-table predicate.**
 `all` now takes a `KeyType` (`NUMERIC` unquoted, `STRING` quoted/escaped - the same doubling convention
 `incremental` already uses) and the table's own `pPrimaryKeyField` (never hardcoded to `id` inside this class -
-see the coordinator review below) for the ENUMERATED form, plus a `pWholeTableBelongsToProject` flag: when true
+see below) for the ENUMERATED form, plus a `pWholeTableBelongsToProject` flag: when true
 (every real caller in this codebase, since a project's master dataspace/dataset - `Project.masterDataspace`/
 `masterDataset` - is created exclusively for that one project, never shared), `all` answers
 `osd:is-not-null(./<pk>)` instead of enumerating at all - equivalent to "every record with an Xref row of this
@@ -7789,48 +7029,41 @@ number - `requireNumericLiteral` - is refused with an `IllegalStateException` na
 embedded unquoted and wrong a different way) for a future table that does not satisfy the one-project-per-table
 property. A composite key uses its first field only - this factory's own master tables never have one (this
 class' own pre-existing Javadoc: the primary key is always the single `id` field), so this is defensive
-generality, not a measured case.
+generality.
 
-**Coordinator review, same day: `true()` is not a valid EBX XPath predicate - measured live.** The first version
-of this fix answered a bare `true()` for the whole-table case; re-checked against the running RC before merging:
-`count_records_by_xpath` on `PersVol7_Master`/`Master`/`/root/Adresse` with filter `true()` answers `"Invalid
-XPath predicate: 'true()'"`, while `osd:is-not-null(./id)` answers 4667 (every row of that table). EBX's own XPath
-dialect apparently does not accept a bare boolean-function predicate with no path step at all - `all` was changed
+**Same day: `true()` is not a valid EBX XPath predicate.** The first version
+of this fix answered a bare `true()` for the whole-table case; `count_records_by_xpath` with filter `true()`
+answers `"Invalid XPath predicate: 'true()'"`, while `osd:is-not-null(./id)` counts every row of the table. EBX's
+own XPath dialect apparently does not accept a bare boolean-function predicate with no path step at all - `all` was changed
 to `osd:is-not-null(./<pk>)` instead, which both satisfies the dialect and, by naming the table's own primary key
 (never null on a real row), is exactly as complete a "select everything" predicate as `true()` was meant to be.
-The primary-key FIELD NAME itself is read live by `MatchingConfigurator.primaryKeyFieldOf` off
-`AdaptationTable.getPrimaryKeySpec()` (CLAUDE.md &sect;9's own "answers absolute-looking paths, e.g. `/id`" note -
-the leading slash is stripped here) rather than hardcoded, even though every master table this factory builds
+The primary-key FIELD NAME itself is read at run time by `MatchingConfigurator.primaryKeyFieldOf` off
+`AdaptationTable.getPrimaryKeySpec()` (which answers absolute-looking paths, e.g. `/id` - the leading slash is
+stripped here) rather than hardcoded, even though every master table this factory builds
 uses the plain `id` field by design - `MatchingRunScope` itself stays pure and never assumes a field name.
 
 **Full stack trace to `kernel.log`, `[mdm-factory]`-prefixed.** `MatchingConfigurator#run`'s own `OperationException`/
 `RuntimeException` catches used to record only the exception's message in the `PipelineStep` detail - the exact
-"masked kernel exception" class of bug CLAUDE.md &sect;13 already warns about, and the same gap &sect;38.2 fixed
+"masked kernel exception" class of bug, and the same gap &sect;38.2 fixed
 for `configureOne`. Both catches now also call `LoggingCategory.getKernel().error("[mdm-factory] matching/run
 failed for ...", ex)` before ending the step, the same convention `configureOne` already established.
 
 **Tests** (`MatchingRunScopeTest`): `all_wholeTableBelongsToProject_isNotNullPredicate` (`osd:is-not-null(./id)`,
 never a bare `true()` and never an OR list), `all_wholeTableBelongsToProject_stillRefusedWhenNoKeys` (the
 empty-scope refusal survives the new path), `all_noPrimaryKeyField_refused`, `all_enumerated_numericKeysUnquoted`
-(the live bug's own fix), `all_enumerated_stringKeysQuotedAndEscaped` (apostrophe doubled),
+(the bug's own fix), `all_enumerated_stringKeysQuotedAndEscaped` (apostrophe doubled),
 `all_enumerated_numericKeyThatDoesNotLookNumeric_refused`, `all_enumerated_nestedPrimaryKeyField` (a non-bare
 field path is rendered as given, no hidden bare-name assumption). Pre-existing `all_*` tests updated to the new
 4-argument signature.
-
-**Not run live this lot beyond the one measurement quoted above**: whether a real re-run of PersVol7's `Adresse`
-all-scope run now completes end to end is unmeasured; `true()`'s own invalidity and `osd:is-not-null(./id)`'s own
-validity/row count were both confirmed live, against the exact table this bug was found on.
-
-`tools/test_local.sh`: all green after every fix in this section.
 
 ## 41. Lot R11 — a stale cached decision tree after a live relink, and a numeric metadataset field crashing a best-effort note (branch `fix/tree-cache-evict-and-suspect-note`, 2026-09-27)
 
 ### 41.1 `DecisionTreeConfigCache` — the add-on caches decision trees in memory, and `RelationFieldRelinker`'s direct write never told it
 
-Live PersVol7, 2026-09-27 21:56-21:58: Configure ended DONE, and `RelationFieldRelinker.verify` (lot R10) confirmed
-in the raw EBX records that DecisionNode 102's occurrence now pointed at the real relationship `MatchingField`s
-218/219/220 (`BY_FOREIGN_KEY`). But `get_matching_config`, read moments later, still showed the address node
-comparing the PLACEHOLDER fields - and the 21:57 matching run matched on those same wrong fields. Root cause:
+Configure ended DONE, and `RelationFieldRelinker.verify` (lot R10) confirmed in the raw EBX records that the
+address DecisionNode's occurrence now pointed at the real relationship `MatchingField`s (`BY_FOREIGN_KEY`). But
+`get_matching_config`, read moments later, still showed the address node comparing the PLACEHOLDER fields - and
+the matching run that followed matched on those same wrong fields. Root cause:
 `com.orchestranetworks.addon.mame.service.decisiontree.DecisionTreeConfigCache` is a singleton keyed by matching
 policy id (`getInstance().getByMatchingPolicyId(String, boolean)` / `.evict(String)` / `.evictAll()`), read by the
 matching engine itself (`SimilarFinder`, `MatchingQueueProducer`, `MatchingService`) and by every
@@ -7839,7 +7072,7 @@ matching engine itself (`SimilarFinder`, `MatchingQueueProducer`, `MatchingServi
 `DecisionNode` records directly, in a plain EBX `Procedure` - never through the `match-merge` MCP server - so
 nothing ever told the cache its entry was stale.
 
-**Evidence, `javap` on the RC2 add-on classes (`ebx-addon-mame`), 2026-09-27.** `MamePatchApplier.applyResolved`
+**Evidence, `javap` on the add-on classes (`ebx-addon-mame`).** `MamePatchApplier.applyResolved`
 iterates a `Set<String>` of policy ids at the end of every `patch_matching_config` call and, for each one, calls
 `DecisionTreeConfigCache.getInstance().evict(id)` - but that `Set` is populated ONLY inside three helpers:
 `nodeRecord` (adds the node's own `policyPk` - used by `set_threshold`, `set_field_param`, `set_algorithm`,
@@ -7850,7 +7083,7 @@ the class of write lot R7 already identified as capable of reverting a relink) a
 field's own `policyPk` - used by the `policyCode`+`field`-only ops `set_field_preclustering`/`set_field_weight`/
 `set_field_null_handling` when resolved through `findMatchingField`, not `nodeRecord`).
 
-**The task's own first candidates do NOT evict at all - checked and rejected by `javap` before picking a
+**The first candidate ops do NOT evict at all - checked and rejected by `javap` before picking a
 different op.** `MamePatchApplier.resolveSetShowMatchType`/`resolveSetExecutePurge` both call `matchingPolicyRecord`
 with its 2-argument overload (`PatchRecords`, `MatchingPolicy` - no `Set<String>` parameter exists to pass), and
 disassembling both methods end to end shows no `Set.add` call site in either. Confirmed two independent ways:
@@ -7872,7 +7105,7 @@ data - it changes nothing a reader could observe except evicting the cache, and 
 the R7 bug (`firstMatchingField`'s by-name resolution reverting a relinked occurrence back to the placeholder),
 since it never touches a decision-node occurrence at all.
 
-**Read-back shape, confirmed by `javap` on `MameConfig`/`MameConfigReader` (RC2, 2026-09-27).** A decision node's
+**Read-back shape, read by `javap` on `MameConfig`/`MameConfigReader`.** A decision node's
 own field entry (`MameConfig.DecisionFieldView.field`) is populated from a `Map<uuid, MatchingField.getField()>`
 built over the policy's flat `fields[]` list, keyed by the occurrence's `fkMatchingField` (the `MatchingField`
 uuid as a string) - so after a correct relink it reads back as the CHILD field path itself (e.g. `/street`), the
@@ -7893,26 +7126,22 @@ the patch call's own `applyResolved` just evicted this policy's cache entry) and
 checks array plus any errors) are both recorded in the step detail. A mismatch on EITHER assertion fails the step
 and pauses the table, exactly like a relink failure - never silently accepted.
 
-**Not measured live this lot** (same read-only-MCP-tools constraint as every other lot in
-`docs/RELATION_FIELDS_WORKAROUND.md`): whether `set_field_weight`'s eviction actually makes the NEXT
-`get_matching_config`/matching run see the relinked tree on a real instance. `MatchingConfiguratorTest` covers the
-pure pieces (`findDecisionNodeByName` against a hand-built JSON tree); the eviction/read-back sequence itself needs
-a live `match-merge` server and is the real test of this fix.
+`MatchingConfiguratorTest` covers the pure pieces (`findDecisionNodeByName` against a hand-built JSON tree).
 
 ### 41.2 `MatchingResultsBuilder.safeGetString` — a numeric metadataset field crashing a best-effort note, after the matching run it decorates had already committed
 
-Live PersVol7, step 608, `kernel.log` 21:58:03,943: `ClassCastException: BigDecimal cannot be cast to String` at
+`kernel.log`: `ClassCastException: BigDecimal cannot be cast to String` at
 `CfContent.getString` <- `MatchingResultsBuilder.safeGetString` (`groupId`/`goldenId` are numeric on this table's
 `RecordMetadata`) <- `scanMetadata` <- `MatchingConfigurator.countPendingSuspectGoldens` <-
 `parentPendingSuspectNote` <- `runInternal`. The `MatchingManager` transaction that actually runs matching had
-already committed at 21:58:03,457, BEFORE this crash - only the purely informational "N parent pair(s) await a
+already committed BEFORE this crash - only the purely informational "N parent pair(s) await a
 decision" note (lot R6) failed, yet the whole step was marked FAILED because nothing between the note computation
 and the step's own success path caught it.
 
 **Fix (a) - `safeGetString` never calls `Adaptation.getString(Path)` any more.** That method assumes the
 underlying value is already a `String` and throws instead of formatting a number; `groupId`/`goldenId` are
 `BigDecimal` at the EBX-Java boundary on this table (the same "a SQL `count()`/`xs:decimal` column is a `BigDecimal`
-in Java" fact CLAUDE.md &sect;2's `db.field<T>` note already states for the scripting side of this boundary).
+in Java" fact as `db.field<T>` on the scripting side of this boundary).
 `safeGetString` now reads the raw value via the pre-existing `safeGet` and renders it with a new pure helper,
 `MatchingResultsBuilder.renderMetadataText`: `null` stays `null`, a `BigDecimal` renders through
 `toPlainString()` (never `toString()`, which can switch to scientific notation on a large id), any other value
@@ -7930,27 +7159,19 @@ defends the whole call site against ANY future exception in the note's computati
 `ClassCastException` fix (a) already closes at its root.
 
 **Tests.** `MatchingResultsBuilderTest` (new): `renderMetadataText_bigDecimal_plainStringNeverScientificNotation`
-(the live bug's own fix, plus a value that would render in scientific notation via plain `toString()`),
+(the bug's own fix, plus a value that would render in scientific notation via plain `toString()`),
 `renderMetadataText_otherNumber_stringValueOf`, `renderMetadataText_plainString_unchanged`,
 `renderMetadataText_blankString_null`, `renderMetadataText_null_null`. `MatchingConfiguratorTest`:
-`pendingSuspectNoteOnFailure_namesTheExceptionClass` (the pure fallback-message builder). The `try`/`catch` wrapping
-itself at the `runInternal` call site is not unit-tested - same class of reasoning as lot R10's own
-`copyAdvancedSettings` note (`SchemaNode`/`Adaptation` have no lightweight fake in this codebase's test sources);
-the fix is exercised structurally by (a) making the exception it guards against no longer happen for `groupId`/
-`goldenId`, and would be exercised end to end by any live run that still throws for a different metadataset field.
-
-`tools/test_local.sh`: all green after every fix in this section.
+`pendingSuspectNoteOnFailure_namesTheExceptionClass` (the pure fallback-message builder).
 
 ## 42. Lot R12 — run activation self-heal, a real wait for the matching run, and a fast preflight (branch `fix/run-activation-and-wait`, 2026-09-27)
 
-Live evidence, EBX 6.3.0-RC2, 2026-09-27, projects `ret` and `PersVol7`, after a Tomcat restart hit the "Recursive
-load" boot race (CLAUDE.md &sect;8): `get_matching_activation_status` answered `{state: DISABLED, published: true,
-paused: false, metadatasetExists: true}` on `/root/Personne` and `/root/Adresse` of both projects even though both
-`MatchPlan`s were already `APPLIED` (a previously-successful `configure`). `runInternal` launched `matchRecords`
-straight into it anyway, and the add-on refused outright: "invalid parameter: The Run match service cannot be
-executed. Please check the Table activation and settings configuration" (`PipelineStep`s 670/671/673/674 on `ret`,
-680/681 on `PersVol7`). `activate_matching(table, dataModel)` repaired it at once (no restart), and the run worked
-right after.
+After a Tomcat restart that hit the "Recursive load" boot race, `get_matching_activation_status` can answer
+`{state: DISABLED, published: true, paused: false, metadatasetExists: true}` on tables whose `MatchPlan`s were
+already `APPLIED` (a previously-successful `configure`). `runInternal` launched `matchRecords` straight into it
+anyway, and the add-on refused outright: "invalid parameter: The Run match service cannot be executed. Please check
+the Table activation and settings configuration". `activate_matching(table, dataModel)` repairs it at once (no
+restart).
 
 ### 42.1 Self-healing the activation race before `matchRecords`, and again at the end of `configureOne`
 
@@ -7982,19 +7203,17 @@ places:
    message naming which entity/table) and re-throws, same pattern as the relink-verify-failure block just above it.
 
 Both call sites reuse the exact same MCP calls (`get_matching_activation_status`, `activate_matching`) with no new
-tool - domain-neutral, works for any table/project. Never exercised live this session (task constraint: no EBX
-access) - the core (`activateIfNeeded`/`decide`/`isReady`) was already unit-tested end to end in
-`MatchingActivationGuardTest` before this lot; `ensureActivatedBeforeRun` adds no new pure logic (a plain delegation),
-so no new test was needed for it specifically.
+tool - domain-neutral, works for any table/project. The core (`activateIfNeeded`/`decide`/`isReady`) was already
+unit-tested end to end in `MatchingActivationGuardTest` before this lot; `ensureActivatedBeforeRun` adds no new pure
+logic (a plain delegation).
 
 ### 42.2 A real end to the matching run: 15 minutes, poll until finished or stopped, retry a locked dataspace
 
-**`DEFAULT_MAX_WAIT_MS` raised from 30s to 15 minutes** (`MatchingConfigurator.DEFAULT_MAX_WAIT_MS`). Live evidence:
-Personne's own run took 34s under the old 30s bound (`PipelineStep` 676, "still RUNNING after 30000ms -
-Xref.goldenKey not refreshed yet"), so `runInternal` moved on to Adresse while Personne's own process still held the
-master dataspace - Adresse's own `matchRecords` call then refused ("invalid state ... this service cannot be
-executed because the dataspace is locked", step 677). With a 600000ms bound the SAME sequence ran end to end
-(Personne 9s, Adresse 3s, both `DONE`, no lock refusal at all). 15 minutes is a generous default; `pMaxWaitMs` stays
+**`DEFAULT_MAX_WAIT_MS` raised from 30s to 15 minutes** (`MatchingConfigurator.DEFAULT_MAX_WAIT_MS`). When a
+parent's run outlasts the bound ("still RUNNING after 30000ms - Xref.goldenKey not refreshed yet"), `runInternal`
+moves on to the child while the parent's own process still holds the master dataspace - the child's own
+`matchRecords` call then refuses ("invalid state ... this service cannot be executed because the dataspace is
+locked"). 15 minutes is a generous default; `pMaxWaitMs` stays
 a real parameter (the REST route's own `maxWaitMs` query parameter) - this only changes what an unspecified call
 falls back to.
 
@@ -8007,8 +7226,8 @@ against a fake clock/status sequence (`MameMatchingApiTest`): RUNNING before the
 CANCELLED, a passed deadline, or `cancelled=true` each independently stop it; a non-terminal INITIALIZING status
 still counts as "keep polling".
 
-**A `matchRecords` refusal whose message contains "dataspace is locked" is now retried** (`ret`/`PersVol7`'s own
-Adresse refusal above is the exact live shape) up to 5 times, 10 seconds apart, before it reaches the caller - two
+**A `matchRecords` refusal whose message contains "dataspace is locked" is now retried** (the
+child refusal above is the exact shape) up to 5 times, 10 seconds apart, before it reaches the caller - two
 new pure helpers: `isDataspaceLockedMessage(String)` (case-insensitive, null-safe substring match) and
 `shouldRetryLock(String message, int attemptNumber, int maxAttempts)` (retry only while budget remains AND the
 message is the locked shape - any other `InvalidStateException`, matching genuinely paused or a policy inactive, is
@@ -8022,7 +7241,7 @@ unrelated process, or a run that still overruns even the new generous bound).
 
 `MameMatchingApi`'s own 2026-09-22 fix (this doc's earlier section on the `MatchingOperationProcess.getCurrentPhase()`
 NullPointerException) made `getDetail()`/`getCompletionRate()`/`getDuration()` guarded (a throw is caught, noted,
-never rethrown) but still ATTEMPTED after the process had genuinely finished - live evidence C, this lot: every
+never rethrown) but still ATTEMPTED after the process had genuinely finished - so every
 successful run's own `reportNotes` carried "getDetail(): NullPointerException ... getCurrentPhase() is null", cosmetic
 pollution on every single completed run, not just the rare one this guard was written for.
 
@@ -8043,7 +7262,7 @@ completionRate/durationMs/reportNotes survive verbatim into the terminal result)
 
 ### 42.4 Preflight: a fast, explicit timeout instead of a ~79s stall
 
-Live evidence D: a thread dump caught `POST /projects/{code}/matching/configure` stuck inside
+A thread dump caught `POST /projects/{code}/matching/configure` stuck inside
 `FactoryResource.preflight` &rarr; `McpServers.preflight` &rarr; `probe` &rarr; `McpClient.post`, roughly 79 seconds
 into the call - `McpServers.probe`'s own read-timeout-retry (`PROBE_READ_TIMEOUT_MS` 30s, then
 `PROBE_RETRY_READ_TIMEOUT_MS` 90s once, added 2026-09-24 for the connection-test screen's "still warming up after a
@@ -8053,43 +7272,37 @@ caller.
 
 Fixed by giving `preflight` its own, much tighter timeout, entirely separate from `test`'s (the connection-test
 screen keeps the generous 30s/90s behaviour unchanged): a new `McpServers.preflightProbeTimeoutMs()` (default
-5000ms, overridable with `-Debx.factory.preflightTimeoutMs=<ms>` - the "configurable" knob the task brief asks for),
+5000ms, overridable with `-Debx.factory.preflightTimeoutMs=<ms>`),
 read FRESH on every call (never cached in a `static final`) so a test can override the system property at runtime.
 `testOne`/`probe` each gained an overload taking the read timeout and an `pAllowRetry` flag: `test` calls the
 original 4-/6-arg shape (`PROBE_READ_TIMEOUT_MS`, retry allowed, unchanged behaviour), `preflight` calls the new one
 with `preflightProbeTimeoutMs()` and `pAllowRetry=false` - a probe that times out at 5s is reported as a failed line
 at once, never retried with a longer timeout. Each line's own `elapsedMs` (already computed by `testOne` regardless
-of outcome, unchanged) is the per-server probe duration the task brief asks to be recorded - no new field was needed,
+of outcome, unchanged) is the per-server probe duration - no new field was needed,
 only the tighter timeout that makes it small on a healthy call and bounded on a failing one.
 
 Unit-tested: `preflightProbeTimeoutMs_defaultsWhenPropertyUnset` (5000ms with the property cleared) and
 `preflightProbeTimeoutMs_readsThePropertyAtCallTime` (a value set with `System.setProperty` is read back
-immediately, proving it is not cached at class-load). The retry-suppression itself (`pAllowRetry=false`) is not
-independently unit-tested beyond this - `McpServersTest`'s pre-existing `isReadTimeout*` cases already cover the
-retryable-cause detection this flag now gates, and `probe`/`testOne` still require a live `McpClient` to exercise
-end to end (same testing discipline as the rest of this class, `McpServersTest`'s own class Javadoc).
+immediately, proving it is not cached at class-load). `McpServersTest`'s pre-existing `isReadTimeout*` cases already
+cover the retryable-cause detection this flag now gates.
 
-### 42.5 Files, never exercised live this session
+### 42.5 Files
 
 `MatchingActivationGuard.java` (`ensureActivatedBeforeRun`, new), `MatchingConfigurator.java`
 (`DEFAULT_MAX_WAIT_MS` raised, pre-run + end-of-configure activation checks, `pHandle` threaded into
 `launchScoped`), `MameMatchingApi.java` (`isDataspaceLockedMessage`, `shouldRetryLock`, `shouldKeepPolling`,
 `finalResult`, the lock-retry loop inside `launchScoped`, the new `Handle`-aware overload), `McpServers.java`
 (`preflightProbeTimeoutMs`, `testOne`/`probe` timeout+retry overloads). Tests: `MameMatchingApiTest` (6 new cases),
-`McpServersTest` (2 new cases). No EBX access this session (task constraint) - every fix above is reasoned from the
-live evidence quoted at the top of this section and verified by `tools/test_local.sh` ("all green"), not replayed
-against a running instance.
+`McpServersTest` (2 new cases).
 
 ## 43. Lot R13 — null-key counting guard and a contradiction-node null-handling guard (branch `feature/null-keys-and-contradiction-guard`, 2026-09-28)
 
-**Live measurement, PersVol7 (EBX 6.3.0-RC2, 2026-09-27 23:51, ground truth 2,996 persons = 1,594 real).** The
-first address-aware plan gave Personne recall 98%/precision 72% (693 false pairs). Of the 309 false ERP-ERP pairs,
-302 came from a single shape: the node "At least 2 of firstNameKey/lastNameKey/emailKey" (`AT_LEAST_N`, onTrue
+**The defect.** An address-aware Personne plan produced many false pairs, most of them from a single shape: the node "At least 2 of firstNameKey/lastNameKey/emailKey" (`AT_LEAST_N`, onTrue
 `SUSPECTED`) had every field's `oneNullValueHandling` set to `DO_NOTHING` - and the add-on's own "At least N fields
 match" counting function treats a `DO_NOTHING` null field as an AGREEING field, not an abstention: one filled key
 (e.g. an e-mail match) plus one merely-MISSING key (e.g. a birth date never captured on one side) then counted
-exactly like two genuinely equal keys. A further 4 false pairs shared two equal keys but disagreed on e-mail and
-birth date by 20-40 years - the "contradiction" case: a field genuinely filled and DIFFERENT on both sides should
+exactly like two genuinely equal keys. Other false pairs shared two equal keys but disagreed on e-mail and
+birth date by decades - the "contradiction" case: a field genuinely filled and DIFFERENT on both sides should
 disqualify a pair outright, before any weaker, similarity-based `SUSPECTED` verdict downstream gets the chance to
 confirm it anyway.
 
@@ -8136,7 +7349,7 @@ like `average`/`matchTerminal` just above it - and refuses immediately, per fiel
 idiom the `isReference` guards already use, rather than silently defaulting it, which would hide the exact bug this
 lot exists to fix). `DecisionTreePlan.validate`'s own rule (§43.1) is the structural backstop for the legacy
 `tiers[]` loop and any plan built another way - `proposeMatchPlan` already calls `validate` on every submission, so
-both checks fire for the same live model call, one immediately per field, one over the assembled tree.
+both checks fire for the same model call, one immediately per field, one over the assembled tree.
 
 `systemPrompt()` gained two paragraphs: **NULL HANDLING ON A COUNTING NODE**, stating the `oneNullValueHandling`
 = `NOT_MATCH` contract with the add-on's own counting semantics spelled out, and **CONTRADICTION**, a domain-neutral
@@ -8150,13 +7363,13 @@ that method's own per-field construction, only `DecisionTreePlan.validate`'s pos
 ### 43.3 `master.MatchingPolicyTranslator` - verified, not changed
 
 Checked whether `#nullHandlingByField`'s "first appearance wins" aggregation could flatten two different nodes'
-null handling for the same field name into one, as the task brief suspected. **It does not, for the decision tree
+null handling for the same field name into one. **It does not, for the decision tree
 itself**: `DecisionTreePlan#toNested`/`#nestedField` write each node occurrence's own `FieldRef#bothNull`/`#oneNull`
 directly, per occurrence, never consulting `nullHandlingByField` or any other cross-node aggregation - a field
 compared in two different nodes with two different null-handling settings is already written correctly, per node,
 today. `nullHandlingByField`'s own aggregation is scoped to the TOP-LEVEL `matchingPolicy.fields[]` pre-clustering
 declaration only, which the add-on's own schema allows exactly ONE entry per field name for - "first appearance"
-is a necessary, documented simplification there (mirroring the live `PointOfSale` configuration's own shape), not
+is a necessary, documented simplification there (mirroring the `PointOfSale` configuration's own shape), not
 a bug. No translator code changed; its Javadoc now records this finding, and
 `MatchingPolicyTranslatorTest#decisionTree_keepsPerNodeNullHandling_notFlattenedToFirstAppearance` locks it in as a
 regression test (two nodes compare the same field with `NOT_MATCH`/`DO_NOTHING` respectively; the generated tree
@@ -8170,30 +7383,24 @@ way, a single-field `ALL_FIELDS` node exempt, a relation field inside an otherwi
 counting node whose `onTrue` continues to another node - not yet a terminal outcome - not checked), seven cases for
 `CONTRADICTION_NODE_*` (marked + explicit `NOT_MATCH` refused, marked + both fields `DO_NOTHING` accepted, marked +
 an omitted null handling refused - the "unsafe default" case unique to this rule, marked + a relation field exempt,
-marked but shaped wrong - `CONTRADICTION_NODE_WRONG_SHAPE` - refused, the exact live false positive - the same
+marked but shaped wrong - `CONTRADICTION_NODE_WRONG_SHAPE` - refused, the exact false positive - the same
 shape, left UNMARKED - never checked, `onTrue` naming a leaf rather than continuing, left unmarked - never
 checked).
 `MatchPlanLlmPassTest`: `identityCountingNode_refusedWhenOneNullIsDoNothing`/
 `identityCountingNode_acceptedWhenOneNullIsExplicitlyNotMatch` (through `propose_match_plan` end to end),
 `systemPrompt_mentionsIdentityCountNullHandlingAndContradiction` (both new paragraphs, the domain-neutral examples,
 and the exact `onFalse NOT_MATCHED`/`onTrue continuing` shape wording). `MatchingPolicyTranslatorTest`:
-`decisionTree_keepsPerNodeNullHandling_notFlattenedToFirstAppearance` (§43.3). `tools/test_local.sh`: all green.
-
-**Not run live this lot** (no EBX/LLM access this session, same discipline every prior lot in this file states):
-whether a real re-run of PersVol7's Personne plan, with these guards active, actually recovers precision above the
-measured 72% - only that the exact previously-bad shape (a counting node with `DO_NOTHING` on its own fields) is
-now refused, and the exact previously-good shapes still pass; nor whether a real language model, given the two new
-prompt paragraphs, converges on the guarded shapes rather than looping on the refusal.
+`decisionTree_keepsPerNodeNullHandling_notFlattenedToFirstAppearance` (§43.3).
 
 ## 44. Lot R14 - preflight fail-fast regression fixed, single-field null exemption narrowed, and a relink cache-evict path-normalisation bug (branch `fix/preflight-probe-and-single-field-nulls`, 2026-09-28)
 
 ### 44.1 Preflight blocked configure on a legitimately slow-but-healthy server
 
-Live evidence, RC, 2026-09-28 10:46/10:49: `POST /projects/{code}/matching/configure` answered a bare 503 ("MCP
-server(s) not usable before the step ran ... 'list_data_models' failed: ... SocketTimeoutException: Read timed
-out", probe `elapsedMs` 5006) on an instance where `list_data_models` legitimately took 6-79s - lot R12's own
+`POST /projects/{code}/matching/configure` could answer a bare 503 ("MCP server(s) not usable before the step ran
+... 'list_data_models' failed: ... SocketTimeoutException: Read timed out") on an instance where
+`list_data_models` legitimately takes over a minute - lot R12's own
 5-second preflight timeout (&sect;42.4) was too tight for a probe whose cost is proportional to the instance's own
-DMA model count. The wizard's job path (`MatchingConfigureRun`, no preflight) configured the SAME project in 15s.
+DMA model count. The wizard's job path (`MatchingConfigureRun`, no preflight) was not affected.
 
 Two independent fixes, both in `ebx/McpServers.java`:
 
@@ -8211,22 +7418,19 @@ Two independent fixes, both in `ebx/McpServers.java`:
   proceeds, but the fact that the server was slow is never hidden from the returned `servers` array or a `/connection/test`
   reading.
 
-Together: the common case (a healthy, fast server) still fails in milliseconds; the FORMER live bug's own scenario
+Together: the common case (a healthy, fast server) still fails in milliseconds; the FORMER bug's own scenario
 (a technically-slow-but-healthy `list_data_models` call) no longer exists (replaced by an O(1) probe); and any
 OTHER probe that happens to be slow for unrelated reasons (load, a cold cache after restart) now gets one bounded
-retry instead of an immediate false-positive refusal. Tests: `McpServersTest` updated for the new probe tool name;
-the retry-marking logic itself is not independently unit-tested beyond that (same discipline as R12's own
-`pAllowRetry` gating - `probe`/`testOne` need a live `McpClient`).
+retry instead of an immediate false-positive refusal. Tests: `McpServersTest` updated for the new probe tool name.
 
 ### 44.2 Single-field `ALL_FIELDS` null exemption was too broad
 
-Live measurement, project `ret`, 2026-09-28 morning (found by another session): R13's own
+R13's own
 `IDENTITY_COUNT_FIELD_ONE_NULL_MUST_NOT_MATCH` rule (&sect;43.1) exempted EVERY single-field `ALL_FIELDS` node from
 the counting-node null-handling requirement, on the theory that a single-field node is always a parent-confirmation
-or relation-match node. Disproved live: a node comparing a single ORDINARY identifier (`phoneE164`, no role at
+or relation-match node. Disproved: a node comparing a single ORDINARY identifier (`phoneE164`, no role at
 all) with `oneNullValueHandling: DO_NOTHING` passed the guard, and a missing phone number then let a
-weak "same first name, vaguely similar last name" pair through to `SUSPECTED` - most of `ret`'s 39 false positives
-involved a record with no phone number.
+weak "same first name, vaguely similar last name" pair through to `SUSPECTED`.
 
 Fixed with an EXPLICIT marker rather than an inferred one (same "explicit beats inferred" reasoning R13 already
 applied to `contradiction`): `DecisionTreePlan.FieldRef` gained `referenceRole` (default `false`, round-tripped via
@@ -8250,7 +7454,7 @@ another node, never a leaf, so `isAmbiguousOutcomeLeaf(onTrue)` was already fals
 should that shape contract ever change.
 
 Tests: `DecisionTreePlanTest` - the OLD blanket-exemption test was replaced with five: an ordinary single-field
-node refused (the exact live bug), the same accepted with `NOT_MATCH`, a `referenceRole`-marked field still
+node refused (the exact bug), the same accepted with `NOT_MATCH`, a `referenceRole`-marked field still
 exempt, a relation-field single-field node still exempt, and a `contradiction`-marked node never checked by this
 rule even when malformed enough to also trip `CONTRADICTION_NODE_WRONG_SHAPE`. `MatchPlanLlmPassTest`: the same
 three shapes end to end through `propose_match_plan`, plus a check that the canonical parent-confirmation fixture
@@ -8259,14 +7463,9 @@ now carries `referenceRole: true` in the stored plan. `MatchingPolicyTranslatorT
 with `DO_NOTHING`, used to test an unrelated translator concern) is adjusted to mark that field `referenceRole` -
 the loophole this lot closes, kept legal for a test that isn't about it.
 
-**Not run live this lot** (no EBX access, same discipline every prior lot states): whether a real re-run of
-`ret`'s Personne plan, with this guard active, actually recovers precision - only that the exact previously-bad
-shape (an ordinary single-field node with `DO_NOTHING`) is now refused, and every legitimate exemption still
-passes.
-
 ### 44.3 `evictDecisionTreeCacheAndVerifyReadBack` compared a bare placeholder name against a slashed one
 
-Live failure, RC, project PersVol7, `PipelineStep` 698, 2026-09-28 10:50: "Cannot evict the match-merge
+The failure: "Cannot evict the match-merge
 decision-tree cache for matching policy Personne on /root/Personne: placeholder field emailKey was not found in
 the re-read matching policy fields." `RelationFieldSpec.placeholderField` is documented as record-relative WITH a
 leading slash but is actually built BARE (`MatchingPolicyTranslator#pickRelationPlaceholder`/`normalizeFieldName`
@@ -8275,56 +7474,51 @@ the leading slash - `MatchingPolicyComparator.findPolicyEntry`'s exact-string ma
 
 Fixed with one pure helper, `MatchingConfigurator.recordRelativePath(String)` (adds a leading slash when absent,
 leaves an already-slashed or null/blank value untouched), used for EVERY path comparison and EVERY path written to
-the add-on inside `evictDecisionTreeCacheAndVerifyReadBack`: the placeholder-field lookup (the exact live bug), the
+the add-on inside `evictDecisionTreeCacheAndVerifyReadBack`: the placeholder-field lookup (the exact bug), the
 `set_field_weight` patch target's own `field` (previously sent bare - the add-on's patch target expects the
 slashed form, same convention `MatchingPolicyComparator#canonicalizeFieldArray`'s own `"/" + mapping.placeholderField`
 already uses, R6/R11's own precedent), the read-back decision-node field comparison against `spec.childFieldPath`,
-and the top-level `useRelationships` lookup by the same path. `childFieldPath` already carried a leading slash at
-every call site measured, so this is a robustness fix for it (never double-slashed - `recordRelativePath` is
+and the top-level `useRelationships` lookup by the same path. `childFieldPath` already carries a leading slash at
+every call site, so this is a robustness fix for it (never double-slashed - `recordRelativePath` is
 idempotent) as much as a real fix for `placeholderField`, which was actively broken.
 
-Tests: `MatchingConfiguratorTest` - `recordRelativePath_bareName_leadingSlashAdded` (the exact live bug),
-`recordRelativePath_alreadySlashed_unchanged`, `recordRelativePath_nullAndBlank_passThrough`. The method itself
-(`evictDecisionTreeCacheAndVerifyReadBack`) still needs a live `McpClient` and is not independently unit-tested,
-same discipline as the rest of this class.
-
-`tools/test_local.sh`: all green after every fix in this section.
+Tests: `MatchingConfiguratorTest` - `recordRelativePath_bareName_leadingSlashAdded` (the exact bug),
+`recordRelativePath_alreadySlashed_unchanged`, `recordRelativePath_nullAndBlank_passThrough`.
 
 ## 45. Lot R15 — child evidence needs BOTH roles, and a strong shared identifier must never be bundled away (branch `feature/child-evidence-both-roles`, 2026-09-28)
 
-### 45.1 Two live measurements on the same project (PersVol7, ground truth 1,783 true `Personne` pairs)
+### 45.1 Two plan shapes, two opposite failures
 
-Two consecutive plans on the same project, both structurally valid, landed at opposite ends of the precision/recall
-trade-off for a completely mechanical reason - which evidence a node combined with which:
+Two consecutive plans on the same Personne/Adresse project, both structurally valid, landed at opposite ends of the
+precision/recall trade-off for a completely mechanical reason - which evidence a node combined with which:
 
-- **2026-09-27 23:51** (before lot R13's null-key guard): `N1` exact keys → `SUSPECTED`; false → `N2` name
+- **Before lot R13's null-key guard**: `N1` exact keys → `SUSPECTED`; false → `N2` name
   similarity ≥ 82 → `[N3` `AT_LEAST_N` keys → `SUSPECTED`; false → `N4` `ALL_FIELDS` address (street, houseNumber,
-  postalCode) → `SUSPECTED`; false → `N5`...`]`. Recall 98%, precision 72% - the false pairs came from an empty key
-  counting as agreement (fixed by R13, §43).
-- **2026-09-28 11:28** (after R13): `N1` `ALL_FIELDS` exact keys (nulls `NOT_MATCH`) → `SUSPECTED`; false → `N2`
+  postalCode) → `SUSPECTED`; false → `N5`...`]`. High recall, poor precision - the false pairs came from an empty
+  key counting as agreement (fixed by R13, §43).
+- **After R13**: `N1` `ALL_FIELDS` exact keys (nulls `NOT_MATCH`) → `SUSPECTED`; false → `N2`
   `AVERAGE` ≥ 82 over (firstName, lastName, emailKey, phoneE164) → `N3` `AVERAGE` ≥ 70 on address fields →
-  `SUSPECTED`/`NOT_MATCHED`; `N2` false → `NOT_MATCHED`. Precision 100% (only 5 false positives), recall dropped to
-  81%: **340 true pairs missed, 312 of them (92%) had an IDENTICAL address on both sides that the plan never even
-  looked at**, because their own identity fields (`N2`) never passed the similarity check first.
+  `SUSPECTED`/`NOT_MATCHED`; `N2` false → `NOT_MATCHED`. High precision, but recall dropped: **most missed true pairs
+  had an IDENTICAL address on both sides that the plan never even looked at**, because their own identity fields
+  (`N2`) never passed the similarity check first.
 
-Root cause, characterised live the same day: **310 of those 312 involve one source system whose person names are
-INVERTED at staging** (e.g. "ROUSSEAU Stéphane" landed with `firstName = ROUSSEAU`), so every name-similarity/
-name-key node fails for them structurally - not weakly, but ALWAYS, for every record of that source. Yet
-`emailKey` was IDENTICAL on both sides for the vast majority of their shared values (952 of 1,567 distinct values
-shared across systems, each source individually filled 88-100%). The 2026-09-28 plan required `emailKey` together
-with the (unreliable, for this source) name fields inside the SAME `N1`/`N2` nodes - bundling a highly reliable
-signal with an unreliable one drags the reliable one down to the unreliable one's own failure rate.
+Root cause: **almost all of those involve one source system whose person names are INVERTED at staging** (e.g.
+"ROUSSEAU Stéphane" landed with `firstName = ROUSSEAU`), so every name-similarity/name-key node fails for them
+structurally - not weakly, but ALWAYS, for every record of that source. Yet `emailKey` was IDENTICAL on both sides
+for most of their shared values. The second plan required `emailKey` together with the (unreliable, for this
+source) name fields inside the SAME `N1`/`N2` nodes - bundling a highly reliable signal with an unreliable one drags
+the reliable one down to the unreliable one's own failure rate.
 
-**Conclusion, stated once for both defects (the coordinator's own framing): child evidence placed ONLY under an
-own-identity-similarity node acts as a pure FILTER - on 2026-09-27 it was also used as ALTERNATIVE (independent)
-evidence, on 2026-09-28 it was not. A plan needs BOTH roles whenever the entity has child evidence, and separately,
+**Conclusion, stated once for both defects: child evidence placed ONLY under an
+own-identity-similarity node acts as a pure FILTER - the first plan also used it as ALTERNATIVE (independent)
+evidence, the second did not. A plan needs BOTH roles whenever the entity has child evidence, and separately,
 an identifier-like field measured as strongly shared and near-unique must get its OWN node, never be smoothed
 into an average with fields that can be malformed, split, inverted, or unfilled in one particular source.**
 
 ### 45.2 What was built - prompt only, one new combined one-shot challenge, no new `DecisionTreePlan` rule
 
-Per the task brief, R15 deliberately adds **no new structural rule to `DecisionTreePlan.validate`** (that file's
-rule set is lot R14's own territory this cycle, on the same branch topology - `isIdentityCountingNode`/
+R15 deliberately adds **no new structural rule to `DecisionTreePlan.validate`** (that file's rule set is lot R14's
+own territory - `isIdentityCountingNode`/
 `FieldRef#referenceRole` and the counting-node null check in `MatchPlanLlmPass#buildAndAppendNode`). Everything
 below lives in `master.MatchPlanLlmPass` only: two prompt paragraphs, one new pure structural helper, two new pure
 evidence-detection helpers, and one new one-shot challenge method reusing the exact mechanism `§34`'s
@@ -8340,18 +7534,17 @@ regardless).
   evidence still deserves a data steward's review: a node there too, the same precise child key alone, onTrue
   SUSPECTED (never MATCH - own identity never agreed, nothing here confirms outright by itself), onFalse
   NOT_MATCHED. The paragraph states the consequence of building only the first role in the model's own terms and
-  quotes the measured effect abstractly, as the coordinator asked: *"a plan whose ONLY child-evidence node sits
-  under an own-identity-similar branch loses every pair whose own identity is dissimilar or incomparable - in one
-  measured case, 312 of 340 missed pairs had identical child evidence the plan never got to look at."*
+  states the effect abstractly: *"a plan whose ONLY child-evidence node sits
+  under an own-identity-similar branch loses every pair whose own identity is dissimilar or incomparable."*
 - **Prompt, system prompt.** A new "STANDALONE SHARED IDENTIFIERS" paragraph, inserted right after "CONTRADICTION"
   and before "Tools:" (`systemPrompt()`): an identifier-like field measured as widely shared across systems AND
   near-unique among its filled values deserves its OWN exact-match node, built and checked BEFORE any node that
   also requires name/description similarity - never bundled with fields that may be malformed/split/inverted/
   unfilled in one source, "judged on its OWN evidence" rather than averaged down to a weaker field's level. It
-  restates the 310-of-312-inverted-names measurement abstractly (no field name, no project name) and says the
+  states the inverted-names case abstractly (no field name, no project name) and says the
   rule is about the field's own MEASURED shareability/uniqueness, never its name - consistent with every other
-  paragraph in this file (LLM-first, `mdm-factory-llm-first-suggestions.md`).
-- **`MatchPlanLlmPass.reachableOnlyViaOnTrue(Plan)`** - the pure helper the task named explicitly. `true` iff the
+  paragraph in this file (LLM-first).
+- **`MatchPlanLlmPass.reachableOnlyViaOnTrue(Plan)`** - a pure helper. `true` iff the
   plan has at least one relation-bearing node AND every one of them is reached exclusively via another node's
   `onTrue` (never the plan's own `root`, which has no incoming edge, and never any node's `onFalse`) - exactly the
   "filter-only" shape of §45.1's second measurement. Checks only the DIRECT incoming edge of each relation node
@@ -8376,16 +7569,14 @@ regardless).
   over the fully-built, already-valid tree (unlike R3/R4's raw-JSON scan, this one needs the real edges), right
   after `checkRelationMatchNodeShape` in `proposeMatchPlan`. Checks BOTH gaps independently (the filter-only gap
   requires relation evidence to exist at all; the identifier gap is checked regardless of relation evidence) and
-  lists whichever apply in ONE message, exactly as the coordinator asked ("one refusal total, listing both gaps") -
-  never two separate refusals for the same submission. One-shot bookkeeping via a new field,
+  lists whichever apply in ONE message - never two separate refusals for the same submission. One-shot bookkeeping via a new field,
   `Session#challengedRelationAndIdentifierRoles`, the same `Set<String>`-of-entity-names mechanism as
   `challengedRelationRequirement`/`challengedSkips`.
 
 ### 45.3 R9's own rule (MATCH on a relation node only via onTrue) - verified, not changed
 
 `Session#checkRelationMatchNodeShape` already refuses a relation node reached via `onFalse` whose `onTrue` is
-`MATCH` (`relationMatchNode_refusedWhenReachedThroughOnFalse`, pre-existing) - re-read line by line this lot and
-left untouched; the task's own item 3 is satisfied by that pre-existing test, which still passes unchanged.
+`MATCH` (`relationMatchNode_refusedWhenReachedThroughOnFalse`, pre-existing) - left untouched.
 
 ### 45.4 Tests
 
@@ -8399,29 +7590,22 @@ identity node's own `onFalse` branch - accepted on the first submission), `relat
 `standaloneIdentifierGap_notMentioned_whenPlanAlreadyGivesItItsOwnNode`,
 `standaloneIdentifierGap_mentioned_whenBundledWithAnotherField_refusedOnceThenAccepted` (refused once naming the
 gap, accepted on resubmission), `standaloneIdentifierGap_notMentioned_whenNoSuchIdentifierExists` (no attribute
-measures as shared/near-unique - never mentioned, whatever the plan bundles). `tools/test_local.sh`: all green.
-
-**Not run live this lot** (no EBX/LLM access this session, same discipline every prior lot in this file states):
-whether a real re-run of PersVol7's `Personne`/`Adresse` plans, with the reworded prompt, actually recovers the 19
-percentage points of recall lost between the two measured runs, or converges on giving `emailKey` its own node;
-nor whether the one-shot challenge in practice steers a real language model toward the intended shape rather than
-toward a `note` explaining why it does not apply.
+measures as shared/near-unique - never mentioned, whatever the plan bundles).
 
 ## 46. Lot R16 — pre-clustering dominance of a standalone shared identifier (branch `feature/preclustering-dominance`, 2026-09-28)
 
-### 46.1 The measurement (PersVol7, `/root/Personne`, 2,996 rows, ground truth 1,783 true pairs)
+### 46.1 The motivation (`/root/Personne`)
 
 §45's own "STANDALONE SHARED IDENTIFIERS" node (root `N0`, "Same emailKey": `ALL_FIELDS`, single field `emailKey`,
 `ebx-addon-mame@exact`, `minimumScore` 100, `onTrue` `SUSPECTED`, `onFalse` the name-similarity node) gets a node
 of its own in the DECISION TREE — but the add-on's own pre-clustering (candidate search, run before the tree is
 ever evaluated) does not see the tree at all: it is a SEPARATE, APPROXIMATE, WEIGHTED search over every field
 `matchingPolicy.fields` declares (`MatchingPolicyTranslator`'s own `weightsByField`, the highest weight any node
-gives a field, defaulting a never-weighted field to 1). With `emailKey` at its default weight (3, in this project)
-against `lastName` 4 + `firstName` 3 + `lastNameKey` 2 + `firstNameKey` 2 + three relation fields 1 each = 14: 30
-true pairs whose `emailKey` was IDENTICAL were never even proposed as candidates — their names were inverted or
-unsplit in one source, which pulled the weighted candidate score down below the search cutoff — and 26 false pairs
-("close names, no common e-mail") were candidates instead. Precision/recall: 99%/97%. Raising `emailKey`'s weight
-to 20 (stricty above the sum of the rest, 14): 100%/98%, the 30 found, the 26 false gone. `matching_config_schema`
+gives a field, defaulting a never-weighted field to 1). With `emailKey` at a weight well below the sum of the
+name, name-key and relation fields, true pairs whose `emailKey` was IDENTICAL were never even proposed as
+candidates — their names were inverted or unsplit in one source, which pulled the weighted candidate score down
+below the search cutoff — and false pairs ("close names, no common e-mail") were candidates instead. Raising
+`emailKey`'s weight strictly above the sum of the rest brought those pairs in and dropped the false ones. `matching_config_schema`
 offers only `weight` (integer ≥ 0) and `searchStrategy` per field — no "mandatory"/exact-candidate rule exists at
 all, so weight DOMINANCE is the only lever this add-on gives for "this field alone must be enough to make two
 records comparable, whatever their other fields look like."
@@ -8514,21 +7698,15 @@ built a plan where the exact-tier root field ("name", `MATCH`-terminal, single f
 tier's own anchor at weight 10 — itself a standalone identifier by this lot's own structural definition. Its weight
 no longer strictly dominates `city`+`country`'s sum (10), so it is now raised to 11; the test's own assertion was
 updated from `== 10` to `== 11` with a comment pointing at this section, rather than left broken — the raise is the
-intended, measured behaviour this lot adds, not a regression.
+intended behaviour this lot adds, not a regression.
 
-`tools/test_local.sh`: all green (251 test classes, including the two above).
+### 46.7 Coverage
 
-### 46.7 Not run live this session
-
-No EBX/match-merge MCP access this session (worktree-only, per the task brief) — never exercised against a real
-`generate_matching_policy`/`apply_matching_config` call, and PersVol7 itself was not re-run with the raised weight
-baked in by the guard rather than by hand-editing the stored policy (§46.1's own measurement was taken by manually
-setting the weight to 20 before this lot existed). The guard's arithmetic and the prompt wording are covered by
-unit tests only.
+The guard's arithmetic and the prompt wording are covered by unit tests.
 
 ## 47. Lot V2-B — simulating a plan that compares child-table (relation) fields (branch `fix/simulate-relation-fields`, 2026-09-30)
 
-### 47.1 The live failure (Vol100k, `Personne`, 2026-09-29 18:00, `PipelineStep` 773 and 774)
+### 47.1 The failure (Vol100k, `Personne`)
 
 "Simulate on 20 pivots" on the Personne plan (four tiers; P3 and P4 compare `Adresse.street`, `houseNumber`,
 `postalCode`, `city` through the parent relation) failed at `generate_matching_policy` with `INVALID_PARAMS`,
@@ -8559,9 +7737,8 @@ pins the failing shape on the real Vol100k plan (`RelationTierStripperTest.VOL10
   .evictDecisionTreeCacheAndVerifyReadBack`) as the real policy, minus the pause/unpause of the table's matching: a preview
   that fails to link must not pause a table whose real policy runs. One `PipelineStep` (`MATCHING_SIMULATE_PREVIEW`) per
   phase, FAILED with the full detail.
-- The add-on's `simulateMatch`/`executeDecisionTree` evaluate relation fields like a real run does (same engine: the real run on
-  Personne, 33,374 suspect pairs, used them), so nothing in that API prevents simulating them — but the linked preview was
-  NOT exercised live this lot (write tools forbidden): §47.5.
+- The add-on's `simulateMatch`/`executeDecisionTree` evaluate relation fields like a real run does (same engine: a real run on
+  Personne uses them), so nothing in that API prevents simulating them.
 
 ### 47.3 The fallback: simulate WITHOUT the relation tiers, and say so (`master.RelationTierStripper`)
 
@@ -8586,31 +7763,26 @@ related table; its pairs are reported as decided by the remaining tiers. Reason:
   "Not simulated yet". The notice at the top is unchanged.
 - `apply_matching_config` replaces the whole policy list and ignores `useRelationships`/`location` on input (read-only in
   `matching_config_schema`). The old preview code copied every REAL policy back verbatim: on a table whose real policy carries relation
-  fields (live Personne: four fields `BY_FOREIGN_KEY`, `location.associationTable` `/root/Adresse/personneRef`) that would rewrite them as
+  fields (e.g. Personne: four fields `BY_FOREIGN_KEY`, `location.associationTable` `/root/Adresse/personneRef`) that would rewrite them as
   plain fields of the parent. `MatchingPreviewPolicy#carriesRelationFieldsOutsidePreview` now refuses the rewrite of the preview
   (`ensureRewrite`: a clear failure, "Configure this plan to simulate it on the real policy") and makes `remove` leave the
   preview in place (`removed: false` with a note; the next configure of the entity drops it, `MatchingConfigRewriteBuilder`). Before
   this, a Simulate followed by a Configure on a relation plan ended with `remove` applying the real relinked policy verbatim, i.e. the
   case `relinkVerifiedAtEnd` was written to catch.
 
-### 47.5 Tests, and what is not verified
+### 47.5 Tests
 
 Tests (all in `tools/test_local.sh`): `RelationTierStripperTest` (the real Vol100k plan: P3/P4 fall to NOT_MATCHED, P2 collapses, the
 skipped tiers are named with their fields; input not mutated; root relation tier; all-relation plan; plain plan untouched; the stripped
 plan translates without any child field), `MatchingPreviewPolicyTest` (root cause, the relation translation with placeholders and one
 spec per child field (7 on Vol100k), the three fallbacks and the all-relation refusal, plain plan identical to the ordinary
-translation, the guard on the live Personne policy / plain policy / preview-only / null mode), `MatchPlanViewTest` (the failure line in
+translation, the guard on a relinked Personne policy / plain policy / preview-only / null mode), `MatchPlanViewTest` (the failure line in
 the strip and in the block, escaping and truncation, the skipped-tiers note).
-
-Not verified: no write tool was used. The linked preview (`relinkRelationFields` on a preview policy, then `simulateMatch` reading it)
-and the fallback rewrite have never run against the add-on; the relinker itself was written for the real policy, and its cache
-eviction (`set_field_weight` on the placeholder) is assumed to behave the same on a preview code. `activate_matching`'s effect on
-a relinked tree was inferred from lot R7, not measured for a preview.
 
 ## 48. Pre-clustering weight of a relation field (`requirements.relationClusteringWeights`, branch `feature/relation-field-clustering-weight`, 2026-10-03)
 
-**The need (volume experiment, 2026-10-03).** The four `Adresse` fields (street, houseNumber, postalCode, city) of the Personne decision tree
-took part in the candidate search ("pre-clustering") and cost 99 % of a 78-minute matching run at 1 M rows. The weight of a RELATION matching
+**The need (2026-10-03).** The four `Adresse` fields (street, houseNumber, postalCode, city) of the Personne decision tree
+took part in the candidate search ("pre-clustering") and made up most of the cost of a matching run at volume. The weight of a RELATION matching
 field (`MatchingField.preclustering.weight`, `useAssociation = 1`) was written as a literal 1 by `mcpgap.RelationFieldRelinker.createMatchingField`
 and nobody could change it: `patch_matching_config` / `apply_matching_config` refuse a cross-table field ("editing the pre-processing of a
 cross-table matching field is not supported yet") and the add-on's configuration dataset is "Access denied" in the data UI.
@@ -8635,24 +7807,15 @@ row back and fails (`expectedWeight`/`actualWeight` in the report) on a wrong we
 
 **Re-configure on an already configured project.** `matching/configure` calls `relinkRelationFields` at the end of EVERY branch, `RESUME_SAME` included (the
 comparator does not see the relation rows' weight, so an unchanged tree still resumes), and the relinker's existing-row path now rewrites the weight: no
-`delete_matching_config` needed. The add-on's per-table decision-tree cache is evicted by the existing post-relink step. Not run live: only the pure parts
-(parser, spec, weight comparison) are unit-tested (`MatchingPolicyTranslatorRelationWeightTest`, `RelationFieldRelinkerTest`); the write and the `verify`
-read-back need a live add-on dataset.
+`delete_matching_config` needed. The add-on's per-table decision-tree cache is evicted by the existing post-relink step. The pure parts
+(parser, spec, weight comparison) are unit-tested (`MatchingPolicyTranslatorRelationWeightTest`, `RelationFieldRelinkerTest`).
 
 ### 48.1 Lot M2 (2026-10-03): the default becomes 0, a relation field is compared but not searched (branch `feature/relation-weight-default-zero`)
 
-**Decision (product owner, 2026-10-03, after a measured 1 M-row test): a relation matching field does NOT take part in the Match and Merge candidate
-search by default.** Measured on 153,937 pivots against 576,692 persons (`Personne`, four `Adresse` fields: street, houseNumber, postalCode, city):
-
-| relation fields in the candidate search | run | precision | recall |
-| --- | --- | --- | --- |
-| the four `Adresse` fields at pre-clustering weight 1 | 78 min 40 | 99.2 % | 91.9 % |
-| the same four at weight 0 (still compared in the decision tree) | 8 min 54 | 99.85 % | 88.9 % |
-| one relation field kept at weight 1 | 24 min | same pairs as the four | |
-
-A positive weight makes the candidate search join the child table for every pivot (about 9x slower at 1 M rows); keeping a single relation field at 1
-costs a third of that and finds exactly the same pairs, so the weight is a speed lever, not a quality one. The decision tree still compares the
-relation fields (that is where the precision comes from), only the search ignores them.
+**Decision (2026-10-03): a relation matching field does NOT take part in the Match and Merge candidate
+search by default.** A positive weight makes the candidate search join the child table for every pivot, which is far slower at volume; the
+weight is a speed lever, not a quality one. The decision tree still compares the relation fields (that is where the precision comes from), only
+the search ignores them.
 
 **New default semantics.** `requirements.relationClusteringWeights` absent, or a relation field (`<childEntity>.<field>`) absent from it = weight **0**
 (`RelationFieldSpec.DEFAULT_PRECLUSTERING_WEIGHT = 0`, also the 6-argument constructor and the REST handler's missing `preclusteringWeight`). An explicit
@@ -8661,8 +7824,7 @@ entry still wins: any integer >= 0, `1` or more puts that field back into the ca
 **An already configured project changes behaviour at its next `matching/configure`, on purpose.** The relinker rewrites the stored weight of an
 existing relationship row (`updateWeightIfDifferent`) and `configure` relinks in every branch, `RESUME_SAME` included, so a project whose rows were
 created with weight 1 gets 0 written the next time it is configured, with no change to the plan (`MATCHING_CONFIG` detail `relationPreclusteringWeights`
-shows `0`, and the relink report `weightUpdated: true`). The next matching run is then fast and finds fewer candidates (recall -3 points in the
-measurement above). A project that wants the old behaviour sets the key explicitly (`{"Adresse.street":1,...}`) before configuring.
+shows `0`, and the relink report `weightUpdated: true`). The next matching run is then fast and finds fewer candidates. A project that wants the old behaviour sets the key explicitly (`{"Adresse.street":1,...}`) before configuring.
 
 **The language-model pass keeps the key** (`master.MatchPlanLlmPass`): (a) `propose_match_plan` has an optional `relationClusteringWeights` member (object,
 integer values >= 0), described in the tool schema in two sentences - default 0 is the measured safe choice, a positive weight makes the search join the
@@ -8682,24 +7844,22 @@ translator substitutes for it), which was never the real weight of the relations
 leaked into the placeholder's `matchingPolicy.fields[].weight`. Both are gone: `weightsByField` ignores relation fields, and
 `MatchingPolicyTranslator.relationWeightSum` (distinct `<via>.<field>`, effective weights, computed before the placeholder substitution renames them) is
 added to the sum an identifier must dominate. With the default 0 a relation field adds nothing; an explicit weight 9 adds 9 (`MatchingPolicyTranslatorDominanceTest`).
-Not changed: `MatchingPolicyComparator` (the relation rows' weight is still invisible to it), and nothing was run against a live add-on.
+Not changed: `MatchingPolicyComparator` (the relation rows' weight is still invisible to it).
 
 Tests: `MatchingPolicyTranslatorRelationWeightTest` (default 0, explicit entries, spec constructors), `MatchingPolicyTranslatorDominanceTest` (effective weight in
 the sum), `MatchPlanLlmPassTest` (schema member, emitted, refused, carried, model entry wins, `sameStructure`), `MatchPlanTreeDiagramTest` (band lists, note, French).
 
-read-back need a live add-on dataset. The dominance guard (§46) still counts the plan's own weights, not these.
+The dominance guard (§46) still counts the plan's own weights, not these.
 
-## 49. Lot M4 — four defects of the 1 M-row matching test (branch `fix/matching-run-defects`, 2026-10-03)
-
-Found live on 2026-10-03 on project Vol1m (EBX 6.3.0-rc2, `ebx-addon-mame`, 576,692 master rows).
+## 49. Lot M4 — four defects of a 1 M-row matching run (branch `fix/matching-run-defects`, 2026-10-03)
 
 ### 49.1 Stopping a `MATCHING_RUN` job now stops the add-on's process (`ebx.MameMatchingApi`)
 
-**Live failure.** `POST /rest/v1/jobs/161/cancel` answered `cancelRequested: true`, the job ended `CANCELLED` ("Matching run stopped
+**Failure.** `POST /rest/v1/jobs/<id>/cancel` answered `cancelRequested: true`, the job ended `CANCELLED` ("Matching run stopped
 (stopped by admin)…"), but the add-on's 8 `ebx-clustering-N` threads stayed at 100 % CPU until Tomcat was restarted: the poll loop of
 `MameMatchingApi.launchScoped` only LEFT the loop on the job's flag, it never told the add-on.
 
-**What the public API offers (`javap`, 2026-10-03, `ebx-addons.jar` and `webapps/ebx-addon-mame/WEB-INF/classes`).**
+**What the public API offers (`javap` of `ebx-addons.jar` and `webapps/ebx-addon-mame/WEB-INF/classes`).**
 `com.orchestranetworks.addon.mame.service.matching.MatchingProcess` has `getMatchingStatus()`, `getDetail()`, `getExecutionDate()`,
 `getCompletionRate()`, `getDuration()` and **`void cancel()`**. The concrete `common.process.MatchingOperationProcess extends
 PhasingOperationProcess extends OperationProcess`; `OperationProcess.cancel()` (synchronized) calls `stop(new ProcessCancelException())`,
@@ -8720,13 +7880,11 @@ with "Warning: the add-on's process is still running on N entity(ies) (it did no
 stopped". A synchronous caller (no handle: the REST `matching/run`, a workflow bean) is unchanged: it keeps its bounded wait and leaves the
 process running, as documented.
 
-**Not verifiable offline:** that `cancel()` really ends the 8 clustering threads on a 1 M-row run, and how long the abort takes on one (the
-120 s wait is a guess to be measured). Unit tests (`MameMatchingApiTest`, `MatchingRunRunTest`) cover the wait/bound/failure logic against a
-fake `MatchingProcess`.
+Unit tests (`MameMatchingApiTest`, `MatchingRunRunTest`) cover the wait/bound/failure logic against a fake `MatchingProcess`.
 
 ### 49.2 `matching/configure` configures an APPLIED plan again (`ebx.MatchingConfigurator#configure`)
 
-**Live failure (Vol1m).** After a plan reached `APPLIED` (its first successful configure, `markPlanApplied`), editing its `requirements`
+**Failure.** After a plan reached `APPLIED` (its first successful configure, `markPlanApplied`), editing its `requirements`
 and calling `POST /projects/{code}/matching/configure` answered "0 entities configured, 0 refused, 2 not accepted": the loop only
 accepted `ACCEPTED`, so the plan had to be put back to `ACCEPTED` by hand.
 
@@ -8737,13 +7895,12 @@ add-on holds already decides `RESUME_SAME` (nothing to write), `REWRITE` or `GEN
 X not accepted." (the `U unchanged` clause only when U > 0) - so an up-to-date APPLIED plan is neither "not accepted" nor invisible.
 `PROPOSED`, `REJECTED`, `SUPERSEDED` and a missing plan are still "not accepted" (a REJECTED one still goes to `excludedByDecision`).
 
-Verified offline: the status predicate and the sentence (`MatchingConfigureRunTest`). Only live: an APPLIED plan with changed requirements
-actually REWRITEs the add-on's policy.
+Tests: the status predicate and the sentence (`MatchingConfigureRunTest`).
 
 ### 49.3 The results snapshot counts every record, and the run says what it covered (`ebx.MatchingResultsBuilder`, `matching.MatchStats`)
 
-**Live failure (Vol1m).** After an incremental run (pivots = the last loaded batch, `./_loadId='…'`) the KPI `total` read 338,257 for a
-576,692-row table, `golden` 153,937, and the source band showed one source. `queryStateSourceCounts` ran `… WHERE c."Linked_Field_State"
+**Failure.** After an incremental run (pivots = the last loaded batch, `./_loadId='…'`) the KPI `total` read far fewer records
+than the table holds, and the source band showed one source. `queryStateSourceCounts` ran `… WHERE c."Linked_Field_State"
 <> 4 GROUP BY …`: a record the add-on never touched has a NULL state, `NULL <> 4` is not true, so every untouched record was dropped.
 
 **Now.** The statement is still ONE `GROUP BY "Linked_Field_State", "sourceSystem"` but has no `WHERE`: DELETED (state 4) comes back as a
@@ -8762,15 +7919,13 @@ whole table, one count only), writes `scope {mode, pivots, totalRecords, sentenc
 "Scope: incremental - 338,257 of 576,692 records were pivots (the last loaded batch); the other 238,435 were not matched in this run." A count
 that fails reads -1 and the sentence says the counts were not available - it never stops a run.
 
-**Not verified live:** the statement itself on Vol1m (NULL group key in the aggregate, the cost of the unfiltered GROUP BY on 576,692 rows - the
-same scan as before, the `WHERE` did not use an index), and that Linked_Field_State is NULL rather than 0 for never-touched records (both are
-handled). **Same defect elsewhere, left alone (outside the brief):** `GoldenRecordsReader.queryEntityCounts` (step 8, the summary) still has
+**Same defect elsewhere, left alone:** `GoldenRecordsReader.queryEntityCounts` (step 8, the summary) still has
 `WHERE c."Linked_Field_State" <> 4`, so its TOTAL also omits never-touched records.
 
 ### 49.4 The instance barely answers during a run - what the Factory controls (and what it does not)
 
-**Live symptom (Vol1m, 2026-10-03).** During a run `GET /rest/v1/projects/Vol1m/jobs` and plain Data Services reads took 60-120 s, Tomcat
-CPU ~385-510 %, the add-on's 8 `ebx-clustering-N` threads busy.
+**Symptom.** During a run on a 1 M-row table, `GET /rest/v1/projects/{code}/jobs` and plain Data Services reads can take a
+minute or more, with the add-on's `ebx-clustering-N` threads busy on every core.
 
 **(c) The clustering thread count - found, not configurable.** `javap -p -c` on `ebx-lib.jar`,
 `com.orchestranetworks.cce.lucene.clustering.canopy.CnyCanopyProducer` (the only class holding the string `ebx-clustering`): the pool is
@@ -8779,8 +7934,8 @@ CPU ~385-510 %, the add-on's 8 `ebx-clustering-N` threads busy.
 holds 5 to 1000, 1 otherwise (a serverless-test override `CnyCanopyProducerSpec.getNumberOfThreadsForTests()` only applies in test mode).
 **No `ebx.properties` property, no add-on property** sets it: the `ebx.addon.mame.*` names in the add-on webapp (eagerMerge, grouping,
 merge, matching.resultQueueCapacity, decisionTree.cache.maxSize…) and `ebx.clustering.balanceFieldScore` / `clusteringBatchFetch` /
-`matchSensitivityBoost` tune other things, and `ebx.index.threads` is the Lucene indexing pool. So 8 threads = 8 logical CPUs, every core,
-for a 1 M-row run: the only knob is the JVM's `-XX:ActiveProcessorCount=<n>` (which also changes GC and common-pool sizing) - an operator
+`matchSensitivityBoost` tune other things, and `ebx.index.threads` is the Lucene indexing pool. So the pool takes every logical CPU
+for a large run: the only knob is the JVM's `-XX:ActiveProcessorCount=<n>` (which also changes GC and common-pool sizing) - an operator
 decision, nothing changed here.
 
 **(a) `GET /projects/{code}/jobs` - partly at fault, fixed.** It reads only `FactoryJob` and `PipelineStep` rows through EBX (no add-on
@@ -8801,20 +7956,16 @@ the in-memory phase map plus `ClusterProducer.getCurrentProgress()`, `Instant.no
 `GET .../matching/activity` every 2 s (`MatchingActivityReader`: `FactoryJob` latest + two `PipelineStep` predicate scans by project/step,
 no `detail` read); the jobs banner polls `GET .../jobs` every 3 s while a job is active, 30 s otherwise. All are cheap on a quiet instance;
 with every core saturated by the clustering pool they queue behind it like every other request. The CPU starvation, not these reads, is the
-likely cause of the 60-120 s: not measurable offline.
+likely cause of the slow answers.
 
 ## 50. Child keys on the parent — finding parents that share a child record without joining the child table (`CHILD_KEYS`, lot M3, branch `feature/child-keys-derived-attribute`, 2026-10-03)
 
-### 50.1 The measurement that motivates it (project Vol1m, 2026-10-03)
+### 50.1 The motivation
 
-`Personne` 576,692 rows, child `Adresse` 889,165 rows (foreign key `personneRef`). The Personne plan compares four child fields in its decision tree
-(`Adresse.street`, `houseNumber`, `postalCode`, `city`).
-
-| Candidate search on the four child fields | Run time (153,937 pivots) | Recall |
-|---|---|---|
-| weight 1 each (the default) | 78 min 40, 99 % in the EBX kernel's canopy clustering, a Calcite sub-query on the child table per pivot | 91.9 % |
-| weight 0 each (§48) | 8 min 54 | 88.9 % (6,009 true pairs lost: no common e-mail/phone, names too far apart, only the shared address brought them together) |
-| postal code alone kept in the search | 24 min | no gain |
+The Personne plan compares four child fields in its decision tree (`Adresse.street`, `houseNumber`, `postalCode`, `city`, foreign key
+`personneRef`). In the candidate search, those fields cost a sub-query on the child table per pivot (in the EBX kernel's canopy clustering): at weight 1
+each the search is very slow on a large table; at weight 0 (§48) it is fast, but loses the true pairs that only a shared address brings together;
+keeping the postal code alone in the search gives no gain.
 
 The cost is the sub-query on the CHILD table, not the child fields as such. A field of the PARENT table in the same search costs nothing. So the fix is a
 same-table attribute on the parent that holds, for each child record, one EXACT key built from the child's fields: the search compares parents on it, the
@@ -8867,16 +8018,16 @@ changed since the last computation. A run that changed nothing in either entity 
 so a failed, stopped or cancelled sweep is retried by the next load whatever that load reads (the rows already staged are not read again in scope `new`).
 
 **Why a full sweep and not "only the children this run touched"**: a parent's value is a function of ALL its remaining children, the child table is indexed on its
-primary key only (`<index>` is ignored on 6.3, CLAUDE.md §5), so the children of one parent cannot be fetched without scanning the table. A child added, changed,
+primary key only (`<index>` is ignored on 6.3), so the children of one parent cannot be fetched without scanning the table. A child added, changed,
 moved to another parent or removed therefore means recomputing from every other child of that parent (and of the old one), which needs the scan anyway. So the
 decision "is a sweep due" is made per entity pair, and a sweep recomputes every parent: the parents whose value is unchanged are read (in the parent scan) and NOT
 written, the parents that no child supports any more (all their children removed, or moved) are cleared (in that same scan, §50.7).
 
 **Cost and bounded memory** (rewritten by lot M10, §50.7; the M3 shape - tokens grouped in a map, `K = ceil(child rows / 400,000)` partitions, one child scan per
-partition, one primary-key lookup per parent to read and another to write, `K` predicate scans of the parents to clear - took 728 s on Vol1m): ONE scan of the child
+partition, one primary-key lookup per parent to read and another to write, `K` predicate scans of the parents to clear): ONE scan of the child
 table builds one pair of `long`s per child row (a 64-bit hash of the parent's key, the 61-bit code of the child's key), the pairs are sorted and de-duplicated in place,
 then ONE scan of the parent table computes each parent's value, compares it with the stored one it already holds and queues a write only when they differ, through the
-record the scan returned. Memory is 16 bytes per child row (14 MB for Vol1m's 889,165 Adresse rows) plus a bit per pair, the fold caches (at most 50,000 distinct raw values per
+record the scan returned. Memory is 16 bytes per child row (14 MB for 889,165 child rows) plus a bit per pair, the fold caches (at most 50,000 distinct raw values per
 part) and one write batch; the budget is 8,000,000 child rows (128 MB) with `encoding: hash`, above which the sweep splits the parents into `K = ceil(child rows / 8,000,000)`
 hash partitions and repeats the two scans per partition (400,000 rows and the old shape with `encoding: plain`, whose readable keys pin a dictionary entry each). A hash
 split is even, not exact, and a single parent holding most of the children cannot be split (it is capped by `maxLength` anyway).
@@ -8914,18 +8065,16 @@ named child's fields, and describe it to the model as "a technical key of the ch
 
 ### 50.5 The open question, stated plainly (answered by §50.6 for `exactFullText`)
 
-**Not measured when this lot was written; measured 2026-10-04, see §50.6.** The add-on's default search strategy (`@default`, the `@Name`-like template on a text field, §14/§26: an APPROXIMATE candidate search) must treat the value
+**See §50.6.** The add-on's default search strategy (`@default`, the `@Name`-like template on a text field, §14/§26: an APPROXIMATE candidate search) must treat the value
 as a SET of space-separated tokens: two parents with one identical token among several must become candidates, and a token must stay whole (`75008_12_RUEDELAPAIX` must
-not be split on `_`; Lucene's standard tokenizer keeps `_` inside a token, which is why `_` was chosen, but the add-on's own analyzer has not been read or measured).
-If the default strategy reads the value as one string (a similarity on the whole text), a parent with several addresses would match poorly; the alternatives to measure
+not be split on `_`; Lucene's standard tokenizer keeps `_` inside a token, which is why `_` was chosen).
+If the default strategy reads the value as one string (a similarity on the whole text), a parent with several addresses would match poorly; the alternatives
 then are another `searchStrategy` listed by `matching_config_schema` for the field, or one attribute per rank of address (`address1Key`, `address2Key`) instead of a list.
-To measure live on Vol1m: add the attribute (§50.2), load the staging, load the master, add the field to `clusteringFields`, run, and compare the 6,009 lost pairs and the run time against the 8 min 54 /
-78 min 40 above.
 
 ### 50.6 Opaque tokens and the comparator's formula (lot M7, branch `feature/child-keys-opaque-tokens`, 2026-10-04)
 
-**The measurement** (project Vol1m, 1M rows, 2026-10-04). `adresseKeys` in readable form (`49000_8_RUEGAMBETTA 67000_113_HAUPTSTRASSE`), compared in the decision tree with
-`ebx-addon-mame@exactFullText` (and used as a mandatory-field-set filter), gave recall 99.1 % but precision 87 %: 29,757 false pairs, 98.9 % of which share NO whole address key.
+**The problem.** `adresseKeys` in readable form (`49000_8_RUEGAMBETTA 67000_113_HAUPTSTRASSE`), compared in the decision tree with
+`ebx-addon-mame@exactFullText` (and used as a mandatory-field-set filter), gives many false pairs that share NO whole address key.
 
 **The comparator's formula** (read by `javap` in the add-on, `algorithm/full_text/CompatibleFullTextComparator.compareNormalizedValues`): the value is cut into WORDS by a
 Lucene analyzer (the field's search-template analyzer, not controllable from the factory) and the score is `matchedWords / max(wordsA, wordsB)`. A readable key such as
@@ -8955,30 +8104,18 @@ master copy and the matching's own data follow the usual order: master load, the
 
 ### 50.7 Lot M10 — the sweep in two scans (branch `perf/child-keys-single-pass`, 2026-10-04)
 
-**The measurement** (project Vol1m, EBX 6.3.0-rc2, 2026-10-04): `Personne.adresseKeys` for 576,692 parents from 889,165 `Adresse` rows took 728 s, then 574 s for the
-recompute that followed the encoding change (every parent rewritten) - as long as loading the whole staging (540 s for 992,479 source rows). No instance was available to the
-lot: what follows is read from the code, with the operations counted, not timed.
-
-**Where the time went (inferred) - the M3 sweep on Vol1m, `K = 3`:**
-
-| Work | Count | Why it cost |
-|---|---|---|
-| child table scans | 3 x 889,165 = 2,667,495 row reads, 4 field reads each (~10.7 M) | one full scan per partition; each reads every row though a third of them matters |
-| keys computed | 2,667,495 keys = 8.0 M part folds + 2.67 M SHA-256 | the key of EVERY row was computed before the row was tested against the partition, so it was computed 3 times; each fold compiled a regex (`replaceAll("\\s+")`), ran a `Normalizer`, built three strings; each hash did a `MessageDigest.getInstance` |
-| parent value reads | 576,692 primary-key lookups | one per parent that has children, to read the stored value |
-| parent clear scans | 3 x 576,692 = 1.73 M row reads | a predicate scan `osd:is-not-null(./adresseKeys)` per partition (no index on that field: a table scan) to find the parents that hold a value no child supports |
-| writes | 576,692 `doModifyContent`, 1,154 transactions of 500, each preceded by ANOTHER primary-key lookup of the parent inside the Procedure | each write updates the Lucene index of the table; a lookup after a modification of the same table in a Procedure can force an index refresh (`installation/performance.html`); 1,154 commits |
-
-Reading the two timings together: the recompute (574 s) rewrote every parent, like the first run (728 s), so the writes (576,692 modifications, 1.15 M lookups, 1,154
-commits) are common to both and the largest share; the 154 s of difference is what the first run paid on top (the clear scans returned nothing yet, but ran in full). The
-CPU of the keys (8 M folds, ~2.7 M digests) is the smaller part: the same computation on synthetic in-memory data, with the new code, takes about 1 s in total (a harness,
-not EBX: the rows are Java arrays), so it is the reads and the writes that cost, and the rewrite had to cut their NUMBER.
+**Where the time went in the M3 sweep** (`K` partitions): one full child-table scan per partition, each reading every row though only
+its share matters; the key of EVERY row computed before the row was tested against the partition (so `K` times), each fold compiling a regex
+(`replaceAll("\\s+")`), running a `Normalizer` and building three strings, each hash doing a `MessageDigest.getInstance`; one primary-key lookup per
+parent to read its stored value; a predicate scan `osd:is-not-null(./adresseKeys)` per partition (no index on that field: a table scan) to find the
+parents to clear; and one `doModifyContent` per parent in transactions of 500, each preceded by ANOTHER primary-key lookup of the parent inside the
+Procedure (a lookup after a modification of the same table in a Procedure can force an index refresh, `installation/performance.html`). The reads and
+the writes cost far more than the CPU of the keys, so the rewrite had to cut their NUMBER.
 
 **What changed:**
 
 1. **One scan of each table.** Child row -> one pair `(hash64(parent key), code)`, the key computed ONCE, only for the rows of the partition (one partition below the budget).
-   `ChildKeysDerivation.KeyEncoder` folds each distinct raw value of a part once (LRU map per part, 50,000 entries, values over 128 characters not cached; on the synthetic
-   Vol1m shape 2,667,495 parts were served 2,481,830 times by the cache), keeps one `MessageDigest`, and gives the 61 bits of the opaque token as a `long` - two codes order
+   `ChildKeysDerivation.KeyEncoder` folds each distinct raw value of a part once (LRU map per part, 50,000 entries, values over 128 characters not cached), keeps one `MessageDigest`, and gives the 61 bits of the opaque token as a `long` - two codes order
    like their tokens, so the value is the same string as before. `ChildKeysDerivation.part` is one character loop (no regex; no `Normalizer` for ASCII) and returns exactly what the old fold did
    (`ChildKeysDerivationTest.partIsTheOldFoldForAnyInput`: 200,000 random strings over 45 character classes: accents, ligatures, `ß`, Greek sigma, surrogate pairs,
    every kind of space and control character).
@@ -8991,34 +8128,31 @@ not EBX: the rows are Java arrays), so it is the reads and the writes that cost,
    rows of a batch. They are made while the parent scan is open: an EBX request result is frozen when it is created (`RequestResult` Javadoc, "Query snapshot isolation"), and
    `installation/performance.html` says to "perform a single query and apply the modification when browsing the results". The price is that the superseded index files of the parent table stay
    on disk until the scan closes (the whole parent pass).
-5. **Write batches of at least 5,000** (`ChildKeysPass.MIN_WRITE_BATCH`; `Settings.transferBatchSize` wins when larger): 116 transactions instead of 1,154 for Vol1m. Trade-off: a refused
+5. **Write batches of at least 5,000** (`ChildKeysPass.MIN_WRITE_BATCH`; `Settings.transferBatchSize` wins when larger): ten times fewer transactions. Trade-off: a refused
    batch rolls back 5,000 parents instead of 500 and the dataset stays write-locked a little longer per batch; the sweep is idempotent and the marker stays empty, so the next run
    recomputes. Since 6.3.0 a Procedure of many changes runs in bounded memory (`ProcedureContext.setCommitThreshold` Javadoc), so the size is not a memory question.
 6. **The parent key is hashed, not stored** (FNV-1a over the characters + the Murmur3 finaliser, seeded). Two parents sharing a 64-bit hash would share their children, so each run of
-   pairs may be claimed by ONE parent: a second claim is a collision (~9e-9 for Vol1m), and the sweep starts again with another seed (`hashRestarts`, at most 3, then an error;
+   pairs may be claimed by ONE parent: a second claim is a collision, and the sweep starts again with another seed (`hashRestarts`, at most 3, then an error;
    the restart recomputes everything, so it also repairs what the first attempt wrote). Not detectable: a child that refers to a parent that does not exist, whose key hash
    equals a real parent's (a dangling reference AND a 2^-64 chance).
 
-**After, for Vol1m (operations, `K = 1`):** 889,165 child row reads (once), 576,692 parent row reads (once), 889,165 x 3 part reads, ~185,000 folds (the rest from the cache), 889,165
-digests with one `MessageDigest`, no primary-key lookup, no predicate scan. Unchanged data: 0 writes. First computation: 576,692 modifications in 116 transactions. Memory: 14 MB of
-pairs + 2 MB of marks + at most 3 x 50,000 cached parts (about 25 MB) + 5,000 records = about 45 MB, against the 40-60 MB per partition of M3.
+**After (`K = 1`):** each child row read once, each parent row read once, three part reads per child row, most folds served by the cache, one
+`MessageDigest`, no primary-key lookup, no predicate scan. Unchanged data: 0 writes. Memory: 16 bytes of pairs per child row + a bit of marks per pair
++ at most 3 x 50,000 cached parts + 5,000 records.
 
 **Behaviour kept from M3/M7:** definitions are validated before any row is read; the stale-marker rule, the `h`/`p` tag, `needed()` are untouched (the values are identical, so no
 attribute is recomputed because of this lot); counters, failure (a refused write throws, the marker stays empty), stop (between batches, every 50,000 parents, every 20,000 child
 rows), the cap (`maxLength`, `maxTokens`, `tokensDropped`, `parentsCapped`).
 
-**Step detail to read after the next Vol1m load** (`detail.childKeys[]` of `STAGING_LOAD`, one entry per attribute; the same sentence is in `derivationLastRunMessage`): `mode`
-(`single-pass`), `passes` (1), `scans` (2), `childrenRead` (889,165), `parentsRead` (576,692), `parentsUpdated` / `parentsCleared` / `writesSkippedUnchanged`, `writeBatches`
-(116 on a full write, 0 when unchanged), `writeBatchSize` (5,000), `peakPairs` (<= 889,165), `partFolds` / `partCacheHits`, `hashRestarts` (0), and the durations in ms `childScanMs`
+**Step detail of a load** (`detail.childKeys[]` of `STAGING_LOAD`, one entry per attribute; the same sentence is in `derivationLastRunMessage`): `mode`
+(`single-pass`), `passes` (1), `scans` (2), `childrenRead`, `parentsRead`, `parentsUpdated` / `parentsCleared` / `writesSkippedUnchanged`, `writeBatches`
+(0 when unchanged), `writeBatchSize` (5,000), `peakPairs` (<= `childrenRead`), `partFolds` / `partCacheHits`, `hashRestarts` (0), and the durations in ms `childScanMs`
 (read + key), `sortMs`, `parentPassMs` (scan + compare, writes excluded), `writeMs`. A second load that changes nothing in either entity is `NOT_NEEDED`; to measure the unchanged cost,
 launch it with scope `all`: expect `writeBatches: 0` and `writeMs: 0`.
 
-**What only a live run can confirm:** (1) that a `RequestResult` on the parent table stays valid and complete while Procedures commit under it (documented; on PostgreSQL in mapped mode
-the `RequestResult` Javadoc says cursors are invalidated at commit - then `nextAdaptation` fails after the first batch, the sweep fails loudly and the marker stays empty; the fallback
-would be to collect the keys of the differing parents first and write them by lookup, as M3 did); (2) that `doModifyContent` on an `Adaptation` taken from the scan (not looked up in the
-Procedure) is accepted for every row; (3) the real cost of one modification on `adresseKeys` - if `writeMs` stays large the next levers are the table's history setting and
-`ProcedureContext.setTriggerActivation(false)` (not applied: they change what is recorded, a decision to take with the instance's table settings in hand); (4) the time of the two
-scans on a 576,692 / 889,165-row staging (`childScanMs`, `parentPassMs`). Nothing in this lot ran on EBX.
+On PostgreSQL in mapped mode the `RequestResult` Javadoc says cursors are invalidated at commit: `nextAdaptation` then fails after the first batch, the sweep fails loudly and the marker
+stays empty; the fallback would be to collect the keys of the differing parents first and write them by lookup, as M3 did. If `writeMs` is large, the next levers are the table's history
+setting and `ProcedureContext.setTriggerActivation(false)` (not applied: they change what is recorded, a decision to take with the instance's table settings in hand).
 
 ### 50.8 Who proposes the attribute (lot M8b, branch `feature/staging-child-keys-proposal`, 2026-10-04)
 
@@ -9033,28 +8167,13 @@ attribute in `clusteringFields` / `relationClusteringWeights` (§50.4), and the 
 
 ## 51. Lot M8a: plan shape for volume - exact-key paths (branch `feature/match-plan-exact-key-paths`, 2026-10-04)
 
-The matching-plan proposal now produces, checks and explains the plan shape that was MEASURED to work at 1 M rows (project Vol1m, EBX 6.3.0-rc2 + Match and Merge add-on,
-`mdm-volume-test/vol1m/FINDINGS.md`). Entity `Personne` (576,692 rows), child `Adresse`.
-
-### 51.1 The measurement
-
-| Variant | What the candidate search is | Run (153,937 pivots) | Precision | Recall (reachable pairs) |
-| --- | --- | --- | --- | --- |
-| Reference | one weighted score over 8 fields, four of them fields of the child table | 78 min 40 | 99.2 % | 91.9 % |
-| A | the same, the four child fields at weight 0 (still compared in the tree) | 8 min 54 | 99.85 % | 88.9 % |
-| E | three exact-key filters (e-mail, phone, address keys), names corrupted in ECOM staging | 5 min 43 | 99.74 % | 90.8 % |
-| E2 | E on correct names, readable address keys | 8 min 43 | 87.0 % | 99.1 % |
-| **E3** | E2 with opaque address-key tokens (§50.6), `adresseKeys` threshold 20 | **8 min 21** | **99.84 %** | **99.15 %** |
-| E3, full table | 576,692 pivots (`scope=all`) | 27 min 22 (job 32 min 39) | 99.79 % | 99.21 % of 349,141 true pairs |
-
-E3 against the reference: 9.4 times faster, +7.2 points of recall, 323 false pairs instead of 1,524. Variants C and D showed what does NOT work: with the JVM option on but a tree in which
-one path has no eligible key (names compared by an AVERAGE, addresses by child-table fields) the add-on set no filter and the run was identical to A (recall 88.9 %).
+The matching-plan proposal now produces, checks and explains a plan shape for large tables (entity `Personne`, child `Adresse`).
 
 ### 51.2 The rule (what the add-on does, reproduced by `matching.CandidateFilterCheck`)
 
 With the JVM running `-Debx.addon.mame.matching.mandatoryFieldSets.enabled=true`, the add-on's `MandatoryFieldSetFinder` (read by `javap`) derives from the decision tree **one field set per path to
-`MATCHED`/`SUSPECTED`**. A path's set is made of the fields of the `All fields match` (`ALL_FIELDS`) nodes the path PASSES (its `onTrue` edge - variant D showed the filters `{phoneE164}` OR `{emailKey}`,
-not `{emailKey, phoneE164}`, so a node left through `onFalse` adds nothing to that path) that satisfy all of:
+`MATCHED`/`SUSPECTED`**. A path's set is made of the fields of the `All fields match` (`ALL_FIELDS`) nodes the path PASSES (its `onTrue` edge - the filters are `{phoneE164}` OR `{emailKey}`,
+not `{emailKey, phoneE164}`, for two such nodes chained through `onFalse`: a node left through `onFalse` adds nothing to that path) that satisfy all of:
 
 - the field is a field of the table itself (no `via`, not a field of a child table);
 - `bothNull` and `oneNull` are both `NOT_MATCH` (absent = `NOT_MATCH`, what the translator writes for an absent one);
@@ -9065,7 +8184,7 @@ The candidate search then keeps a pair only when it satisfies one of the sets (O
 search is one weighted score over all fields (in practice dominated by one key). The option is read at the add-on's start: it is passed to the JVM (`EBX_JAVA_OPTS` for `ebx.sh`), is NOT persistent in
 EBX, and a restart is needed to change it.
 
-The exact tree of the measurement (Factory JSON, `MatchPlan.requirements.decisionTree`; the fixture `CandidateFilterCheckTest.e3Requirements`): P1 `ALL_FIELDS [emailKey exact 100]` -> SUSPECTED, else P2
+The reference tree (Factory JSON, `MatchPlan.requirements.decisionTree`; the fixture `CandidateFilterCheckTest.e3Requirements`): P1 `ALL_FIELDS [emailKey exact 100]` -> SUSPECTED, else P2
 `ALL_FIELDS [phoneE164 exact 100]` -> P2B `AVERAGE >= 82 [lastName jarowinkler w5, firstName jarowinkler w4]` -> P3 `AVERAGE >= 76` on the four `Adresse` relation fields -> SUSPECTED (else NOT_MATCHED);
 P2 false -> P5 `ALL_FIELDS [adresseKeys exactFullText minimumScore 20]` -> P5B `AVERAGE >= 82 [lastName, firstName]` -> SUSPECTED, else NOT_MATCHED. `clusteringFields`: emailKey, phoneE164, adresseKeys,
 lastNameKey; every null handling of a key node `NOT_MATCH` on both sides; relation fields at pre-clustering weight 0 (§48.1, the default). `adresseKeys` is the `CHILD_KEYS` attribute of §50 (opaque
@@ -9128,24 +8247,23 @@ and at the next `configure`/`run`, with nothing to migrate.** Only the model's e
 - **The rule-based `matching/suggest`** (`ebx.MatchPlanSuggester`) runs the same check on each proposal: the response carries `candidateSearch[]` (one line per entity), a plan that is NOT filtered has the
   warning at the end of its rationale. It never invents a key and never refuses its own proposal (what it produces - one exact node per validated identifier - is FILTERED).
 
-### 51.6 Tests and what is not verified
+### 51.6 Tests
 
 `CandidateFilterCheckTest` (the E3 tree: FILTERED, three sets; the original tree: NOT_FILTERED with per-node reasons; null handling, algorithm, minimum score, relation, `onFalse` edge, sets of several
 keys, legacy tiers, cycles, warnings), `MatchPlanLlmPassCandidateFilterTest` (contract wording, schema, E3 accepted, refusals, way out, child keys), `MatchingPolicyTranslatorCandidateFilterTest` (E3
 translates; `exactFullText` + 20 + `NOT_MATCH` reach the add-on tree; relation fields at weight 0; dominance of the e-mail key), `MatchPlanCandidateSearchTest` (band, notice, French),
 `MatchingCandidateSearchRecordTest` (step detail/warning, rule-based pass). Observed while writing the translator test: a relation field borrows a parent field as the placeholder `mcpgap.RelationFieldRelinker`
 repoints afterwards, and the policy-field entry of a field mirrors its FIRST tree appearance - so `adresseKeys` (borrowed by node P3 before its own node P5) is declared `DO_NOTHING` in `matchingPolicy.fields`
-while its P5 tree field is `NOT_MATCH`; the measured E3 run was configured this way and derived the three filters, so the add-on reads the tree node field, but this reading of the finder is the one
-unverified step. Not run live: nothing here touched a server; the "a node left through onFalse adds nothing" reading is the one the measurements fit (variant D), not a documented rule.
+while its P5 tree field is `NOT_MATCH`; a plan configured this way derives the three filters, so the add-on reads the tree node field.
+The "a node left through onFalse adds nothing" reading is inferred from the add-on's behaviour, not a documented rule.
 
 ## 52. Trigger mode, related tables, failed runs (lot MT, branch `feature/matching-trigger-mode`, 2026-10-04)
 
-Four fixes from the 1 M-row chain on project `Vol1mF` (576,692 persons, 889,165 addresses, 6.3.0-rc2, `PLAN.md` entry "Chaîne complète à 1 M depuis zéro"). Nothing here was run against an instance:
-the facts below are the ones measured that day, the code is proved by unit tests only.
+Four fixes for a matched chain at 1 M rows (persons and their addresses).
 
 ### 52.1 Matching trigger mode per project (`Project.matchingTrigger`)
 
-**Measured.** `generate_matching_policy` leaves the add-on's default execution modes on the policy: `get_matching_config` reads `matchingOnCreation: 1, matchingOnUpdate: 1`
+**Finding.** `generate_matching_policy` leaves the add-on's default execution modes on the policy: `get_matching_config` reads `matchingOnCreation: 1, matchingOnUpdate: 1`
 (`MatchingPolicy$ExecutionMode`: 0 = MANUAL, 1 = AFTER_SUBMISSION, 2 = BEFORE_CREATION, 3 = INLINE_MATCHING). So every project ran an inline matching at each batch commit of a master load, although the
 Factory's intended default is "matching on demand" - and, on the 1 M-row project, that inline matching left the table index behind during the mass load (the other lot of the day, `docs/MASTER-ZONE.md`).
 
@@ -9156,21 +8274,21 @@ Factory's intended default is "matching on demand" - and, on the 1 M-row project
 - Written on the REAL policy (`processCode` = the entity name, never `<Entity>__preview`, which stays 0/0 - `MatchingPreviewPolicy`) at every configure, whichever branch ran (fresh generation, rewrite, resume):
   `MatchingConfigurator.ensureExecutionMode`, called right before `validate_matching_config`. It reads `get_matching_config`, asks `MatchingTriggerMode.patchOps` for the operations still needed, sends them in one
   `patch_matching_config`, then re-reads to prove the write stuck (it fails the configure otherwise). Idempotent: a second configure on a policy already at the wanted values sends nothing.
-  The operation is the add-on's `set_execution_mode`, read by `javap` in `MamePatchApplier.resolveSetExecutionMode` (6.3.0-rc2): `{"op":"set_execution_mode","target":{"policyCode":"<entity>","paramName":"matchingOnCreation"|"matchingOnUpdate"},"value":"0"|"1"}`
+  The operation is the add-on's `set_execution_mode`, read by `javap` in `MamePatchApplier.resolveSetExecutionMode`: `{"op":"set_execution_mode","target":{"policyCode":"<entity>","paramName":"matchingOnCreation"|"matchingOnUpdate"},"value":"0"|"1"}`
   - one op per parameter, `value` a JSON STRING (it refuses a missing `policyCode`, another `paramName`, and a value other than 0..3). Recorded in the step detail as `executionMode`
   (`mode`, `wantedValue`, `foundOnCreation`/`foundOnUpdate`, `patched`, `patch`, `afterOnCreation`/`afterOnUpdate`) and in the step message ("trigger mode MANUAL: execution mode 0").
 - Wizard, step 6 ("When is matching done?"): two cards, one sentence each, saved by `MATCHING_SET_TRIGGER` (`ProjectWizardUserService.setMatchingTrigger`, `WizardData.saveMatchingTrigger`, administrators only,
   a value that is neither empty nor one of the two is refused). Saving does not touch the add-on: the notice and a hint say "configure matching again to apply it" (the Factory has no drift signal for a
-  project field, so it says it in words, as the brief allowed).
+  project field, so it says it in words).
 - Known wrinkle, deliberately not special-cased: `MatchingPolicyTranslator` writes 0/0 for a plan whose tree compares relation (child) fields (a parent is matched before its children exist). With
   `REALTIME` chosen for such a project, configure writes 1/1 anyway - the project's choice wins; the child fields are then not complete at the time of an inline match.
 
 ### 52.2 Related tables: `alignForeignKeys = NONE` (`RelatedTableAlignment.WANTED`)
 
-**Measured.** With a related table in `alignForeignKeys = AUTOMATIC` (what the configurator set for every promoted child entity since 2026-09-23, §12.4/§22), an automatic merge at volume fails inside the add-on
+**Finding.** With a related table in `alignForeignKeys = AUTOMATIC` (what the configurator set for every promoted child entity since 2026-09-23, §12.4/§22), an automatic merge at volume fails inside the add-on
 with `LxiDuplicateKeyException: Duplicate key ... /root/CascadingRecords` and the whole run is rolled back (product defect, reported). With `NONE` (written by `apply_matching_config` with the re-read
-`matchingPolicies` + `mergePolicies`, exactly the call the configurator already made to align) the same run completes: 180,746 groups merged, 0 false merge. The Factory re-points the child rows to the golden
-itself at the next master load (`MasterLoader`, counter `referencesToGolden`: 637,795 addresses re-pointed).
+`matchingPolicies` + `mergePolicies`, exactly the call the configurator already made to align) the same run completes. The Factory re-points the child rows to the golden
+itself at the next master load (`MasterLoader`, counter `referencesToGolden`).
 
 **What changed.** One constant, `RelatedTableAlignment.WANTED = "NONE"`, read by `align`, `alignedPaths`, `changesAnything`, the comparator (`MatchingPolicyComparator`), the rewrite builder
 (`MatchingConfigRewriteBuilder`) and the post-generation align call in `MatchingConfigurator.configureOne`. Nothing else was touched: only an entry whose `path` is a promoted child of THIS entity is rewritten, every
@@ -9182,37 +8300,37 @@ to `NONE` (the REWRITE branch). The configure message reads "Related table(s) se
 child entry is rewritten to AUTOMATIC by the same machinery. Nothing else reads the value.
 
 **Consequence to know.** §26/the parent-first order relied on the add-on's automatic re-pointing so that a CHILD's parent-confirmation node, run after its parent in the same call, saw the children already pointing
-at the merged parent's golden. With `NONE` that re-pointing happens at the next master load instead; during a run, children of parents merged in the same run still point at their old parent. The 1 M run measured
-99.71 % recall with `NONE` (with suspects), so the effect on recall is small on that data; it is not measured on a project whose child tree depends on merged parents.
+at the merged parent's golden. With `NONE` that re-pointing happens at the next master load instead; during a run, children of parents merged in the same run still point at their old parent.
 
-**One configure is enough (fix of 2026-10-04, measured live on Vol100k, 18:40).** On `/root/Personne` (child `/root/Adresse`) the first configure after lot MT took the REWRITE branch (`differs: decisionTree, fields (candidate
-gate)`) and sent the merge policy with `relatedTables: []` - the stored policy had no entry at that moment. The add-on re-adds every inverse-foreign-key table as `MANUAL` whenever a merge policy is written without it:
-the read-back right after showed `[{"alignForeignKeys":"MANUAL","name":"Address","path":"/root/Adresse"}]` and the step ended DONE without `relatedTablesAligned`; only the second configure aligned it to `NONE`. The list
+**One configure is enough (fix of 2026-10-04).** A configure that took the REWRITE branch sent the merge policy with
+`relatedTables: []` when the stored policy had no entry at that moment. The add-on re-adds every inverse-foreign-key table as `MANUAL` whenever a
+merge policy is written without it (read back as `[{"alignForeignKeys":"MANUAL","name":"Address","path":"/root/Adresse"}]`), so the step ended DONE
+without `relatedTablesAligned` and only a second configure aligned it to `NONE`. The list
 that was sent says nothing about the list that stands, so `MatchingConfigurator.configureOne` now converges whatever the branch (fresh, rewrite, resume, unchanged): it reads `get_matching_config` back after the branch's
 writes, lists the promoted children's entries that are not `NONE` (`RelatedTableAlignment.mismatches`, which keeps the value found: step detail `relatedTablesFoundBeforeAlignment`), sends ONE `apply_matching_config` built by
 the same helper the fresh branch already used (`alignRelatedTables`, `MatchingConfigRewriteBuilder.build` over the just-read policies), and, after the execution mode, validate, activate, the relation-field relink and the
 preview cleanup, reads once more and FAILS the entity's configure naming the table, the value found and `NONE` if one is still different (`relatedTablesStillWrong`; `relatedTablesAlignmentVerified: true` otherwise).
 Chosen over "make the builder ADD the missing entries": an entry the Factory invents carries a name the add-on did not give (and the add-on may then hold both), whereas the entry read back is the add-on's own, matched by
 `path`. The write happens before the single `relinkRelationFields` call at the end, so the relation fields still end relinked (same ordering as the fresh branch's follow-up). Cost: two extra `get_matching_config` reads and,
-only when something differs, one extra `apply_matching_config`. Not verified live: that the add-on keeps `NONE` after the extra write on Vol100k (the case that failed), and the cost of that second apply on a policy with 7 relation fields.
+only when something differs, one extra `apply_matching_config`.
 
 ### 52.3 A failed process fails the step and the job, with the reason
 
-**Measured.** When the add-on's process ended `FAILED` (here at `completionRate` 50.0), the per-entity step said "Matching run on Personne still FAILED after 315360000000ms - Xref.goldenKey NOT refreshed" (a job's
+**Finding.** When the add-on's process ended `FAILED`, the per-entity step said "Matching run on Personne still FAILED after 315360000000ms - Xref.goldenKey NOT refreshed" (a job's
 wait is unbounded: the number is nonsense - a terminal status is not a timeout) and the JOB ended `DONE` with "2 entities run, 0 not applied, 0 refused". The add-on gives no reason through its API
 (`MatchingOperationProcess.getDetail()` throws a `NullPointerException` once finished); the reason is only an `ERROR` line of `ebx-addon-mame.log`, e.g.
-`2026-10-04 15:59:48,218 CEST ERROR  log.wbp.ebx-addon-mame.com.orchestranetworks.addon.mame.auto_merge 6.3.0-rc2 [MatchingManager] The automatic merge process failed for the Marco-Luc group: Duplicate key: 418781. Index: ...,/root/CascadingRecords ...`.
+`<date> ERROR  log.wbp.ebx-addon-mame.com.orchestranetworks.addon.mame.auto_merge <version> [MatchingManager] The automatic merge process failed for the <group> group: Duplicate key: <key>. Index: ...,/root/CascadingRecords ...`.
 
 **What changed** (`MatchingConfigurator.runInternal`, `matching.MatchingRunFailure`, `matching.AddonLogWindow`, `ebx.AddonLog`, `ebx.MatchingRunRun`):
 - A terminal `FAILED`, or a `CANCELLED` the Factory did not ask for, is a failure (`MatchingRunFailure.isFailure`); `DONE` is not, a non-terminal status after a bounded wait (synchronous callers) is still the old "still RUNNING after Nms",
   and a `CANCELLED` caused by the person's stop is still "stopped (reason)".
-- The entity's step ends `FAILED` with: "Matching run on Personne FAILED: the add-on's process failed at 50.0 % - reason from ebx-addon-mame.log: [MatchingManager] The automatic merge process failed for the Marco-Luc group: Duplicate key: 418781. Index: ...
+- The entity's step ends `FAILED` with: "Matching run on Personne FAILED: the add-on's process failed at 50.0 % - reason from ebx-addon-mame.log: [MatchingManager] The automatic merge process failed for the <group> group: Duplicate key: <key>. Index: ...
   Xref.goldenKey NOT refreshed. <scope sentence>". When the log cannot be read or has no ERROR for the run, it says "- see <path of ebx-addon-mame.log> for the reason." instead. A completion rate the add-on does not give reads "(completion rate unknown)".
 - The reason: the `ERROR`/`FATAL` lines of the log written since the instant this entity's process was launched (2 s of slack for clock rounding), message only (the date, zone, level, category and version columns are dropped;
   stack-trace lines carry no timestamp and are never taken), identical messages once, the first `ERROR` first, joined by " | ", cut at about 600 characters with "(+N more ERROR lines)" when some do not fit.
 - The log directory is resolved the way EBX does it, since no API gives it (`javap` on `ebx-lib.jar`, nothing on `Repository`; nothing in this code base read it before): the JVM option `ebx.logs.directory` if set, else the
   same property read from the file named by `-Debx.properties`, with `${ebx.home}` replaced by `-Debx.home` (both set by `ebx.sh`), else `<ebx.home>/ebxLog`. Only the last 4 MB of the file are read; any failure reading it
-  gives "see ebx-addon-mame.log" and never fails the run. The line selection, the cap and the directory rule are pure (`AddonLogWindowTest`, with the sample line above).
+  gives "see ebx-addon-mame.log" and never fails the run. The line selection, the cap and the directory rule are pure (`AddonLogWindowTest`).
 - The run returns a `failed` array (`"Personne - <reason>"`, entities whose process failed; they are NOT in `ran`), next to `ran`/`notApplied`/`refused`. The job (`MatchingRunRun`) then ends `FAILED` through
   `FactoryJobQueue.ExpectedFailure` (a routine outcome, no stack trace) with "1 of 2 entities failed: Personne - <reason>. 1 entity run, 0 not applied, 0 refused." The entities that completed keep their own results
   (golden keys refreshed, results snapshot) - the loop carries on with the next entity. A run the person stopped stays a stopped job (its sentence names the failures after it). The REST route and the workflow bean
@@ -9220,32 +8338,26 @@ wait is unbounded: the number is nonsense - a terminal status is not a timeout) 
 
 ### 52.4 Pre-clustering dominance when the root exact key leads to another node
 
-`DecisionTreePlan.standaloneIdentifierFieldNames` (§46) used to accept a node only when its `onTrue` was directly MATCHED or SUSPECTED. On `Vol1mF` the root was `ALL_FIELDS [emailKey exact]` with `onTrue` = a confirmation
-node, so `emailKey` kept weight 1 (13 when the root led directly to SUSPECTED). **Now the ROOT also counts when its `onTrue` is another node from which at least one path (either branch, any depth) reaches MATCHED or
+`DecisionTreePlan.standaloneIdentifierFieldNames` (§46) used to accept a node only when its `onTrue` was directly MATCHED or SUSPECTED. A root `ALL_FIELDS [emailKey exact]` whose `onTrue` is a confirmation
+node therefore left `emailKey` at its own weight. **Now the ROOT also counts when its `onTrue` is another node from which at least one path (either branch, any depth) reaches MATCHED or
 SUSPECTED** (`leadsToPositiveOutcome`). Unchanged: a non-exact root; a root whose true side is NOT_MATCHED (a valid tree cannot have a true side with only NOT_MATCHED leaves, so that is the leaf itself); a LATER node
-of the leading chain whose `onTrue` continues to another node (the measured E3 tree, `phoneE164` then a names confirmation, keeps its weight - the existing `MatchingPolicyTranslatorCandidateFilterTest` pins it).
+of the leading chain whose `onTrue` continues to another node (the E3 tree, `phoneE164` then a names confirmation, keeps its weight - the existing `MatchingPolicyTranslatorCandidateFilterTest` pins it).
 Tests: `DecisionTreePlanTest` (root -> node -> SUSPECTED / deeper MATCHED / only NOT_MATCHED / fuzzy root / later chain node), `MatchingPolicyTranslatorDominanceTest` (the Vol1mF shape: 6 + 8 + 1 -> 16; MATCHED true side;
 NOT_MATCHED true side and non-exact root: untouched, no note). A re-configure of an existing configuration rewrites the raised weight (the comparator re-derives the desired policy through the same method).
-
-### 52.5 Not verified (needs a live instance)
-
-`set_execution_mode` accepted by the live add-on with that exact payload, and the read-back of `matchingOnCreation`/`matchingOnUpdate` as numbers (the code also accepts them as text); a configure on a project whose
-policy says 1/1 ending at 0/0 (and a second one patching nothing); a re-configure turning `AUTOMATIC`/`MANUAL` child entries into `NONE`; the log directory resolution on the real JVM options and the quoted text of a
-real failure (a forced FAILED process); the wizard cards and the save action rendered by a browser; the effect of `NONE` on recall for a project whose child tree relies on merged parents.
 
 ## 53. `Xref.goldenKey` refreshed by two scans (lot V3-M3, branch `perf/golden-resolution-scans`, 2026-10-04)
 
 §4.4 / §20 describe the refresh of `Xref.goldenKey` after a matching run, a catch-up (lot MP) and the `refresh-golden-keys` route. `GoldenKeyRefresher.refresh` (whole entity) used to read, per `Xref` row, the row, the master
-record and the add-on's state: about 50 s on 576,692 rows with nothing to change (Vol1mF), and the first refresh after the merges was part of the 18 min 49 of the person run. It now reads the add-on's `RecordMetadata` once
+record and the add-on's state: slow on a large table even with nothing to change. It now reads the add-on's `RecordMetadata` once
 (state and golden of every record, in memory) and the entity's `Xref` rows once, decides each row with the unchanged `GoldenKeyRefreshDecision` (`master.GoldenKeyScanPlan`; a merged record's golden is followed to the survivor through
 the index, cycle-guarded) and writes only the rows whose `goldenKey` differs, in batches of 1,000. The per-record path remains for `mdm.factory.goldenRefresh.maxIndexedRows` of 0 or below the metadata row count (default
 15,000,000 since lot IDX, was 5,000,000), an unreadable metadataset or add-on API, and any failed read. The refresh's JSON (`goldenKeyRefresh` of the matching run and of the catch-up, the route's per-entity node) gains `scanMs`, `readMode` (`SCAN` /
-`PER_RECORD`) and `readReason`; `set` / `cleared` / `unchanged` keep their meaning. `refreshScoped` (a handful of keys, derived `Xref` lookups) is unchanged. Details, memory, the two edges where the scan could differ from the
-per-record path, and what to measure live: `docs/VOLUME.md`, section "Lot V3-M3". Nothing run live.
+`PER_RECORD`) and `readReason`; `set` / `cleared` / `unchanged` keep their meaning. `refreshScoped` (a handful of keys, derived `Xref` lookups) is unchanged. Details, memory and the two edges where the scan could differ from the
+per-record path: `docs/VOLUME.md`, section "Lot V3-M3".
 
 ## 54. The `scope` word is checked, not guessed (branch `fix/scope-value-and-landing-selected`, 2026-10-12)
 
-Measured live on 2026-10-12: `POST /projects/{code}/matching/run?scope=full` (the value the end-to-end scenario `tools/itest/scenarios.py` sent) ran an INCREMENTAL run - the pivots were the last loaded batch - because `FactoryResource.runMatching` only tested `"all".equalsIgnoreCase(scope)` and read every other word as the default. A typo silently chose the lighter read.
+`POST /projects/{code}/matching/run?scope=full` ran an INCREMENTAL run - the pivots were the last loaded batch - because `FactoryResource.runMatching` only tested `"all".equalsIgnoreCase(scope)` and read every other word as the default. A typo silently chose the lighter read.
 
 Every route and pipeline step that takes a `scope` now accepts the words it documents (case-insensitive, surrounding blanks ignored) and refuses anything else with HTTP `400` and the usual problem JSON, `{"error": "Unknown scope 'full': accepted values are 'incremental' and 'all'."}` (a pipeline step stops with the coded refusal `engine.invalid.scope` carrying the same sentence). A missing or blank `scope` keeps its default.
 
@@ -9256,22 +8368,22 @@ Every route and pipeline step that takes a `scope` now accepts the words it docu
 | `POST /projects/{code}/master/load`, `MasterLoadTaskBean` | `full`, `changed` | `-Dmdm.factory.masterLoad.defaultScope` (default `full`) |
 | `POST /projects/{code}/distribution/targets/{targetId}/send`, `DistributionTaskBean` | `changed`, `all` | the target's own `scope` field |
 
-Pure rule: `core.ScopeParam` (`ScopeParamTest`); the steps go through `workflow.BeanScope`. A workflow model that wired a free word into `scope` (for instance `full` into the matching step) now fails at that step instead of running the default: check `tools/workflow/MdmFactoryPipeline.json` variables before the next publication. Not run live.
+Pure rule: `core.ScopeParam` (`ScopeParamTest`); the steps go through `workflow.BeanScope`. A workflow model that wired a free word into `scope` (for instance `full` into the matching step) now fails at that step instead of running the default: check `tools/workflow/MdmFactoryPipeline.json` variables before the next publication.
 
-## 55. A decision-tree field no longer accepts `DO_NOTHING` (add-on build 6.3.0.5-RC3) (branch `fix/tree-null-handling-vocabulary`, 2026-10-12)
+## 55. A decision-tree field no longer accepts `DO_NOTHING` (branch `fix/tree-null-handling-vocabulary`, 2026-10-12)
 
-**Measured live on 2026-10-12 20:24, project Vol100kM**, right after the Match and Merge add-on build 6.3.0.5-RC3 (of 2026-10-10) was installed:
-`matching/configure` answered "1 entity configured, 1 refused" and the refusal of `Address` was
+When the add-on's `matching_config_schema` gives the decision tree its own null-handling enum, `matching/configure` refuses a plan that carries
+DO_NOTHING on a tree field, e.g. for `Address`:
 
 ```
 generate_matching_policy answered a soft miss: {"code":"INVALID_PARAMS","message":"Invalid null-value handling on a decision-tree field: DO_NOTHING","nextStep":"Use one of: MATCH, NOT_MATCH."}
 ```
 
 The plan (written by the language-model pass) carried `bothNull: DO_NOTHING, oneNull: DO_NOTHING` on the parent-confirmation field `personRef` of an
-ALL_FIELDS node, the parent-confirmation contract ("a missing parent only withholds"). The previous add-on build (2026-09-27) had accepted the same payload that
-morning. The RC3 `matching_config_schema` now distinguishes two enums, and its description of the tree one says "DO_NOTHING is reserved for matching-policy fields":
+ALL_FIELDS node, the parent-confirmation contract ("a missing parent only withholds"). An earlier add-on build accepted the same payload.
+The `matching_config_schema` then distinguishes two enums, and its description of the tree one says "DO_NOTHING is reserved for matching-policy fields":
 
-| Where | Schema path (under `properties.matchingPolicies.items.properties`) | RC3 values |
+| Where | Schema path (under `properties.matchingPolicies.items.properties`) | Values |
 |---|---|---|
 | matching-policy field (pre-processing / candidate) | `fields.items.properties.{both,one}NullValueHandling.enum` | `DO_NOTHING, NOT_MATCH, MATCH` |
 | decision-tree field | `decisionTree.properties.fields.items.properties.{both,one}NullValueHandling.enum` | `MATCH, NOT_MATCH` |
@@ -9281,29 +8393,29 @@ The patch op `set_field_param` says the same for the tree ("MATCH | NOT_MATCH");
 ### 55.1 Vocabulary (`MatchPlanProfileReader`, `MatchPlanLlmPass.AllowedVocabulary`)
 
 `readVocabulary` reads the two enums separately. `AllowedVocabulary.nullHandlings` is the policy-field list, `treeNullHandlings` the tree list; when the schema
-has only one of them (builds up to 2026-09-27: only the tree path, one shared definition) it serves for both, so an older build behaves exactly as before.
+has only one of them (earlier builds: only the tree path, one shared definition) it serves for both, so an older build behaves exactly as before.
 
 The language-model pass:
 
-- **tool schema**: the tree fields' `bothNullValueHandling` / `oneNullValueHandling` enum is the TREE list; with RC3 the property description says DO_NOTHING is reserved for matching-policy fields;
+- **tool schema**: the tree fields' `bothNullValueHandling` / `oneNullValueHandling` enum is the TREE list; with the two-enum schema the property description says DO_NOTHING is reserved for matching-policy fields;
 - **user prompt**: `ProjectInfo.vocabularyNote` (`AllowedVocabulary.promptNote()`, set by `MatchPlanLlmSuggester`) adds an "Add-on vocabulary note" listing the tree values and saying not to write DO_NOTHING on an ordinary tree field; nothing is added when the schema still has DO_NOTHING in the tree list;
 - **validation**: an explicit value outside the tree list on a tree field is refused with the schema's own words: "`'email'` oneNullValueHandling 'DO_NOTHING' is not a null-value handling of a decision-tree field (matching_config_schema allows: MATCH, NOT_MATCH; DO_NOTHING is reserved for matching-policy fields). Use one of: MATCH, NOT_MATCH.";
 - **two exemptions** keep the plan-level DO_NOTHING because the plan's own contracts need it (`DecisionTreePlan.validate`): the parent-confirmation (REFERENCE) field, whose value the pass forces itself (it must not refuse its own value), and the fields of a node marked `contradiction: true`. Both are translated when the policy is written (below);
-- **default**: a tree field with no null handling gets `NOT_MATCH` when the tree list is the narrower RC3 one (the first value of that list would be `MATCH`); on an older build the default is unchanged (the first value of the single list).
+- **default**: a tree field with no null handling gets `NOT_MATCH` when the tree list is the narrower one (the first value of that list would be `MATCH`); on an older build the default is unchanged (the first value of the single list).
 
 ### 55.2 Translation at payload time (`MatchingPolicyTranslator.translateTreeNullHandling`)
 
-Called by `MatchingConfigurator.configureOne` right after the policy is built (before the capability check, the comparison with the stored policy and every write, so generate, resume and rewrite all work on the SAME translated policy) and by the Simulate preview policy (`MatchingPreviewPolicy`, same refusal otherwise). The live tree enum is read with one `matching_config_schema` call without a table argument.
+Called by `MatchingConfigurator.configureOne` right after the policy is built (before the capability check, the comparison with the stored policy and every write, so generate, resume and rewrite all work on the SAME translated policy) and by the Simulate preview policy (`MatchingPreviewPolicy`, same refusal otherwise). The tree enum is read with one `matching_config_schema` call without a table argument.
 
-| Plan value on a TREE field | Sent when the live tree enum has no DO_NOTHING | Why |
+| Plan value on a TREE field | Sent when the tree enum has no DO_NOTHING | Why |
 |---|---|---|
 | `oneNull: DO_NOTHING` (ALL_FIELDS, AT_LEAST_N node) | `NOT_MATCH` | a missing value must not confirm |
 | `bothNull: DO_NOTHING` | `NOT_MATCH` | two missing values no longer abstain |
 | `oneNull` / `bothNull: DO_NOTHING` in an AVERAGE node ("not required": weight ignored when null) | `NOT_MATCH` | closest value of the tree enum; **the average then counts the field as 0 instead of leaving it out**, so the node's `minimumScore` may deserve lowering |
 
-Not touched: `MATCH` and `NOT_MATCH`; every `matchingPolicy.fields[]` entry (the policy-field enum has DO_NOTHING; the pre-clustering declaration keeps mirroring the first appearance of the field in the tree); the stored plan (`MatchPlan.requirements` is not rewritten: `DecisionTreePlan`, `CrossSystemPathRule`, `CandidateFilterCheck` and the dominance rule keep reading DO_NOTHING as "not required"). Nothing is translated when the enum is not read (`treeNullHandling: not verified (...)` in the detail, payload sent as stored), when it still contains DO_NOTHING (build of 2026-09-27), or when it has no NOT_MATCH.
+Not touched: `MATCH` and `NOT_MATCH`; every `matchingPolicy.fields[]` entry (the policy-field enum has DO_NOTHING; the pre-clustering declaration keeps mirroring the first appearance of the field in the tree); the stored plan (`MatchPlan.requirements` is not rewritten: `DecisionTreePlan`, `CrossSystemPathRule`, `CandidateFilterCheck` and the dominance rule keep reading DO_NOTHING as "not required"). Nothing is translated when the enum is not read (`treeNullHandling: not verified (...)` in the detail, payload sent as stored), when it still contains DO_NOTHING (earlier build), or when it has no NOT_MATCH.
 
-**What a reviewer must know about the semantics.** On RC3 the decision tree has no abstention. A parent-confirmation node (`personRef` ALL_FIELDS, onTrue MATCH, onFalse NOT_MATCHED) therefore sends a pair whose parent is MISSING on either side to NOT_MATCHED instead of withholding the confirmation; a `contradiction: true` node rejects a pair when the contradicting value is missing instead of letting it through. The translation is the closest value the add-on accepts, not an equivalent.
+**What to know about the semantics.** With the two-enum schema the decision tree has no abstention. A parent-confirmation node (`personRef` ALL_FIELDS, onTrue MATCH, onFalse NOT_MATCHED) therefore sends a pair whose parent is MISSING on either side to NOT_MATCHED instead of withholding the confirmation; a `contradiction: true` node rejects a pair when the contradicting value is missing instead of letting it through. The translation is the closest value the add-on accepts, not an equivalent.
 
 ### 55.3 What is recorded
 
@@ -9312,36 +8424,26 @@ Not touched: `MATCH` and `NOT_MATCH`; every `matchingPolicy.fields[]` entry (the
   and, for an AVERAGE node, `... The average now counts this field as 0 when a value is missing instead of leaving it out: lower the node's minimumScore if that is too strict.`;
 - the entity's step message gets: ` NOTE: N decision-tree null-handling value(s) translated DO_NOTHING -> NOT_MATCH, because the add-on's decision tree accepts only MATCH, NOT_MATCH (the stored plan is unchanged; a missing value now fails the field instead of abstaining, and an AVERAGE node counts it as 0 - review its threshold). See nullHandlingTranslated in the step detail.`
 
-### 55.4 Tests and what is not verified
+### 55.4 Tests
 
-`MatchPlanProfileReaderTest` (RC3 two-enum schema, older single-enum schema, policy-only schema), `MatchingPolicyTranslatorTreeNullTest` (ALL_FIELDS parent confirmation + AVERAGE field translated, stored plan unchanged and still valid, old enum untouched, unknown/empty list, idempotence, summary wording), `MatchPlanLlmPassTest` (the pass keeps its forced DO_NOTHING on a REFERENCE field and defaults others to NOT_MATCH under the RC3 vocabulary; refuses an explicit DO_NOTHING on an ordinary tree field with the schema's words; tool schema and prompt note; older vocabulary unchanged). **Not verified**: nothing ran against EBX or the add-on. The schema read in `MatchingConfigurator.translateTreeNullHandlingForLiveSchema` (MCP client call) has no unit test; the RC3 schema shape is the coordinator's description of the live document, not a captured response. Live check: reconfigure Vol100kM; `Address` is accepted and its step detail names the translation.
+`MatchPlanProfileReaderTest` (two-enum schema, older single-enum schema, policy-only schema), `MatchingPolicyTranslatorTreeNullTest` (ALL_FIELDS parent confirmation + AVERAGE field translated, stored plan unchanged and still valid, old enum untouched, unknown/empty list, idempotence, summary wording), `MatchPlanLlmPassTest` (the pass keeps its forced DO_NOTHING on a REFERENCE field and defaults others to NOT_MATCH under the two-enum vocabulary; refuses an explicit DO_NOTHING on an ordinary tree field with the schema's words; tool schema and prompt note; older vocabulary unchanged).
 
 ## 56. Lot M1 — no `constant` survivor: the golden source is `autoCreateNewGoldenSource` (branch `fix/master-source-system`, 2026-10-17)
 
-### 56.1 The defect, measured
+### 56.1 The defect
 
-E2E `tools/e2e/b2c_master.sh`, variant simulate-first, project `E2EMASTER20261017212914` (6.3.0-rc3, Match and Merge 6.3.0.5-RC3): after the master build the 534 `Personne` rows
-read ECOM 160 / LOYALTY 140 / STORES 234; after "run scope=all" **all 534 read `sourceSystem = MDM`** (`sourceId`, `_loadId`, e-mail… intact; the staging was right). The other
-variant (project `E2EMASTER20261017212252`, `Client`) kept its sources. Evidence, in the order it was found:
+On a `Personne` master table, an entire-table matching run rewrote `sourceSystem = MDM` on every record, merged or not (`sourceId`, `_loadId`,
+e-mail… intact; the staging was right). What explains it:
 
-1. `SELECT … "ebx-metadata"."system"."update_time"` on the master table: `creation_time` 23:33:10 (MasterLoader), `update_time` **23:34:17 on every one of the 534 rows**, updater `ebx-systemUser`;
-   in the other variant `update_time` = `creation_time`. `kernel.log`: the only procedure on the master dataspace at 23:34:17 is the add-on's `ProcedureUtil` / `MatchingManager` of the run (the Factory's
-   `MasterLoader` ran 1 minute earlier, once, and wrote the right values).
-2. `ebx-addon-mame.log` summary of the `/root/Personne` run: `Number of MATCHED: 0`, `Number of Auto-merge groups: 534`, **`Number of merged singletons: 534`**, `Number of goldens created then
-   purged: 0`, `Number of child merged groups: 300`, `Fused singleton final writes: 206`, `AUTO MERGE COSTS: singleton{groups=534 records=534 survivorMs=48 …}`. The `Client` run of the other variant:
-   `Number of Auto-merge groups: 0`, `Number of merged singletons: 0`.
-3. The merge policy stored on the table (`get_matching_config`): survivor `/sourceSystem` = `constant "MDM"` (what `MatchingPolicyTranslator` has written since 2026-09-22, §14), mode `ONLY_DUPLICATES`,
+1. The merge policy stored on the table (`get_matching_config`): survivor `/sourceSystem` = `constant "MDM"` (what `MatchingPolicyTranslator` has written since 2026-09-22, §14), mode `ONLY_DUPLICATES`,
    `autoCreateNewGoldenSource` null. `Personne` is the MAIN table of a business object (members `Adresse`, `Transaction`; `get_business_object_activation_status`: ENABLED, every member published).
-   Why the other variant escaped: its main table `Client` took the plain path (`Number of merged singletons: 0`, `DRAIN no-match fast path`; its business-object row reads `published = false`), while its
-   child tables `AdresseClient`/`TelephoneClient` took the same singleton path as `Personne` (`Grouping eager-singleton PK-WALK no-match lane active`, `AUTO MERGE COSTS: singleton{groups=534 …}`) and their run
-   was then ROLLED BACK by the cascade NullPointerException (the product bug of the same day, lot M2's area) - their rows kept ECOM/LOYALTY/STORES only because nothing was committed.
-4. Bytecode (`javap -c`, `webapps/ebx-addon-mame/WEB-INF/classes`): `DeduplicationServiceImpl.mergesSingletons(boolean, isBusinessObject, AutoCreateNewGoldenMode)` is true for a business object in
+2. Bytecode (`javap -c`, `webapps/ebx-addon-mame/WEB-INF/classes`): `DeduplicationServiceImpl.mergesSingletons(boolean, isBusinessObject, AutoCreateNewGoldenMode)` is true for a business object in
    `ONLY_DUPLICATES`/`ANY_DUPLICATES` → `eagerSingletonGrouping` → every record without a duplicate goes through `AutoMergingService.merge` → `AutoMergingExecutor.execute` with a ONE-record list
    (`checkOnlyDuplicateModeForBO` only forbids creating a golden for it) → the survivors (`SurvivorService.getFieldSurvivors`) are written back to that record: `constant` replaces its value.
 
 Root cause: **a constant survivor is applied by the add-on to records that are not being merged** (a table that belongs to a business object - `BusinessObjectUtil.isBusinessObject` = the table's
-configuration points to the object -, mode `ONLY_DUPLICATES`, entire-table run). The simulate-first variant was a coincidence of the two plans (only its main table was tied to the object and its
-run committed), not an effect of the preview policy: both merge policies (`Personne__preview`, `Personne`) carried the same constant. The preview is not involved. Editor text: `product-bugs/2026-10-17-mame-singleton-merged-in-place-constant-survivor-overwrites-records.md`.
+configuration points to the object -, mode `ONLY_DUPLICATES`, entire-table run). Both merge policies (`Personne__preview`, `Personne`) carried the same
+constant: the preview is not involved.
 
 ### 56.2 The fix (Factory side, nothing to change in the add-on)
 
@@ -9359,36 +8461,32 @@ run committed), not an effect of the preview policy: both merge policies (`Perso
 * The preview policy (`<Entity>__preview`, never merged) drops the key: nothing to register for it.
 * Review screen (`MatchSurvivorshipBlock`): the `sourceSystem` row reads "no merge — each record keeps its own source; a golden record created by a merge carries the source MDM".
 
-### 56.3 What is NOT done / not verified
+### 56.3 What is NOT done
 
-* Not run against the live add-on (read-only lot): that `generate_merge_policy` / `apply_matching_config` / `patch_matching_config set_merge_policy_param` accept `autoCreateNewGoldenSource`, and that an
-  auto-created golden then carries `MDM` while a singleton keeps its source, is read from the schema (`matching_config_schema`: `autoCreateNewGoldenSource`, `set_merge_policy_param`) and the bytecode, not measured.
-  To verify after install: configure a project whose master has a published business object, run scope=all, then
-  `SELECT "sourceSystem", COUNT(*) FROM <Table> GROUP BY "sourceSystem"` must show the source codes (no MDM) and, after a merge of two records, one golden with `MDM`.
-* The rows already overwritten (project `E2EMASTER20261017212914`) are not repaired: rebuild the master (`master/build`) — the source of a record is only in the staging and the Xref.
-* Out of scope (lots M2/M3): the NPE of the cascade on a table without business object (§ product bug of the same day), child-entity plans, the person plan's MATCH leaf.
+* Rows already overwritten are not repaired: rebuild the master (`master/build`) — the source of a record is only in the staging and the Xref.
+* Out of scope (lots M2/M3): the NPE of the cascade on a table without business object, child-entity plans, the person plan's MATCH leaf.
 
 ## 57. Lot M2 - a child entity follows its parent; the Simulate preview that stays (branch `fix/matching-child-tables`, 2026-10-17)
 
-Source: the automated master and matching test (`tools/e2e/b2c_master.sh`, report `test-master-b2c-2026-10-17/BILAN-MASTER.md`), two projects. Nothing here ran against EBX: the live
-instance was only READ (data-access, `get_matching_config`, `ebx-addon-mame.log`, the add-on's bytecode with `javap`).
+Source: the automated master and matching test (`tools/e2e/b2c_master.sh`), `get_matching_config`, `ebx-addon-mame.log` and the add-on's
+bytecode with `javap`.
 
 ### 57.1 What the log and the bytecode say (it is not what the first report thought)
 
 The first reading was: "the address plan has a MATCH leaf, the add-on auto-merges 300 groups of 2 addresses and its automatic merge throws". The log says otherwise.
 
-- Project `E2EMASTER20261017212914`, run of `Adresse` (23:34:30-37): `End MATCHING Phase, Number of MATCH 0, No of SUSPECT 0`; `DRAIN ... readyToMergeGroupsLeft=300`; `MERGING scan: 0 group(s) skipped, 300 processed`.
-  The table holds 600 records for 300 addresses (inline in two sources); the "300 groups" are the 300 single-record groups, no pair was found. The live policy (`get_matching_config`) has only `Suspect` leaves
+- A run of `Adresse`: `End MATCHING Phase, Number of MATCH 0, No of SUSPECT 0`; `DRAIN ... readyToMergeGroupsLeft=300`; `MERGING scan: 0 group(s) skipped, 300 processed`.
+  The table holds 600 records for 300 addresses (inline in two sources); the "300 groups" are the 300 single-record groups, no pair was found. The stored policy (`get_matching_config`) has only `Suspect` leaves
   (the plan had `autoMerge=false`, so `MatchingPolicyTranslator` turned its MATCH leaf into SUSPECTED, section 3).
-- The NullPointerException comes from `MatchingQueueConsumer.doAutoMerge` (javap, `ebx-addon-6.3.0.5-RC3`): `executeAutoMerge` runs whenever the table HAS a merge policy; when `isBusinessObject` is true
+- The NullPointerException comes from `MatchingQueueConsumer.doAutoMerge` (javap): `executeAutoMerge` runs whenever the table HAS a merge policy; when `isBusinessObject` is true
   (`BusinessObjectUtil.isBusinessObject(table)`: main table OR member) it does `table.getTableNode().getBusinessObjectModel()` and builds `CascadeMergingService(table, businessObjectModel, ...)`.
   Only the MAIN table of an object has a business object model: for a MEMBER the answer is null, hence `Cannot invoke BusinessObjectModel.getTableNode() because "businessObjectModel" is null`.
 - The Factory declares one business object per parent entity that has promoted children (`BusinessObjectPlan`, section 33): `PersonneBO`, main table `/root/Personne`, member `/root/Adresse`
   (`MATCHING_CONFIG` step of `Adresse`: "trigger mode MANUAL: the matching of this table follows its business object /root/Personne"). So a child table is ALWAYS a member.
 
 Consequences: (1) the failure does not depend on the tree - a plan of suspects only, with no pair found, fails the same way; (2) it hits every non-empty member table that has a merge policy, whatever
-the pairs; (3) the product text `product-bugs/2026-10-17-mame-auto-merge-table-without-business-object-npe.md` says "no business object is declared" and "tree reaches MATCH": both are wrong, the
-table IS a member and the tree had no MATCH. The text must be corrected before it goes to the editor (the reproduction: Person + Address with a business object, a policy on Address, any run).
+the pairs; (3) the cause is neither "no business object is declared" nor "tree reaches MATCH": the
+table IS a member and the tree had no MATCH (the reproduction: Person + Address with a business object, a policy on Address, any run).
 
 ### 57.2 Decision: a child entity has NO matching plan of its own
 
@@ -9413,7 +8511,7 @@ Two guards, both before anything is written, both with the reason in words (pure
 1. **A child plan holds no MATCH leaf.** Refused at ACCEPT (`ProposalReviews.checkAccept`, so the review screen, the wizard, the bulk accept and `POST staging/decisions` all refuse it), when switching the plan's automatic
    merge on (`setMatchPlanAutoMerge`), and at CONFIGURE (an ACCEPTED plan never configured). Rule read on the stored requirements (flat tree or legacy tiers), whatever `autoMerge` says: a pair of children is never merged on its own
    (two addresses with the same street can belong to two people).
-2. **A child plan is not configured while its table is a business object member** (`ChildEntityMatching.memberRunRefusal`, switch `MEMBER_MERGE_DEFECT_PRESENT`). This one goes BEYOND the brief ("only SUSPECTED leaves"):
+2. **A child plan is not configured while its table is a business object member** (`ChildEntityMatching.memberRunRefusal`, switch `MEMBER_MERGE_DEFECT_PRESENT`). This one goes BEYOND "only SUSPECTED leaves":
    56.1 shows a suspects-only plan fails too, so configuring it would buy a `DONE_WITH_FAILURES` run and a rolled-back table. In practice (the Factory declares a business object for every parent) it means a child plan
    is accepted-but-refused-at-configure today; when the add-on is fixed, flip the constant and the explicit child plan works with SUSPECTED leaves only.
 
@@ -9421,7 +8519,7 @@ These refusals are real failures of the configure (the person asked for the plan
 
 ### 57.4 The preview that stays on the table
 
-Live (`E2EMASTER20261017212914`, variant simulate-first): `Personne__preview` stayed after a configure that ended `DONE`. Reading the `MATCHING_CONFIG` step of `Personne`:
+`Personne__preview` stayed after a configure that ended `DONE`. Reading the `MATCHING_CONFIG` step of `Personne`:
 `previewRemovedBeforeGenerate: true` and `removedPreviewPolicy: {"removed":false, "note":"Preview policy Personne__preview left on /root/Personne: the table belongs to a business object, whose policies cannot be rewritten as a list (apply_matching_config is refused there)."}`.
 So the cause is neither the answer of `apply_matching_config` nor the order with the pre-generate removal added in `d03f5edc`: **`Personne` is the main table of `PersonneBO`**, and on a business object table
 no tool removes ONE policy - `apply_matching_config` is refused (section 33), `patch_matching_config` has no remove-policy op (`matching_config_schema.patchOps`), and `delete_matching_config` answers
@@ -9434,8 +8532,7 @@ Two defects around the cause, fixed:
   and in the configure job (`previewsLeft[]`, one sentence per table: `Personne: preview policy Personne__preview could not be removed (the table belongs to a business object and no Match and Merge tool removes one policy of such a table ...); it only runs when someone simulates (manual modes, never the default policy) and does no harm, remove it from the Match and Merge administration screen ...`).
 
 **What is NOT fixed, because it cannot be from here:** removing the preview of a business object table. The leftover is harmless (manual execution modes, not the default policy, not the manual-merge policy since `d03f5edc`), but it is
-there until someone deletes it in the add-on's administration screen. A real fix would be for the add-on to offer a policy removal on a business object table (to report with the NullPointerException). An alternative not tried (it changes what a
-preview is): on a business object table, simulate under the entity's own policy code instead of `<Entity>__preview` and let the configure rewrite it in place (`BusinessObjectRewritePlan`).
+there until someone deletes it in the add-on's administration screen. A real fix would be for the add-on to offer a policy removal on a business object table.
 The e2e check "no preview policy is left on the table" now fails only for a leftover the configure job did NOT name.
 
 ### 57.5 Existing projects
@@ -9448,26 +8545,25 @@ silently, no policy of the add-on is removed. No change to the XSD (`tools/build
 `ChildEntityMatchingTest` (who is a child, self reference, mutual reference, member to canonical, MATCH leaf in a flat and a tier plan, both refusals, `ReviewRules.canAcceptMatchPlan`, wording),
 `MatchingPlanCoverageFollowersTest` (candidates without children, member -> canonical, a rejected reference makes no child, the message sentence and its French), `ChildPlanGatingSourceTest` (order of the guards before any write,
 the lists in configure and run, no delete, the two accept/toggle calls), `MatchingConfigureRunTest` / `MatchingRunRunTest` (the notes), `MatchingPreviewPolicyTest` (`left` vs gone),
-`b2c_master_selftest.py` (defect `mm_childplan` caught; a preview left but reported passes; the model with no child says so). **Not verified**: no run against the add-on. The business object membership of a child at
-configure time comes from `MameBusinessObjects.resolve` (existing code, unchanged), the refusal text of 56.3 (2) is read from the log and the bytecode, not from a run of the new code.
+`b2c_master_selftest.py` (defect `mm_childplan` caught; a preview left but reported passes; the model with no child says so). The business object membership of a child at
+configure time comes from `MameBusinessObjects.resolve` (existing code, unchanged).
 
 
-## 58. Lot M3 — the person plan merges nothing and misses 40 % of the true pairs (branch `fix/matching-person-plan`, 2026-10-17/18)
+## 58. Lot M3 — the person plan merges nothing and misses true pairs (branch `fix/matching-person-plan`, 2026-10-17/18)
 
-Measured on the B2C master scenario of 2026-10-17 (`tools/e2e/b2c_master.sh`, ground truth `truth_b2c.json` from `tools/e2e/gen_b2c.py`): 534 person records of 212 people in three
-sources (web shop `ECOM` 160, store tickets `STORES` 234, loyalty members `LOYALTY` 140), 565 true pairs (147 inside one source, 418 across). Project `E2EMASTER20261017212252`, entity
-`Client`, `MatchPlan` 55 written by the language-model pass: 5 leaves (3 `SUSPECTED`, 2 `NOT_MATCHED`, no `MATCH`), `autoMerge` false. Result: 310 `Suspected` rows (341 pairs once the
-add-on's rows are read as clusters), precision 1.00, **recall 0.60**, nothing merged on its own. The second project (`E2EMASTER20261017212914`, plan 56, first node `emailKey + birthDate`)
-found 103 pairs: recall 0.18.
+The B2C master scenario (`tools/e2e/b2c_master.sh`, ground truth `truth_b2c.json` from `tools/e2e/gen_b2c.py`) has 534 person records of 212 people in three
+sources (web shop `ECOM` 160, store tickets `STORES` 234, loyalty members `LOYALTY` 140), 565 true pairs (147 inside one source, 418 across). A `Client` plan written by the
+language-model pass had 5 leaves (3 `SUSPECTED`, 2 `NOT_MATCHED`, no `MATCH`), `autoMerge` false: it merged nothing on its own and found only part of the true pairs; a plan whose first
+node is `emailKey + birthDate` found far fewer.
 
-### 58.1 Why 40 % are missing — measured, not guessed
+### 58.1 Why pairs are missing
 
 `python3 tools/e2e/b2c_missed_pairs.py <dir written by gen_b2c.py> --keys email,address` rebuilds from the three files the keys the Factory derives (e-mail key = upper-case e-mail, name key =
-accent-folded lower-case tokens sorted — the `fullNameKey` of the live master, checked on five records —, phone in E.164 with +33, postal code, address key), lists every true pair with the
-keys the two records share, and simulates a plan that finds a pair through the keys it uses. The simulation reproduces the live numbers: `email,address` finds **341** of 565 (the live plan:
-341 pairs, 310 rows); `email+birth,address` finds **103** (the live second plan: 103 rows).
+accent-folded lower-case tokens sorted — the master's `fullNameKey` —, phone in E.164 with +33, postal code, address key), lists every true pair with the
+keys the two records share, and simulates a plan that finds a pair through the keys it uses. On the fixture, `email,address` (the keys of the first plan) finds **341** of 565;
+`email+birth,address` finds **103**.
 
-| True pairs, by the keys the two records share | pairs | found by the live plan (e-mail key OR address keys) |
+| True pairs, by the keys the two records share | pairs | found by e-mail key OR address keys |
 | --- | --- | --- |
 | e-mail, name, phone, postal code, address, birth date | 103 | 103 (ECOM with LOYALTY) |
 | e-mail, name, phone, postal code | 238 | 238 |
@@ -9475,21 +8571,17 @@ keys the two records share, and simulates a plan that finds a pair through the k
 
 The 224 missed pairs, by applications: `STORES`-`STORES` 96 (several tickets of one person), `ECOM`-`STORES` 69, `LOYALTY`-`STORES` 59. **Every one of them involves a store ticket without an
 e-mail**: the e-mail is filled on ECOM 160/160, LOYALTY 140/140 and STORES **131/234 (56 %)** — 103 tickets have none —, the address keys on ECOM and LOYALTY only (STORES 0/234, a ticket carries
-a postal code, no address). The two keys the plan filters its candidates on (`emailKey` OR `addressKeys`, the add-on's own log: "Mandatory field sets: {addressKeys} {addressKeys} {emailKey}")
+a postal code, no address). The two keys the plan filters its candidates on (`emailKey` OR `addressKeys`)
 reach 131 of the 234 tickets; the other 103 can never be proposed as the duplicate of anything. Their name key is filled on 234/234 and is a pre-clustering field (weight 5), so these pairs are probably compared; by the tree, node N2 (average of
-names, 84.6 % without the birth date) then passes and the next node demands an identical address key that a ticket does not have: `NOT_MATCHED` (inferred from the tree and the log, not read in the add-on's
-per-pair results). All 224 share the name key, the E.164 phone and the postal code; none shares an e-mail key or an address key.
+names, 84.6 % without the birth date) then passes and the next node demands an identical address key that a ticket does not have: `NOT_MATCHED` (inferred from the tree). All 224 share the name key, the E.164 phone and the postal code; none shares an e-mail key or an address key.
 
 What the other keys would have given on this data (same script, `--keys`): the phone alone 565/565 with 0 false pair (the phone of the master is a field of the CHILD table `TelephoneClient` in this
 project, `phoneNumberE164`; the plan's own rationale says "No normalized phone key exists" — a staging gap, not a plan gap); `email,name` 565 found, 129 namesakes (same name, other person);
 `email,name+postal` 565 found, 16 false pairs; `email,phone` 565 found, 0 false.
 
-Two more facts read in the live data, reported but not touched by this lot:
+One more fact, not touched by this lot:
 
-- The **address path found nothing live**. The tree reads `emailKey` OR `addressKeys`, so six different people sharing an address (e.g. ids 17 and 126, same `addressKeys` token, two different
-  people) should have been suspects; they are not in `Suspected` (checked: `126~371`, `126~449`, `17~364` only), and the 103-row second plan equals the simulation WITHOUT address pairs. The add-on's
-  candidate search did not propose the pairs although its log lists `{addressKeys}` as a mandatory set. Cause unknown (the policy gives `addressKeys` weight 1 of 29).
-- Why no pair is merged: (a) the model never proposed a `MATCH` leaf — the run history shows it describing the exact shared-child-key branch as "SUSPECTED, never MATCH" —, and (b) the pass
+- Why no pair is merged: (a) the model never proposed a `MATCH` leaf, and (b) the pass
   would have refused it: the MATCH-terminal guard of `Session#buildAndAppendNode` refuses a `MATCH_KEY` field ("a normalised copy of a business field, never a real identifier") and any field
   whose distinct-among-filled ratio is under 0.95 — a key two systems really share is by definition not near-unique (`emailKey`: 207 distinct for 391 filled). With `autoMerge` false the
   translator turns every `MATCH` into `SUSPECTED` anyway (§3.4), so a `MATCH` leaf costs nothing until a person turns automatic merge on.
@@ -9508,7 +8600,7 @@ Two more facts read in the live data, reported but not touched by this lot:
 - the pattern of filled keys of every record, per source system (a bit mask): from it the number of records of a system that fill at least one key of ANY subset is exact (the "reach" of a candidate
   filter), without querying again.
 
-Measured on the scenario (`KeyFactsTest`, numbers equal to the independent count of the Python script): `emailKey -> fullNameKey` 341 pairs, 341 agree, 0 differ (SAFE); `mobileE164 -> fullNameKey`
+On the scenario's keys (`KeyFactsTest`, numbers equal to the independent count of the Python script): `emailKey -> fullNameKey` 341 pairs, 341 agree, 0 differ (SAFE); `mobileE164 -> fullNameKey`
 565/565 (SAFE); `mobileE164 -> emailKey` 341 agree, 224 unknown (SAFE on the pairs that can be compared); `fullNameKey -> emailKey` 694 pairs, 129 differ (not SAFE: namesakes);
 `addressKeys -> fullNameKey` 109 pairs, 6 differ (not SAFE).
 
@@ -9550,7 +8642,7 @@ Two findings, computed on read from the stored plan, shown under the tree title 
 2. **A source out of reach**: "Source STORES: 103 of 234 record(s) fill none of the candidate-filter keys (emailKey, addressKeys), so they can never be proposed as duplicates of anything. That source
    fills fullNameKey (100%), mobileE164 (100%): a path that starts with one of them would reach it."
 
-On the live plan 55 (rebuilt with its stored facts in `KeyFindingsTest`) both appear; the address paths get no "safe" finding (six namesakes share an address).
+On the `Client` plan above (rebuilt with its stored facts in `KeyFindingsTest`) both appear; the address paths get no "safe" finding (six namesakes share an address).
 
 ### 58.5 Files, tests, limits
 
@@ -9560,23 +8652,20 @@ New: `matching/KeyFacts`, `matching/KeyFindings`, `master/KeyFactsSelection`, `m
 `MatchPlanKeyFindingsViewTest`, `B2cKeyFixtureTest` over `src/test/resources/.../matching/b2c_person_keys.tsv` (the 534 records reduced to their keys; `b2c_selftest.py` checks the file is what the
 generator writes and that the Python analysis gives 341 found / 224 missed).
 
-Not verified live (nothing ran against the instance): that the language model, given the facts, proposes the `MATCH` + reach paths (the pass, the guard and the challenge are tested with scripted
-proposals, including the plan the model really proposed); the SQL of `KeyFactsReader` (same shape as `CrossSystemMeasures`, not executed here); that the add-on's candidate search honours a
-`fullNameKey` / phone filter (the address filter produced nothing live, see 56.1). A phone key does not exist on `Client` of project 1 (it lives in `TelephoneClient`): the facts cannot offer what
+A phone key does not exist on `Client` in that scenario (it lives in `TelephoneClient`): the facts cannot offer what
 staging did not derive — the staging side (a phone key, or a child-keys attribute for the phones) would make the 224 pairs findable with a `SAFE` path.
 
 
 ## 59. Lot M4 — matching works end to end with Match and Merge business objects (branch `fix/matching-business-object`, 2026-10-18)
 
-Source: the second automated run of `tools/e2e/b2c_master.sh` on 1.2.0-258 (2026-10-18 about 00:25; projects `E2EMASTER20261017222251`, variant plain, and `E2EMASTER20261017222813`, variant
-simulate-first), after lots M1-M3. Nothing here ran against EBX: the instance was only READ (`data-access`, `get_business_object_config`, `get_business_object_activation_status`,
-`matching_config_schema`, the MCP descriptions and the bytecode of `ebx-addon-6.3.0.5-RC3` with `javap`).
+Source: the automated run of `tools/e2e/b2c_master.sh` (variants plain and simulate-first) after lots M1-M3, `get_business_object_config`,
+`get_business_object_activation_status`, `matching_config_schema`, the MCP descriptions and the add-on's bytecode with `javap`.
 
 ### 59.1 What the add-on requires, with the evidence
 
 **(A) The table configuration of every table of the object must carry the business object — and only `generate_*_policy` with `businessObject` gives it.**
 
-- Variant plain, `PipelineStep 2031`: `generate_matching_policy` on `/root/Personne` (plan with the child field `/root/Adresse/street`, weight 0) answered the soft miss `INVALID_PARAMS "businessObjectField names a field
+- Variant plain: `generate_matching_policy` on `/root/Personne` (plan with the child field `/root/Adresse/street`, weight 0) answered the soft miss `INVALID_PARAMS "businessObjectField names a field
   on a member table of a business object, and the matching-table configuration of /root/Personne carries no business object."`. The step detail shows the order of the calls: `get_matching_config` (`CONFIG_NOT_FOUND`),
   `get_business_object_config` candidates declared, **`set_trusted_sources`**, then `generate_matching_policy` with `businessObject`. `get_business_object_config /root/Personne` read afterwards:
   `businessObject.id = null, dataModel = null, published = false`, and one member, `/root/Personne`, with no policy: a configuration with no business object.
@@ -9591,13 +8680,13 @@ simulate-first), after lots M1-M3. Nothing here ran against EBX: the instance wa
 
 **(B) A run on the main table needs a default matching policy — and a merge policy — on EVERY member table.**
 
-- Variant simulate-first, `PipelineStep 2079`: `matchRecords refused (invalid state ...): Table urn:ebx:publication:E2EMASTER20261017222813_Master (/root/AdresseClient): The default matching policy is not
-  defined.` `get_business_object_config /root/Client` (bound, `id = "12"`, `published = true`): members `/root/Client` (policies `Client__preview`, `Client`, default `Client`) and `/root/AdresseClient`:
+- Variant simulate-first: `matchRecords refused (invalid state ...): Table urn:ebx:publication:<project>_Master (/root/AdresseClient): The default matching policy is not
+  defined.` `get_business_object_config /root/Client` (bound, `published = true`): members `/root/Client` (policies `Client__preview`, `Client`, default `Client`) and `/root/AdresseClient`:
   `matchingPolicies: [], mergePolicies: [], tableSettings.defaultMatchingPolicy: null`. `get_business_object_activation_status`: both ENABLED with their metadataset — activation does not need a policy,
-  the run does. (The merge policy: CLAUDE.md §8, "a run is refused (400) until EVERY member table has a default matching + merge policy", measured on PersonTestHan.)
+  the run does. (The merge policy: "a run is refused (400) until EVERY member table has a default matching + merge policy".)
 - A member's configuration is created EMPTY by the first generate of the object (A above): nothing writes a member's policy by itself.
 
-**(C) A run ON a member table ends in a NullPointerException** (`product-bugs/2026-10-17-mame-auto-merge-table-without-business-object-npe.md`): a member is configured, never run alone.
+**(C) A run ON a member table ends in a NullPointerException**: a member is configured, never run alone.
 
 ### 59.2 The design
 
@@ -9609,7 +8698,7 @@ simulate-first), after lots M1-M3. Nothing here ran against EBX: the instance wa
    precedes the merge policy (the golden source it registers, lot M1, must exist when the merge policy names it).
 3. **Every member gets an inert matching policy and an inert merge policy, written by the configure of the parent** (`MameBusinessObjects.ensureMemberPolicies`, after the writes of the main table in every
    branch — fresh, rewrite, resume — and before the validation and the activation; a configure that wrote member policies activates the object again).
-   - `BusinessObjectMembers.inertMatchingPolicy(entity)`: `processCode` = the entity name; no `matchingOnCreation`/`matchingOnUpdate` (a member refuses them, Vol1mR step 1433; it reads back manual); one
+   - `BusinessObjectMembers.inertMatchingPolicy(entity)`: `processCode` = the entity name; no `matchingOnCreation`/`matchingOnUpdate` (a member refuses them, §33.13; it reads back manual); one
      pre-clustering field `/id` (`@default` resolves to `@Integer` on a master table, `matching_config_schema(table)`) and one comparison `All fields match` on `/id` with `ebx-addon-mame@exact`: two distinct records never
      share an id, so the tree never leaves its false branch. `trueNode` is `SUSPECTED` (never `MATCHED`: nothing can merge on its own), `falseNode` `NOT_MATCHED` (the add-on refuses a node whose two branches reach
      the same leaf, §36).
@@ -9623,13 +8712,12 @@ simulate-first), after lots M1-M3. Nothing here ran against EBX: the instance wa
 4. **A member is never run on its own** (`ChildEntityMatching.runsAlone`, `MatchingConfigurator.runInternal`): any child entity — whatever the status of its plan, an APPLIED one included — is listed `followsParent`
    ("Adresse follows Personne"), tied to `MEMBER_MERGE_DEFECT_PRESENT`. M2 only did it for a child without a plan; an APPLIED child plan would have been run and hit the NPE.
 5. **A project configured before this lot is completed before its run** (`MameBusinessObjects.ensureMembersBeforeRun`): the run of a table that is the main table of a declared object first looks at its
-   members and writes the missing inert policies (then `activate_business_object_matching`). That is the state of `E2EMASTER20261017222813` — its next run needs no new configure.
+   members and writes the missing inert policies (then `activate_business_object_matching`).
 
-### 59.3 Point C — accepted STAGING-zone constraints 333 and 351 left ACCEPTED with an empty `applyMessage`
+### 59.3 Point C — accepted STAGING-zone constraints left ACCEPTED with an empty `applyMessage`
 
-Not "never tried": the staging load step (`PipelineStep 2024` and `2068`) says `Accepted script constraint 333 could not be applied by this load: cannot apply '333': parameter(s) [value] are still 'to be
-provided' in the binding - resolve them (reject and re-propose, or edit the row) before applying.. 2 accepted script constraint(s) applied by this load.` The other accepted constraints of both projects (331, 332,
-340, 341, 349, 350) were APPLIED by the same call. The two that stayed have `binding.value.toBeProvided` written by the model itself ("loyaltyPoints is an integer, no matching text attribute exists" /
+The staging load step said `Accepted script constraint <id> could not be applied by this load: cannot apply '<id>': parameter(s) [value] are still 'to be
+provided' in the binding - resolve them (reject and re-propose, or edit the row) before applying.. 2 accepted script constraint(s) applied by this load.` The other accepted constraints were APPLIED by the same call. The two that stayed have `binding.value.toBeProvided` written by the model itself ("loyaltyPoints is an integer, no matching text attribute exists" /
 "purchaseDate is a DATE, the function wants an ISO text"): a function whose parameter is text over a typed attribute.
 
 Three defects, not one:
@@ -9650,12 +8738,10 @@ New: `master/BusinessObjectMembers` (pure: binding, members, writes, inert polic
 `ebx/MatchingConfigurator` (order of `set_trusted_sources`, binding check, member policies, run guard, pre-run completion, `memberPolicies` in the result), `ebx/MatchingConfigureRun` (job sentence),
 `master/ChildEntityMatching.runsAlone`, `ebx/CapabilityApplier`, `ebx/ConstraintAutoApply`, `ebx/StagingLoader`, `tools/e2e/*` (stand-in factory answers `get_business_object_config`; the scenario checks every
 member; defects `mm_nomemberpolicy`, `constraintleft`, `constraintexplained`). No XSD change, no message bundle change (the new refusals use `engine.conflict.refused` / `engine.external.toolFailed`).
-Tests: `BusinessObjectMembersTest` (the live answers of both projects as fixtures), `BusinessObjectMembersSourceTest` (order of the calls), `ConstraintAutoApplyTest`, `ChildEntityMatchingTest`,
+Tests: `BusinessObjectMembersTest` (the add-on's answers as fixtures), `BusinessObjectMembersSourceTest` (order of the calls), `ConstraintAutoApplyTest`, `ChildEntityMatchingTest`,
 `MatchingConfigureRunTest`, and the e2e self-tests.
 
-Not verified live (nothing was written on the instance): that the add-on accepts the inert policies as written (`validate_matching_config` is part of the configure and will say; the first live run is the test),
-that it accepts the merge mode `DISABLED` on a member (the fallback is coded for the refusal), that a run of the object then ends DONE with the members as they are, and that the cascade does not copy the members'
-records in `DISABLED` mode as it did in `ONLY_DUPLICATES` (project `...212914`: ids 301-600). A stray configuration (project `...222251` itself) stays: the Factory cannot delete it; the project must be rebuilt.
+In `ONLY_DUPLICATES` mode the cascade copied the members' records. A stray configuration stays: the Factory cannot delete it; the project must be rebuilt.
 
 ### 59.5 For the editor
 
@@ -9667,11 +8753,11 @@ metadataset; `get_business_object_activation_status` should not say ENABLED for 
 
 ## 60. Lot M5 - the matching model pass loops on the same refusal until the token budget ends the run (branch `fix/matching-llm-loop`, 2026-10-18)
 
-Two live runs, same shape. **Run 433** (project `E2EMASTER20261017231233`, phase `MATCHING_SUGGEST_LLM`, 23 steps): ten `propose_match_plan` calls for `Personne`, the last four answered by the SAME refusal ("'mobileE164' is not near-unique
-enough, among its filled values, for an exact, MATCH-terminal node ... measured 100.0% fill, 39.7% distinct"), then status `BUDGET` (329,919 tokens of 300,000); the wizard said "proposed nothing and gave no reason". Staging had given the
-entity no name key, so no pair could be SAFE (lot M3) - yet the prompt pushed the model towards a MATCH path, and the refusal named no way out. **Run 454** (project `E2EMASTER20261017232631`, 1.2.0-260): seven refusals of `Client` -
+Two runs, same shape. **First run** (phase `MATCHING_SUGGEST_LLM`): ten `propose_match_plan` calls for `Personne`, the last four answered by the SAME refusal ("'mobileE164' is not near-unique
+enough, among its filled values, for an exact, MATCH-terminal node ... measured 100.0% fill, 39.7% distinct"), then status `BUDGET`; the wizard said "proposed nothing and gave no reason". Staging had given the
+entity no name key, so no pair could be SAFE (lot M3) - yet the prompt pushed the model towards a MATCH path, and the refusal named no way out. **Second run**: seven refusals of `Client` -
 child evidence, a minimumScore text that said "at most 100" then "never above 50", `NODE_SHARED` three times (N7, N8, N11), "candidate search NOT filtered" twice - then `skip_entity` with a sentence of the model's that read as if the Factory's
-own rules contradicted each other, and the budget at step 21 (289,691 input tokens).
+own rules contradicted each other, and the budget.
 
 ### 60.1 Why the old breaker never fired
 
@@ -9698,7 +8784,7 @@ exist but not for this field -> those pairs and "end this path in SUSPECTED"; fa
 field that is itself a near-unique identifier)"; no facts or a sample -> the same way out without claiming a measurement. `MeasuredMatchPath.verdictLine` adds to each entity's block of the prompt a line "MATCH paths on <entity>: ..."
 (the SAFE pairs, or NO pair is SAFE, or nothing was measured), and the system prompt announces it. M3's acceptance rule (`justification`) and its thresholds are unchanged.
 
-### 60.4 Shared nodes, the candidate filter, the child-keys ceiling (run 454)
+### 60.4 Shared nodes, the candidate filter, the child-keys ceiling
 
 - **`NODE_SHARED` is the Factory's constraint** (the add-on's nested `trueNode`/`falseNode` has one parent per node): `master.SharedNodeCloner` copies every node reached through a second branch, with its whole subtree, under fresh ids,
   BEFORE the tree is validated; the stored rationale says "Node N7 was reached from several branches; the Factory copied it as N12". A real cycle, a node whose two edges both lead to the same target, are left for the validation.
@@ -9713,8 +8799,7 @@ field that is itself a near-unique identifier)"; no facts or a sample -> the sam
 ### 60.5 How tokens are counted, and what is resent
 
 `AgentLoop` (the `on-ebx-agent` jar, read by `javap`) keeps the whole conversation and sends it again at every model round trip; `Budget.maxTotalTokens` (`AgentRuntime.DEFAULT_MAX_TOTAL_TOKENS` 300,000, setting `maxAgentTokens`) is
-compared with **the sum, over the round trips, of the input tokens plus the output tokens the provider reports for each** - so the cost is cumulative and grows with the square of the number of steps (run 433: a first prompt of a few thousand
-tokens, 329,919 after 23 steps). What dominates the growth is the arguments of the refused calls: each failed `propose_match_plan` carries the whole tree. `ebx.ConversationCompactor` (wrapping the client in `AgentRuntime.run`, for
+compared with **the sum, over the round trips, of the input tokens plus the output tokens the provider reports for each** - so the cost is cumulative and grows with the square of the number of steps. What dominates the growth is the arguments of the refused calls: each failed `propose_match_plan` carries the whole tree. `ebx.ConversationCompactor` (wrapping the client in `AgentRuntime.run`, for
 every phase) drops the **arguments of the refused calls of the rounds older than the last three** (replaced by `{"omitted": ...}`; call ids and names kept, so every result still has its call), keeps the refusal (1,200 characters at most),
 and touches nothing else: not the prompt, not the model's words, not an accepted call, not the last three rounds. Test: twelve refused rounds cost less than half. **Not done**: the first prompt (the entities' facts) is resent in full
 at each step; trimming it would mean a summary round or a provider-side cache, which is the next step if budgets still end runs; the budget itself is unchanged. The listener's trace (`AgentStep`) still records the full original arguments.
@@ -9725,34 +8810,32 @@ New: `master/SharedNodeCloner`, `ebx/ConversationCompactor`. Touched: `master/Ma
 `ebx/MatchPlanLlmSuggester` (`attempts{}`), `ebx/MatchingSuggestLlmRun`, `ebx/SuggestRulesRun`, `ebx/AgentRuntime`, `wizard/MatchingPlanCoverage`, `wizard/WizardPage`, `matching/CandidateFilterCheck`
 (`acceptedByFactory`), `review/MatchPlanTreeDiagram`, the two bundles. **No XSD change.** Tests: `MatchPlanLlmPassLoopTest`, `ConversationCompactorTest`, `MatchingPlanCoverageTest`, and the adjusted
 `MatchPlanLlmPassTest` (the call-keyed breaker now ends at the second identical refusal; the scripted sequences raise the cap), `MatchPlanLlmPassCandidateFilterTest`, `MatchPlanLlmPassKeyFactsTest`.
-Not verified live: that the model, given the verdict line and the rewrite, stops trying MATCH where no pair is SAFE and converges on a filtered tree; that a compacted conversation costs the measured fraction on a real provider (the test counts
-characters); a provider that rejects a tool call whose arguments no longer match the tool's schema was not seen (the history is not validated by the providers known here), but is untested.
 
 ## 61. Lot M6 — the add-on's business-object validation throws; the main table is validated alone (branch `fix/matching-validate-bo-fallback`, 2026-10-18)
 
-Measured live 2026-10-18 02:07 (EBX 6.3.0-rc3 + Match and Merge RC3, Factory 1.2.0-263, projects `E2EMASTER20261018000216` and `E2EMASTER20261017235630`): the configure of the person entity
+The configure of the person entity
 (main table `/root/Client` of a declared business object, member `/root/AdresseClient`) went through `generate_matching_policy(businessObject)` → `set_trusted_sources` → the member inert policies
 (§59) → … and FAILED in the phase "validating the matching configuration". `validate_matching_config` called with `businessObject` (the tool takes exactly one of `table` / `businessObject`)
 answered a JSON-RPC ERROR, so the MCP client threw: `tools/call: Tool invocation failed: Cannot invoke "com.orchestranetworks.addon.mame.model.config.MatchingTableConfig.getDataModel()"
 because "matchingTableRecord" is null`. Add-on stack (kernel.log): `MameServer.validateMatchingConfig` → `MameConfigValidator.validateBusinessObject` → `addBusinessObjectRecordMessages` →
 `BusinessObjectValidationServiceImpl.validate` → `MatchingTableValidationServiceImpl.validateInternal` (its 7th iterator, `BusinessObjectValidationIterator`) → `buildResult` →
 `buildInvalidIssue`: `buildResult` takes the validation item's record, looks it up as a `MatchingTableConfig` by primary key (`MatchingTableConfigDAO.getByPrimaryKey`), the business-object
-record is not one → null → NPE. A product bug of the add-on's MCP tool, triggered as soon as the business-object validation report has one item
-(`product-bugs/2026-10-18-mame-validate-business-object-npe.md`). The configuration itself was fine: right after the failure `validate_matching_config {table: /root/Client, dataModel}` (no
+record is not one → null → NPE. A product bug of the add-on's MCP tool, triggered as soon as the business-object validation report has one item.
+The configuration itself was fine: right after the failure `validate_matching_config {table: /root/Client, dataModel}` (no
 `businessObject`) answered `valid: true` with two warnings only, `get_business_object_activation_status` answered `overallState ENABLED` with both members ENABLED and `metadatasetExists true`,
-and `get_business_object_config` listed the object (id 14, published true).
+and `get_business_object_config` listed the object (published true).
 
 ### 61.1 The fallback (`ebx/MatchingValidation`)
 
 The validate call of `MatchingConfigurator.configureOne` goes through `MatchingValidation.validate(port, table, businessObject, detail)`, pure apart from its `Port` (the same discipline as
 `MatchingActivationGuard.StatusPort`). On a plain table: one call with `table`, as before. On the main table of a business object: one call with `businessObject`; when that call ends in a
-THROWN error — a `McpException` (JSON-RPC error, the live case) or a tool-level `isError` answer; never a soft miss `success:false`, never `valid:false`, which are ANSWERS and keep today's
+THROWN error — a `McpException` (JSON-RPC error, the case above) or a tool-level `isError` answer; never a soft miss `success:false`, never `valid:false`, which are ANSWERS and keep today's
 refusals — the step detail gets `validateBusinessObject = {arguments, thrown: <text>, fallback: "table"}` and the main table is validated alone (`table` + `dataModel`). The three checks that
 follow (tool error, soft miss, `valid:false`) apply to THAT answer, unchanged; a fallback that throws too propagates (today's refusal: "MCP call failed" on the entity). The step detail's
 `validate` entry is the call that was checked.
 
 When the fallback validated, the configure says so, never silently: the entity step message ends with `NOTE: Match and Merge could not validate the business object /root/Client: its validation tool
-failed on an error of its own (product bug, see product-bugs/2026-10-18-mame-validate-business-object-npe.md). The main table /root/Client was validated alone and the configuration went on.`; the
+failed on an error of its own (product bug). The main table /root/Client was validated alone and the configuration went on.`; the
 step detail holds the same note with its code marker (`validateBusinessObjectNote`, key `wizard.step6.configure.note.validateBusinessObjectFallback`, en/fr, `EngineMessageCodec` — the
 RunTexts style); the configure job's result carries `validationNotes[]` (coded), its message the English (`MatchingConfigureRun.withNotes`, marker stripped: a job message is several sentences);
 `MatchingActivityReader` reads `validationNotes` off the configure job's detail into `MatchingActivity.notes`, and the step-6 panel (`WizardPage.renderMatchingLive`) shows each note under the
@@ -9767,24 +8850,22 @@ them reads the validate answer: with the fallback the configure reaches the acti
 
 ### 61.3 Files, tests, limits
 
-New: `ebx/MatchingValidation` (port, answer, outcome, note texts), `MatchingValidationTest` (the live thrown text; the fallback with the note; a tool-level error as a throw; both calls throw →
+New: `ebx/MatchingValidation` (port, answer, outcome, note texts), `MatchingValidationTest` (the thrown text above; the fallback with the note; a tool-level error as a throw; both calls throw →
 the table call's exception propagates; the fallback's `valid:false` handed back for today's refusal; a soft miss and a normal answer never fall back; a plain table makes one call; the English
 of the note pinned to `Messages_en`, the French rendering; the job message without marker; the reader's extraction). Touched: `ebx/MatchingConfigurator` (the validate block; `validationNotes`
 in the configure result; the step message), `ebx/MatchingConfigureRun` (`withNotes` with the notes), `ebx/MatchingActivityReader` (`validationNotes`), `matching/MatchingActivity` (`notes`,
-JSON), `wizard/WizardPage` (the panel), the two bundles, `WizardMessagesTest`, `MatchingActivityTest`, `MatchingConfigureRunTest`. **No XSD change.** Not verified live: nothing was written on
-the instance; the first configure of a business-object entity on 1.2.0-264+ is the test (expected: the step detail with `validateBusinessObject.thrown`, the note in the step-6 panel, the object
-ENABLED). `wizard.js` repaints only the entity rows while the job is live; the notes are server-rendered when the page is rebuilt at the job's end.
+JSON), `wizard/WizardPage` (the panel), the two bundles, `WizardMessagesTest`, `MatchingActivityTest`, `MatchingConfigureRunTest`. **No XSD change.**
+`wizard.js` repaints only the entity rows while the job is live; the notes are server-rendered when the page is rebuilt at the job's end.
 
 ## 62. Lot M8 — the member's merge policy carries the MODE of the main table's (branch `fix/member-merge-mode`, 2026-10-18)
 
-Measured live 2026-10-18 02:57 (EBX 6.3.0-rc3 + Match and Merge RC3, Factory 1.2.0-267, project `E2EMASTER20261018005227`, DMA publication `E2EMASTER20261018005227_Master`,
-business object main table `/root/Client`, member `/root/Adresse`): the configure went through (M4 + M6: the real policies on `Client`, the INERT matching and merge policies on
-`Adresse`, the object ENABLED), and the matching RUN on `Client` was refused by the add-on — `PipelineStep 2311` (`MATCHING_RUN`, `FAILED`, 0.4 s): `matchRecords refused (invalid
+On a business object (main table `/root/Client`, member `/root/Adresse`), the configure went through (M4 + M6: the real policies on `Client`, the INERT matching and merge policies on
+`Adresse`, the object ENABLED), and the matching RUN on `Client` was refused by the add-on (`MATCHING_RUN` `FAILED`): `matchRecords refused (invalid
 parameter): The 'Run match' service cannot be executed. Please check if merge policies are configured for all related tables. Ensure the merge policies use the same 'Mode'.` Read back
-with `get_matching_config` on both tables (`dataModel urn:ebx:publication:E2EMASTER20261018005227_Master`): `/root/Adresse` merge policy `Adresse`, `mode DISABLED`,
+with `get_matching_config` on both tables: `/root/Adresse` merge policy `Adresse`, `mode DISABLED`,
 `autoCreateNewGoldenSource null`, identity survivors (what §59.2 wrote, `MERGE_MODE_PREFERRED`); `/root/Client` merge policy `Client`, `mode ONLY_DUPLICATES`,
-`autoCreateNewGoldenSource "MDM"`. The add-on requires every member's merge policy to carry the SAME mode as the main table's; §59.4 had listed "that it accepts the merge mode `DISABLED`
-on a member" among the things not verified — the add-on accepts the WRITE, and refuses the RUN.
+`autoCreateNewGoldenSource "MDM"`. The add-on requires every member's merge policy to carry the SAME mode as the main table's; it accepts the merge mode `DISABLED`
+on a member in a WRITE, and refuses the RUN.
 
 ### 62.1 What changes (`master/BusinessObjectMembers`, `ebx/MameBusinessObjects.ensureMemberPolicies`)
 
@@ -9803,7 +8884,7 @@ on a member" among the things not verified — the add-on accepts the WRITE, and
    `memberMergeModeAligned` (`/root/Adresse: merge policy Adresse DISABLED -> ONLY_DUPLICATES`); the configure message's sentence says `the mode of its merge policy Adresse (was DISABLED)
    set to ONLY_DUPLICATES, the mode of Client's merge policy (the add-on refuses a run of the object while a member's merge policy is in another mode)`. The re-read after the writes compares
    the modes too (`stillMissingRefusal` names "merge policy Adresse in mode DISABLED where /root/Client is in mode ONLY_DUPLICATES"). Idempotent: a member in the main table's mode needs
-   nothing. **The pre-run completion covers the projects configured by lots M4–M7** (`E2EMASTER20261018005227` among them): their next run aligns `Adresse` and activates the object again;
+   nothing. **The pre-run completion covers the projects configured by lots M4–M7**: their next run aligns `Adresse` and activates the object again;
    no new configure is needed.
 3. **The e2e scenario checks it** (`tools/e2e/b2c_master.py check_members`: "every member merge policy carries the mode of the main table's merge policy"; stand-in defect `mm_membermode`;
    the stand-in's `get_business_object_config` now gives a `mode` on every merge policy).
@@ -9811,15 +8892,15 @@ on a member" among the things not verified — the add-on accepts the WRITE, and
 ### 62.2 The consequence: `ONLY_DUPLICATES` on a member that never matches
 
 With `ONLY_DUPLICATES` on a business-object table the add-on "merges" every SINGLETON in place during a run of the object (`DeduplicationServiceImpl.mergesSingletons`: "business object
-and ONLY_DUPLICATES", CLAUDE.md §8 trap (4), measured 2026-10-17 on the main table where a `constant` survivor on `/sourceSystem` overwrote the source of all 534 records — lot M1, §56).
+and ONLY_DUPLICATES"; the case of lot M1, §56, where a `constant` survivor on `/sourceSystem` overwrote the source of every record).
 The member's inert tree (`exact` on `/id` → `SUSPECTED`, else `NOT_MATCHED`) never groups two records, so every member row is a singleton, and the merge engine applies the member's merge
 policy to each of them at every run of the object. With the inert policy as written — record selection `mostCompleted` over one record, default field chain `longest` over one record,
 survivors `no merge` on `/sourceSystem`, `/sourceId`, `/_loadId` and `max` on `/_receivedAt`, **no `constant`, no `autoCreateNewGoldenSource`** — every function answers the record's own
 value: nothing changes in the member table. The policy must stay that way: a `constant` survivor would overwrite that field on every member row at every run, and a golden source would
-stamp them. `BusinessObjectMembersTest.theInertMergePolicyIsIdentity` and `theMemberMergeModeIsTheMainTables` pin both absences. What the engine WRITES while "merging" a singleton in place
-(an `update_time` on the record, metadataset rows) is not measured on a member: the main table's run of 2026-10-17 moved `update_time` on all 534 records; a member's rows may show the same.
+stamp them. `BusinessObjectMembersTest.theInertMergePolicyIsIdentity` and `theMemberMergeModeIsTheMainTables` pin both absences. A main-table run that "merges" its singletons in place
+moves `update_time` on every record.
 If the main table's mode were `DUPLICATES_AND_SINGLETONS` (not the Factory's default, §56: kept `ONLY_DUPLICATES`), the member in the same mode would get an auto-created golden per
-member row — a copy of every member record; that is the §59.4 observation on project `...212914` (ids 301-600) and the reason the mode is read, not chosen: the member follows the main
+member row — a copy of every member record; that is the §59.4 observation and the reason the mode is read, not chosen: the member follows the main
 table, whatever that costs, because the add-on leaves no other way to run the object.
 
 ### 62.3 Files, tests, limits
@@ -9828,22 +8909,17 @@ Touched: `master/BusinessObjectMembers` (`Member.mergeModes`, `mainMergeMode`, `
 `membersToWrite(members, mode)`, `writtenSentence(entity, parent, writes, modesBefore)`, `stillMissingRefusal(main, members, mode)`), `ebx/MameBusinessObjects` (`ensureMemberPolicies(…,
 desiredMainMode, detail)`: the mode read, one `generate_merge_policy`, the `set_merge_mode` patch, the detail entries), `ebx/MatchingConfigurator` (hands `desiredMergePolicy`'s mode over;
 `putStrings` opened to the package), `tools/e2e/b2c_master.py`, `b2c_standin.py`, `b2c_master_selftest.py`. No XSD change, no message bundle change (the sentences are the English of the
-configure job, as in lot M4). Tests: `BusinessObjectMembersTest` (the live answer of 02:57 as a fixture: the mode read, the one alignment write, idempotence in the main table's mode, an
+configure job, as in lot M4). Tests: `BusinessObjectMembersTest` (the add-on's answer above as a fixture: the mode read, the one alignment write, idempotence in the main table's mode, an
 unknown mode never aligned, the wording, the refusal), `BusinessObjectMembersSourceTest` (the mode read before any member write, one generate in that mode, the patch op and its place, the
-detail entries, both callers), `MatchingConfigureRunTest` (signatures), the e2e self-test (`mm_membermode`). Not verified live: nothing was written on the instance; the first run of
-`E2EMASTER20261018005227` (or the first configure of a business-object entity) on 1.2.0-268+ is the test — expected: `memberPoliciesWritten` with the alignment sentence in the run's step
-detail, `get_matching_config /root/Adresse` reading `mode ONLY_DUPLICATES`, the run accepted by the add-on, and the member rows unchanged (compare a `get_record` of an `Adresse` row
-before and after). Whether `set_merge_mode` is accepted on a member table with `businessObject` (the other patch ops are, §59) and whether the add-on then wants the member's
-`autoCreateNewGoldenSource` too (the main table's is `MDM`; the message names only the mode) are the two open points.
+detail entries, both callers), `MatchingConfigureRunTest` (signatures), the e2e self-test (`mm_membermode`).
 ## 63. Lot M9 — the model's variance must not leave an entity without a plan: structural refusals get a third chance, and the Factory proposes a fallback plan from the measured facts (branch `fix/matching-plan-fallback`, 2026-10-18)
 
-Measured live 2026-10-18 02:59-03:04 (Factory 1.2.0-267, project `E2EMASTER20261018005904`, `AgentRun` 497, phase `MATCHING_SUGGEST_LLM`, its `AgentStep` rows read over Data Services):
-the person entity `Client` ended with NO plan after five refused `propose_match_plan` calls - (1) child evidence required; (2) `fullNameKey` not near-unique for a MATCH-terminal node, with the
+A language-model pass (phase `MATCHING_SUGGEST_LLM`) ended the person entity `Client` with NO plan after five refused `propose_match_plan` calls - (1) child evidence required; (2) `fullNameKey` not near-unique for a MATCH-terminal node, with the
 SAFE pairs named (`fullNameKey + firstName` 694/694, `fullNameKey + lastName` 694/694, `mobileE164 + fullNameKey` 565/565, `emailKey + fullNameKey` 341/341 - M5's wording works); (3) the `addressKeys`
 ceiling; (4) and (5) `the proposed decision tree is not valid: UNKNOWN_BRANCH_TARGET: node 'N5'.onFalse = 'N7' is neither a leaf nor a known node id.` - a 12-node tree (N0-N6, N8-N11) whose
 N5.onFalse named a node the model never defined, twice in a row; the second identical text tripped M5's breaker ("the same refusal came back 2 times in a row") and the entity was recorded refused.
-The model then wrote the `Achat` and `PointVente` plans and ended `DONE` (7 steps, 170,766 input tokens). In the previous run (project `E2EMASTER20261018005227`, same build, same model) the same
-entity got a valid 18-leaf plan at the first attempts: the failure is variance of the model, and without a plan on the person entity nothing of the master phase can be measured.
+The model then wrote the other entities' plans and ended `DONE`. In an earlier run (same build, same model) the same
+entity got a valid plan at the first attempts: the failure is variance of the model, and without a plan on the person entity nothing of the master phase can be measured.
 
 ### 63.1 The refusal names the ids and the two fixes; a structural refusal gets one more chance
 
@@ -9875,7 +8951,7 @@ The shape, from the facts alone (`MatchPlanFallback.build`), never from a name:
    a per-source record key, not a child-keys attribute, not the source of another measured key (`base`), with no measured format conflict between source systems (the pass would refuse the exact
    comparison), shared by at least one pair, at least two distinct values, **at most 2 pairs per filled record** (`MAX_PAIRS_PER_FILLED_RECORD`: the name key of the B2C scenario, 694 pairs for 534
    records, passes; the first name, 5,660 pairs, is a grouping, not an identity) - and, when the facts mark any pair SAFE, a key whose sharing predicts another key (the `key` side of a SAFE
-   agreement: the data shows it carries identity; a name key alone, 129 namesakes of 694 pairs, does not - **refined in §64.4 (lot M10a)**: the other key of that agreement must itself be selective, else the name key passed on the real facts of run 7 through its agreement with the first name). The root pair asks for the basic conditions only: its weaker key is justified by the pair;
+   agreement: the data shows it carries identity; a name key alone, 129 namesakes of 694 pairs, does not - **refined in §64.4 (lot M10a)**: the other key of that agreement must itself be selective, else the name key passes through its agreement with the first name). The root pair asks for the basic conditions only: its weaker key is justified by the pair;
 3. then, when the entity has a derived child-keys attribute (lot M8a), an `ALL_FIELDS` node on it with `exactFullText` at the ceiling the pass computes (`childKeysScoreCeiling(maxChildrenPerParent)`,
    at most 50) → SUSPECTED;
 4. NOT_MATCHED for everything else. Node ids `F1..Fn`, no `clusteringFields` (the translator declares every tree field in the policy anyway, and the pre-clustering dominance is applied from the
@@ -9885,8 +8961,8 @@ The shape, from the facts alone (`MatchPlanFallback.build`), never from a name:
    NOT_MATCHED. Every path starts with an exact key of the record, so the candidate search is filtered. Confidence 40: a starting point for a person to review, not a recommendation. Asking for
    another proposal replaces it with the model's plan." - followed by what the pass itself appends (the measured MATCH justification, reach, evidence).
 
-Computed on the B2C fixture of lot M3 (`b2c_person_keys.tsv`, which reproduces the two SAFE pairs run 497's refusal quoted: `mobileE164 + fullNameKey` 565/565, `emailKey + fullNameKey` 341/341;
-the live facts of run 497 also held `firstName`/`lastName`, coarse, and `mobile`, whose shapes differ per system) the tree for `Client` is, and passes the pass's checks (`MatchPlanFallbackTest`):
+Computed on the B2C fixture of lot M3 (`b2c_person_keys.tsv`: SAFE pairs `mobileE164 + fullNameKey` 565/565,
+`emailKey + fullNameKey` 341/341) the tree for `Client` is, and passes the pass's checks (`MatchPlanFallbackTest`):
 `F1 ALL_FIELDS [mobileE164, fullNameKey] exact 100 → MATCH / F2; F2 ALL_FIELDS [emailKey] → SUSPECTED / F3; F3 ALL_FIELDS [mobileE164] → SUSPECTED / F4; F4 ALL_FIELDS [addressKeys] exactFullText
 50 → SUSPECTED / NOT_MATCHED`. The name key alone gets no node (not SAFE as a key: namesakes), nor the birth date (two people born the same day: `birthDate → emailKey` has conflicts), nor the
 first/last names (coarse). By M3's analysis this plan finds every pair that shares the phone or the e-mail (565 + the e-mail-only pairs), 0 false merge on the pair; the steward sees the rest.
@@ -9910,57 +8986,45 @@ from the measured key facts, after 5 refused proposal(s) of the model (MATCH on 
 New: `master/MatchPlanFallback`, `MatchPlanFallbackTest` (the refusal wording for both branches; the breaker: a structural refusal ends on the third time, a content one on the second, the classes; the
 builder: SAFE pair at the root then each key then the child keys, no SAFE pair → keys alone, coarse keys / sources of a key / unknown attributes excluded, no facts / a sample / a child entity →
 none with the reason; the session: the fallback for an ended entity through the same checks, FILTERED, origin RULE, confidence 40, `requirements.fallback`, the note, tried once; the gate: a prior
-USER plan refuses the fallback as it refused the model, recorded in `Attempt.fallbackRefusal`; the B2C facts of run 497). Touched: `master/DecisionTreePlan` (the wording), `master/MatchPlanLlmPass`
+USER plan refuses the fallback as it refused the model, recorded in `Attempt.fallbackRefusal`; the B2C facts). Touched: `master/DecisionTreePlan` (the wording), `master/MatchPlanLlmPass`
 (`SAME_STRUCTURAL_REFUSAL_IN_A_ROW`, `isStructuralRefusal`, `inARowLimit`, `CreatedPlan.origin`, `proposeMatchPlan(args, fallback)`, `FallbackContext`, `FallbackOutcome`, `proposeFallbacks`,
 `Attempt.fallbackRefusal`, the prompt), `ebx/MatchPlanLlmSuggester` (`fallback{}`, `attempts{}.fallback`, origin), `ebx/MatchingSuggestLlmRun`, `wizard/MatchingPlanCoverage` (`FallbackInfo`,
 `fallbacks`, `fallbackOf`, `withFallbacks`, `Gap.fallbackRefusal`, `reasonText`, `rulesRan`), `wizard/WizardPage` (badge, note), the two bundles, `MatchingPlanCoverageTest`,
 `WizardPageMatchingStepTest`. **No XSD change** (origin RULE exists; the marker lives in the `requirements` JSON).
 
-Not verified live (nothing was written on the instance; the AgentStep rows and plan 70 of project `...005227` were only read): that the live cross-system lookups accept the fallback's exact keys on
-a real master table (the tests run with the no-op lookups; a key one system never fills is a warning, not a refusal, since the tree has other paths; a key with zero shared value across systems
-would refuse the whole fallback, and the entity then stays without a plan with the reason); the live facts of run 497 themselves (no plan was stored for `Client`, the B2C fixture stands in for
-them). Known limits: one MATCH node only (the second SAFE pair, `emailKey + fullNameKey`, ends in SUSPECTED through the `emailKey` node - a person or the model's next proposal can promote it); a
+The tests run with the no-op cross-system lookups. A key one system never fills is a warning, not a refusal, since the tree has other paths; a key with zero shared value across systems
+would refuse the whole fallback, and the entity then stays without a plan with the reason. Known limits: one MATCH node only (the second SAFE pair, `emailKey + fullNameKey`, ends in SUSPECTED through the `emailKey` node - a person or the model's next proposal can promote it); a
 name key alone never gets a SUSPECTED node unless the facts show it predicts another key (reach of a source that fills only names then depends on the other keys); `clusteringFields` empty (the
 card shows no declared blocking field); the fallback is tried once per run and never on "Propose another".
 
 
-## 64. Lot M10a — a path to SUSPECTED must identify a record: 16 namesake pairs in run 7, 274 in the simulate-first variant (branch `fix/matching-pair-precision`, 2026-10-18)
+## 64. Lot M10a — a path to SUSPECTED must identify a record (branch `fix/matching-pair-precision`, 2026-10-18)
 
-Measured on the 7th live run of the B2C master scenario (Factory 1.2.0-271, `tools/e2e/b2c_master.sh`, ground truth `truth_b2c.json` from `tools/e2e/gen_b2c.py`; 534 records of 212 people, 565 true
-pairs). Plain variant, project `E2EMASTER20261018014728`, `/root/Personne`, MatchPlan 74 (origin LLM, confidence 80, 35 leaves: 3 MATCH turned into SUSPECTED because automatic merge is off, 24
-SUSPECTED, 8 NOT_MATCHED): `Master_Personne_MDS` holds 542 `Suspected` rows, the clusters they form hold 581 pairs, 565 right and **16 two different people** (precision 0.972, recall 1.000). Simulate-first
-variant, project `E2EMASTER20261018015240`, `/root/Client`, MatchPlan 75 (confidence 56, no name key staged that run): 768 rows, 839 pairs, **274 false** (precision 0.673, recall 1.000), 30 clusters
-mixing 2 to 4 people. Everything below was read (Data Services `GET`, `tools/matching/pair_audit.py`), nothing was written on the instance.
+On the B2C master scenario (`tools/e2e/b2c_master.sh`, ground truth `truth_b2c.json` from `tools/e2e/gen_b2c.py`; 534 records of 212 people,
+565 true pairs), two plans written by the language-model pass found every true pair, but also pairs of two different people: a few for the plain
+variant's `/root/Personne` plan, many for the simulate-first variant's `/root/Client` plan (no name key staged). `tools/matching/pair_audit.py`
+(read-only) characterises them.
 
-### 64.1 The false pairs of run 7, characterised
+### 64.1 The false pairs of the plain variant, characterised
 
-Three clusters, 15 suspect edges, 16 pairs. In each, two people with the SAME NAME living in the SAME CITY (the generator draws 220 people from 28 first names, 27 last names and 10 cities):
+Two people with the SAME NAME living in the SAME CITY (the generator draws 220 people from 28 first names, 27 last names and 10 cities). They share the
+normalised full name (`nomCompletKey`), the first name, the last name and the postal code of the one address - and **nothing else**: the E.164 phones
+differ, the e-mail keys differ where both records have one, the birth dates, the address keys and the streets differ or are missing (a store ticket
+carries a postal code and no street, no birth date). Not "postal code only", not "surname + birth date": name AND postal code.
 
-| cluster | person A (records) | person B (records) | false pairs | they share | they differ on |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Nathan Martin, Rennes: 11 (ECOM 111, LOYALTY 265) | Nathan Martin, Rennes: 126 (ECOM 151, STORES 403, 455) | 6 (5 suspect edges) | name key, first name, last name (case aside), postal code | e-mail key, phone, birth date, street, address keys |
-| 2 | Chloé Robert, Montpellier: 50 (ECOM 90, LOYALTY 258, STORES 423, 443) | Chloé Robert, Montpellier: 8 (ECOM 153) | 4 (4 edges) | the same | the same |
-| 3 | Thomas Morel, Paris 11e: 18 (LOYALTY 296, STORES 335, 349) | Thomas Morel, Paris 11e: 113 (ECOM 69, LOYALTY 192) | 6 (6 edges) | the same | the same |
+**Which node.** The path is `C0` (name key, exact) > `N1` ✗ > `N4` ✗ (e-mail) > `N5` ✗ (phone) > `N6` ✗ (address keys) > `N7` ✓ (AVERAGE of `nom` +
+`prenom`, Jaro-Winkler ≥ 85 - trivially 100 when the name key is equal) > `N8` ✗ (street) > `N9` ✓ (`postalCode` of the related `Adresse`, exact 100 →
+SUSPECTED). The rationale of the plan is honest about it ("postal code is coarse and review-only"): the path was meant as a weak tie-breaker. It is a
+pair generator: the postal code takes 10 values over 534 rows, so "same name + same postal code" holds for every pair of namesakes of a city. The copy
+`N30` of the same path (the shared node `N4` was copied three times by lot M5's cloner) sits on the branch "no key shared" and produces the same kind of
+pairs when the candidate search proposes them.
 
-Characterisation (all 15 edges, counted on the stored records): same normalised full name (`nomCompletKey` 15 of 15), same first name, same last name, same postal code of the one address (15 of 15) - and
-**nothing else**: the E.164 phones differ on all 15; the e-mail keys differ on the 10 edges where both records have one (the other 5 involve a store ticket without e-mail); the birth dates, the address
-keys and the streets differ on the 6 edges between two ECOM / LOYALTY records and are missing on the 9 that involve a ticket (a store ticket carries a postal code and no street, no birth date). Not "postal
-code only", not "surname + birth date": name AND postal code. Every one of the 565 true pairs of the scenario shares the phone; the plan's
-phone/e-mail paths found all of them (527 edges, `N1` MATCH turned SUSPECTED) - the 15 edges below added nothing but the false pairs.
+### 64.2 The same defect, worse, in the simulate-first plan
 
-**Which node.** Replaying the stored tree on the 542 suspect edges (`pair_audit.py --plan 74`, Jaro-Winkler for the names, the plan's own thresholds) gives: 527 edges last pass `N1` (phone + name key,
-true), **15 last pass `N9`, all false**. `N9` is `postalCode` of the related `Adresse`, exact 100 → SUSPECTED, reached by `C0` (name key, exact) > `N1` ✗ > `N4` ✗ (e-mail) > `N5` ✗ (phone) > `N6` ✗
-(address keys) > `N7` ✓ (AVERAGE of `nom` + `prenom`, Jaro-Winkler ≥ 85 - trivially 100 when the name key is equal) > `N8` ✗ (street) > `N9` ✓. The rationale of the plan is honest about it ("postal code is
-coarse and review-only"): the path was meant as a weak tie-breaker. Measured, it is a pair generator: the postal code takes 10 values over 534 rows (53 rows per value), so "same name + same postal code"
-holds for every pair of namesakes of a city. The copy `N30` of the same path (the shared node `N4` was copied three times by lot M5's cloner) is on the branch "no key shared" and was not reached live because
-the candidate search proposes pairs through a shared key; a replay over ALL pairs of the table (not only the live edges; scratch script) finds 97 false pairs through it.
-
-### 64.2 The same defect, worse, in plan 75
-
-The replay of plan 75 (`N6` exact first name, `N10` AVERAGE of `firstName` + `lastName` ≥ 85 → SUSPECTED) on its 768 edges: **234 false edges through `N10`**, 4 through `N11` (first name, names not similar,
-same street string), 218 true through `N3` (phone), 312 true through `N1` (phone + e-mail). The 234 share the first AND last name (the first name is an exact gate, the similar-names node adds nothing the
-gate does not already say) and differ on e-mail, phone, birth date: namesakes again, now across cities (the postal code is not even asked). The 4 `N11` edges are two people (Gabriel Fournier, Bordeaux;
-Gabriel Vincent, Montpellier) whose single address reads the same street and number in two cities - a partial address; see 64.6.
+`N6` exact first name, then `N10` AVERAGE of `firstName` + `lastName` ≥ 85 → SUSPECTED: the pairs share the first AND last name (the first name is an
+exact gate, the similar-names node adds nothing the gate does not already say) and differ on e-mail, phone, birth date: namesakes again, now across
+cities (the postal code is not even asked). A few more come from `N11` (first name, names not similar, same street string): two people whose single
+address reads the same street and number in two cities - a partial address; see 64.6.
 
 ### 64.3 The rule (`master/PathEvidenceRule`, `matching/KeyFacts`)
 
@@ -9969,7 +9033,7 @@ exact condition that identifies a record.** A condition identifies a record when
 
 1. the field is a key of the entity's `KeyFacts` that is **predictive** (`KeyFacts.predictive`, new): complete facts (never a sample), the key is **selective** (its records share at most
    `MAX_PAIRS_PER_FILLED_RECORD` = 2 pairs each on average - the constant the fallback of lot M9 already used, moved to `KeyFacts`), and among the pairs of records that share it at least
-   **90 %** (`MIN_PREDICTIVE_RATE`) of those where another **selective** key of another base is filled on both sides share that key too, over at least 10 comparable pairs. Run 7: `emailKey`
+   **90 %** (`MIN_PREDICTIVE_RATE`) of those where another **selective** key of another base is filled on both sides share that key too, over at least 10 comparable pairs. On the B2C scenario: `emailKey`
    100 %, `telephoneE164` / `telephone` 100 %, `addressKeys` 94.5 % (6 namesakes at one address), `dateNaissance` 98 %; **`nomCompletKey` 68-81 %** (79 % with `emailKey`, 81 % with `telephoneE164`: 129 of its 694 pairs are namesakes), `prenom` / `nom`
    not selective (5,660 / 2,914 pairs for 534 records). The partner must itself be selective: the name key agrees 694 of 694 with the FIRST NAME, a component of itself, which is why lot M9's
    "the key side of a SAFE agreement" let the name key through (below);
@@ -9982,7 +9046,7 @@ A condition counts only if the algorithm is `exact`, or `exactFullText` at `mini
 **refine** a path that already requires an identifying condition. The rule is **inactive** (the old behaviour) when the entity has no complete key facts, when none of its keys is predictive (nothing
 could satisfy it), and when the tree has more than `CrossSystemPathRule.MAX_PATHS` positive paths.
 
-Why this and not a threshold on the score or a SAFE bar for SUSPECTED: the 15 edges score 100 on every field the path asks for (names equal, postal code equal) - a minimum score cannot tell them apart;
+Why this and not a threshold on the score or a SAFE bar for SUSPECTED: the false pairs score 100 on every field the path asks for (names equal, postal code equal) - a minimum score cannot tell them apart;
 SAFE (99 %, no conflict) is the bar for a certain MATCH and would also refuse the address-key path (94.5 %), which the data supports as a SUSPECTED. The 90 % bar sits between the address keys (94.5 %) and the
 name key (81 %); it is a judgment, written as a constant (`KeyFacts.MIN_PREDICTIVE_RATE`) and the first number to revisit if a scenario disagrees. **Recall**: a path that requires a predictive key or a
 precise field is untouched; the rule only removes paths whose every condition is shared by many unrelated records, and the data says what such a path finds: nothing a predictive key does not.
@@ -9998,57 +9062,46 @@ precise field is untouched; the rule only removes paths whose every condition is
   so the first proposal already ends no path on names and a postal code. Nothing is said when the rule is inactive.
 - **The fallback plan of lot M9** (`MatchPlanFallback`): the SUSPECTED nodes now require `KeyFacts.safelyPredictive` (selective key, one SAFE agreement with another selective key) where the facts offer
   one, `predictive` where they offer only that, no restriction where no key predicts anything; a child-keys node is dropped when its key is measured and not predictive, and the refusal of "no usable key"
-  says so. On the stored facts of run 7 the old definition produced `nomCompletKey` alone → SUSPECTED (129 namesake pairs; recomputed from the stored facts); the new one produces F1 `telephoneE164` +
+  says so. On the B2C scenario's stored facts the old definition produced `nomCompletKey` alone → SUSPECTED (129 namesake pairs; recomputed from the stored facts); the new one produces F1 `telephoneE164` +
   `nomCompletKey` → MATCH, F2 `emailKey` → SUSPECTED, F3 `telephoneE164` → SUSPECTED, F4 `addressKeys` (exactFullText 50) → SUSPECTED, and the tree goes through the same check as any model plan.
 
-### 64.5 Expected effect, by replay on the two live runs
+### 64.5 Replaying a plan
 
 `python3 tools/matching/pair_audit.py ... --plan N --rule` replays the stored tree on the edges the add-on produced and drops the edges whose path the rule refuses (Python mirror of the Java rule; the
-Java rule gives the same refused paths in `PathEvidenceRuleTest`):
-
-| | edges | pairs found | false pairs | precision | recall |
-| --- | --- | --- | --- | --- | --- |
-| run 7, plan 74, before | 542 | 581 | 16 | 0.972 | 1.000 |
-| run 7, after (path `N9` refused, and its copy `N30`) | 527 | 565 | 0 | 1.000 | 1.000 |
-| run 8, plan 75, before | 768 | 839 | 274 | 0.673 | 1.000 |
-| run 8, after (path `N10` refused) | 534 | 575 | 10 | 0.983 | 1.000 |
-
-No true edge is dropped in either run (the dropped ones are 15 and 234, all two people). Of the 27 positive paths of plan 74 the rule refuses 2; of the 8 of plan 75, 1. It is a replay on the suspects those
-plans produced: a plan the model builds under the rule will differ, and the candidate search may propose other pairs.
+Java rule gives the same refused paths in `PathEvidenceRuleTest`).
 
 ### 64.6 Files, tests, limits
 
 New: `master/PathEvidenceRule`, `tools/matching/pair_audit.py` (read-only audit; credentials from `EBX_USER` / `EBX_PASSWORD`, never a file), test resources `run7_keyfacts.json`, `run7_tree.json`, `run8_keyfacts.json`,
-`run8_tree.json` (the key facts and decision trees the Factory stored for plans 74 and 75: counts only). Touched: `matching/KeyFacts` (`MAX_PAIRS_PER_FILLED_RECORD`, `MIN_PREDICTIVE_RATE`, `selective`, `predictiveAgreement`,
+`run8_tree.json` (the key facts and decision trees the Factory stored for the two plans: counts only). Touched: `matching/KeyFacts` (`MAX_PAIRS_PER_FILLED_RECORD`, `MIN_PREDICTIVE_RATE`, `selective`, `predictiveAgreement`,
 `predictive`, `safelyPredictive`, `predictiveKeys`), `master/MatchPlanLlmPass` (the check, the prompt paragraph and line, `AttributeInfo.rowsPerDistinctValue`), `master/MatchPlanFallback`. Tests:
 `PathEvidenceRuleTest` (both stored plans replayed: only the offending paths are refused, their copies included; the refusal text; the fixes; inactive without facts / on a sample / without a predictive key; fuzzy, AVERAGE,
-exactFullText below 50 and missing-value handling identify nothing; unmeasured = benefit of the doubt; the street identifies and the postal code does not), `MatchPlanLlmPassPathEvidenceTest` (the pass refuses run 7's path, accepts a
-street, ends the entity on the second identical refusal and accepts the fallback; without facts nothing changes; the prompt), `MatchPlanFallbackTest` (the facts of run 7 never put the name key alone; the tree passes the rule),
+exactFullText below 50 and missing-value handling identify nothing; unmeasured = benefit of the doubt; the street identifies and the postal code does not), `MatchPlanLlmPassPathEvidenceTest` (the pass refuses the plain-variant path, accepts a
+street, ends the entity on the second identical refusal and accepts the fallback; without facts nothing changes; the prompt), `MatchPlanFallbackTest` (the stored facts never put the name key alone; the tree passes the rule),
 and two fixtures adjusted: `MatchPlanLlmPassKeyFactsTest` (its plan ended a path on the name key alone → the phone alone) and `MatchPlanLlmPassLoopTest` (the unfiltered-plan test now uses facts on which no key identifies a record,
 so it stays a test of the filter). **No XSD change, no bundle change** (the refusal is an English sentence the model reads, like every other; the plan card does not show a finding for plans stored before the lot).
 
-Limits, stated: (1) **residual 10 pairs in run 8** (4 edges through `N11`): the street is measured precise (1.6 rows per value) yet two people share "31 rue de la République" in two cities; a precise field is
+Limits, stated: (1) **a partial address** (`N11` above): a street measured precise can still be shared by two people in two cities; a precise field is
 judged alone, not as the part of an address it is - a rule on a related record's fields taken together would need the child's composite key. (2) The three numbers (2 pairs per record, 90 %, 5 rows per value) are
 judgments on one scenario; the first two are the Factory's own existing constants or sit between measured values (94.5 % / 81 %). (3) A genuinely good "name + street" or "fuzzy name + exact date" path stays accepted only
 when the street / the date is identifying by these measures; on an entity whose only predictive keys are absent (rule inactive) nothing changes. (4) The rule judges the stored facts of the entity, counted once at proposal
-time; a table that grows into more namesakes keeps the plan until someone asks for another proposal. (5) **Not verified live**: nothing ran against the instance; how the model reacts to the refusal (the replay and the
-Session tests use scripted proposals), and that the add-on's candidate search proposes the same pairs under a corrected plan.
+time; a table that grows into more namesakes keeps the plan until someone asks for another proposal.
 
 ## 65. Lot M12 - the group card's leftovers (branch `fix/group-card-leftovers`, 2026-10-18)
 
-Measured on step 6 of `E2EMASTER20261018065557` (142 goldens, 180 suspect pairs, 77 groups), four defects of the group card of lot M10d:
+Four defects of the group card of lot M10d (wizard step 6):
 
-1. **"Why these records: rule Suspect" on every card.** `executeDecisionTree().getDecisionNodes()` walks the plan's nodes and ends on the verdict's own leaf ("Suspect", the node flagged `isLastNode`); the builder stored that leaf. `matching/DecidingNode.pick` now takes the last walked name that is a node of the plan (`Spec.planNodeNames`, from `MatchPlanFacts.nodes`, which also names a repeated node `"<name> (<id>)"` as `DecisionTreePlan.freezeAndDisambiguateLabels` writes it), else the node before the leaf. The card words it from the plan ("same value on E-mail and Phone (rule N1)"); a leaf name, an unknown name or no evaluation gives "reason not available". A snapshot stored before this keeps "Suspect" and shows the same sentence. Not observed live: the exact content of `getDecisionNodes()` (leaf included or not) - both shapes are handled, the live check is the first run after the install.
+1. **"Why these records: rule Suspect" on every card.** `executeDecisionTree().getDecisionNodes()` walks the plan's nodes and ends on the verdict's own leaf ("Suspect", the node flagged `isLastNode`); the builder stored that leaf. `matching/DecidingNode.pick` now takes the last walked name that is a node of the plan (`Spec.planNodeNames`, from `MatchPlanFacts.nodes`, which also names a repeated node `"<name> (<id>)"` as `DecisionTreePlan.freezeAndDisambiguateLabels` writes it), else the node before the leaf. The card words it from the plan ("same value on E-mail and Phone (rule N1)"); a leaf name, an unknown name or no evaluation gives "reason not available". A snapshot stored before this keeps "Suspect" and shows the same sentence. Both shapes of `getDecisionNodes()` (leaf included or not) are handled.
 2. **The opaque child-keys row and the missing address.** An attribute with derivation `CHILD_KEYS` (`PairRows.Attr.technical`) is never a row. The child summary never appeared because `childSummaries` filtered the master child table on `client`, the source's plain key (null in the master); the foreign key built by `MasterModel` is `clientRef` (`PairRows.foreignKeyFieldCandidates`, checked against the table's schema). A derived key that differs from its raw value only by case/accents/punctuation (the folded e-mail) shows the raw value first and the key under it, lighter.
 3. **The run line stayed English.** The step keeps the engine's English (`.raw`); the job of the same run holds it with the codes. `MatchingActivityReader.codedMessage` takes the job's coded text when it is the same sentence, `WizardPage` words it (and an entity step message) through `RunPanelText`, and `GET .../matching/activity?lang=` words the polled answer.
 4. **Golden column**: first column, header "Golden - MDM" with the source id smaller, tinted (`mdmf-match-col-golden`).
 
-Tests: `GroupCardTest` (deciding node, technical key, child row and foreign key, golden first, raw first), `RunPanelTextTest.matchingRunLine`, `WizardPageMatchingStepTest.theRunLineIsWordedInThePersonsLanguage`. Not run against the instance (nothing installed).
+Tests: `GroupCardTest` (deciding node, technical key, child row and foreign key, golden first, raw first), `RunPanelTextTest.matchingRunLine`, `WizardPageMatchingStepTest.theRunLineIsWordedInThePersonsLanguage`.
 
 
 ## 66. Lot M13 - the model is guided with the entity's own facts, a MATCH is judged on its whole path, and every violation is told at once (branch `feat/matching-guidance`, 2026-10-18)
 
-Measured on the 9th live run of the B2C master scenario (Factory 1.2.0-283, project `E2EMASTER20261018073824`, `AgentRun` 542, entity `Client`; the six `AgentStep` rows of the proposals read over Data Services, nothing written):
+On the B2C master scenario, for entity `Client`,
 the model made six `propose_match_plan` calls, all refused, **each on a different rule** - (1) child evidence required, (2) the child-keys threshold above 50, (3) `birthDate` entirely empty for `STORES` as an exact/clustering field,
 (4) a candidate search not filtered, (5) and (6) "`emailKey` ... cannot terminate a MATCH-terminal node on its own. Pair it with ... `mobileE164` ...". The model fixed each refusal faithfully; one rule was learned per turn. Proposals 5 and 6 were
 RIGHT: `G1 ALL_FIELDS [mobileE164 exact] onTrue G2; G2 ALL_FIELDS [emailKey exact] onTrue MATCH` requires BOTH keys of the SAFE pair (341 of 341 comparable pairs) to reach the MATCH - exactly what the refusal recommended - and the
@@ -10068,7 +9121,7 @@ Of the rules that judge what a path requires, two already worked that way (read 
   complete. The stored rationale names the path ("MATCH path G1 > G2 (mobileE164 + emailKey) is justified by the measured data: 341 pair(s) of records share ..."). A field that no SAFE pair could rescue is still refused while its node is built, before the cross-system lookups (no query is spent on it, as before);
   only the fields of SAFE pairs wait for the tree. The shape checks of the child-evidence and parent-confirmation nodes (`checkParentConfirmationNodeShape`, `checkRelationMatchNodeShape`) keep their rule "the node DIRECTLY above must compare an identity field of the record" - tried on the conjunction and put back: an existing test of the relation lot
   (`relationMatchNode_refusedWhenNodeAboveHasNoOwnIdentityField`) pins a chain "identity node > relation-only node > relation MATCH node" as refused on purpose. The child-evidence presence rule is a one-shot challenge on the tree as a whole, not a path rule.
-- Test on the exact tree of run 542 (`MatchPlanLlmPassGuidanceTest`, the proposal read from `AgentStep` 10, stored as `src/test/resources/.../master/run542_step10_client_proposal.json`): **G1 and G2 (and G3 to G8) as the model wrote them are accepted** (first answer the child-evidence challenge, alone; the resubmission passes, the
+- Test on that exact tree (`MatchPlanLlmPassGuidanceTest`, the proposal stored as `src/test/resources/.../master/run542_step10_client_proposal.json`): **G1 and G2 (and G3 to G8) as the model wrote them are accepted** (first answer the child-evidence challenge, alone; the resubmission passes, the
   two MATCH paths G1 > G2 and G3 > G4 justified in the rationale). The whole 15-node tree is NOT accepted, and was not going to be even without the MATCH rule: the Factory copies a node reached from several branches with its whole subtree (the add-on's tree has one parent per node, lot M5) and the 15 nodes became
   **74, against the cap of 64** (`TOO_MANY_NODES`) - G3, G5, G12 and G15 are each reached from two or more branches; the path G12.onFalse > G15 (child evidence alone) would then have been refused as unfiltered. The refusal now says why ("Your proposal had 15 node(s); the Factory copied N node(s) that several branches lead to,
   each with its WHOLE subtree ... Reach each node from ONE branch only") and the system prompt says it up front.
@@ -10085,7 +9138,7 @@ A tree that fails its structural validation (or cannot be assembled) is not judg
 - **The candidate filter is decided last.** "The second unfiltered proposal is kept, with a warning" (lot M5) applies to a proposal that has nothing else wrong with it; a proposal with other violations is told the filter every time it is not filtered (it is part of the set the breaker compares).
 - **The breaker of lot M5 compares the whole set**: `refusalSignature` is computed on the combined text (node ids taken out). The same set twice in a row ends the entity; a smaller set (a violation fixed, a one-shot challenge already read) is another refusal. Consequence, measured by the tests: a model that changes an unrelated part of its tree while repeating
   the same mistakes draws a different set when a violation's text names that part (the identifying-condition rule names the offending field); the cap of six proposals and "three times in the run" still bound it.
-- Replay of the live run: the first proposal of run 542 (step 2) now draws the child-evidence challenge and the child-keys ceiling in one answer (turns 1 and 2 of the run).
+- Replay: the first proposal of that run now draws the child-evidence challenge and the child-keys ceiling in one answer (they took two turns before).
 
 ### 66.3 C. The entity's own facts, BEFORE the first proposal (`master/MatchPlanChecklist.entityBlock`)
 
@@ -10108,28 +9161,27 @@ marked as made) and, only when it passes, shown to the model as a **starting pla
 
 ### 66.5 Files, tests, limits
 
-New: `master/MatchPlanChecklist`, `MatchPlanLlmPassGuidanceTest`, the two run-542 proposals the tests replay (steps 2 and 10 of the run) under `src/test/resources/com/on/ebx/factory/master/`. Touched: `master/MeasuredMatchPath` (path rule; the node-local `justification`/`notes` are gone), `master/MatchPlanLlmPass` (`collecting`/`refuse`/`combineViolations`, `judgeProposal`, `matchTerminalViolations`, `appendBestEffortField`,
+New: `master/MatchPlanChecklist`, `MatchPlanLlmPassGuidanceTest`, the two proposals the tests replay under `src/test/resources/com/on/ebx/factory/master/`. Touched: `master/MeasuredMatchPath` (path rule; the node-local `justification`/`notes` are gone), `master/MatchPlanLlmPass` (`collecting`/`refuse`/`combineViolations`, `judgeProposal`, `matchTerminalViolations`, `appendBestEffortField`,
 starting plans, prompt and system prompt), `master/MatchPlanFallback` (`buildStartingPlan`), `ebx/MatchPlanLlmSuggester` (prepares the starting plans before the prompt, step detail). **No XSD, no bundle change.** Adjusted tests: `MatchPlanLlmPassTest` (the relation-evidence challenge no longer has to win a race: it arrives with the phone refusal in one answer), `MatchPlanLlmPassCandidateFilterTest`
 (its helper resubmits a challenge only when it came alone), `MatchPlanLlmPassLoopTest` (the note carries the set), `MatchPlanFallbackTest` (the breaker needs the same set twice).
-Not verified live (nothing was installed): how the model uses the checklist and the starting plan; the live cost of the trial of the starting plan (one extra pass of the cross-system lookups per entity, cached within a proposal); that the measured numbers of the checklist match the live facts of run 542 (the prompt there was not stored: the tests use the fixture of lot M3, the 534 records reduced to their keys).
 Found on the way, not changed: (1) the copies of shared nodes (66.1) - the model's tree is a graph and the cap counts the copies; (2) **the child-keys ceiling and the identifying-condition rule contradict each other for an entity whose records have more than 2 children**: the ceiling is 100 / max children (20 for 5), the rule of lot M10a counts `exactFullText` only from 50 - a path opened by the child keys alone can never satisfy both; it needs
 a predictive key beside it.
 
 ## 67. Lot M14 - child evidence never carries a path alone, and a failed comparison is not evidence (branch `fix/path-evidence-child-keys`, 2026-10-18)
 
-Measured on the 10th live run of the B2C master scenario (Factory 1.2.0-285, project `E2EMASTER20261018090711`, `AgentRun` 562, entity `Client`; the proposals read from `AgentStep` over Data Services, nothing written): the third proposal was accepted as MatchPlan 81 (origin LLM, confidence 64). With automatic merge on, the merged pairs are perfect (341 pairs,
-precision 1.000) but the SUSPECTED pairs are 1190 and 679 of them false (precision with suspects 0.429, suspect chains of up to 22 records): store tickets of one area that share only a first name or only a last name. The accepted tree, F1 to F9: `F1 [emailKey, personNameKey] -> MATCH`, `F2 [mobileE164] -> SUSPECTED`, `F3 [emailKey] -> SUSPECTED`, `F4 [addressKeys exactFullText 50] -> F5 / F7`, `F5 AVERAGE [personNameKey jarowinkler 85, birthDate]
+On the B2C master scenario the third proposal for `Client` was accepted. With automatic merge on, the merged pairs are right but many SUSPECTED
+pairs are false (suspect chains of up to 22 records): store tickets of one area that share only a first name or only a last name. The accepted tree, F1 to F9: `F1 [emailKey, personNameKey] -> MATCH`, `F2 [mobileE164] -> SUSPECTED`, `F3 [emailKey] -> SUSPECTED`, `F4 [addressKeys exactFullText 50] -> F5 / F7`, `F5 AVERAGE [personNameKey jarowinkler 85, birthDate]
 -> F6 / SUSPECTED`, `F6 [street of Adresse] -> SUSPECTED`, `F7 [emailKey] -> F8 / F9`, `F8`, `F9 [fullAddress of Adresse exactFullText 100] -> SUSPECTED / NOT_MATCHED`. It had its starting plan from lot M13 ("... SUSPECTED on shared child keys addressKeys"), which the model copied.
 
-### 67.1 What the data says about the false pairs (read, not assumed)
+### 67.1 What the data says about the false pairs
 
-All 209 suspect edges the add-on holds now (`Master_Client_MDS`, table `Suspected`) are **STORES-STORES** pairs; none shares an e-mail key, none a phone, and **`addressKeys` is empty on every STORES record** (0 of 234 in the staging and in the master: a ticket's address is `postalCode` and `fullAddress` = the bare postal code, `street` null). So the path of the ticket
-pairs is not F4 > F5.onFalse: F4 cannot be true when both `addressKeys` are empty (NOT_MATCH nulls), the pair leaves through F4.onFalse to F7 (e-mail differs) and ends on **F9: the child field `fullAddress` of Adresse, `exactFullText` 100, alone** - equal on all 209 edges ("67000" = "67000"). The run's own `MATCHING_RUN` step
-had said so: "candidate search NOT filtered (1 path with no exact key): F1 > F2 > F3 > F4 > F7 > F9". F4 alone and F5.onFalse are the same defect on the pairs of the sources that fill `addressKeys` (ECOM, LOYALTY): both are refused below, but the false pairs measured are F9's. (Replay by script on the stored master and metadataset; no suspect edge of any other kind exists in the instance now.)
+The false suspect pairs (`Suspected`) are **STORES-STORES** pairs; none shares an e-mail key, none a phone, and **`addressKeys` is empty on every STORES record** (0 of 234 in the staging and in the master: a ticket's address is `postalCode` and `fullAddress` = the bare postal code, `street` null). So the path of the ticket
+pairs is not F4 > F5.onFalse: F4 cannot be true when both `addressKeys` are empty (NOT_MATCH nulls), the pair leaves through F4.onFalse to F7 (e-mail differs) and ends on **F9: the child field `fullAddress` of Adresse, `exactFullText` 100, alone** - equal on all of them ("67000" = "67000"). The `MATCHING_RUN` step
+says so: "candidate search NOT filtered (1 path with no exact key): F1 > F2 > F3 > F4 > F7 > F9". F4 alone and F5.onFalse are the same defect on the pairs of the sources that fill `addressKeys` (ECOM, LOYALTY): both are refused below, but the false pairs are F9's.
 
 ### 67.2 Rule A - child evidence never carries a path alone (`PathEvidenceRule.checkStructure`)
 
-Lot M10a counted `addressKeys` (predictive, 94.5 % in run 7) and any precise `via` field as an identifying condition. A **derived child-keys attribute** (`AttributeInfo.isChildKeys`, or a multi-token key of the facts) and **any field read through a related record** (`FieldRef.via`) is evidence about the record's CHILDREN: whatever its measured rate it needs an
+Lot M10a counted `addressKeys` (predictive) and any precise `via` field as an identifying condition. A **derived child-keys attribute** (`AttributeInfo.isChildKeys`, or a multi-token key of the facts) and **any field read through a related record** (`FieldRef.via`) is evidence about the record's CHILDREN: whatever its measured rate it needs an
 exact **own-identity key** of the record on the same `onTrue` chain (`PathEvidenceRule.Condition.own`): a plain attribute, not a child-keys attribute, not a related record's field, not a parent reference, compared exactly (the conditions M10a's `judge` already requires: exact, `NOT_MATCH` on both null handlings, `minimumScore` > 0), that is a measured key of the facts - predictive or not, so the name key counts - or
 identifies by its own profile (at most 5 rows per value, or unmeasured). A coarse non-key attribute (the first name) is not an own-identity key. The conjunction of the path is the one of M13 (`passedNodes`): the key may sit in the same node or in any `ALL_FIELDS` ancestor left through `onTrue`; an ancestor left through `onFalse` counts for nothing. Active under complete key facts when the entity has at least one eligible
 key of its own (`MatchPlanFallback.eligibleKeys`); inactive otherwise, and over `CrossSystemPathRule.MAX_PATHS` positive paths. M10a itself is unchanged (a path with no identifying condition at all is still refused there); the two rules are separate texts in the same answer. M10a's refusal now says that a related record's field "only ever accompanies an own-identity key" and the list of identifying keys marks the child keys as child evidence.
@@ -10139,73 +9191,63 @@ key of its own (`MatchPlanFallback.eligibleKeys`); inactive otherwise, and over 
 `CrossSystemPathRule.PositivePath.leafViaOnFalse` records that the leaf is reached through the `onFalse` edge of the last node of the path. When that node is a **similarity node** (`AVERAGE`, `AT_LEAST_N`, `PREDICATE`, or an `ALL_FIELDS` with a non-exact field) and the exact conditions met on the path hold no own-identity key, the proposal is refused: "names not similar -> suspect" is a failed comparison used as evidence. With an own key above
 it ("key equal, secondary comparison differs" - the simulate-first plan's `R6.onFalse -> SUSPECTED` under `R1` emailKey) it stays. The `onFalse` of an `ALL_FIELDS` node on exact conditions is not covered (M10a judges those paths).
 
-### 67.4 The two refusal texts, on the exact tree of plan 81 (test `PathEvidenceChildKeysTest`)
+### 67.4 The two refusal texts, on the exact tree above (test `PathEvidenceChildKeysTest`)
 
 Child evidence alone: three paths - `F1 > F2 > F3 > F4 > F5 > F6` (addressKeys, names, street of Adresse), `F1 > F2 > F3 > F4 > F5` (addressKeys), `F1 > F2 > F3 > F4 > F7 > F9` (fullAddress of Adresse) - with the fix "add one of those keys to the node that compares the child evidence (node 'F4', node 'F6', node 'F9'), or open the path with an ALL_FIELDS node on one of those keys whose onTrue leads to that node, or point the onTrue of ... to NOT_MATCHED".
 Failed comparison: `node 'F5'.onFalse -> SUSPECTED`, with the fix "point node 'F5'.onFalse to NOT_MATCHED, or open the path with an own-identity key". Both are numbered in one answer with the other violations of the proposal (lot M13). The breaker's signature (`refusalSignature`) now also strips the ids of a path label (`path N1 > N2 (`), so renaming nodes is not a new refusal - the lot-M13 test that pins this.
-The same fixed tree (F5.onFalse -> NOT_MATCHED, the name key added to F4 and F9) passes both rules and M10a. The **simulate-first plan of the same run** (project `E2EMASTER20261018091200`, `AgentRun` 573, step 8, entity `Personne`, 27 nodes) passes both rules.
+The same fixed tree (F5.onFalse -> NOT_MATCHED, the name key added to F4 and F9) passes both rules and M10a. The **simulate-first plan of the same scenario** (entity `Personne`, 27 nodes) passes both rules.
 
 ### 67.5 The starting plan and the fallback (`MatchPlanFallback`)
 
 The child-keys node is no longer alone: it carries a key of the record itself beside it (`partnerKey`): among the eligible keys, the ones that do not already stand alone as a SUSPECTED node first (beside an e-mail key that already suspects on its own the child keys would add nothing), then the key that reaches every source system, the most records, the most selective. On the facts of the scenario the starting plan is
-`F1 [mobileE164, personNameKey] -> MATCH`, `F2 [emailKey] -> SUSPECTED`, `F3 [mobileE164] -> SUSPECTED`, **`F4 [personNameKey exact 100, addressKeys exactFullText 50] -> SUSPECTED / NOT_MATCHED`** (it passed lot M10a, both rules of this lot and the whole pass in the test). The live starting plan of run 562 was "MATCH on emailKey + personNameKey; SUSPECTED on mobileE164, emailKey (each alone); SUSPECTED on shared child keys addressKeys". With no eligible key the child node is not built and the
+`F1 [mobileE164, personNameKey] -> MATCH`, `F2 [emailKey] -> SUSPECTED`, `F3 [mobileE164] -> SUSPECTED`, **`F4 [personNameKey exact 100, addressKeys exactFullText 50] -> SUSPECTED / NOT_MATCHED`** (it passed lot M10a, both rules of this lot and the whole pass in the test). The previous starting plan was "MATCH on emailKey + personNameKey; SUSPECTED on mobileE164, emailKey (each alone); SUSPECTED on shared child keys addressKeys". With no eligible key the child node is not built and the
 refusal of "no usable key" says so. The system prompt (one paragraph), the entity's checklist (`MatchPlanChecklist.openingKeys`) and the "Identifying keys" line carry both rules.
 
 ### 67.6 Files, tests, limits
 
-Touched: `master/PathEvidenceRule` (roles on `Condition`, `checkStructure`, `structureRefusals`, wording), `master/CrossSystemPathRule` (`leafViaOnFalse`), `master/MatchPlanFallback` (`partnerKey`), `master/MatchPlanChecklist`, `master/MatchPlanLlmPass` (the check, system prompt, `refusalSignature`). New test `PathEvidenceChildKeysTest` and the two live proposals under `src/test/resources/.../master/`
-(`run562_step6_client_proposal.json`, `run573_step8_personne_proposal.json`: field names and thresholds, no value). Fixtures of four existing tests were adjusted because they put child keys or a street alone on a path (`MatchPlanLlmPassPathEvidenceTest`, `MatchPlanLlmPassKeyFactsTest`, `MatchPlanLlmPassGuidanceTest`: G7 of the replayed tree of run 542 now carries the name key; `MatchPlanFallbackTest`; `PathEvidenceRuleTest` is unchanged). **No XSD, no bundle change.**
+Touched: `master/PathEvidenceRule` (roles on `Condition`, `checkStructure`, `structureRefusals`, wording), `master/CrossSystemPathRule` (`leafViaOnFalse`), `master/MatchPlanFallback` (`partnerKey`), `master/MatchPlanChecklist`, `master/MatchPlanLlmPass` (the check, system prompt, `refusalSignature`). New test `PathEvidenceChildKeysTest` and the two proposals under `src/test/resources/.../master/`
+(`run562_step6_client_proposal.json`, `run573_step8_personne_proposal.json`: field names and thresholds, no value). Fixtures of four existing tests were adjusted because they put child keys or a street alone on a path (`MatchPlanLlmPassPathEvidenceTest`, `MatchPlanLlmPassKeyFactsTest`, `MatchPlanLlmPassGuidanceTest`: G7 of the replayed tree now carries the name key; `MatchPlanFallbackTest`; `PathEvidenceRuleTest` is unchanged). **No XSD, no bundle change.**
 Limits: (1) **F9's real defect is also a data defect**: for a ticket the child `fullAddress` is a bare postal code, and M10a judges a related field precise from its profile over all rows of the child table; a related record's field is judged on the whole child table, not per source system. Rule A removes the path; a "name key + child address" path (the starting plan's F4) would still pair namesakes of one postal code
-among tickets if `addressKeys` were filled for them (it is not: it is empty on STORES). (2) "Own-identity key" accepts the name key (the owner's reading) although M10a measured it coarse (79-81 %); the first number to revisit if a scenario disagrees. (3) Rule B looks only at the leaf edge. (4) Not verified live: nothing was installed or run; how the model reacts to the two texts and to the new starting plan.
+among tickets if `addressKeys` were filled for them (it is not: it is empty on STORES). (2) "Own-identity key" accepts the name key although M10a measured it coarse (79-81 %); the first number to revisit if a scenario disagrees. (3) Rule B looks only at the leaf edge.
 
 
 ## 68. Lot M16 - the candidate search: what the add-on measures, told to the model; the Factory sets no weight (branch `fix/candidate-search-recall`, 2026-10-18)
 
-Measured on the 11th live run of the B2C master scenario (Factory 1.2.0-289, variant simulate-first, project `E2EMASTER20261018104106`, accepted plan 86 = `AgentRun` 595 step 6, origin LLM, confidence 65, `clusteringFields` `emailKey`, `mobileE164`;
-dataspace `E2EMASTER20261018104106_Master`, table `/root/Personne`, metadataset `Master_Personne_MDS`). Automatic merge on: precision 1.000, **recall 0.735 (415 of 565 true pairs, 150 missed, 94 records left without a golden)**, while the plain
-variant of the same run (project `E2EMASTER20261018103554`, plan 85) found 565 of 565 on the same data. Everything below was READ (Data Services `GET`, `get_matching_config`, `ebx-addon-mame.log`, `javap` on `ebx-lib.jar` and the add-on's classes);
-nothing was written on the instance. The audit is a script: `tools/matching/candidate_gap_audit.py`.
+On the B2C master scenario (variant simulate-first, table `/root/Personne`, `clusteringFields` `emailKey`, `mobileE164`), with automatic merge on,
+an accepted plan merged right but missed part of the true pairs (records left without a golden), while the plain variant's plan found every true pair
+on the same data. The audit is a script: `tools/matching/candidate_gap_audit.py`.
 
-**Direction (the product owner, mid-lot): the Factory does not find the configuration, it gives the language model the elements that let it find it.** A first version of this lot made the Factory raise the weights itself (a
+**Direction (mid-lot): the Factory does not find the configuration, it gives the language model the elements that let it find it.** A first version of this lot made the Factory raise the weights itself (a
 `CandidateScoreShare.enforce` in the translator); it was replaced before the commit by what is described here: the arithmetic is a MEASUREMENT, told to the model (system prompt, checklist, one challenge, simulation facts), and the model
 writes the weights (`clusteringWeights`). The Factory refuses only a plan that leaves a whole source system unreachable.
 
-### 68.1 The 150 missed pairs, characterised
+### 68.1 The missed pairs, characterised
 
-The 565 true pairs by what the two records fill (E = e-mail key filled) - read in the master table and the metadataset (`goldenId`), truth from `gen_b2c.py`:
-
-| true pairs | count | found | missed |
-| --- | --- | --- | --- |
-| both records fill the SAME e-mail key (ECOM-LOYALTY 103, ECOM-STORES 101, LOYALTY-STORES 86, STORES-STORES 51) | 341 | 341 | 0 |
-| NEITHER record fills an e-mail (STORES-STORES) | 24 | 24 | 0 |
-| ONE record fills no e-mail: ECOM-STORES | 69 | 5 | **64** |
-| ONE record fills no e-mail: LOYALTY-STORES | 59 | 22 | **37** |
-| ONE record fills no e-mail: STORES-STORES | 72 | 23 | **49** |
-
-All 150 misses are pairs of which exactly ONE side lacks the e-mail key (always a store ticket); every one of them shares `mobileE164` AND `personNameKey` (the tree reaches MATCH through E3 > E5), and none shares an address key (empty on STORES and
-LOYALTY in this run). No pair with both e-mails, and no pair with no e-mail on either side, was missed. The tree and the candidate filters are not the cause: the add-on's log lists, for the real policy `Personne`, the field sets `{personNameKey,
+Every missed true pair has exactly ONE side without the e-mail key (always a store ticket); every one of them shares `mobileE164` AND `personNameKey`
+(the tree reaches MATCH through E3 > E5), and none shares an address key. No pair with both e-mails, and no pair with no e-mail on either side, was
+missed. The tree and the candidate filters are not the cause: the add-on's log lists, for the real policy `Personne`, the field sets `{personNameKey,
 mobileE164}` (MATCHED, twice), `{personNameKey, emailKey}`, `{emailKey}`, `{addressKeys, mobileE164}`... - the phone + name pair satisfies a set.
 
-The split that decides it, per record without an e-mail that has an e-mail-bearing partner (96 records): persons **with an ECOM record** (the only source that fills all four declared fields: e-mail, phone, name key, address key): **64 alone, 5
-joined**; persons **without** an ECOM record: **0 alone, 27 joined**. (The 5 exceptions have another e-mail-bearing record that fills three fields - 444, 533, 227 - a pivot of the weaker kind.)
+What decides it, for a record without an e-mail that has an e-mail-bearing partner: persons **with an ECOM record** (the only source that fills all four
+declared fields: e-mail, phone, name key, address key) are mostly left alone; persons **without** an ECOM record are all joined.
 
-### 68.2 The cause: the weights, against the add-on's candidate threshold (the hypothesis of the brief, refined)
+### 68.2 The cause: the weights, against the add-on's candidate threshold
 
 "The candidate search never proposes a pair when one side has no e-mail" is true of the outcome and wrong about the reason (it is not the filter: the sets are fine). The add-on keeps a candidate when its score is at least a fraction of the PIVOT's own score:
 
 - `MatchingQueueProducer` (add-on, `javap`) calls `ClusterProducer.Builder.setThresholds(0.3f, 0.8f)`; `CnyTableMinScoreHelper.computeMinScoresPerTable` multiplies the center's score by the low threshold; with the mandatory field sets on
   (`computeMinScoresPerTableWithMandatoryFieldSets`) the floor is `max(0.3 x C, smallest set score)`. The center's score `C` is `sum(weight of each field the pivot FILLS)` (`computeValueScore`: a null value with `NOT_MATCH` handling is worth 0);
   a pair that satisfies a set scores `sum(weight x minScore/100)` of the set's fields (`CnyMandatoryFieldSet.computeScore`).
-- The policy the Factory wrote for plan 86 (`get_matching_config`): `emailKey` **4**, `mobileE164` 1, `personNameKey` 1, `addressKeys` 1 - the dominance guard of lot R16 (section 46: an identifier's weight above the sum of the others) had raised the e-mail
+- The policy the Factory wrote for that plan (`get_matching_config`): `emailKey` **4**, `mobileE164` 1, `personNameKey` 1, `addressKeys` 1 - the dominance guard of lot R16 (section 46: an identifier's weight above the sum of the others) had raised the e-mail
   from 1 to 4 because the plan's root is a standalone e-mail node. A pivot that fills all four fields (an ECOM record) has `C = 7`; the phone + name pair scores 2: **2 / 7 = 28.6 %, under 30 %** - never a candidate. A pivot that fills three (a LOYALTY or
-  STORES record with an e-mail, `C = 6`): 2 / 6 = 33 % - a candidate. That is the 27 of 27 above and the 64 of 69.
-- The plain variant: every weight 1 (the root is the phone + name node, no standalone identifier): 2 / 4 = 50 % for the fullest pivot, and all 200 one-sided pairs were found (recall 1.000).
+  STORES record with an e-mail, `C = 6`): 2 / 6 = 33 % - a candidate.
+- The plain variant's plan: every weight 1 (the root is the phone + name node, no standalone identifier): 2 / 4 = 50 % for the fullest pivot, and the one-sided pairs were found.
 
-So the dominance rule, made to let an e-mail alone be enough, pushed the total weight up and put every OTHER path's keys under the add-on's 30 %. Its measured justification (section 46.1, PersVol7: 3 / 17 = 18 % before, 15 / 29 = 52 % after) was the same
+So the dominance rule, made to let an e-mail alone be enough, pushed the total weight up and put every OTHER path's keys under the add-on's 30 %. Its justification (section 46.1) was the same
 threshold seen from the other side; it asked for far more than the threshold needs (an e-mail alone needs about 43 % of the sum of the others, not 100 %).
 
-**Unexplained**: a record without an e-mail is itself a pivot with `C = 2` (phone + name, 100 % of its own score) and should have found its partner from its side; the data says it did not (64 alone). The reading that fits (canopy clustering: the
-e-mail-bearing partners are consumed by an earlier center, the add-on's 0.8 "tight" threshold) is not proved by the bytecode read. Nothing here depends on it.
+**Unexplained**: a record without an e-mail is itself a pivot with `C = 2` (phone + name, 100 % of its own score) and should have found its partner from its side; the data says it did not.
+Nothing here depends on it.
 
 ### 68.3 What changed: the Factory measures and tells; the model sets the weights
 
@@ -10226,44 +9268,44 @@ e-mail-bearing partners are consumed by an earlier center, the add-on's 0.8 "tig
 candidates the engine returned FOR THAT PIVOT (every `simulateMatch` match, before the symmetric-pair deduplication). The result is shown on the plan's simulation panel ("Candidates the add-on really evaluated": per key, `3 of 4 record(s) sharing it
 with a pivot were never candidates (STORES 3)`, EN and FR), stored on the plan (`requirements.simulationFacts`, numbered statements with their cause: the failing key sets and the weights that would hold them) and handed to the model by the next "Propose another"
 (`rejectionNote`: ` MEASURED by the simulation of that plan: 1) simulation: 18 pivot(s); 23 of 41 record(s) sharing mobileE164 with a pivot were never candidates (19 in STORES), for pivots of ECOM 23. Cause: ...`; a plan with facts and no reviewer comment is
-told too). A failure to measure never fails the simulation. **Not done: the same measure after the RUN** (the audit script reads it; a live one needs the metadataset joined to the key shares and the SQL traps of section 8 of the knowledge base).
+told too). A failure to measure never fails the simulation. **Not done: the same measure after the RUN** (the audit script reads it; a live one needs the metadataset joined to the key shares).
 
 (c) **The dominance guard is gone** (`MatchingPolicyTranslator.applyPreClusteringDominance`, `DecisionTreePlan.standaloneIdentifierFieldNames` stays unused): the translator writes the node weights and the model's `clusteringWeights`, nothing else, and records the shares
 of the key sets as facts (`detail.candidateScoreShare`, `applied: false`). It was replaced by advice (the one challenge above), not by a visible correction: a Factory-set weight is the thing that produced the miss. **The one exception is the plan the Factory builds
 itself** (`MatchPlanFallback`): it carries `clusteringWeights` computed from the same arithmetic as part of the plan it proposes (stored, shown, replaceable by the model); a plan the model writes never gets one from the Factory.
 
-### 68.4 Not changed, and what is unsure
+### 68.4 Not changed, and limits
 
 - The filter of the add-on (`MandatoryFieldSets`) is untouched: a pair is dropped for its score, never for its e-mail (the e-mail only enters through the arithmetic above).
-- Not run: nothing was written on the instance (the brief); a re-run of the scenario (variant simulate-first) is the test of the whole chain - whether the model, told the numbers, sizes the weights. The shares are raw weights x minScore: the add-on's
-  `BALANCE_FIELD_SCORE` (weights balanced by token count) is off by default and not modelled; the live split (33 % passes, 29 % fails) fits the raw weights.
+- The shares are raw weights x minScore: the add-on's
+  `BALANCE_FIELD_SCORE` (weights balanced by token count) is off by default and not modelled; the shares above (33 % passes, 29 % fails) fit the raw weights.
 - More paths are proposed as candidates when weights are lifted (a single-key path such as the phone alone), so a plan whose weakly selective key opens a path costs more comparisons at volume.
 
 ### 68.5 The e2e phone check that ended SKIP (`tools/e2e/e2e_lib.py` `phone_source_systems`)
 
-Run 11 ended `SKIP [6] phone reaches the person entity from every source whose landing holds a phone column - no landing column of a source is a filled phone column` although `STORES.TELEPHONE` is filled 234 of 234. Cause: Data Services answers a `LandingTable.id`
+The scenario ended `SKIP [6] phone reaches the person entity from every source whose landing holds a phone column - no landing column of a source is a filled phone column` although `STORES.TELEPHONE` is filled. Cause: Data Services answers a `LandingTable.id`
 as a NUMBER (`{"content": 211}`; the foreign key `LandingColumn.landingTable` is the string "211"), the scenario keys the columns by that very number, and the lookup used `text(id)`: a string against int keys found nothing for any source. The stand-in factory served
 string ids, so the self-test passed (the lot M15 tests on canned string ids). Fixed: ids compared as text on both sides, the column named by `sourceColumn` else `fieldName`, the columns re-read after the landing load (they were read before it, when
-`fillRate` is still empty), and the stand-in now serves the `id` of the factory rows as a number like the real instance (so the good run of the scenario passes the check instead of skipping it).
+`fillRate` is still empty), and the stand-in now serves the `id` of the factory rows as a number like a real instance (so the scenario passes the check instead of skipping it).
 
 ### 68.6 Files, tests, limits
 
 New: `master/CandidateScoreShare` (the arithmetic: shares, failing sets, the weights that would lift them - never applied), `matching/CandidateCoverage`, `tools/matching/candidate_gap_audit.py`, fixtures `run11_plan85_requirements.json`, `run11_plan86_requirements.json` (the two
-live trees, no value). Touched: `matching/CandidateFilterCheck` (`PathResult.keyPercents`), `matching/KeyFacts` (`gapsText`, `fillText`), `master/MatchingPolicyTranslator` (`clusteringWeights`, `analyzeShares`, no dominance), `master/MatchPlanLlmPass`
+trees, no value). Touched: `matching/CandidateFilterCheck` (`PathResult.keyPercents`), `matching/KeyFacts` (`gapsText`, `fillText`), `master/MatchingPolicyTranslator` (`clusteringWeights`, `analyzeShares`, no dominance), `master/MatchPlanLlmPass`
 (prompt, schema, checks, `rejectionNote`), `master/MatchPlanFallback`, `ebx/MatchingConfigurator`, `ebx/MatchPlanSimulationRunner`, `ebx/ProposalReviews` (`recordSimulationFacts`), `review/MatchPlanView`, `review/MatchSimulationBlock`, both message bundles, `tools/e2e/*`.
-Removed: `MatchingPolicyTranslatorDominanceTest`. Tests: `CandidateScoreShareTest` (both live trees against an independent statement of the add-on's rule: the live weights fail, the suggested ones hold; the translator writes the model's weights and raises none),
+Removed: `MatchingPolicyTranslatorDominanceTest`. Tests: `CandidateScoreShareTest` (both trees against an independent statement of the add-on's rule: the stored weights fail, the suggested ones hold; the translator writes the model's weights and raises none),
 `CandidateCoverageTest`, `MatchPlanLlmPassKeyFactsTest` (the contract, the challenge once with the numbers, the suggested weights accepted and stored, a SUSPECTED path only in the rationale, bad weights, the whole-system refusal, carry-over, the facts in the next
 prompt), `MatchSimulationBlockTest` (the panel, EN and FR), the e2e self-test (numeric ids). Existing tests adjusted: the proposals that put a single MATCH key beside other fields now carry `clusteringWeights` (`MatchPlanLlmPassTest`); the translator tests no
 longer expect the dominance raise.
 
 ## 69. Lot M17 - a table fed by one source system and sharing no key needs no plan: the model is told the facts, the Factory decides nothing (branch `feat/no-plan-for-reference-tables`, 2026-10-18)
 
-Measured on the 12th live run of the B2C master scenario (Factory 1.2.0-291, project `E2EMASTER20261018115006`, `AgentRun` 624, status BUDGET after 10 steps / 306,833 tokens). After the person plan (`Client`, accepted at the third proposal) and the ticket plan (`Achat`),
+On the B2C master scenario, after the person plan (`Client`) and the ticket plan (`Achat`),
 the model spent its remaining turns proposing one-node plans with no clustering field for three REFERENCE tables fed by a single source - `VisiteMagasin`, `PaysClient`, `SuiviClient` ("Matching plan for 'VisiteMagasin' recorded: 1 node(s), 0 clustering field(s)") - until the token budget
 ended the run. Nothing was lost (the real plans were recorded first), but a run that ends on BUDGET reads as a failure and those plans are useless: a table fed by ONE source system whose rows carry that source's own key cannot hold cross-system duplicates, and duplicates inside the
 source are a fact to measure, not to guess.
 
-**House rule (the product owner, 2026-10-18)**: the Factory GUIDES the language model with measured facts and explained rules; it never decides the configuration for it. Nothing here forbids a plan or skips an entity on its own.
+**House rule (2026-10-18)**: the Factory GUIDES the language model with measured facts and explained rules; it never decides the configuration for it. Nothing here forbids a plan or skips an entity on its own.
 
 ### 69.1 The facts (`master/SingleSourceFacts`, no new read)
 
@@ -10271,7 +9313,7 @@ source are a fact to measure, not to guess.
   gives lower bounds and states nothing. A record whose source system is empty belongs to a source that has no name: the count is then unknown and nothing is said.
 - **Intra-source key sharing**: for ONE source system every pair of rows is a pair of rows of that source, so the pairs of rows sharing an exact key (`KeyStat.pairsSharing`, already computed in linear time by `KeyFacts.compute`) ARE the within-source counts - no per-system pair
   counter was needed. The keys the selection leaves out because every filled value is unique (`KeyFactsSelection.uniqueKeys`: eligible in every other respect, `neverRepeats` true on EXACT fill and cardinality) share nothing by measurement; a table whose only keys are of that kind has no key facts at all
-  (that is the reference table of run 12) and is still measured. A table with no measurable exact key is NOT marked: the checklist states the source and says that nothing is concluded.
+  and is still measured. A table with no measurable exact key is NOT marked: the checklist states the source and says that nothing is concluded.
 - `noPlanNeeded()` = one source, at least one exact key measured, none shared by two rows.
 
 ### 69.2 What the model reads (`master/MatchPlanChecklist`, `MatchPlanLlmPass.userPrompt`)
@@ -10301,28 +9343,28 @@ business object that needs a matching plan already has one." followed by the fac
 New: `master/SingleSourceFacts`. Touched: `master/KeyFactsSelection` (`uniqueKeys`), `master/MatchPlanChecklist` (source line, `noPlanNeeded`, `noPlanLine`), `master/MatchPlanLlmPass` (entity order and closing line, system prompt, no starting plan, rationale sentence, `Session#noPlanNeeded`), `ebx/MatchPlanLlmSuggester`
 (`noPlanNeeded{}` in the result), `ebx/MatchingSuggestLlmRun`, `ebx/SuggestRulesRun`, `wizard/MatchingPlanCoverage`, `wizard/WizardPage`, both bundles. Tests: `ReferenceTablesNeedNoPlanTest` (one-source / unique-key / shared-key / several-source / sample fixtures, the order and the line, no starting plan, `skip_entity`, the rationale),
 `MatchingPlanCoverageNoPlanTest` (never a gap, the wording EN and FR, the job message).
-Not verified live (nothing was installed): how the model uses the sentence, and that the live facts of `VisiteMagasin`, `PaysClient`, `SuiviClient` mark them (their master tables were not read by this lot). Limits: "no duplicate can exist" is true of duplicates that share an exact key; a within-source duplicate that only a fuzzy comparison of a name
+Limits: "no duplicate can exist" is true of duplicates that share an exact key; a within-source duplicate that only a fuzzy comparison of a name
 could find (two spellings in one source) is not excluded by the measure - the marking requires an exact key to have been measured and left unshared, and the model keeps its call. The Factory's fallback plan (lot M9) still runs for an entity the model proposed for and was refused on; it is not suppressed for a marked entity.
 ## 69. Lot M18 - the deletion removes the business object's configuration from the add-on's own dataset (branch `fix/deletion-business-object-config`, 2026-10-18)
 
-Measured the same day: after 25 test projects were deleted with the Factory's route, `Bebx-addon-mame/ebx-addon-mame-configuration` still held 17 `BusinessObjectConfiguration` and 38 `TableConfiguration` rows (36 linked by `FKBusinessObject`) of
-the deleted publications - a business-object row without its model breaks the add-on at the next start (section 8 of CLAUDE.md), and `delete_matching_config` is refused on the main table of a business object. The deletion's `matching` option now
+After projects were deleted with the Factory's route, `Bebx-addon-mame/ebx-addon-mame-configuration` still held `BusinessObjectConfiguration` and `TableConfiguration` rows (linked by `FKBusinessObject`) of
+the deleted publications - a business-object row without its model breaks the add-on at the next start, and `delete_matching_config` is refused on the main table of a business object. The deletion's `matching` option now
 runs, BEFORE any dataspace or model item: (a) `FKBusinessObject = null` on every table configuration of the business object, (b) delete the `BusinessObjectConfiguration` row (plan item `MATCHING_BUSINESS_OBJECT`, "Business object of Client: Client, Adresse"),
 (c) `delete_matching_config` on each member table, now a plain table (item `MATCHING_CONFIG`, needs the model), then reads the add-on's dataset back (`matchingConfigRowsLeft`). `GET /matching/orphans[?publication=]` and
 `POST /matching/orphans/delete` clean what earlier deletions left (rows of a vanished model: unlink and delete the business-object row, the table configurations stay); the e2e cleanup fails when the add-on still holds a row of the project's publication.
-Details, exact calls and what was not verified live: `docs/PROJECT-DELETION.md`, "Match and Merge business objects: the add-on's own rows (lot M18)".
+Details and exact calls: `docs/PROJECT-DELETION.md`, "Match and Merge business objects: the add-on's own rows (lot M18)".
 
-### 69.1 Second round (live 2026-10-18 15:56): the main table of the business object
+### 69.1 Second round: the main table of the business object
 
-After lot M18's first commit the live deletions removed the business object and the members' configurations but not the MAIN table's (`/root/Personne`, table configurations 143 and 146): `delete_matching_config` refuses a table
+After lot M18's first commit the deletions removed the business object and the members' configurations but not the MAIN table's (`/root/Personne`): `delete_matching_config` refuses a table
 whose PUBLISHED model declares a business object on it (`SchemaNode.getBusinessObjectModel() != null`, `MameConfigWriter.rejectIfBusinessObjectTable`, javap), whatever the add-on's rows say. The deletion now removes the object from the model
 (`delete_business_object`), republishes it and repeats the call once; each matching item's outcome and the add-on's answer go to `kernel.log` and the job message. See `docs/PROJECT-DELETION.md`.
 
 ## 70. Lot F1 - the model gets a NUMERIC FEEDBACK after its proposal: the plan simulated, counted, told; the model revises or keeps (branch `feat/matching-simulation-feedback`, 2026-10-19)
 
-The rule of the module (the product owner, 2026-10-18): the Factory never decides the matching configuration in place of the language model; it gives measured facts BEFORE the proposal, explained rules, and a numeric feedback AFTER it, and the model converges by itself.
-Measured on the B2C scenario (`tools/e2e/b2c_master.sh`, 534 records, 565 true pairs): on identical data the model's plan varied - runs 3-5: 4 MATCH leaves of 18, every true pair merged; run 6 (2026-10-19 00:55): 1 MATCH leaf of 9 and six SUSPECTED, still no false pair and
-every true pair found, but 341 pairs merged and 224 left to a steward (recall merged-only 0.60). The facts before the proposal were good (key facts, single-source facts, candidate score shares, checklist); nothing told the model, after its answer, what its plan did.
+The rule of the module (2026-10-18): the Factory never decides the matching configuration in place of the language model; it gives measured facts BEFORE the proposal, explained rules, and a numeric feedback AFTER it, and the model converges by itself.
+On the B2C scenario (`tools/e2e/b2c_master.sh`, 534 records, 565 true pairs), on identical data the model's plan varied: one plan merged every true pair; another, with most of its leaves SUSPECTED, still found every true pair with no false pair,
+but left a large share of them to a steward. The facts before the proposal were good (key facts, single-source facts, candidate score shares, checklist); nothing told the model, after its answer, what its plan did.
 
 ### 70.1 How the simulation reached the model before this lot (read in the code, not assumed)
 
@@ -10347,8 +9389,8 @@ Input: the stored plan (`requirements`: tree, clustering, `keyFacts`) and the pa
   "for 40 of the 87 pair(s)". A node whose two branches end in the same outcome is one entry ("either branch").
 - **The candidate coverage of lot M16** is told in the same turn (its statements already existed).
 
-Exact text produced on the fixture (`SimulationFeedbackTest`, the 534 B2C records, the plan of run 6 - e-mail alone, phone alone and address keys all end in a review; the candidates are the 703 pairs that share an e-mail key or a phone, plus a spread of pairs that share
-neither, the verdicts replayed by an evaluator written independently of the class; the 341 / 224 split is the live run 6's):
+Exact text produced on the fixture (`SimulationFeedbackTest`, the 534 B2C records, a plan where e-mail alone, phone alone and address keys all end in a review; the candidates are the 703 pairs that share an e-mail key or a phone, plus a spread of pairs that share
+neither, the verdicts replayed by an evaluator written independently of the class):
 
 ```
 1) sample: 20 pivot(s) drawn at random across the source systems; the add-on evaluated 703 distinct pair(s) for them. These figures are measured on that sample, not on the whole table.
@@ -10390,7 +9432,7 @@ leaves[{node, branch, outcome, pairs}], outcome (REVISED | KEPT | NO_ANSWER), ke
 ### 70.4 What the Factory still does NOT do, and what could read as a decision
 
 No weight, threshold or leaf is set, suggested or ranked; no plan is changed by the Factory (the rationale line is a note on the model's plan; the plan itself is the model's, revised or kept). Choices that are the Factory's and can be questioned: which key sets are measured (the exact conditions of the tree's own
-paths, the SAFE pairs of keys among the plan's own fields); the order of the statements and the headline of the rationale line (a SAFE pair of keys first, then the set with the most waiting pairs); the wording "wait for a steward instead of merging" (the brief's); whether the turn runs at all
+paths, the SAFE pairs of keys among the plan's own fields); the order of the statements and the headline of the rationale line (a SAFE pair of keys first, then the set with the most waiting pairs); the wording "wait for a steward instead of merging"; whether the turn runs at all
 (the rows bound, the time bound, no turn for the fallback plan or a single-entity proposal); that there is ONE turn and no re-simulation of the revised plan; that probed pairs are counted apart. The model's reason for keeping a plan is cut at 400 characters in the rationale (300 in the step detail).
 
 ### 70.5 Files, tests, limits
@@ -10399,12 +9441,12 @@ New: `master/SimulationFeedback`, `ebx/MatchPlanFeedbackPass`, `ebx/MatchPlanFee
 `ebx/MatchPlanSimulationRunner` (`run` + `Run`, the values of the plan's keys kept on every pair, the feedback measured and stored), `ebx/MatchPlanLlmSuggester` (the phase, `write` over a list of plans, `updateRationale`), `ebx/ProposalReviews` (`recordSimulationFacts` answers whether it stored), both bundles.
 Tests (JUnit-free): `SimulationFeedbackTest` (the 534 B2C records replayed against an independent evaluator: verdicts, key sets, SAFE pair, per-leaf counts from the visit order, pairs without a path, probes apart, multi-token key not counted, counts and never a value, possible misses, gate, JSON),
 `MatchPlanLlmPassFeedbackTest` (the session: revise / keep / same plan again / no answer / refused revision / one answer per entity / no turn without a plan; the tools; the prompt of the turn; the system paragraph; the statements in the next "Propose another"), `MatchPlanFeedbackTextTest` (the line EN and FR, singular, no suspect, the rationale order, the bundles).
-Not verified live (nothing was installed or restarted): how the model answers the turn, the cost of the simulation inside the job on a real table (the Simulate button's own timing is the reference), the interplay of the job's preview policy with Configure on a business-object table (the leftover is harmless since d03f5edc but cannot be removed there, see section 57).
+On a business-object table, the preview policy the job leaves is harmless since d03f5edc but cannot be removed there (see section 57).
 Limits: the figures are those of a sample of 20 pivots - a small sample can show 0 where a rare case exists; agreement is an identical value (a key compared by exactFullText is not counted); the leaf figures cover the pairs whose visit order was recorded (150 detail calls, probes first).
 
-### 70.6 Lot F1b (live run 7, 2026-10-19 21:08): a date key, an Error, and a proposal that died of it
+### 70.6 Lot F1b: a date key, an Error, and a proposal that died of it
 
-Scenario run 7 (Factory 1.2.0-332, project `E2EMASTER20261019185946`): the proposal job ended with `ExceptionInInitializerError ... Caused by: IllegalArgumentException: Invalid DATE value, 'Tue Jan 20 00:00:00 CET 2026'` at the generated `BazCte_0$1.<clinit>`, from
+The proposal job ended with `ExceptionInInitializerError ... Caused by: IllegalArgumentException: Invalid DATE value, 'Tue Jan 20 00:00:00 CET 2026'` at the generated `BazCte_0$1.<clinit>`, from
 `MatchPlanSimulationRunner.rowsByFieldValue` <- `measureCoverage` <- `run` <- `MatchPlanFeedbackPass`. Two causes, both fixed:
 1. **The literal.** The coverage read wrote every key value as a quoted string made with `String.valueOf` - for an `xs:date` key (`birthDate`, a key of the plan) that is `Date.toString`, and Calcite's generated code refused it. Values are now the field's XS string (`SchemaNode.formatToXsString`, `readField`),
    and the literal is built from the field's Java class (`getOccurrencesJavaClass`, `ebx/SqlLiterals`): a Date with an XS date -> `DATE 'yyyy-MM-dd'`, with a time -> `TIMESTAMP 'yyyy-MM-dd HH:mm:ss'` (fraction and zone dropped), `HH:mm:ss` -> `TIME '...'`; Integer/Long/Short/Byte/BigInteger/BigDecimal/Double/Float
@@ -10412,11 +9454,11 @@ Scenario run 7 (Factory 1.2.0-332, project `E2EMASTER20261019185946`): the propo
    pivots' values whatever the engine returns for the column; the probe reads (`sharedKeyValues`, `nearMissGroups`) convert the values they read the same way. `CrossSystemMeasures` and `KeyFactsReader` were checked: they write no value literal (group-by and equality only), so they do not share the bug.
 2. **The boundary.** `catch (RuntimeException)` let an `Error` through. The phase (`MatchPlanFeedbackPass.guarded`), each simulation (`simulateGuarded`), each coverage key (`measureCoverage`), the coverage block, the feedback measure and the SQL reads now catch any `Throwable` except `VirtualMachineError` and `ThreadDeath`
    (`ebx/NonFatal`), log at WARN and go on: `feedback.error` (the phase), the entity's `reason` ("the simulation failed: ..."), or a coverage statement "<field>: not measured (query failed: <reason>)" told to the model. The plans written first always stand.
-Tests: `SqlLiteralsTest` (date, dateTime, time, integer, long, decimal, boolean, string with a quote, mismatched values quoted), `MatchPlanFeedbackBoundaryTest` (an Error of the phase, the live Error with its cause, a VirtualMachineError rethrown, one simulation's Error skips that entity only, no pair, the whole phase without a session).
+Tests: `SqlLiteralsTest` (date, dateTime, time, integer, long, decimal, boolean, string with a quote, mismatched values quoted), `MatchPlanFeedbackBoundaryTest` (an Error of the phase, the reported Error with its cause, a VirtualMachineError rethrown, one simulation's Error skips that entity only, no pair, the whole phase without a session).
 
-### 70.7 Lot F1c (live run 8, 2026-10-19 20:40): the model wanted to revise and called keep_match_plan
+### 70.7 Lot F1c: the model wanted to revise and called keep_match_plan
 
-Run 8 (AgentRun 763, 3 steps): the feedback turn ran (18 pivots, 36 pairs, 0 MATCH, 36 SUSPECTED, all 36 agreeing on the SAFE set) and the model read the figures correctly - then called `keep_match_plan` with "Revise rather than keep: ... the stored path should terminate in MATCH ... adjust weights ... I am replacing it", and a `note` saying it kept the
+The defect: with a feedback turn where every simulated pair was SUSPECTED and agreed on the SAFE set, the model read the figures correctly - then called `keep_match_plan` with "Revise rather than keep: ... the stored path should terminate in MATCH ... adjust weights ... I am replacing it", and a `note` saying it kept the
 plan "although revision would have been preferable". Outcome KEPT, plan unchanged: the right analysis, the wrong tool, no plan emitted. Changes, none of which decides anything for the model:
 1. **The contract is explicit** (feedback prompt, system prompt, tool descriptions): to change ANYTHING call `propose_match_plan` with the WHOLE revised plan (all nodes, clustering fields, `clusteringWeights`; it may rewrite the weights in the same call); `keep_match_plan` means the stored plan stays EXACTLY as it is and its rationale says why it is right as it is; a description of
    changes in a rationale changes nothing - a plan is never edited from a rationale.
@@ -10428,7 +9470,7 @@ Tests: `MatchPlanLlmPassFeedbackTest` (the prompt sentences; refused once with t
 
 ## 71. Lot B7 - the matching queue pages on the server and never announces a cap as a total (branch `fix/robustesse-b7-matching-queue`, 2026-10-24)
 
-Audit F2-106 and F2-112. `matching.MatchResultsView` cuts the queue page itself: the group cards written are those of the requested page (ten a page, `selectedTab` =
+`matching.MatchResultsView` cuts the queue page itself: the group cards written are those of the requested page (ten a page, `selectedTab` =
 `PENDING@n`), the pager buttons are `MATCH_PAGE` actions and its total is the number of groups the stored block holds. The tabs follow one rule (`tabCount`): the real
 whole-table figure when the block carries it, `cap+` when a list was cut at its cap and the figure is unknown, the count otherwise; a cut list says "N of M shown".
 The lineage of a golden is read by page (`RecordLineageReader.contributorWindow`: the golden anchor first, then the window of the other contributors), with

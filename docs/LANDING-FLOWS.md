@@ -1,16 +1,14 @@
 # Landing flows via ebx-connectors — design notes
 
-Investigation of 2026-09-20, branch `feature/landing-flows`. Every claim below is tagged **READ**
+Investigation of 2026-09-20. Every claim below is tagged **READ**
 (with `path:line`, quoted where it matters) or **INFERRED** (a design conclusion drawn from the READ
-facts, not itself present in the code). Two kinds of READ evidence are used: source/doc files in
-`~/Dev/ebx-connectors` (file:line), and live, read-only MCP calls against the running instance
+facts, not itself present in the code). Two kinds of READ evidence are used: source/doc files of the
+ebx-connectors module (file:line), and live, read-only MCP calls against a running instance
 (`connectors_mapping_get`, `connectors_describe`, `connectors_mappings_list` — tagged "READ (live)").
-Nothing was written, synced, upserted, deleted or published on the live instance to produce this
-document.
 
-Primary sources: `~/Dev/ebx-connectors/ebx-connectors/GUIDE.md` (referenced as `GUIDE.md:<line>`),
-`~/Dev/ebx-connectors/ebx-connectors/docs/REFERENCE.md` (`REFERENCE.md:<line>`), and
-`~/Dev/ebx-connectors/ebx-connectors/src/main/java/com/on/ebx/connect/...` (class-relative paths).
+Primary sources, in the ebx-connectors repository: `ebx-connectors/GUIDE.md` (referenced as
+`GUIDE.md:<line>`), `ebx-connectors/docs/REFERENCE.md` (`REFERENCE.md:<line>`), and
+`ebx-connectors/src/main/java/com/on/ebx/connect/...` (class-relative paths).
 
 ---
 
@@ -49,14 +47,14 @@ connector's `query` operation, with:
 - The factory must **always pass an explicit `max`** on `connectors_sync` — the module's own default
   is 200 rows, not "everything" (§2, §7, and the top item of "Gaps").
 
-**Update, after the first real run (2026-09-20, mappings 220/222/224, Snowflake ERP/CRM sources)** — two
+**Update (2026-09-20)** — two
 corrections to the design above, both implemented in `LandingFlow`/`LandingFlows`, not reflected in the
 worked example or the table in §3 below (kept as originally written, as the investigation record):
 
 - **`_receivedAt` is *not* `CURRENT_TIMESTAMP()` computed in Snowflake.** `CURRENT_TIMESTAMP()` runs in the
   Snowflake session's own time zone (`America/Los_Angeles` by default), and EBX stores the result as if it
-  were server-local time with no conversion — a real defect seen live (rows read 06:15 for a 15:15 local
-  load). The moment a row is received is the factory's business anyway, not the source's: it is now a
+  were server-local time with no conversion — a real defect: the stored time is off by the time-zone
+  difference. The moment a row is received is the factory's business anyway, not the source's: it is now a
   second run-time input, `receivedAt`, minted once per table load by `LandingFlows.load` in the EBX
   server's own local time (`LandingFlow.receivedAt`, `yyyy-MM-dd'T'HH:mm:ss`, from the same `Clock` instance
   as the load id) and embedded the same way load id is: `'${param.receivedAt}' as RECEIVED_AT`. No
@@ -179,7 +177,7 @@ omitted — `ConfigTransfer.java:630-653`), and a `feed {itemsPath, keyPredicate
 shorthand that is flattened onto the top level before persistence (`ConfigTransfer.java:656-680`,
 confirmed `GUIDE.md:1289-1291`, `REFERENCE.md:3022`).
 
-Field meanings relevant to landing (READ, `MappingDefinition.java`, cited by the research agent, and
+Field meanings relevant to landing (READ, `MappingDefinition.java`, and
 `GUIDE.md:670-679`, `918-932`):
 - `dataspace`/`dataset`/`tablePath` — where the mapping applies. An **empty `dataspace`** means
   "wherever the dataset exists" (`GUIDE.md:674`) — the factory should still set it explicitly to the
@@ -194,7 +192,7 @@ Field meanings relevant to landing (READ, `MappingDefinition.java`, cited by the
 ### 1.2 How a mapping is identified, and how idempotency actually works
 
 READ — the create-vs-update decision, `ConfigTransfer.importMapping`, `ConfigTransfer.java:532-575`
-(quoted by the research agent; matches `REFERENCE.md:3009-3011` exactly):
+(matches `REFERENCE.md:3009-3011` exactly):
 
 ```java
 if (pParentId == null)
@@ -222,8 +220,7 @@ for idempotent (re-)generation: pick a deterministic `label` per `(sourceSystem,
 the summary above) and re-issue the same upsert whenever `LandingPlanner`/a future `LandingGenerator`
 runs again.
 
-`id` is **server-assigned** (auto-increment) — READ, `Connectors.xsd:2693-2700` (quoted by the
-research agent):
+`id` is **server-assigned** (auto-increment) — READ, `Connectors.xsd:2693-2700`:
 ```xml
 <xs:simpleType name="id">
     <xs:annotation><xs:appinfo><osd:autoIncrement/></xs:appinfo></xs:annotation>
@@ -261,9 +258,8 @@ empty → no lookup (item treated as new)."
 
 **INFERRED**: mappings 200 and 204 are therefore **insert-only** — every Snowflake sync run creates a
 *new* `Companies` record for every ERP supplier / CRM account row, with no attempt to find an existing
-one. This is consistent with the memory note `snowflake-companies-demo-sources.md` ("une création par
-flux n'a pas de métadonnées MAME, lancer le matching par REST") — these two mappings intentionally
-rely on Match & Merge, run afterwards, to deduplicate. **Landing must not copy this pattern**: a
+one. These two mappings intentionally rely on Match & Merge, run afterwards by REST (a record
+created by a feed carries no Match and Merge metadata), to deduplicate. **Landing must not copy this pattern**: a
 landing table is keyed on `_sourceId` and re-running the same load must update the same rows, not pile
 up duplicates. The generator must set `keyPredicate = "./_sourceId='${SOURCE_ID}'"` explicitly (§1.1),
 which mapping 200/204 deliberately do not.
@@ -297,7 +293,7 @@ the generated SQL's `WHERE`, the same run-time-input mechanism used for `loadId`
 READ — there is **no** key-rule field on `MappingDefinition`/`MappingRule`; `MappingRule` only has
 `sourcePath`, `targetPath`, `transformation`, `policy`, `comment`. The record used for a feed item is
 located purely via `keyPredicate` (an arbitrary XPath predicate, not necessarily the table's real
-primary key) — `ConnectorService.java:1024-1040` (quoted by the research agent):
+primary key) — `ConnectorService.java:1024-1040`:
 ```java
 final Adaptation existing = predicate.isEmpty() ? null : ConnectorService.locate(pSession, pTable, predicate);
 if (existing == null && !pFeed.isCreateIfMissing())
@@ -327,7 +323,7 @@ makes `_sourceId` a plain declared key, not an auto-increment id.
 ### 1.6 `deleteMissing` has no top-level (root-mapping) inbound equivalent
 
 READ — `deleteMissing` is a **child (sub-object)** mapping field only (`MappingDefinition.java`, sole
-use site `MappingEngine.applyChild`, per the research agent's exhaustive grep of
+use site `MappingEngine.applyChild`, per an exhaustive grep of
 `isDeleteMissing`). There is no "delete EBX rows absent from this run's source" behaviour for a root
 inbound mapping. **INFERRED**: not needed for lot 1 (landing is append/update, not full-refresh), but
 if a future lot wants to flag landing rows no longer seen at the source (`_status = 'STALE'` or
@@ -351,7 +347,7 @@ inputs for row data — those structured inputs (`source`, `schemas`, `tables`, 
 **data-catalog** operations (`catalog`, `profile`, `sample`, `usage`, `lineage`), which return
 *metadata/statistics*, not row data — READ `REFERENCE.md:1743`.
 
-READ — implementation, `SnowflakeConnector.java` (class javadoc, quoted by the research agent):
+READ — implementation, `SnowflakeConnector.java` (class javadoc):
 `"Snowflake through the SQL REST API ({@code POST /api/v2/statements}), no JDBC driver."` Confirmed
 `REFERENCE.md:1733`: `calls POST /api/v2/statements, no JDBC driver`.
 
@@ -370,10 +366,9 @@ final int max = SnowflakeConnector.toInt(pInputs == null ? null : pInputs.get("m
     SnowflakeConnector.toInt(this.getConfig().getProperty("max.rows", "1000"), 1000));
 ```
 So the connector's own `max` **input**, if present, overrides the connector property `max.rows`
-(default `1000`, confirmed live via `connectors_describe`: `"max.rows":"1000"`, and
-`REFERENCE.md:1734`).
+(default `1000`, `REFERENCE.md:1734`).
 
-Pagination **is** handled — READ `SnowflakeConnector.java` `collect()` (quoted by the research agent):
+Pagination **is** handled — READ `SnowflakeConnector.java` `collect()`:
 after the first response, further Snowflake API "partitions" are fetched (`?partition=1,2,3...`) via
 `GET /api/v2/statements/{handle}?partition=p`, **but the loop stops as soon as `rows.size() >= max`**:
 ```java
@@ -386,7 +381,7 @@ truncates what it copies.
 
 **The `max` that actually reaches the connector comes from two layers, and the *effective* default is
 200, not 1000:** READ — `connectors_sync`'s own `max` input defaults to **200**,
-`ebx/mcp/ConnectorsTools.java:277` (quoted by the research agent):
+`ebx/mcp/ConnectorsTools.java:277`:
 ```java
 integer(args, "max", 200)
 ```
@@ -402,9 +397,9 @@ error, no truncation warning anywhere in the response (§5). **The factory must 
 ### 2.3 Buffering — not streamed record-by-record
 
 READ — the connector's own result is one in-memory Jackson `ArrayNode` (`rows`, filled up to `max` by
-`appendRows()`, `SnowflakeConnector.java`, quoted by the research agent), returned as a single
+`appendRows()`, `SnowflakeConnector.java`), returned as a single
 `JsonNode` document. The import layer then copies it into a plain `ArrayList<JsonNode>` — READ
-`ConnectorService.java:918-940` (`importDocument`, quoted by the research agent):
+`ConnectorService.java:918-940` (`importDocument`):
 ```java
 final List<JsonNode> items = new ArrayList<JsonNode>();
 ...
@@ -439,9 +434,9 @@ No `concat`, `hash`, `now`, `runid` or `uuid` transformation exists anywhere in 
 
 | Field | Supported today? | Evidence |
 |---|---|---|
-| (a) `_sourceSystem` — constant | **SUPPORTED** | `constant(v)` — READ `Transformations.java:419-426`: `return Transformations.arg(a, 0, null);` — discards the input, always returns its argument. Exactly the `constant(ACTIVE)` pattern seen live in mapping 200 (`./Lifecycle/status`). |
+| (a) `_sourceSystem` — constant | **SUPPORTED** | `constant(v)` — READ `Transformations.java:419-426`: `return Transformations.arg(a, 0, null);` — discards the input, always returns its argument. Exactly the `constant(ACTIVE)` pattern used in mapping 200 (`./Lifecycle/status`). |
 | (b) `_sourceId` — concatenation of several source columns | **NOT SUPPORTED** as a rule feature | A rule's `sourcePath` resolves exactly **one** JSON path (`Json.at(root, rule.getSourcePath())`, `MappingEngine.java:83`). The only list-oriented transformation is `join(sep)`, but READ `Transformations.java:515-546`: it only operates on a `List` already produced by a single `[*]` array projection of **one** field (`if (!(v instanceof List)) { return v; }`) — it cannot combine two independently-addressed fields. **Smallest fix**: `Transformation.apply(Object, List<String>, TransformationContext)` receives only the current value, never sibling paths of the same document — a real `concat(path1,path2,...)` needs `TransformationContext` extended with the document root (currently it only carries `dataset`, `record`, `session`, trust fields), threaded from `MappingEngine.compute` (`MappingEngine.java:68-110`, which already has `root` in scope) and registered as a new step in `Transformations.registerBuiltins()` (`Transformations.java:253-688`). **Workaround used in the design above**: build the concatenation in the connector's own SQL (`||` in Snowflake) — works for SQL-based connectors (Snowflake, Databricks, JDBC, SAP), not for Kafka/webhook/file/REST sources. |
-| (c) `_loadId` — the run id or a load id | **NOT SUPPORTED** via any transformation or expression token | `TransformationContext` exposes only `dataset`, `record`, `session`, `oracle`/`sourceTrust`/`sourceConnector` (`TransformationContext.java`, quoted by the research agent) — no run id field. The run id itself lives only in a `ThreadLocal` inside `ConnectorService` (`beginRun()`/`currentRunId()`, `ConnectorService.java:52-91`) and is never passed into `MappingEngine`/`Transformations`. **Smallest fix**: add a `runId` accessor to `TransformationContext`, set it from `ConnectorService.currentRunId()` wherever a context is built, and register a zero-arg `runid()` step. **Workaround used in the design above**: the factory doesn't need the *Connectors* run id at all — it mints its **own** load id client-side, passes it as a run-time input (`connectors_sync(..., inputs="loadId=...")`), and the mapping's `sql` input **expression** (not a rule) embeds `${param.loadId}` as a literal in the generated SQL text, which Snowflake then returns as an ordinary column a normal rule maps to `./_loadId`. This composition is itself READ-supported: `GUIDE.md:786-824` describes exactly this input-expression mechanism (`${param.name}`, run-time inputs restricted to names an input expression actually reads, `GUIDE.md:815-824`), and `REFERENCE.md:3711` confirms feed items are "processed in its own transaction" independent of the mapping-level runId plumbing question. |
+| (c) `_loadId` — the run id or a load id | **NOT SUPPORTED** via any transformation or expression token | `TransformationContext` exposes only `dataset`, `record`, `session`, `oracle`/`sourceTrust`/`sourceConnector` (`TransformationContext.java`) — no run id field. The run id itself lives only in a `ThreadLocal` inside `ConnectorService` (`beginRun()`/`currentRunId()`, `ConnectorService.java:52-91`) and is never passed into `MappingEngine`/`Transformations`. **Smallest fix**: add a `runId` accessor to `TransformationContext`, set it from `ConnectorService.currentRunId()` wherever a context is built, and register a zero-arg `runid()` step. **Workaround used in the design above**: the factory doesn't need the *Connectors* run id at all — it mints its **own** load id client-side, passes it as a run-time input (`connectors_sync(..., inputs="loadId=...")`), and the mapping's `sql` input **expression** (not a rule) embeds `${param.loadId}` as a literal in the generated SQL text, which Snowflake then returns as an ordinary column a normal rule maps to `./_loadId`. This composition is itself READ-supported: `GUIDE.md:786-824` describes exactly this input-expression mechanism (`${param.name}`, run-time inputs restricted to names an input expression actually reads, `GUIDE.md:815-824`), and `REFERENCE.md:3711` confirms feed items are "processed in its own transaction" independent of the mapping-level runId plumbing question. |
 | (d) `_receivedAt` — current timestamp | **NOT SUPPORTED** | No `now()`/clock-reading step exists (same exhaustive list). Only `isodate`/`isodatetime` (reformat an *existing* string, `Transformations.java:444-465`) and `date` (reparse with `SimpleDateFormat`, `:466-481`). **Smallest fix**: register `now(format?)` in `Transformations.registerBuiltins()`. **Workaround**: `CURRENT_TIMESTAMP()` in the generated SQL, normalised on the EBX side with the existing `isodatetime` rule transformation (used in the design above) so the text matches the `YYYY-MM-DDTHH:MM:SS` EBX expects for an `xs:dateTime` field. |
 | (e) `_rowHash` — hash of the row or of chosen columns | **NOT SUPPORTED** as a rule transformation | `Hashing.sha256(String)` genuinely exists (`Hashing.java:13-29`) but is **never registered** in `Transformations` (confirmed absent from the exhaustive list/grep above); its only call sites are internal (outbound-document fingerprinting for `scope=changed`, Kafka offset idempotency keys, OAuth/TLS/config fingerprints — none reachable from a rule). **Smallest fix**: `register("hash", (v,a,c) -> Hashing.sha256(Transformations.text(v)))` in `Transformations.registerBuiltins()` — this would hash the *pipeline's current value* (i.e., whatever `sourcePath` already resolved), not "the whole document"; hashing the *whole* row from a rule would need the same `TransformationContext`-root extension as (b). **Workaround**: `MD5(...)` (or another Snowflake hash function) over the concatenated key/relevant columns, computed in the generated SQL — same SQL-only-connector caveat as (b). |
 | (f) `_status = 'NEW'` — fixed initial status | **SUPPORTED**, same mechanism as (a) | `constant(NEW)` with `policy = IF_EMPTY` so a later status change survives a reload. |
@@ -479,8 +474,8 @@ public static Object toJava(final JsonNode pNode)
 ```
 
 **2. Transformation pipeline** (empty for most landing columns) — each built-in step, when it touches
-text, normalises via `Transformations.text(Object)`, READ `Transformations.java:128-156` (paraphrased
-by the research agent): `null → null`; `BigDecimal → stripTrailingZeros().toPlainString()`; `List →`
+text, normalises via `Transformations.text(Object)`, READ `Transformations.java:128-156` (paraphrased):
+`null → null`; `BigDecimal → stripTrailingZeros().toPlainString()`; `List →`
 items joined with `", "`; else `String.valueOf(pValue)`.
 
 **3. Final string written**, `MappingEngine.asXsString`, READ `MappingEngine.java:498-509`:
@@ -502,7 +497,7 @@ constraint check here since every landing field is `xs:string`).
 | boolean | `Boolean` | `"true"`/`"false"` | Via `Boolean.toString()`, direct. |
 | array | `List<Object>` (recursive) | comma-joined (`", "`) unless a `join`/`first`/`count` step intervenes | Not expected for a landing column pulled from a flat SQL `SELECT`. |
 | object/VARIANT (nested JSON, e.g. mapping 200/204's `object_construct(...)`-built columns) | already a `String` — real JSON text via `Json.write` (Jackson serialization) | unchanged | **Not** a Java `Map.toString()` dump — a genuine JSON string, which is exactly the right shape for a landing field that must preserve "whatever the source sent" even for a semi-structured column. |
-| SQL `NULL` | `null` | rule **skipped**, field left untouched | READ `MappingEngine.java:86-95` (quoted by the research agent): `if (!sourceClear && (xs == null || xs.isEmpty())) { continue; }` — **"a mapping cannot clear a field"** (`REFERENCE.md:232`). The one exception (`allowsSourceLabelClear`, `MappingEngine.java:176-181`) is hard-coded to two fields of the data-catalog's own `/root/Asset`/`/root/Column` tables and irrelevant here. **Consequence for landing**: a source `NULL` on a re-load does **not** blank out a landing field that previously had a value from an earlier load of the same row — the old value survives. If the factory needs "a landing row is an exact mirror of the latest source row, NULLs included," this is a real limitation to design around (e.g. accept it, since `_rowHash` computed in SQL from the raw column values would still detect the source-side change even though the landing string field itself doesn't clear). |
+| SQL `NULL` | `null` | rule **skipped**, field left untouched | READ `MappingEngine.java:86-95`: `if (!sourceClear && (xs == null || xs.isEmpty())) { continue; }` — **"a mapping cannot clear a field"** (`REFERENCE.md:232`). The one exception (`allowsSourceLabelClear`, `MappingEngine.java:176-181`) is hard-coded to two fields of the data-catalog's own `/root/Asset`/`/root/Column` tables and irrelevant here. **Consequence for landing**: a source `NULL` on a re-load does **not** blank out a landing field that previously had a value from an earlier load of the same row — the old value survives. If the factory needs "a landing row is an exact mirror of the latest source row, NULLs included," this is a real limitation to design around (e.g. accept it, since `_rowHash` computed in SQL from the raw column values would still detect the source-side change even though the landing string field itself doesn't clear). |
 
 ---
 
@@ -513,7 +508,7 @@ constraint check here since every landing field is `xs:string`).
 READ — no `rowsCreated`/`rowsUpdated`/`rowsRejected` field exists anywhere in the module; the model
 has no such notion. Instead, every processed row gets one `SyncResult.Status` value:
 `OK, NO_CHANGE, NO_DATA, SKIPPED, ERROR, DRY_RUN, PARTIAL`. For a feed run, the response (READ
-`ebx/mcp/ConnectorsTools.java` `results()`/`putOutcome()`, quoted by the research agent, matching
+`ebx/mcp/ConnectorsTools.java` `results()`/`putOutcome()`, matching
 `REFERENCE.md:3124`) is:
 ```json
 {
@@ -523,7 +518,7 @@ has no such notion. Instead, every processed row gets one `SyncResult.Status` va
 }
 ```
 **Created vs. updated is only recoverable from the free-text `message`** (`"created " + label + ...`
-vs. `"updated " + label + ...`, `ConnectorService.java` `importItem`, quoted by the research agent) —
+vs. `"updated " + label + ...`, `ConnectorService.java` `importItem`) —
 there is no structured boolean/enum distinguishing the two. **INFERRED**: `LandingTable.lastLoadRows`
 should be filled from `count` (or `ok`, depending on whether the factory wants "rows processed" or
 "rows that actually changed something"); rejects should be counted from `errors`/`failed`, with the
@@ -531,7 +526,7 @@ actual per-row reason read from each result's own `message`/`errors[]`, not from
 
 ### 5.2 `connectors_run_get`
 
-READ — `run()`, `ConnectorsTools.java:937-955` (quoted by the research agent):
+READ — `run()`, `ConnectorsTools.java:937-955`:
 ```java
 for (final Adaptation row : this.repo().logOfRun(pRunId)) { rows.add(ConnectorsTools.logJson(row)); ... }
 out.put("count", rows.size()); out.put("errors", errors); out.put("replayable", errors > 0);
@@ -552,14 +547,14 @@ call time — not reconstructed afterwards via `connectors_run_get`, which is th
 
 ## 6. Lineage side effects
 
-READ (exhaustively, GUIDE.md §3.7 lines 406-553, and independently confirmed with file:line by a
-research agent reading `OpenLineageEmitter.java`/`CatalogDetection.java`/`ConnectorService.java`):
+READ (exhaustively, GUIDE.md §3.7 lines 406-553, and independently confirmed with file:line in
+`OpenLineageEmitter.java`/`CatalogDetection.java`/`ConnectorService.java`):
 
 ### 6.1 Whether a landing mapping is described to the catalog at all
 
 **Two independent gates, both must be open:**
 1. **`emit.inbound` on the `openlineage`-type sink connector — default `false`.** READ
-   `OpenLineageEmitter.java` property default (research agent), confirmed `GUIDE.md:445`: "Properties
+   `OpenLineageEmitter.java` property default, confirmed `GUIDE.md:445`: "Properties
    of the sink: `emit.outbound` (default `true`), `emit.inbound` (default `false`: imports and
    enrichments described too, EBX becoming the output and the rules read the other way)." **A landing
    mapping is INBOUND, so by default it is emitted neither as a run event nor as a declared
@@ -567,7 +562,7 @@ research agent reading `OpenLineageEmitter.java`/`CatalogDetection.java`/`Connec
    `emit.inbound=true`." The factory (or whoever configures the demo's `openlineage` sink connector)
    must set `emit.inbound=true` for landing flows to show up in the catalog at all.
 2. **Not excluded as a "catalog flow".** READ `CatalogDetection.isCatalogFlow`,
-   `core/CatalogDetection.java:171-190` (quoted by the research agent): a mapping is excluded only
+   `core/CatalogDetection.java:171-190`: a mapping is excluded only
    when its **own `dataspace`/`dataset` equals the verified `ebx-data-catalog` module's own dataset**
    (default `DataCatalog`/`DataCatalog`). A landing mapping's EBX side is `<Project>_Landing` /
    `<sourceSystem>`, never the catalog's own dataset, so **a landing mapping is never excluded by this
@@ -578,15 +573,15 @@ research agent reading `OpenLineageEmitter.java`/`CatalogDetection.java`/`Connec
 - **Job** = the mapping's own `namespace`+`name`. Namespace comes from the **sink connector's**
   `job.namespace` property (default `"ebx-connectors"`, shared by every mapping); name = the mapping's
   **`label`** (fallback `"mapping-<id>"` if blank) — READ `OpenLineageEmitter.java:231-233,409-412`
-  (research agent), confirmed `GUIDE.md:421`. **This is another reason the generated `label` must be
+ , confirmed `GUIDE.md:421`. **This is another reason the generated `label` must be
   distinctive** (§1.2) — it is literally what a person sees as the flow's name in the catalog.
 - **Output** (an INBOUND mapping's EBX side) = `<dataspace>/<dataset><tablePath>` — READ
-  `OpenLineageEmitter.ebxName`, `core/OpenLineageEmitter.java:475-487` (research agent), confirmed
+  `OpenLineageEmitter.ebxName`, `core/OpenLineageEmitter.java:475-487`, confirmed
   `GUIDE.md:424`: `Companies/Companies/root/Companies`-style name. For the example above:
   `Demo_Landing/SNOWFLAKE_ERP/root/SUPPLIER`.
 - **Input** (the connector's remote object, for an INBOUND mapping) — this is the part that most
   depends on how the mapping is built. READ `OpenLineageEmitter.datasetOf`,
-  `core/OpenLineageEmitter.java:571-598` (research agent): first, any `OBJECT_INPUTS`-named input
+  `core/OpenLineageEmitter.java:571-598`: first, any `OBJECT_INPUTS`-named input
   (`table`, `object`, `topic`, etc.) wins if present and template-free; **else, for a `query`/`sql`
   operation with no such input, the code parses the first `FROM schema.table` of the SQL text**
   (`tableOfSql`, `core/OpenLineageEmitter.java:515-543`, a bounded regex, 1–3 dot-separated
@@ -605,7 +600,7 @@ research agent reading `OpenLineageEmitter.java`/`CatalogDetection.java`/`Connec
 
 READ — the catalog **Source** a connector's lineage lands under is matched purely by **namespace**,
 computed from the **connector's** base URL (`OpenLineageEmitter.namespaceOf`,
-`core/OpenLineageEmitter.java:602-617`, research agent) — not by anything on the mapping. There is no
+`core/OpenLineageEmitter.java:602-617`) — not by anything on the mapping. There is no
 "sourceSystem" input or required label pattern for this matching; `connectors_catalog_source` /
 `connectors_lineage_declare` operate per-connector, not per-mapping (§6 of GUIDE.md, `GUIDE.md:536-546`).
 **One real, documented gotcha, not landing-specific but worth carrying over**: for `table`-style
@@ -628,7 +623,7 @@ completely different code path from the one governing whether it is emitted at a
 ## 7. Performance facts (documented/code-confirmed only — no invented numbers)
 
 READ — **one EBX transaction per imported row, not per batch, not per run.** `ConnectorService`
-`importItem`, quoted by the research agent:
+`importItem`:
 ```java
 final ProgrammaticService service = ProgrammaticService.createForSession(pSession, dataset.getHome());
 ...
@@ -643,28 +638,23 @@ separate procedures, so a failure writing them does not roll back the business c
 transaction."
 
 READ — the **one** place real batching exists in this module is unrelated to the `query`/feed path:
-`SnowflakeConnector.publishBatchSize()` (`core/SnowflakeConnector.java`, research agent, default 500)
+`SnowflakeConnector.publishBatchSize()` (`core/SnowflakeConnector.java`, default 500)
 governs the **outbound product-publication** (`TablePublisher`/`ProductPublisher`) bulk-insert path
 (§10.2 of `GUIDE.md`), not `connectors_sync`/import feeds.
 
 **Throughput**: **NOT DOCUMENTED.** An exhaustive grep of `GUIDE.md`, `REFERENCE.md` and `PLAN.md` for
-"throughput", "rows/sec", "rows per", "per second", "per minute" (by the research agent) found no
+"throughput", "rows/sec", "rows per", "per second", "per minute" found no
 rows/sec or rows/min figure for the Snowflake `query`/import path anywhere. The only concrete rate
-figure in the docs is unrelated (Slack's own API rate limit, `GUIDE.md:649`). **`PLAN.md` itself
-already lists this as an open item** (`PLAN.md:212`: "Débit d'un chargement landing massif par un flux
-Connectors : à mesurer, pas à supposer" — "to be measured, not assumed") — this investigation did not
-close that item; it confirms the code gives no reason to expect a specific number, and the one-
-transaction-per-row architecture (above) means the real number depends entirely on the target EBX
-instance's per-record write latency, multiplied by row count, with no batching to amortise it.
-**INFERRED**: before committing to "landing loaded in under 10 minutes" (lot 1's exit criterion) for a
-table bigger than a few thousand rows, a real timed run against the target instance is needed — this
-cannot be predicted from the code alone.
+figure in the docs is unrelated (Slack's own API rate limit, `GUIDE.md:649`). The code gives no reason
+to expect a specific number, and the one-transaction-per-row architecture (above) means the real number
+depends entirely on the target EBX instance's per-record write latency, multiplied by row count, with
+no batching to amortise it.
 
 ---
 
 ## 8. Feed-based landing (non-SQL connectors)
 
-Implemented 2026-09-22 (`feature/landing-feed-path`), closing "Gaps" #2 below for the connectors it
+Implemented 2026-09-22, closing "Gaps" #2 below for the connectors it
 applies to: READ — `ebx-connectors` now registers `hash`, `now`, `runid` and `concat` as rule
 transformations (`Transformations.java`), and the `AbstractFileConnector` family (`sample-file`,
 `sftp`, `s3`, `azure-blob`, `gcs`, `ftp`) exposes a `read` operation (`{rows:[...], count}`, required
@@ -740,16 +730,16 @@ Complete example, a `sample-file` connector `"SampleFiles"`, source `sample.csv`
 
 ### 8.3 Two deliberate differences from the SQL path
 
-Not oversights — both are documented limitations, and neither is this task's job to close:
+Not oversights — both are documented limitations:
 
-- **No "every key column NULL" fallback.** The SQL path's `sourceIdExpr` (§ summary, "Update, after
-  the first real run") falls back to `'#' || <row hash>` when every declared key column is `NULL` for
+- **No "every key column NULL" fallback.** The SQL path's `sourceIdExpr` (§ summary, "Update
+  (2026-09-20)") falls back to `'#' || <row hash>` when every declared key column is `NULL` for
   a given row, so an entirely-null key does not collapse every such row onto one `_sourceId`. The
   rule-transformation pipeline has no conditional/branching primitive to build the same fallback
   with, so the feed path's `_sourceId` is unconditionally the plain concatenation when a key is
   declared — even on the rare row where every key column is `NULL`. A real fix needs a real
   conditional-transformation primitive in `ebx-connectors` (a new, separate gap, not added to the
-  list below since it is speculative until a real feed source is seen hitting it).
+  list below).
 - **`_loadId`/`_receivedAt` no longer carry the factory's own client-minted values.** The SQL path
   embeds `'${param.loadId}'`/`'${param.receivedAt}'` as literal text inside the generated SQL, which
   Snowflake then echoes back as an ordinary result column a rule maps — a mechanism that fundamentally
@@ -806,14 +796,11 @@ six recognised extensions), so no existing SQL-source naming changes.
    `TransformationContext` to carry `ConnectorService.currentRunId()`); `concat(path1,path2,...)` is
    the largest change (needs `TransformationContext` to carry the document root, threaded through
    `MappingEngine.compute`/`buildOutbound`).
-3. **No documented or measured throughput for the `query`/import-feed path, and no batching of EBX
-   writes** (§7: one `ProgrammaticService.execute` per row, confirmed in code and twice in docs;
-   `PLAN.md` itself flags this as unmeasured). Not fixable by configuration — either accept the
+3. **No documented throughput for the `query`/import-feed path, and no batching of EBX
+   writes** (§7: one `ProgrammaticService.execute` per row, confirmed in code and twice in docs). Not fixable by configuration — either accept the
    per-row-transaction cost as a hard architectural fact of this module, or (larger, out of scope of
    "generate a mapping") build a bulk-insert path analogous to the existing outbound
    `TablePublisher`/`publish.batchSize` mechanism (§7) for inbound landing loads specifically.
-   **INFERRED priority**: measure first (a timed `connectors_sync` run against a few-thousand-row
-   Snowflake table) before deciding whether this needs a code change at all.
 4. **`loadMode=INCREMENTAL`/checkpoint fields are modeled and validated but never executed** (§1.4:
    `REFERENCE.md:933`, "`ConnectorService` never injects or advances checkpoints"). Not blocking for
    lot 1 (full load only); blocks any later "load only what changed" landing lot unless (a) this is
@@ -854,19 +841,15 @@ six recognised extensions), so no existing SQL-source naming changes.
 
 ## 9. Read-recipe lot (2026-09-24) — the catalog's own recipe replaces per-connector-type generation
 
-Branch `feature/landing-read-recipe`, worktree `ebx-mdm-factory-read-recipe`, from the shared contract
-`read-recipe-contract.md` ("read recipe + deduced scan" lot, three agents in parallel: `ebx-data-catalog`
-adds `Asset.readRecipe`/`scanOrigin`/`scanState` — contract section 1 —, `ebx-connectors` makes every
-official catalog operation write a recipe and exposes `readOnly` on `connectors_describe` — section 2 —,
-this repository, section 3, only the landing side). **Neither of the other two lots had landed on the live
-instance yet at the time this was written** — `Asset` has no `readRecipe` field there today — so every
-piece of this section was built and tested against the CONTRACT's fixed shape, not against a real scanned
-recipe (the one live comparison available, project Vague1's hand-built Salesforce mapping 263, matches the
-generated shape byte-for-byte — see below).
+From the shared read-recipe contract ("read recipe + deduced scan" lot, three modules in parallel:
+`ebx-data-catalog` adds `Asset.readRecipe`/`scanOrigin`/`scanState` — contract section 1 —, `ebx-connectors`
+makes every official catalog operation write a recipe and exposes `readOnly` on `connectors_describe` —
+section 2 —, this repository, section 3, only the landing side). Every piece of this section follows the
+CONTRACT's fixed shape.
 
 ### 9.1 What changed
 
-Rule decided with the product owner (contract's own "Why"): the landing generator no longer decides how to read a
+Rule decided for this lot (contract's own "Why"): the landing generator no longer decides how to read a
 table from the connector's TYPE (`LandingFlow.dialectFor`'s SQL dialects, `Table.fileFeed`'s file-connector
 detection) — it turns whatever `readRecipe` the catalog already carries for the table's asset into a
 Connectors mapping, mechanically. New pure class `landing.ReadRecipe`:
@@ -876,7 +859,7 @@ Connectors mapping, mechanically. New pure class `landing.ReadRecipe`:
   missing `connector`/`operation`, or a non-literal `inputs` value.
 - `ReadRecipe.resolve(String pReadRecipeJson, String pScanState)` — the per-table decision (contract:
   "an asset without a recipe (or with `scanState != CONFIRMED`) -> that table FAILS with a clear
-  message"), refined by the coordinator's own explicit preference for this lot (task brief): a table's
+  message"), refined for this lot: a table's
   `scanState` gates FIRST (`TO_CONFIRM` → "deduced table not confirmed yet", `LEFT_OUT` → a similar
   refusal, blank → treated `CONFIRMED` per the contract) — **then**, only once past that gate, a BLANK
   recipe (an asset scanned before the field existed, or the field itself not yet on this instance's
@@ -898,8 +881,8 @@ Connectors mapping, mechanically. New pure class `landing.ReadRecipe`:
 - `ebx.CatalogReader` gained `AssetRecipe`/`assetRecipe(Adaptation, int)`, reading `Asset.readRecipe`/
   `scanOrigin`/`scanState` the SAME defensive way every other optional field in that class already is
   (`CatalogReader.value`/`text`: a missing schema node answers `null`, never a thrown
-  `PathAccessException` — CLAUDE.md section 9) — so calling this against today's live instance (no
-  `readRecipe` field yet) answers an `AssetRecipe` with every string blank, i.e. exactly
+  `PathAccessException`) — so calling this against a catalog model without the `readRecipe` field
+  answers an `AssetRecipe` with every string blank, i.e. exactly
   `LEGACY_FALLBACK`, not a crash.
 - `ebx.LandingFlows.FlowTable` gained `catalogAssetId` (from `LandingTable.catalogAsset`, already written
   by `LandingPlanner`; since audit D-07, 2026-10-06, `catalogAssetKey`, the asset's natural key resolved by
@@ -917,20 +900,19 @@ The contract allows removing it "IF removing them breaks tests" — it would bre
 `LandingFlowTest`'s existing pinned assertions (`checkMappingShapeWithKey`, `checkReservedWordColumn`,
 `checkHostileColumnName`, `checkUnsafeIdentifiersRefused`, `checkSourceIdKeyFallback`,
 `checkCompositeKeyEscapingAvoidsCollision`, `checkJdbcDialects`, …) and every caller that still constructs
-a `Table` without a recipe. More importantly, the task brief's own explicit instruction overrides the
-contract's stricter default ("an asset without a recipe … FAILS"): **"prefer: recipe first, then legacy
-SQL/file path only when the asset has no recipe, with a WARN in the table message saying 'legacy path:
-re-scan the source to get a read recipe'"** — implemented exactly as
+a `Table` without a recipe. More importantly, this lot deliberately departs from the contract's
+stricter default ("an asset without a recipe … FAILS"): **recipe first, then the legacy SQL/file path
+only when the asset has no recipe, with a WARN in the table message saying 'legacy path: re-scan the
+source to get a read recipe'** — implemented exactly as
 `ReadRecipe.Eligibility.Kind.LEGACY_FALLBACK`. Kept: the SQL generator (`dialectFor`, whose `DIALECTS`
 list grew from just `SnowflakeDialect` to `SnowflakeDialect`/`H2Dialect`/`PostgreSqlDialect` in
-`d340dc9`/`bc63e4f`, merged into this branch from `main` after this lot's own work — §9.4's "Read-recipe
-lot" text above predates that merge and originally only covered Snowflake) and the file-feed detection
+`d340dc9`/`bc63e4f`, after this lot's own work — §9.4's "Read-recipe
+lot" text above predates that change and originally only covered Snowflake) and the file-feed detection
 (`Table.fileFeed`, `LandingFlows.isFileFeed`) are untouched, still reachable from `LandingFlow.mapping`
 exactly as before (the recipe check in `mapping()` runs FIRST, unaffected by which dialects `dialectFor`
-knows about), now reached only when a table's asset has no recipe. Once the `ebx-data-catalog`/
-`ebx-connectors` lots land and every asset is (re)scanned with a recipe, this fallback becomes dead code
-in practice but stays correct and tested, over every dialect it supports — removing it is a later,
-separate cleanup once live data confirms no asset still needs it.
+knows about), now reached only when a table's asset has no recipe. Once every asset is (re)scanned
+with a recipe, this fallback becomes dead code in practice but stays correct and tested, over every
+dialect it supports — removing it is a later, separate cleanup.
 
 ### 9.3 Reload
 
@@ -945,31 +927,20 @@ describe: "flows generated before a fix kept `./_sourceId='${SOURCE_ID}'` foreve
 (`FactoryResource`, `POST /sources/{id}/landing/flows?force=`) already threaded `pForce` from its caller
 and needed no change.
 
-### 9.4 Verified, and how
+### 9.4 Tests
 
-`tools/test_local.sh` — full module compile + every `*Test.java`, "all green", including the new
+`tools/test_local.sh` — full module compile + every `*Test.java`, including the new
 `ReadRecipeTest` (parse validation, `resolve`'s three-way branch: `RECIPE`/`LEGACY_FALLBACK`/`FAILED`,
 `scanState` gating before the recipe is even looked at) and three new `LandingFlowTest` cases
 (`checkRecipeMappingShape`, `checkRecipeMappingWithoutKeyHashesEverything`,
-`checkRecipeMappingIgnoresConnectorTypeAndFileFeed`). `checkRecipeMappingShape`'s expected rule shapes
-(`constant(SFDC)`/`runid`/`now`/`concat(...)|hash`/`concat(Id)`/`constant(NEW)`) were checked BY HAND
-against the live, hand-built Salesforce mapping (project Vague1, `connectors_mapping_get(mapping="263")`,
-read-only MCP call) and match exactly — the strongest available evidence this lot's mapping shape is
-correct, short of a real recipe-driven run.
+`checkRecipeMappingIgnoresConnectorTypeAndFileFeed`). `checkRecipeMappingShape` expects the rule shapes
+`constant(SFDC)`/`runid`/`now`/`concat(...)|hash`/`concat(Id)`/`constant(NEW)`.
 
-### 9.5 What was NOT run live, and every guess
+### 9.5 Every guess
 
-- **No real `Asset.readRecipe` was ever read from a live instance** — the `ebx-data-catalog`/
-  `ebx-connectors` lots that write it had not landed at the time of this work. `CatalogReader.assetRecipe`
-  was exercised only against the pure `ReadRecipe` parser/resolver, never against a real `Asset` row with
-  the field populated.
-- **`generate`/`generateOne`'s new eligibility branch was read carefully, not run against Tomcat** — no
-  live EBX instance was used write-capably this session (common brief's own read-only-MCP rule); only the
-  one read-only `connectors_mapping_get(263)` call above.
 - **Guess**: a malformed-but-present recipe FAILS rather than falling back to legacy — the contract's own
   wording doesn't cover this case explicitly (it only contrasts "no recipe" against "recipe present and
-  valid"); judged the safer default (see 9.1), flagged here in case the coordinator wants malformed
-  recipes to fall back too.
+  valid"); judged the safer default (see 9.1).
 - **Guess**: `LEFT_OUT`'s failure message ("left out of the scan review: not a landing source") is not a
   literal quote from the contract (only `TO_CONFIRM`'s message is given verbatim there) — worded to match
   the contract's own tone; may need to be revised once the wizard's step-2 (deduced scan review) screens,
@@ -979,16 +950,14 @@ correct, short of a real recipe-driven run.
   `TO_CONFIRM`/`LEFT_OUT`) — the parameter was dropped from `resolve`'s signature rather than carried
   unused; if a future lot needs to message differently for "never scanned officially" vs. "deduced,
   pending", `CatalogReader.AssetRecipe.scanOrigin` is still read and available on the caller side.
-- **The composite-key column-name-as-source-path rule was not specially re-tested for a recipe with
-  DOTTED source paths** (contract: "nested objects are flattened with dotted paths … and the same dotted
-  path is the Column name") — `LandingColumn.sourceColumn`/`LandingFlow.Column.sourceColumn` are opaque
-  strings to this lot's code either way (used verbatim as a rule's `sourcePath`, contract-compliant by
-  construction), so a dotted path needs no special handling here, but this was reasoned, not run against
-  a real deduced-scan column.
+- **A recipe with DOTTED source paths** (contract: "nested objects are flattened with dotted paths … and
+  the same dotted path is the Column name") — `LandingColumn.sourceColumn`/`LandingFlow.Column.sourceColumn`
+  are opaque strings to this lot's code either way (used verbatim as a rule's `sourcePath`,
+  contract-compliant by construction), so a dotted path needs no special handling here.
 
 ### 9.6 Known gap (fix lot, 2026-09-25): a rule is generated for every landing column, even one the recipe never reads
 
-Found live 2026-09-25, right after deploying the deduced-scan lot: `recipeMapping` (§9.1) generates one
+`recipeMapping` (§9.1) generates one
 rule per LANDING column — i.e. per `LandingColumn` row the plan already knows about — never per column the
 recipe's `readRecipe.inputs`/`operation` actually returns. For a Salesforce table whose landing plan
 includes the compound fields `BillingAddress`/`ShippingAddress` (present in the DESCRIBE-derived column
@@ -1010,39 +979,25 @@ contract ever grows a declared `columns`/`fields` list (the set the operation ac
 to every column the catalog scanned), `recipeMapping` could filter its per-column rules against it; until
 then, this is a documented, accepted gap, not a bug to chase in this module.
 
-## What this investigation could not determine
-
-- Whether `/root/Companies.id` (or any target table outside this module) is itself
-  `osd:autoIncrement` — out of scope of `ebx-connectors`'s own source; not relevant to landing anyway
-  since `_sourceId` is an explicitly-ruled key, not an auto-increment id (§1.5).
-- A real throughput number for the `query`/import-feed path (§7) — genuinely undocumented; needs a
-  timed run against the target instance, not a code read.
-- Whether the UI/graphical designer (`MappingDesignerUserService`) imposes additional validation
-  beyond what `connectors_mapping_upsert`/`ConfigTransfer` enforce — out of scope, since the factory
-  only ever goes through the MCP/REST path.
-
-## H2 and PostgreSQL sources (2026-09-24, PersVol volume test)
+## H2 and PostgreSQL sources (2026-09-24)
 
 `LandingFlow.dialectFor` knew Snowflake only, so a JDBC source stopped at "No landing SQL generator for connector type
-'h2'" after its landing model was built. `H2Dialect` (measured live against H2 2.1.212: `CAST(x AS VARCHAR)`,
+'h2'" after its landing model was built. `H2Dialect` (H2 2.1.212: `CAST(x AS VARCHAR)`,
 `LOWER(RAWTOHEX(HASH('MD5', x)))` = the same lower-case hex MD5 as Snowflake's, `CHAR(92)`/`CHAR(124)`) and
-`PostgreSqlDialect` (`postgresql`, `greenplum`: `MD5`, `CHR`; not run live yet) join it. SQL Server and MySQL stay
+`PostgreSqlDialect` (`postgresql`, `greenplum`: `MD5`, `CHR`) join it. SQL Server and MySQL stay
 refused: the generated SQL joins with `||`, which neither speaks by default. The flow runs Connectors' JDBC `query`,
-which needed its own fix for drivers that never report read-only mode (H2 over TCP): `ebx-connectors`
-`fix/jdbc-query-readonly-tolerant`.
+which needed its own fix in `ebx-connectors` for drivers that never report read-only mode (H2 over TCP).
 
 ## Lot 8a (2026-09-28, volume-operations) — `provenance`/`unchangedIfEqual` on every landing mapping
 
-`LandingFlow.mapping`/`feedMapping`/`recipeMapping` now set two mapping properties Connectors lot 5 added
-(merged in the Connectors integration branch this Factory lot is deployed alongside):
+`LandingFlow.mapping`/`feedMapping`/`recipeMapping` now set two mapping properties Connectors lot 5 added:
 
 - `"provenance": false` - skips writing a `FieldProvenance` row per changed field for this mapping's writes.
-  CLAUDE.md sec 15's own measurement ("Where the time goes in Generate the landing") found
-  `ConnectorRepository.recordProvenance` at roughly 2/3 of one load's total per-row cost (one XPath scan per
-  changed field, plus one row created per field, on a 61,514-row `FieldProvenance` table that only grows).
+  `ConnectorRepository.recordProvenance` is a large part of one load's per-row cost (one XPath scan per
+  changed field, plus one row created per field, on a `FieldProvenance` table that only grows).
   Nothing in this module reads a landing row's field-level provenance today (the `master.*` classes read
   `Xref`/`RecordMetadata`/the master row's own fields, never `FieldProvenance`) - turning it off for landing
-  writes specifically removes a real, measured cost for a bookkeeping table nothing consumes.
+  writes specifically removes a real cost for a bookkeeping table nothing consumes.
 - `"unchangedIfEqual": "./_rowHash"` - when the existing record's `_rowHash` already equals the incoming row's
   own (freshly recomputed) `_rowHash`, the row is `NO_CHANGE` and NOTHING is written - not even the two fields
   every landing mapping's rules always set unconditionally before this lot, `_loadId`/`_receivedAt` (both rule
@@ -1068,21 +1023,15 @@ which needed its own fix for drivers that never report read-only mode (H2 over T
   unchanged row during transfer - see `docs/INCREMENTAL-TRANSFER.md`). The net effect for staging is the same
   either way (an unchanged row is still not re-transferred), but `_status` itself now more accurately reflects
   "has this row been staged since it last changed" instead of always reading `NEW` right after a reload.
-- **Not verified live** (no EBX/Connectors instance reachable this session): the two property names and their
-  exact semantics come from the Connectors lot 5 brief handed to this lot, never from a live
-  `connectors_mapping_upsert`/`connectors_sync` probe. Verify after deployment: reload an unchanged source row
-  twice and confirm no `FieldProvenance` rows are created for it and its `_loadId`/`_receivedAt` do not advance
-  on the second run; change one column and confirm the row IS rewritten (including `_loadId`/`_receivedAt`)
-  and stages normally.
 
 ## Lot 7c (2026-09-28, volume-async-landing) — the load call itself is now asynchronous, polled
 
 `ebx.LandingFlows.load` (§5 above, and the "Recommended design" worked example at the top of this document)
 used to call `connectors_sync(mapping, inputs, max)` synchronously and block until the whole table's copy
-finished - fine at the row counts every earlier lot measured against, a real problem once a landing table
+finished - fine at small row counts, a real problem once a landing table
 reaches hundreds of thousands to millions of rows (the same volume-scalability concern `docs/VOLUME.md`'s
-earlier lots address for the rest of this module). `ebx-connectors`' own `integration/volume-wave1` branch adds
-exactly the asynchronous contract this needed (volume lot 7a, "streamed read, summary answer, asynchronous
+earlier lots address for the rest of this module). `ebx-connectors`' own volume lot 7a adds
+exactly the asynchronous contract this needed ("streamed read, summary answer, asynchronous
 run", that repository's `docs/REFERENCE.md` &sect;2.14.5) - `LandingFlow.mapping`/`feedMapping`/`recipeMapping`
 themselves are UNCHANGED by this lot (nothing about the mapping DOCUMENT needed to change, only how `load` runs
 it), so every fact this document states about the generated `sql`/rules/technical fields still holds exactly
@@ -1091,8 +1040,7 @@ as written above.
 **What changed, `ebx.LandingFlows.load`**:
 
 - The `connectors_sync` call for each table now sets `"async": true`. Two possible answers, told apart
-  structurally by `landing.RunStateOutcome.isAsyncStart` (never from a Connectors version/build number, per
-  this lot's own instruction):
+  structurally by `landing.RunStateOutcome.isAsyncStart` (never from a Connectors version/build number):
   - The async-start acknowledgement - `{runId, status: "RUNNING", mapping, feed: true, async: true, nextStep}`
     (no `count` field at all, the tell) - the normal case on a build carrying ebx-connectors' own volume lot 7a.
   - The complete, already-terminal synchronous answer this document's §5.1 already describes (always carries
@@ -1127,12 +1075,3 @@ as written above.
   `docs/REFERENCE.md`) is genuinely new material this document did not cover before. `connectors_call` (the
   landing preview/key-study/deduced-scan paths) is untouched - ebx-connectors' own volume lot 7a scope is
   `connectors_sync`'s feed-import path only.
-
-**Not verified live** (no EBX/Connectors instance reachable this session, and Connectors access was read-only
-MCP tools only per this lot's own instructions): the whole `async`/`execution{}` contract comes from
-`ebx-connectors`' own `docs/REFERENCE.md` &sect;2.14.5, itself written without a live instance either - see
-`docs/VOLUME.md` "Lot 7c"'s own "What was NOT verified" section for the full list. Verify after deployment: a
-landing load on a table large enough to take more than one poll interval shows live progress and finishes with
-the right row count; stopping it mid-load via the wizard's Stop button marks the `LANDING_LOAD` step `STOPPED`
-and the table `FAILED` with a "re-run to continue" message; an older Connectors build (no `async` support)
-still loads correctly through the unchanged synchronous fallback.

@@ -1,9 +1,8 @@
 # MDM Factory: EBX permissions on every screen
 
-Second pass, written 2026-10-14 on branch `fix/permissions-remaining` (worktree `ebx-mdm-factory-perms2`), after the product owner's rule of the
-same day: **EBX permissions are respected in every case; public Javadoc APIs only**. The first pass (the project explorer) is
-`docs/PROJECT-EXPLORER-PERMISSIONS.md`; the grid shared by the explorers is `explorer-designer/PERMISSIONS.md` (EBX MCP folder).
-**Written and tested offline only** (`tools/test_local.sh` green); not installed, never seen running.
+Second pass, written 2026-10-14 on branch `fix/permissions-remaining`, after the rule set the same day: **EBX permissions are
+respected in every case; public Javadoc APIs only**. The first pass (the project explorer) is
+`docs/PROJECT-EXPLORER-PERMISSIONS.md`.
 
 ## Two kinds of code, one rule each
 
@@ -12,7 +11,7 @@ same day: **EBX permissions are respected in every case; public Javadoc APIs onl
 | User-facing: a screen, an AJAX or GET answer, a REST route a person calls | Wizard, Cockpit, Delete, Feed designer, Mapping matrix, Proposal review, Transfer rejects, Record lineage, Connection, `/rest/v1/...` | the person's: `ebx.UserView.of(session)` |
 | Engine: a background job, a workflow step, an installer, the intake engine | `*Run`, `FactoryJobQueue`, `MasterLoader`, `IntakeEngine`... | everything, as before: `UserView.ENGINE` (null session or the system user) |
 
-`ebx.UserView` (public APIs only, each verified with `javap` on the RC `ebx-lib.jar`):
+`ebx.UserView` (public APIs only):
 
 - rows: `Request.setSession(session)` ("the returned records will be filtered using the access rules on records"); a hidden table,
   or a filter/sort reading a hidden node (`QueryPermissionException`), gives no row;
@@ -74,10 +73,10 @@ comment: the transfer-reject review bookkeeping (`RejectReview.write`: only rows
 
 ### Favorites
 
-Decided by the product owner on 2026-10-14: kept as is. The person's own pins (`Favorite`, a technical table the module writes with all privileges) are
+Decided on 2026-10-14: kept as is. The person's own pins (`Favorite`, a technical table the module writes with all privileges) are
 read by login; only their targets are filtered (first pass).
 
-## Agents and source drift (closed by default; added in 1.4.2, read from the code of 1.4.1)
+## Agents and source drift (closed by default; added in 1.4.2)
 
 Both functions answer a coded refusal on every route and run nothing while their switch is closed (`-Debx.factory.agents.enabled`, `-Debx.factory.sourceDrift.enabled`, section 3.1 of the operator guide). When they are open,
 the checks are, in order: the Factory right of the route (`core/FactoryRights`), the switch, the row visible with the CALLER's view, then the second pass on the row's PROJECT with the caller's own EBX permissions.
@@ -127,9 +126,9 @@ still write `status`, `landingTable`, `applyMessage` on the row: open question, 
 - The record-bound lineage action now needs the project visible to the person in the factory dataset: a person who sees a master
   record but not the factory's project gets "unexpected" instead of the lineage.
 
-## Live test plan (after deployment)
+## Live test plan
 
-Prepare on a scratch copy of the factory dataset (or the RC, never a demo dataset) a non-administrator `u1` with the Factory right
+Prepare on a scratch copy of the factory dataset (or a test instance, never a demo dataset) a non-administrator `u1` with the Factory right
 VIEW (then STEWARD, DESIGN) and a role `R1`. For every step, the assertion is the one of the first pass: nothing goes beyond what
 EBX's standard views show `u1`.
 

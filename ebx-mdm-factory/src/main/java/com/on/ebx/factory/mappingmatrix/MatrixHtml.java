@@ -18,7 +18,7 @@ import com.on.ebx.factory.wizard.RationaleText;
  * <p>
  * <b>fix/mapping-matrix-live (2026-09-24) - the JS never ran:</b> the first cut of this class wrote its own
  * interaction code as a hand-authored {@code <script>...</script>} tag inside the pane's HTML. EBX does not
- * execute a script added that way (CLAUDE.md &sect;9: "JavaScript goes through {@code addJS(String)}, not a
+ * execute a script added that way (EBX: "JavaScript goes through {@code addJS(String)}, not a
  * hand-written {@code <script>} tag") - every click handler was dead: no entity-card navigation, no cell
  * selection, no inspector, no Accept/Reject. {@link #render} now returns ONLY html (no script tag anywhere -
  * {@code MatrixHtmlTest} asserts this); {@link #script} returns the same JS as a plain string, and {@code
@@ -28,26 +28,25 @@ import com.on.ebx.factory.wizard.RationaleText;
  * attributes (never rewritten to a data-attribute/addEventListener scheme): once the script genuinely runs,
  * the {@code window.mdmmX} functions it defines exist before any click can reach them (the script always
  * executes synchronously, right after the HTML that references it, on every render), so inline handlers work
- * correctly - CLAUDE.md &sect;9's own "at least make sure the globals exist before any click" is satisfied by
+ * correctly - the "at least make sure the globals exist before any click" rule is satisfied by
  * fixing the delivery mechanism alone.
  * <p>
  * <b>What is genuinely client-side, and what is a postback (documented simplifications against the full
  * mockup, docs/MAPPING-MATRIX.md "Simplifications"):</b> selecting a cell (the inspector fills from the
- * cell's own {@code data-cell} JSON attribute, {@link #cellJson}, no round trip - the one interaction the
- * task brief called out explicitly), the "only what's left to do" toggle and the source-focus highlight
+ * cell's own {@code data-cell} JSON attribute, {@link #cellJson}, no round trip), the "only what's left to do" toggle and the source-focus highlight
  * (both plain CSS class toggles) are pure client-side JS. Switching the active entity tab, and every
  * accept/reject/bulk-accept decision (entity, attribute, feed, mapping), are real form submits (one shared
  * hidden submit button, {@code mdmmSubmit}, driven by hidden fields {@code mdmmAction}/{@code mdmmRowId}/
  * {@code mdmmRowId2}/{@code mdmmComment}/{@code mdmmEntity}/{@code mdmmFocus} - the exact {@code
  * data-mdmf-action} convention {@code ebx.ui.ProjectWizardUserService} already uses).
  * <p>
- * <b>Coordinator review (2026-09-23) - the missing decisions:</b> the toolbar's entity Accept/Reject, the row
+ * <b>Review (2026-09-23) - the missing decisions:</b> the toolbar's entity Accept/Reject, the row
  * header's attribute Accept/Reject (skipping the technical {@link MatrixModel.Attr#sourceKey} row), the
  * column header's feed Accept/Reject (with an optional reject comment stored in {@code
  * TransferFeed.reviewComment}), and the cell's own two-step "Accept the attribute and this mapping" - never
  * silently cascading to the entity ({@link MatrixCompute#cellAcceptAction}).
  * <p>
- * <b>Coordinator review (2026-09-24) - the overview graphic:</b> the curves and the absolutely-positioned
+ * <b>Review (2026-09-24) - the overview graphic:</b> the curves and the absolutely-positioned
  * cards now share ONE pixel coordinate system ({@link #OV_WIDTH}: the SVG has explicit {@code width}/{@code
  * height} attributes instead of a scaled {@code viewBox}, and the container is pinned to the same width) -
  * {@code x1}/{@code x2} are the actual right/left edges of the source/entity cards, not independently chosen
@@ -82,7 +81,7 @@ public final class MatrixHtml
 		public String message;
 		public boolean messageIsError;
 		public boolean readOnly;
-		/** fix/wizard-live-wave1 (2026-09-24, live bug item 2): the wizard's own URL (step 4, Staging), set by {@code ebx.ui.MappingMatrixUserService} when a project is known - null/empty renders no "Back to the wizard" link. */
+		/** fix/wizard-live-wave1 (2026-09-24, bug item 2): the wizard's own URL (step 4, Staging), set by {@code ebx.ui.MappingMatrixUserService} when a project is known - null/empty renders no "Back to the wizard" link. */
 		public String wizardUrl;
 		/** Validation desk lot L1: the desk's URL (the fourth view of step 4), set by {@code ebx.ui.MappingMatrixUserService} - null/empty draws the entry as a plain label. */
 		public String deskUrl;
@@ -109,7 +108,7 @@ public final class MatrixHtml
 			.append(MatrixHtml.esc(pState.focusSourceId == null ? "" : pState.focusSourceId)).append("\" data-scroll=\"").append(pState.scrollToSelection ? "1" : "0").append("\" data-scrolltop=\"").append(pState.scrollTop)
 			.append("\" data-goto=\"").append(pState.goToWizard ? "1" : "0").append("\">");
 		MatrixHtml.renderStyle(out);
-		// fix/wizard-live-wave1 (2026-09-24, live bug item 2): a visible way back to the wizard, top-left, same
+		// fix/wizard-live-wave1 (2026-09-24, bug item 2): a visible way back to the wizard, top-left, same
 		// style/position as the wizard's own leave links - Close alone (FactoryHtml#originReturnScript) only
 		// works when this screen was reached from the wizard in THIS SAME session; a bookmarked/reopened tab has
 		// no such token. Omitted when the caller has no wizard URL to offer (e.g. no project resolved).
@@ -232,7 +231,7 @@ public final class MatrixHtml
 		final MatrixCounter.Tally pTally)
 	{
 		final MatrixCompute.ProjectSummary summary = MatrixCompute.summarize(pProject);
-		// fix/wizard-live-wave1 (2026-09-24, live bug item 12): plain words + plural keys, never a bare "(s)" -
+		// fix/wizard-live-wave1 (2026-09-24, bug item 12): plain words + plural keys, never a bare "(s)" -
 		// each count is pre-pluralized through the SAME wizard.unit.* convention the wizard screens already use
 		// (com.on.ebx.factory.wizard.WizardMessages, reused rather than duplicated - see this file's class Javadoc).
 		pOut.append("<div class=\"mdmmSummary\">")
@@ -339,7 +338,7 @@ public final class MatrixHtml
 			.append(pTally.acceptAll == 0 ? MatrixHtml.esc(MatrixMessages.get(pLocale, "mappingMatrix.footer.bulk.none"))
 				: MatrixHtml.esc(MatrixMessages.get(pLocale, "mappingMatrix.footer.bulk", Integer.valueOf(pTally.acceptAll), Integer.valueOf(pState.bulkThreshold))))
 			.append("</button>");
-		// live bug fix (2026-09-25, PersVol2 volume test): the button's own count (plan.toDecide.size()) can
+		// bug fix (2026-09-25): the button's own count (plan.toDecide.size()) can
 		// never include a mapping's own cleaning steps or a derived attribute's own capability suggestion -
 		// mappingmatrix.MatrixModel/MatrixCompute have no EBX access and never model MappingStep rows at all
 		// (see ebx.ui.MappingMatrixUserService#sweepMappingSteps's own Javadoc, which decides them in the SAME
@@ -703,7 +702,7 @@ public final class MatrixHtml
 		// fix/mapping-matrix-live: the container is pinned to the SAME px width the SVG and the absolutely
 		// positioned cards below both assume (class Javadoc, OV_WIDTH) - it no longer stretches to the pane's
 		// own (variable) width, which is what desynchronised the curves from the cards.
-		// fix/wizard-live-wave1 (2026-09-24, task item 13): at a narrow pane width (~600px measured) the fixed
+		// fix/wizard-live-wave1 (2026-09-24): at a narrow pane width (~600px measured) the fixed
 		// OV_WIDTH box used to be squeezed by its own "max-width:100%" while the SVG/cards inside it kept their
 		// real pixel size - the box shrank but its content did not, so the right-hand entity cards and the
 		// curves' far end rendered past the shrunk box's edge with no way to reach them (no scrollbar, since
@@ -741,7 +740,7 @@ public final class MatrixHtml
 				// fix/mapping-matrix-live: MatrixCompute#curveChipPoint existed but was never called - the
 				// status chip on each curve, added here, rendered as an HTML button AFTER the </svg> (same
 				// absolutely-positioned-over-the-SVG technique the source/entity cards already use).
-				// live fix (bug 7): per-(entity,SOURCE) t, not just per-entity - MatrixCompute#chipT's own
+				// fix (bug 7): per-(entity,SOURCE) t, not just per-entity - MatrixCompute#chipT's own
 				// 4-arg overload Javadoc explains why the plain per-entity t alone let two sources' chips
 				// land on the exact same x.
 				final double t = MatrixCompute.chipT(e, pProject.entities.size(), s, pProject.sources.size());
@@ -831,7 +830,7 @@ public final class MatrixHtml
 		return false;
 	}
 
-	/** The first non-blank {@link MatrixModel.Feed#arrivalMode} of this source's own feeds into this entity - "same row", "collection X[]", "linked by key" (task brief: the overview chip names how a child/collection/key feed arrives). Blank for the common "one root feed per source" case, same as {@link MatrixModel.Feed#arrivalMode} itself. */
+	/** The first non-blank {@link MatrixModel.Feed#arrivalMode} of this source's own feeds into this entity - "same row", "collection X[]", "linked by key" (the overview chip names how a child/collection/key feed arrives). Blank for the common "one root feed per source" case, same as {@link MatrixModel.Feed#arrivalMode} itself. */
 	private static String arrivalModeFor(final MatrixModel.Entity pEntity, final String pSourceId)
 	{
 		for (final MatrixModel.Feed feed : pEntity.feeds)
@@ -881,7 +880,7 @@ public final class MatrixHtml
 			}
 			pOut.append("</button>");
 		}
-		// coordinator review (2026-09-23): the entity's own Accept/Reject - every attribute/feed/mapping accept
+		// review (2026-09-23): the entity's own Accept/Reject - every attribute/feed/mapping accept
 		// depends on this happening first (review.ReviewRules#canAcceptStagingAttribute), so this is the first
 		// decision a reviewer needs on any freshly proposed entity.
 		if (MatrixCompute.canDecideEntity(pActive.status))
@@ -903,7 +902,7 @@ public final class MatrixHtml
 		pOut.append("<span class=\"mdmmGrow\"></span>");
 		pOut.append("<button type=\"button\" class=\"mdmmToggle").append(pState.onlyTodo ? " on" : "").append("\" onclick=\"mdmmToggleTodo()\">")
 			.append(MatrixHtml.esc(MatrixMessages.get(pLocale, "mappingMatrix.onlyTodo"))).append("</button>");
-		// coordinator review (2026-09-23): the bulk button's own count/action now comes from MatrixCompute's
+		// review (2026-09-23): the bulk button's own count/action now comes from MatrixCompute's
 		// pure planner (entity, then non-key attributes, then feeds, then mappings - the SAME cascade order and
 		// the SAME WizardRules.bulkEligibility rule ProjectWizardUserService#bulkStaging uses for the rows it
 		// already knows), never the old mapping-only count.
@@ -957,7 +956,7 @@ public final class MatrixHtml
 				pOut.append("<span class=\"mdmmUnused\" title=\"").append(MatrixHtml.esc(MatrixHtml.join(feed.unusedColumns))).append("\">")
 					.append(MatrixHtml.esc(MatrixMessages.get(pLocale, "mappingMatrix.unused.some", Integer.valueOf(feed.unusedColumns.size())))).append("</span>");
 			}
-			// coordinator review: a rejected feed's own reviewComment (TransferFeed.reviewComment) shown as a
+			// review: a rejected feed's own reviewComment (TransferFeed.reviewComment) shown as a
 			// header tooltip - the inspector also carries it (see the cellJson "feedComment" field below) for
 			// whichever cell of this feed the reviewer has selected.
 			if (MatrixModel.REJECTED.equals(feed.status) && !feed.reviewComment.isEmpty())
@@ -1055,7 +1054,7 @@ public final class MatrixHtml
 				pOut.append("<span class=\"mdmmCov\">").append(MatrixHtml.esc(MatrixMessages.get(pLocale, "mappingMatrix.coverage", Integer.valueOf(covered), Integer.valueOf(pActive.feeds.size()))))
 					.append("</span></div>");
 			}
-			// coordinator review: the row header's own Accept/Reject - never for the technical sourceKey row,
+			// review: the row header's own Accept/Reject - never for the technical sourceKey row,
 			// which has no decision of its own (it follows its entity, MatrixCompute#canDecideAttribute).
 			if (MatrixCompute.canDecideAttribute(attr))
 			{
@@ -1210,7 +1209,7 @@ public final class MatrixHtml
 		}
 		else if (pCell != null && pCell.isFlagged())
 		{
-			// live fix (delta 2/bug 5, docs/STAGING-PROPOSAL.md "live fixes"): a flagged cell shows WHY it
+			// fix (delta 2/bug 5, docs/STAGING-PROPOSAL.md "live fixes"): a flagged cell shows WHY it
 			// needs attention right in the grid, instead of the pipeline - the pipeline is still one click
 			// away in the inspector, but a person scanning the grid should not have to select every amber
 			// cell to find out which of the "needs your eye" reasons applies to it.
@@ -1225,8 +1224,8 @@ public final class MatrixHtml
 			line2 = MatrixModel.PROPOSED.equals(pStatus) && pCell != null && pCell.confidence != null ? pipe + " \u00b7 " + pCell.confidence + "%" : pipe;
 		}
 		pOut.append("<span class=\"c1\">").append(MatrixHtml.esc(line1)).append("</span><span class=\"c2\">").append(MatrixHtml.esc(line2)).append("</span>");
-		// fix/mapping-matrix-live (2026-09-24, coordinator: "the product owner explicitly asked for example values that
-		// help"): a THIRD line, right in the cell, showing the sample "before -> after" - visible without
+		// fix/mapping-matrix-live (2026-09-24, example values that
+		// help): a THIRD line, right in the cell, showing the sample "before -> after" - visible without
 		// selecting the cell at all, never only in the inspector.
 		if (pCell != null && pCell.sample != null && pCell.sample.isAvailable() && pCell.sample.after != null && !pCell.sample.after.isEmpty())
 		{
@@ -1242,7 +1241,7 @@ public final class MatrixHtml
 		}
 		if (MatrixModel.PROPOSED.equals(pStatus))
 		{
-			// live fix (bug 5, docs/STAGING-PROPOSAL.md "live fixes"): a plain to-validate cell must read as
+			// fix (bug 5, docs/STAGING-PROPOSAL.md "live fixes"): a plain to-validate cell must read as
 			// NEUTRAL (mockup docs/mockups/staging-proposal/Matrix.dc.html: ".cell.prop", white/grey), not
 			// amber-dashed like ".attn" - "warn" used to be reused for both, making a flagged cell
 			// indistinguishable from an ordinary PROPOSED one in the grid (only the inspector showed the
@@ -1343,7 +1342,7 @@ public final class MatrixHtml
 		MatrixHtml.jsonField(j, "sampleUnavailable", pCell == null || pCell.sample == null ? "" : pCell.sample.isAvailable() ? "" : pCell.sample.unavailableReason, true);
 		MatrixHtml.jsonField(j, "sampleNote", pCell == null || pCell.sample == null ? "" : pCell.sample.note, true);
 		MatrixHtml.jsonField(j, "mappingId", pCell == null || pCell.mappingId == null ? "" : pCell.mappingId, true);
-		// coordinator review (2026-09-23): the cell's own accept action depends on the attribute's and the
+		// review (2026-09-23): the cell's own accept action depends on the attribute's and the
 		// entity's status, not only the cell's own - see MatrixCompute#cellAcceptAction and this class'
 		// Javadoc. canReject is unaffected: review.ReviewRules never gates REJECT on the parent's status.
 		final MatrixCompute.CellAcceptAction acceptAction = MatrixCompute.cellAcceptAction(pEntity.status, pAttr.status);
@@ -1625,7 +1624,7 @@ public final class MatrixHtml
 			.append("function e(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');}\n")
 			.append("function eAttr(s){s=String(s==null?'':s).replace(/\\\\/g,'\\\\\\\\').replace(/'/g,\"\\\\'\");return e(s);}\n")
 			.append("function eColor(s){return /^#[0-9a-fA-F]{3,8}$/.test(s||'')?s:'#98a2b3';}\n")
-			// staging-screens lot (2026-10-17): inside a UserServicePane the window never scrolls, an EBX container div does (CLAUDE.md sec 9): its scrollTop travels in the
+			// staging-screens lot (2026-10-17): inside a UserServicePane the window never scrolls, an EBX container div does: its scrollTop travels in the
 			// form (mdmmScroll) and comes back in data-scrolltop, so a click on the queue keeps the page where it was
 			.append("function scroller(){var el=byId('mdmm');el=el?el.parentElement:null;while(el&&el!==document.body&&el!==document.documentElement){var st=window.getComputedStyle(el);if(el.scrollHeight>el.clientHeight&&(st.overflowY==='auto'||st.overflowY==='scroll')){return el;}el=el.parentElement;}return document.scrollingElement||document.documentElement;}\n")
 			.append("function submitAction(action,rowId,rowId2,comment){try{byId('mdmmScroll').value=String(Math.round(scroller().scrollTop));}catch(x){}byId('mdmmAction').value=action;byId('mdmmRowId').value=rowId||'';byId('mdmmRowId2').value=rowId2||'';byId('mdmmComment').value=comment||'';var b=byId('mdmmSubmit');if(b){b.click();}}\n")
@@ -1636,14 +1635,14 @@ public final class MatrixHtml
 			// fix/matrix-goto-entity (2026-09-27): the hidden mdmmEntity field must carry the TARGET entity before the
 			// submit. EBX runs setupObjectContext AFTER the event callback on a postback (UserServiceControllerImpl:
 			// validate() -> processEvent -> nextDisplay, then beforeDisplay() -> setupObjectContext -> setupDisplay,
-			// javap on ebx-manager.jar 6.3.0-RC2; the UserService Javadoc's own "Display" sequence says the same), and
+			// javap on ebx-manager.jar; the UserService Javadoc's own "Display" sequence says the same), and
 			// ebx.ui.MappingMatrixUserService#setupObjectContext re-reads mdmmEntity on every request - so a GOTO_ENTITY
 			// that only posted the id in mdmmRowId was applied by handle() and then overwritten by the stale hidden
-			// field: clicking Adresse always landed back on Personne (seen live 2026-09-27, project B). Every other
+			// field: clicking Adresse always landed back on Personne. Every other
 			// hidden field (mdmmFocus, mdmmOnlyTodo, mdmmSelected) was already updated client-side before the submit.
 			.append("window.mdmmOpenEntity=function(id){byId('mdmmEntity').value=id;submitAction('GOTO_ENTITY',id,'','');};\n")
 			// fix/mapping-matrix-live: a curve's own status chip opens its entity WITH that source focused, in
-			// one click - the \"clicking a chip opens that entity with that source highlighted\" task brief.
+			// one click.
 			.append("window.mdmmOpenEntityFocus=function(entityId,sourceId){byId('mdmmEntity').value=entityId;byId('mdmmFocus').value=sourceId;submitAction('GOTO_ENTITY',entityId,'','');};\n")
 			.append("window.mdmmBulk=function(entityId){submitAction('BULK_ENTITY',entityId,'','');};\n")
 			.append("window.mdmmBulkFeed=function(feedId){submitAction('BULK_FEED',feedId,'','');};\n")
@@ -1659,10 +1658,10 @@ public final class MatrixHtml
 			// delta 2: the flagged cell's own reason, right under the header, before the sample/pipeline detail.
 			// delta 3: the suggested fix(es) of a flagged cell - an alternative mapping, \"remove the field\", or
 			// \"remove the N duplicate fields\", each its own primary button, shown BEFORE the ordinary accept/reject.
-			// coordinator review (2026-09-23): three distinct accept situations, never a silent cascade to the
+			// review (2026-09-23): three distinct accept situations, never a silent cascade to the
 			// entity - mirrors MatrixCompute#cellAcceptAction exactly.
 			// fix/mapping-matrix-live: \"Open this feed in the Designer\" - target=_top so it opens as a whole
-			// page, never inside a modal iframe (CLAUDE.md sec 9); class mdmf-matrix-designer-link is marked a
+			// page, never inside a modal iframe; class mdmf-matrix-designer-link is marked a
 			// voluntary departure by ebx.ui.MappingMatrixUserService#write (FactoryHtml.voluntaryLeaveScript),
 			// so no \"leave site?\" prompt appears.
 			.append("window.mdmmSelect=function(btn){var cells=document.querySelectorAll('.mdmmCell');for(var i=0;i<cells.length;i++){cells[i].classList.remove('sel');}btn.classList.add('sel');var key=btn.getAttribute('data-key');window.mdmmSelectedKey=key;byId('mdmmSelected').value=key;var data=JSON.parse(btn.getAttribute('data-cell'));var insp=byId('mdmmInspector');var html='';html+='<div class=\"mdmmInspHead\"><span class=\"mdmmSrcTag\" style=\"background:'+eColor(data.srcColor)+'\">'+e(data.srcName)+'</span>';html+='<span class=\"mdmmFieldChip src\">'+e(data.col||'-')+'</span><span class=\"mdmmArrow\">&#8594;</span>';html+='<span class=\"mdmmFieldChip dst\">'+e(data.entity)+'.'+e(data.attr)+'</span>';html+='<span class=\"mdmmChip '+toneOf(data.status)+'\" style=\"margin-left:auto\">'+e(data.statusLabel)+'</span></div>';if(data.isStruct||data.isEmpty){html+='<p class=\"mdmmInspText\">'+e(data.explain)+'</p>';}\n")
@@ -1805,12 +1804,12 @@ public final class MatrixHtml
 			.append("--accent-ring:color-mix(in srgb,var(--accent) 30%,transparent);--accent-ring-strong:color-mix(in srgb,var(--accent) 45%,transparent);")
 			.append("--select:var(--ebx-selection,var(--accent));--btn:var(--ebx-button,var(--accent));")
 			.append("--btn-text:var(--ebx-button-text,#fff);--head:var(--ebx-header,#172033);--head-text:var(--ebx-header-text,#fff)}")
-			// fix/wizard-live-wave1 (2026-09-24, live bug item 4): same bottom clearance as the wizard's own
+			// fix/wizard-live-wave1 (2026-09-24, bug item 4): same bottom clearance as the wizard's own
 			// .mdmf-wizard - EBX's fixed "Close" bar otherwise overlaps this screen's own last controls too.
 			.append("#mdmm{font-family:Inter,system-ui,sans-serif;color:#172033;padding-bottom:60px}#mdmm path.mdmmKeyLink{stroke:var(--accent-fg)}")
 			.append("#mdmm .mdmmMsg{padding:8px 12px;border-radius:8px;background:#ecfdf3;color:#087443;margin-bottom:8px}")
 			.append("#mdmm .mdmmMsg.mdmmErr{background:#fef2f2;color:#b42318}")
-			// fix/wizard-live-wave1 (2026-09-24, live bug item 2): top-left "Back to the wizard" link
+			// fix/wizard-live-wave1 (2026-09-24, bug item 2): top-left "Back to the wizard" link
 			.append("#mdmm .mdmmBackToWizard{margin-bottom:10px}")
 			.append("#mdmm .mdmmBackToWizard a{color:#5f6368;text-decoration:none;font-size:12.5px;font-weight:600}")
 			.append("#mdmm .mdmmBackToWizard a:hover{color:var(--accent-fg);text-decoration:underline}")
@@ -1819,7 +1818,7 @@ public final class MatrixHtml
 			// fix/mapping-matrix-live: the container no longer stretches (position:relative alone) - it is
 			// pinned to OV_WIDTH inline (render's own style="...width:1180px"), the SAME px unit the SVG's
 			// explicit width/height and the cards' own "left:Npx" all share now (class Javadoc).
-			// fix/wizard-live-wave1 (task item 13): .mdmmOvWrap is the one that fits the card's own width and
+			// fix/wizard-live-wave1: .mdmmOvWrap is the one that fits the card's own width and
 			// scrolls (never .mdmmOv itself, which must keep its full OV_WIDTH so its coordinate system stays
 			// in sync with the absolutely-positioned cards inside it - see renderOverview's own comment).
 			.append("#mdmm .mdmmOvWrap{overflow-x:auto;overflow-y:hidden;max-width:100%;margin-bottom:10px}")
@@ -1864,7 +1863,7 @@ public final class MatrixHtml
 			.append("#mdmm .mdmmCell .c1{font-family:monospace;font-size:10.5px;font-weight:700}#mdmm .mdmmCell .c2{font-size:9.5px;color:#475467}")
 			.append("#mdmm .mdmmCell .c3{font-size:9px;color:var(--accent-fg);font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}")
 			.append("#mdmm .mdmmCell.good{background:#ecfdf3;border-color:#b7e3ca;color:#087443}")
-			// live fix (bug 5): plain "to validate" tone, neutral white/grey - see toneClass()'s own comment
+			// fix (bug 5): plain "to validate" tone, neutral white/grey - see toneClass()'s own comment
 			// for why this is now separate from .attn instead of sharing .warn's amber-dashed look.
 			.append("#mdmm .mdmmCell.prop{background:#fff;border-color:#d0d5dd;color:#344054}")
 			.append("#mdmm .mdmmCell.warn{background:#fffaeb;border-color:#f5c451;border-style:dashed;color:#b54708}")

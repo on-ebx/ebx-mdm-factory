@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /**
  * Lot G2 (2026-10-17, docs/UX-STAGING-TEST-FIXES-G2.md): the text a computed-field card shows about the library function it calls, in the VIEWER'S
- * language. Measured on the live test: a French card read the English doc comment of the library ("Order-independent key of a name held in TWO
+ * language. A French card read the English doc comment of the library ("Order-independent key of a name held in TWO
  * fields...", "The canonical form of a value..."). The library keeps one {@code documentation} per LANGUAGE for the library as a whole, but the
  * documentation of a FUNCTION lives only in the comment above it in the source (one language), so the texts of the functions the factory's
  * catalogue knows are carried by the bundle, keyed by library and function:

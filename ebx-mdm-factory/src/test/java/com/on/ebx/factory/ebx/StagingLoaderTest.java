@@ -1,13 +1,12 @@
 package com.on.ebx.factory.ebx;
 
 /**
- * JUnit-free: run the main, a failure throws. Live bug fix (coordinator, 2026-09-24): pins {@link
+ * JUnit-free: run the main, a failure throws. Live bug fix (2026-09-24): pins {@link
  * StagingLoader#attributeEqualsPredicate}, the one place an attribute id becomes an XPath equality
  * predicate - the exact spot a null id (a cross-project entity-name collision resolving
  * {@code StagingLoader.attributeId} to the wrong project's entity, see that method's own Javadoc) used to
  * reach an unguarded {@code "./attribute=" + CatalogReader.quote(attributeId)} and produce the malformed
- * XPath {@code MalformedXPathPredicateException} seen live on project Vague1
- * ({@code StagingLoadRun} step 265, 2026-09-24).
+ * XPath {@code MalformedXPathPredicateException}.
  */
 public final class StagingLoaderTest
 {

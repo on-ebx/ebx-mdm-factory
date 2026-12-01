@@ -4,7 +4,7 @@ package com.on.ebx.factory.quality;
  * What to do with an EXISTING {@code MappingStep}/{@code QualityRule} row when a re-run of {@code
  * quality/suggest} finds its evidence no longer supported - the attribute (for a {@code QualityRule}) or the
  * mapping (for a {@code MappingStep}) it was proposed from is no longer fed by an accepted-like {@code
- * AttributeMapping}. Coordinator finding, 2026-09-21, on the real project {@code Companies}: mappings 57
+ * AttributeMapping}. Finding, 2026-09-21, on the real project {@code Companies}: mappings 57
  * ({@code ACCOUNT_TYPE -> Company.legalForm}) and 59 ({@code SIREN -> Company.vatNo}) were accepted, ran once
  * (so {@code QualitySuggester} profiled their landing columns and proposed rules/steps from real values), then
  * REJECTED - but {@code QualityRule} is keyed on the ATTRIBUTE, not the mapping, so rules 13 ({@code
@@ -27,7 +27,7 @@ package com.on.ebx.factory.quality;
  * evaporated is no different from never having proposed it this run; {@code quality/suggest} will propose it
  * again, fresh, the moment a different accepted mapping brings the same evidence back. A row a person already
  * decided on ({@code ACCEPTED}/{@code REJECTED}/{@code APPLIED}) is NEVER deleted or silently changed - EBX
- * history (`CLAUDE.md` §12, "decider = un geste nominatif") keeps who decided it, and deleting a decided row
+ * history (deciding is a named act) keeps who decided it, and deleting a decided row
  * would erase that record for no good reason; instead the caller must surface a warning on the review line
  * (see {@code review.ReviewRules}'s own {@code attributeMappingWarning} for the exact same shape of warning,
  * reused rather than duplicated).
@@ -73,7 +73,7 @@ public final class WithdrawalRule
 
 	/**
 	 * {@link Action#KEEP} unconditionally when {@code pOrigin} is not {@code RULE} - {@code pCovered}/{@code
-	 * pStatus} are never even consulted in that case. Added 2026-09-22 (coordinator fix before merge) for
+	 * pStatus} are never even consulted in that case. Added 2026-09-22 (fix before merge) for
 	 * {@code ebx.QualitySuggester.withdrawStaleFoldKeyAttributes} (the {@code StagingAttribute FOLD_KEY} sweep):
 	 * a deterministic {@code RULE} sweep has no way to know whether a person's own decision to hand-write a
 	 * derived attribute ({@code USER}), or the language model's own reasoning for proposing one ({@code LLM}),

@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <p>
  * Lot W13 (2026-10-12, {@code docs/MATCHING.md} sect;33): the pure decisions of the business objects of a master model - what is declared for which parent
  * ({@link BusinessObjectPlan#plan}), the host field names, the idempotence rule of the master generator ({@link BusinessObjectPlan#reconcile}), the answers
- * read from the {@code data-model} and {@code match-merge} servers (shapes measured on the scratch model W13BO), and the route the matching configurator takes
+ * read from the {@code data-model} and {@code match-merge} servers (their shapes), and the route the matching configurator takes
  * ({@link BusinessObjectPlan#route}): business object present, relation plan without one (coded refusal), plain plan without one (table tools).
  */
 public final class BusinessObjectPlanTest
@@ -274,7 +274,7 @@ public final class BusinessObjectPlanTest
 		check("plain plan, nothing declared: the table tools, as before", BusinessObjectPlan.route(false, false, null) == BusinessObjectPlan.Route.TABLE);
 	}
 
-	/** Measured on W13BO 2026-10-12: apply_matching_config is refused on a business-object member, and generate_merge_policy refuses relatedTables there. */
+	/** apply_matching_config is refused on a business-object member, and generate_merge_policy refuses relatedTables there. */
 	private static void businessObjectTable_neverApplied_alignmentSkipped()
 	{
 		check("a business-object table is rewritten with the policy tools", BusinessObjectPlan.writeMode(true) == BusinessObjectPlan.WriteMode.GENERATE);

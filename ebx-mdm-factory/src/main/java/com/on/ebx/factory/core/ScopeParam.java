@@ -1,7 +1,7 @@
 package com.on.ebx.factory.core;
 
 /**
- * 2026-10-12 (fix/scope-value-and-landing-selected): the strict reading of a {@code scope} parameter. Measured live that day:
+ * 2026-10-12 (fix/scope-value-and-landing-selected): the strict reading of a {@code scope} parameter. For example:
  * {@code POST /projects/{code}/matching/run?scope=full} (the value {@code tools/itest/scenarios.py} sent) ran an INCREMENTAL run, because
  * the route only tested {@code "all".equalsIgnoreCase(scope)} and read every other word as the default - a typo silently chose the lighter
  * read. A route, a workflow bean or a task now accepts the words it documents and refuses anything else, naming the accepted ones.

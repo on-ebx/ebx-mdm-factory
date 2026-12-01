@@ -27,7 +27,7 @@ import com.on.ebx.factory.matching.KeyFindings;
  * ReviewPage} itself follows.
  * <p>
  * <b>The tree drawn here must be the tree {@code master.MatchingPolicyTranslator} will actually send</b>
- * (task brief, block 1): a tier whose own proposed outcome is {@code MATCH} is drawn reaching a real
+ * (block 1): a tier whose own proposed outcome is {@code MATCH} is drawn reaching a real
  * "Automatic merge" leaf ONLY when {@link Input#autoMerge} is true (wording shortened from "Merged
  * automatically" - tree-diagram-labels fix lot, 2026-09-22, {@code docs/MATCHING.md} &sect;16.10) -
  * otherwise it is drawn reaching the SAME "to a data steward" leaf every {@code SUSPECTED} tier reaches,
@@ -46,7 +46,7 @@ public final class MatchPlanView
 	/**
 	 * Node selection and fold expansion for the decision-tree block ({@link MatchPlanTreeDiagram#SCRIPT}) -
 	 * binary-decision-tree-screen lot, 2026-09-22. {@code ebx.ui.ProposalReviewUserService.pageJs} appends this
-	 * into the page's own single {@code addJS_cr} script (CLAUDE.md &sect;9: never a hand-written {@code
+	 * into the page's own single {@code addJS_cr} script (never a hand-written {@code
 	 * <script>} tag) - exposed here because {@link MatchPlanTreeDiagram} itself is package-private and {@code
 	 * ebx.ui} is a different package.
 	 */
@@ -165,7 +165,7 @@ public final class MatchPlanView
 	{
 		/** How many pairs this happened for - can be larger than {@link #messages}.size(), which is capped. */
 		public final int count;
-		/** Up to 3 DISTINCT diagnostic strings, in first-seen order - task brief: "count + first distinct messages, capped at 3". Never empty when {@link #count} &gt; 0. */
+		/** Up to 3 DISTINCT diagnostic strings, in first-seen order - count + first distinct messages, capped at 3. Never empty when {@link #count} &gt; 0. */
 		public final List<String> messages;
 
 		public ScoreDiagnostics(final int pCount, final List<String> pMessages)
@@ -211,7 +211,7 @@ public final class MatchPlanView
 		/**
 		 * 2026-09-22 diagnostic-visibility lot: {@code false} only when {@code ebx.MatchPlanSimulationRunner}
 		 * could not build a near-miss probe at all for this plan - no non-full-text exact field besides the
-		 * plan's own identifying key (task brief item 3: "when the plan has no exact (non-full-text) tree field
+		 * plan's own identifying key (item 3: "when the plan has no exact (non-full-text) tree field
 		 * besides the key, the near-miss probe cannot be built"). {@code true} (the default, for every caller
 		 * built before this lot) otherwise - including when the probe ran but simply found nothing, a DIFFERENT,
 		 * ordinary "no pair of this kind" situation {@link MatchSimulationBlock} still words with real numbers.
@@ -221,7 +221,7 @@ public final class MatchPlanView
 		 * 2026-09-22 diagnostic-visibility lot: the plan's own identifying key field name (e.g. {@code nameKey})
 		 * when {@code ebx.MatchPlanSimulationRunner} could resolve one - see {@code
 		 * MatchPlanSimulationRunner#keyFieldName}. Null for every caller built before this lot, in which case
-		 * {@link MatchSimulationBlock} keeps its older, generic "same exact key" wording (task brief item 3:
+		 * {@link MatchSimulationBlock} keeps its older, generic "same exact key" wording (item 3:
 		 * "with a plan whose only exact notion is the derived key, say 'same nameKey' explicitly").
 		 */
 		public final String keyFieldName;
@@ -351,7 +351,7 @@ public final class MatchPlanView
 		 * Automerge-toggle lot (2026-09-23): {@code MatchPlan.status}, passed only by the caller that wants the
 		 * "Merge confirmed matches automatically" control shown at all - {@code review.ReviewPage
 		 * .renderMatchExpandedRow}, the ONLY real caller that ever sets this (null for every other caller, the
-		 * wizard's own {@code WizardPage#renderMatchPlanBody} included - Task 1's brief scopes the control to the
+		 * wizard's own {@code WizardPage#renderMatchPlanBody} included - the control is scoped to the
 		 * review screen). Null means "render nothing for this control" (every constructor before this lot, and
 		 * every unit test, defaults to null); non-null renders it, editable ({@link ReviewLine#PROPOSED}/{@link
 		 * ReviewLine#ACCEPTED}) or read-only (any other status - {@link ReviewLine#APPLIED} shows the extra
@@ -442,8 +442,8 @@ public final class MatchPlanView
 	/**
 	 * Wizard-match-tree lot (2026-09-23): block 1 ALONE - the decision tree (with its node-detail panel), in
 	 * its own {@code mdmf-match-body} grid. The project wizard's Matching step (step 6) shows this part
-	 * permanently on every plan still awaiting a decision (the product owner: "Il faut afficher l'arbre ici pour
-	 * pouvoir prendre une decision" - the card used to show {@code MatchPlan.requirements} as raw JSON) and
+	 * permanently on every plan still awaiting a decision (the tree must be visible here to take a decision -
+	 * the card used to show {@code MatchPlan.requirements} as raw JSON) and
 	 * keeps the three other blocks behind {@link #renderDetails}'s fold, so several entities stay readable on
 	 * one page (the review screen's own lesson, {@code ReviewPage#renderMatchExpandedRow}). Same input, same
 	 * markup and same script ({@link #treeScript}) as {@link #render}: never a second tree implementation.
@@ -528,12 +528,11 @@ public final class MatchPlanView
 		if (pInput.simulation == null)
 		{
 			out.append(ReviewPage.esc(ReviewMessages.get(locale, "wizard.step6.plan.strip.simulation.title"))).append("</span>");
-			// live bug fix (2026-09-25, PersVol2 volume test): this branch only means "no simulation has run in
-			// THIS render" - ProjectWizardUserService is rebuilt on every request (CLAUDE.md sec 9, "a transient
+			// live bug fix (2026-09-25): this branch only means "no simulation has run in
+			// THIS render" - ProjectWizardUserService is rebuilt on every request ("a transient
 			// bean is rebuilt from scratch each round-trip"), so matchSimulationResults is empty on every fresh
 			// page load/navigation, whatever the master table actually holds. review.match.simulate.none
-			// ("No record found to sample") wrongly implied the sampling itself came up empty - on PersVol2
-			// (master table /root/Personne, 2996 records) it read as if the lookup was broken. Use a distinct,
+			// ("No record found to sample") wrongly implied the sampling itself came up empty - it read as if the lookup was broken. Use a distinct,
 			// accurate wording for "not simulated yet" instead of reusing the "found nothing" one.
 			out.append("<p class=\"mdmf-hint\">").append(ReviewPage.esc(ReviewMessages.get(locale, "review.match.simulate.notRunYet"))).append("</p></div>");
 		}
@@ -698,12 +697,12 @@ public final class MatchPlanView
 	 * ebx.MatchPlanLlmSuggester}/{@code ebx.MatchPlanSuggester}). Renders nothing when {@link
 	 * Input#matchPlanStatus} is null (every caller except {@code review.ReviewPage.renderMatchExpandedRow} - see
 	 * that field's own Javadoc). Editable ({@link ReviewLine#PROPOSED}/{@link ReviewLine#ACCEPTED}): a real
-	 * checkbox, posted the SAME hidden-submit way as every other control on this screen (CLAUDE.md &sect;9) - see
+	 * checkbox, posted the SAME hidden-submit way as every other control on this screen - see
 	 * {@code ebx.ui.ProposalReviewUserService.pageJs}'s own dedicated {@code .mdmf-auto-merge-toggle} change
 	 * listener (a change event, not a click - so it does not go through the generic {@code [data-mdmf-action]}
 	 * click handler, which has no notion of a control's own current value). {@link ReviewLine#APPLIED} (this
 	 * plan is already configured on the add-on - {@code ebx.MatchingConfigurator}): read-only chip plus a hint
-	 * that changing it needs a re-configure - task brief: "do NOT try to re-apply the policy from this control".
+	 * that changing it needs a re-configure - this control never re-applies the policy.
 	 * Any other status (REJECTED/SUPERSEDED): read-only chip, no re-configure hint (nothing is configured for
 	 * either). The one-sentence consequence explainer is shown in every case.
 	 */
@@ -838,7 +837,7 @@ public final class MatchPlanView
 
 	/**
 	 * "{@code N1 all fields match}" - every node of {@code pPlan} that actually compares {@code pField},
-	 * joined when there is more than one (binary-decision-tree-screen lot, 2026-09-22, task brief item 2: "the
+	 * joined when there is more than one (binary-decision-tree-screen lot, 2026-09-22, item 2: "the
 	 * fields come from ALL nodes (union), with the role wording per node; a field used in several nodes lists
 	 * them all"). Falls back to the coarser {@link #roleWords} wording when no node of this tree mentions the
 	 * field at all - a {@link MatchPlanFieldEvidence#ROLE_REJECTED} field, or one from a plan written before
@@ -894,7 +893,7 @@ public final class MatchPlanView
 	/**
 	 * The stored evidence list, plus one stub row (empty role, {@link MatchPlanFieldEvidence#VERDICT_NOT_MEASURED})
 	 * for any field a node of the tree compares but the evidence document never recorded (a plan re-saved before
-	 * evidence tracking existed, or a hand-edited plan) - task brief item 2, "the fields come from ALL nodes
+	 * evidence tracking existed, or a hand-edited plan) - item 2, "the fields come from ALL nodes
 	 * (union)": every field any node touches must appear in this table, evidence or not.
 	 */
 	static List<MatchPlanFieldEvidence> unionWithNodeFields(final List<MatchPlanFieldEvidence> pEvidence, final JsonNode pRequirements)

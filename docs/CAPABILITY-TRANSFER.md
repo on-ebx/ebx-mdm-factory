@@ -1,9 +1,7 @@
 # Script-backed quality checks now gate the staging -> master transfer
 
-Written 2026-09-23, branch `feature/quality-script-rule`, answering the product owner's own question on project
-Personnes: "les regles de validation scriptees ne devraient pas s'appliquer egalement au staging, pour ne
-pas laisser arriver en MDM des donnees erronees ?" ("shouldn't scripted validation rules apply to staging
-too, so bad data doesn't reach master?").
+Written 2026-09-23, branch `feature/quality-script-rule`, answering a question raised on project Personnes:
+shouldn't scripted validation rules apply to staging too, so bad data doesn't reach master?
 
 ## 1. The gap this closes
 
@@ -25,7 +23,7 @@ staging -> master transfer.
 
 ## 2. Design chosen - A, measured
 
-Two candidate designs were on the table (task brief):
+Two candidate designs were on the table:
 
 - **A**: apply the constraint on the STAGING model (already supported: `CapabilitySuggestion.zone`), then have
   `ebx.MasterLoader` read each staging record's OWN EBX validation report and treat an item raised by THAT
@@ -52,8 +50,8 @@ Two candidate designs were on the table (task brief):
 So design A costs nothing new on the EBX side: the validation engine already evaluates an APPLIED constraint
 every time a staging record is saved/validated, and the exact matching logic to attribute an item to one
 constraint already existed and was already tested (`MeasurementMatchTest`). Design B would have meant a new,
-permanent, published `restService` per rule (CLAUDE.md sec 3: "never publish a throwaway script... the URL is
-permanent") called once per row at transfer time - slower, and a maintenance liability neither the apply lot
+permanent, published `restService` per rule (a published script's URL is permanent, so a throwaway script is
+never published) called once per row at transfer time - slower, and a maintenance liability neither the apply lot
 nor this one needed to accept.
 
 ## 3. What was built
@@ -106,7 +104,7 @@ post-write pass (write the batch, then re-read each just-written record's report
 ones back out of staging) was considered and deliberately NOT built: it would need to undo an EBX write it
 just committed, re-derive `Xref`/`TransferReject` bookkeeping for a row that technically WAS staged for a
 moment, and duplicate `MasterLoader`'s own reject machinery one zone earlier for a benefit questionable to
-the product owner's own restated goal (keeping bad data out of MASTER, not staging - staging is allowed to hold rows a
+the stated goal (keeping bad data out of MASTER, not staging - staging is allowed to hold rows a
 person can still review and fix, per `QualityRule.severity`'s own established WARN/REJECT split, which
 already only ever gates AT the staging -> master transfer for exactly this reason). If this residual gap
 matters later, it is a new lot, not a corner cut here silently.
@@ -115,40 +113,8 @@ matters later, it is a new lot, not a corner cut here silently.
 
 - No enforcement on the landing -> staging leg (section 4).
 - A `TABLE`-scope constraint is handled (`ScriptConstraintCheck.expectedPathFor` falls back to `"."`, the
-  record itself) but none exist live today - `fix/node-scope-multi-attribute` already migrated every
-  `SCRIPT_CONSTRAINT` to `NODE` scope; the fallback is defensive, not exercised by real data.
+  record itself), though `fix/node-scope-multi-attribute` already migrated every `SCRIPT_CONSTRAINT` to
+  `NODE` scope; the fallback is defensive.
 - An "approximate" attribution (no literal extractable from `scriptBody` - a variable or a built message) is
   enforced the same as an exact one (path+severity alone decides), inheriting the exact same caveat
   `ebx.CapabilityApplier`'s own measured-effect pass already documents and accepts.
-- Nothing here was run against a live transfer - no `CapabilitySuggestion` row on this instance is `APPLIED`
-  with zone `STAGING` yet (the four Personnes rows read live, ids 10-14, are all `PROPOSED`, zone `MASTER`) and
-  no `Personnes_Staging` dataspace exists yet (`Generate the staging` has not been run for that project). The
-  manual checklist below is what proves this end to end.
-
-## 6. Manual checklist for the product owner, project Personnes
-
-1. **Generate and load the staging** for Personnes (wizard step 4) if not already done - `Personnes_Staging`
-   must exist before anything below is reachable.
-2. On the Sample entity's `phone` attribute, re-propose (or hand-edit) a `SCRIPT_CONSTRAINT` suggestion with
-   `zone = STAGING` (today's rows 11/12 are `zone = MASTER` - the LLM pass, run again, can now also set
-   `transferPolicy = WARN` for a STAGING suggestion; a MASTER-zone row has no transfer-policy control at all).
-3. Accept it - acceptance applies it directly (unchanged apply-lot behaviour): the constraint is declared as a
-   `ConstraintOnNode` on the STAGING model and published.
-4. In the wizard's proposal line for that constraint, set the transfer policy to **REJECT** and save (no
-   restart, no re-apply needed).
-5. Run **Load the staging** again (re-runs `StagingLoader`, refreshing the staging records' own validation
-   reports against the just-applied constraint) if the sample rows were loaded before the constraint existed,
-   then run **Load the master**.
-6. Expected figures: the sample `phone` values are deliberately mixed formats - E.164 (`+33612345601`),
-   national (`0612345601`), dotted (`06.12.34.56.01`), spaced-with-parenthesis (`+33 (0)6 12 34 56 01`), plus a
-   few foreign numbers. `Fasttrack.lib.phone.isValid` normalises before validating, so MOST of these should
-   PASS - expect only a handful of genuinely malformed/foreign-plan numbers to fail. A failing row should:
-   - appear in `TransferReject` (stage `MASTER`) with a reason starting `Fasttrack.lib.phone.isValid on
-     phone: ...` and never reach the master `Sample`/`Contact` table;
-   - be reflected in `CapabilitySuggestion.lastLoadChecked`/`lastLoadFailing` for that row (visible on the
-     wizard's proposal line, next to the transfer-policy control) and in `lastLoadExamples`
-     (`sourceSystem|sourceId` of up to 10 failing rows).
-   A passing row (a normalised-but-valid phone) should reach master exactly as before - REJECT only removes
-   the genuinely invalid ones, it does not change how a valid value is transferred.
-7. To see WARN instead: set the same control back to WARN and reload - the same failing rows should now reach
-   master, with the same counters recorded, and no `TransferReject` entries for this constraint.

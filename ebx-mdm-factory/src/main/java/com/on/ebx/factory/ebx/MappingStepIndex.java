@@ -16,9 +16,9 @@ import com.onwbp.adaptation.RequestResult;
 
 /**
  * Audit F2-100 (2026-10-24): every {@code MappingStep} row of the repository read ONCE, grouped by mapping, for the whole read of the Mapping matrix. The
- * matrix reader used to open {@code ./mapping='N'} on this shared table (no index outside the primary key, CLAUDE.md section 5) twice per mapping of the
+ * matrix reader used to open {@code ./mapping='N'} on this shared table (no index outside the primary key) twice per mapping of the
  * project - once for the cleaning steps of the sample, once for the code lists - i.e. 600 scans for a 300-mapping project, on each render of the wizard's
- * step 4, of the Validation desk and on each click of the matrix. One streaming read joined in memory is the loaders' own pattern (CLAUDE.md section 15).
+ * step 4, of the Validation desk and on each click of the matrix. One streaming read joined in memory is the loaders' own pattern.
  * <p>
  * Pure apart from {@link #scan(Adaptation)}: {@link #of(Source)} takes any {@link Source}, so the "one sweep" rule and the equivalence with the per-mapping
  * query are tested without a repository ({@code MappingStepIndexTest}).

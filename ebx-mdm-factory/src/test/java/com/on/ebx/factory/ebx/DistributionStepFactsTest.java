@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.orchestranetworks.service.OperationException;
 
 /**
- * JUnit-free: run the main, a failure throws. Audit F-2-101 (lot B3): the display of step 7 never calls Connectors; a counting fake stands for the bridge and
+ * JUnit-free: run the main, a failure throws. lot B3: the display of step 7 never calls Connectors; a counting fake stands for the bridge and
  * the cache, the explicit refresh, the explicit probe, the per-person key and the expiry are checked, then the wizard's source is scanned to prove the display
  * path (buildDistribution / buildDistributionProduct) holds none of the former calls.
  */

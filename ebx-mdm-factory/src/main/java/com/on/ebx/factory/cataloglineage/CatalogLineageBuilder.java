@@ -28,7 +28,7 @@ import com.on.ebx.factory.staging.TechnicalKeyRule;
  * <ul>
  * <li>{@code landing:<project>:<sourceSystem>:<landingTable>} - one job per landing table, column-to-column
  * 1:1 from the scanned source table ({@code LandingTable.sourceObject}, the catalog's own {@code
- * qualifiedName} for it - CLAUDE.md's "names must match" rule is satisfied by construction here, since this
+ * qualifiedName} for it - the "names must match" rule is satisfied by construction here, since this
  * class never invents a name, it only carries through what {@code ebx.CatalogLineageDeclarer} read off the
  * factory's own tables) to the landing field.</li>
  * <li>{@code staging:<project>:<entity>} - one job per {@code StagingEntity} (promoted or not: a member
@@ -52,22 +52,22 @@ import com.on.ebx.factory.staging.TechnicalKeyRule;
  * transition itself, which is also why {@code ebx.CatalogLineageDeclarer} always declares an entity's WHOLE
  * current mapping set, never a delta.
  * <p>
- * <b>Transformation text: pipeline BEFORE the mapping's own transformation</b> (task brief; confirmed the
+ * <b>Transformation text: pipeline BEFORE the mapping's own transformation</b> (confirmed the
  * loader's real order by {@code ebx.StagingLoader} lines ~723-730: {@code CleaningSteps.applyPipeline} runs
  * on the raw landing value, THEN {@code Transformations.apply} runs on the cleaned value) - {@link
  * #transformationWords} joins the cleaning-step words first, the mapping's own transformation word last.
  * Cleaning-step wording is {@link ProposalWording#mappingStepProposition(String, String, Integer)} (position
  * {@code null} so the "Step N:" prefix - meaningless outside the Proposal Review screen - is omitted): the
- * SAME wording a reviewer already reads, never a second copy of it (task brief: "reuse review.ProposalWording,
- * do not duplicate wording"). The mapping's OWN {@code transformation} (a different, smaller vocabulary - NONE/
+ * SAME wording a reviewer already reads, never a second copy of it (reuse review.ProposalWording,
+ * do not duplicate wording). The mapping's OWN {@code transformation} (a different, smaller vocabulary - NONE/
  * TRIM/UPPER/LOWER/PARSE_DATE/PARSE_DECIMAL/PARSE_BOOLEAN/TRANSCODE/CONSTANT, see {@code
  * landing.Transformations#apply}) has no {@code ProposalWording} entry of its own (only {@code MappingStep}
  * kinds and {@code QualityRule} kinds do) - this class renders it the same plain way {@code
  * ProposalReviews.readMappings} already shows it inline (kind, then {@code " (" + argument + ")"} when an
  * argument is set), rather than inventing new copy for a vocabulary nobody asked to have wording for.
  * <p>
- * <b>Determinism</b> (task brief: "idempotent output, same input -&gt; byte-identical declarations, stable
- * ordering"): every list this class iterates is sorted by a stable key before being written (source system,
+ * <b>Determinism</b> (idempotent output, same input -&gt; byte-identical declarations, stable
+ * ordering): every list this class iterates is sorted by a stable key before being written (source system,
  * table name, attribute name, then contributing source system) regardless of the order the caller's own
  * table reads happened to produce, and {@link #build} takes the event time as a parameter rather than reading
  * the clock itself - two calls with the same {@link ProjectInput} and the same {@link Date} produce
@@ -83,7 +83,7 @@ public final class CatalogLineageBuilder
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	/** Same convention as {@code ebx-connectors}' {@code OpenLineageEmitter} (CLAUDE.md &sect;7/8 style: a producer URI naming the repository), this module's own GitHub repository (memory: {@code mdm-factory-github.md}). */
+	/** Same convention as {@code ebx-connectors}' {@code OpenLineageEmitter} (a producer URI naming the repository), this module's own GitHub repository. */
 	public static final String PRODUCER = "https://github.com/on-ebx/ebx-mdm-factory";
 	static final String JOB_EVENT_SCHEMA_URL = "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/JobEvent";
 	/** Every job this class writes shares one namespace, distinct from {@code ebx-connectors}' own {@code job.namespace} ({@code ebx-connectors} by default) so the two modules' declared jobs never collide or retire each other's edges. */
@@ -256,7 +256,7 @@ public final class CatalogLineageBuilder
 		/** One OpenLineage {@code JobEvent} per job, ready to POST (as a JSON array, one request) to {@code /ebx-data-catalog/rest/v1/openlineage}. */
 		public final List<ObjectNode> events;
 		public final Counts counts;
-		/** {@code "<what>: <why>"} - a mapping/table this class chose not to declare, and why (never silent - task brief). */
+		/** {@code "<what>: <why>"} - a mapping/table this class chose not to declare, and why (never silent). */
 		public final List<String> notes;
 
 		Result(final List<ObjectNode> pEvents, final Counts pCounts, final List<String> pNotes)

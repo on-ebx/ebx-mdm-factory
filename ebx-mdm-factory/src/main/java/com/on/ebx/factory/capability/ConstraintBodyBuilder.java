@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Pure logic of the "apply an accepted SCRIPT_CONSTRAINT" lot: parses {@code CapabilitySuggestion.binding}
- * into typed entries, decides node-vs-table scope (CLAUDE.md &sect;5's own rule -
+ * into typed entries, decides node-vs-table scope (the rule:
  * {@code setDependencyToLocalNode()} is honest only when the binding names exactly one attribute), derives a
  * deterministic, stable script name and idePath, builds the deterministic EBX Script body for a
  * boolean-returning function, builds the deterministic plain-language explanation for that body, and
@@ -118,7 +118,7 @@ public final class ConstraintBodyBuilder
 		return out;
 	}
 
-	/** The parameter name(s), if any, whose binding is still {@code TO_BE_PROVIDED} - applying while any of these remain is refused (the task's own rule). */
+	/** The parameter name(s), if any, whose binding is still {@code TO_BE_PROVIDED} - applying while any of these remain is refused. */
 	public static List<String> toBeProvidedParameters(final Map<String, BindingEntry> pBinding)
 	{
 		final List<String> out = new ArrayList<String>();
@@ -140,16 +140,15 @@ public final class ConstraintBodyBuilder
 	}
 
 	/**
-	 * fix/node-scope-multi-attribute (2026-09-21): a coordinator design rule proved WRONG on the real
-	 * instance - "several bound attributes ⇒ TABLE constraint with checkRecord" reads as "runs on every
-	 * record", but the instance's own {@code get_syntax_guide(constraintOnTable)} states verbatim: a table
+	 * fix/node-scope-multi-attribute (2026-09-21): a design rule was WRONG
+	 * - "several bound attributes ⇒ TABLE constraint with checkRecord" reads as "runs on every
+	 * record", but {@code get_syntax_guide(constraintOnTable)} states verbatim: a table
 	 * constraint's reported message is attached to the TABLE's validation report only when raised from
 	 * {@code checkTable}; {@code checkRecord} only fires when ONE record is validated (a form) - so a TABLE
 	 * constraint with all its logic in {@code checkRecord} and an empty {@code checkTable} (exactly what
-	 * this class used to generate) validates NOTHING on a whole-dataset pass. The real symptom: 1 invalid
-	 * IBAN out of 47 staging rows, visible only when the product owner opened THAT record, and
-	 * {@code recordsReported: 0} from the factory's own measurement. The right tool, proven live (declared,
-	 * compiled, published, then deleted on a scratch model): a NODE constraint on the anchor field whose
+	 * this class used to generate) validates NOTHING on a whole-dataset pass. The symptom: an invalid
+	 * IBAN visible only when THAT record was opened, and
+	 * {@code recordsReported: 0} from the factory's own measurement. The right tool: a NODE constraint on the anchor field whose
 	 * {@code setup()} declares an EXPLICIT dependency on every OTHER bound field too, via
 	 * {@code core.validation.addDependencyToModify(path)} (absolute path, {@code /root/<Table>/<field>} -
 	 * API help, verbatim: "declare that the validation result of the current constraint depends on
@@ -159,13 +158,13 @@ public final class ConstraintBodyBuilder
 	 * suggestion's own top-level {@code attribute} when set, else the first attribute-bound parameter
 	 * ({@code pAnchorAttribute} below - the caller passes the suggestion's own field, in EITHER role). One
 	 * distinct bound attribute (the anchor alone, or the anchor duplicated as the only binding entry) still
-	 * means {@code setup()} = {@code v.setDependencyToLocalNode();} (proven, unchanged - see
+	 * means {@code setup()} = {@code v.setDependencyToLocalNode();} (unchanged - see
 	 * {@link #buildSetupBlock}); several means one {@code addDependencyToModify} call per DISTINCT bound
 	 * attribute, anchor included, and no {@code setDependencyToLocalNode()} call at all.
 	 * <p>
 	 * {@link Scope#TABLE} itself is NOT removed from this enum - {@code ebx.CapabilityApplier.remove}/
 	 * {@code measure} still read a PRE-EXISTING row's own stored {@code constraintScope} to correctly
-	 * remove/measure a constraint that is STILL live as a table constraint on the real instance until it is
+	 * remove/measure a constraint that is STILL live as a table constraint on an instance until it is
 	 * migrated (see {@code ebx.CapabilityApplier}'s own migration logic) - only THIS method (what a NEW or
 	 * RE-authored apply produces) never returns it any more.
 	 */
@@ -177,7 +176,7 @@ public final class ConstraintBodyBuilder
 		/** Every distinct attribute the binding itself references (may be empty even for a NODE decision reached through {@code pAnchorAttribute} alone). */
 		public final List<String> boundAttributes;
 
-		/** Public (coordinator review, apply lot 2026-09-21): {@code ebx.CapabilityApplier.measure} rebuilds a {@code ScopeDecision} directly from a stored row's own {@code constraintScope}/{@code appliedElementPath}, without re-running {@link #chooseScope}. */
+		/** Public (apply lot 2026-09-21): {@code ebx.CapabilityApplier.measure} rebuilds a {@code ScopeDecision} directly from a stored row's own {@code constraintScope}/{@code appliedElementPath}, without re-running {@link #chooseScope}. */
 		public ScopeDecision(final Scope pScope, final String pAttribute, final List<String> pBoundAttributes)
 		{
 			this.scope = pScope;
@@ -234,9 +233,9 @@ public final class ConstraintBodyBuilder
 	 * the LLM path has {@code ebx.CapabilityApplier}/{@code capability.ConstraintBodySubmission} OVERWRITE
 	 * whatever {@code setup()} the model wrote with this SAME text before ever compiling the submission (see
 	 * {@link #replaceSetupBlock}) - "the factory writes {@code setup()} itself in both paths" (the
-	 * coordinator's own instruction; the choice and its justification are documented on
+	 * choice and its justification are documented on
 	 * {@code capability.ConstraintBodySubmission} itself). {@link #dependencyAttributes} at size &le; 1 (the
-	 * anchor alone, or duplicated as the only binding entry) ⇒ {@code v.setDependencyToLocalNode();} - proven,
+	 * anchor alone, or duplicated as the only binding entry) ⇒ {@code v.setDependencyToLocalNode();} -
 	 * unchanged; otherwise one {@code v.addDependencyToModify('/root/<Table>/<attribute>');} per distinct
 	 * dependency attribute, anchor included, absolute paths (API help, verbatim: "Paths are ABSOLUTE").
 	 * <p>
@@ -351,7 +350,7 @@ public final class ConstraintBodyBuilder
 	 * characters: {@code <Entity>_<Function>} for a TABLE constraint, {@code <Entity>_<Function>_<Attribute>}
 	 * for a NODE one - the same {entity, function, scope, attribute} tuple always yields the same name, so a
 	 * re-apply (or a re-suggestion of the identical target, accepted again after an earlier reject) replaces
-	 * the same declared constraint in place rather than accumulating dead ones (CLAUDE.md &sect;5, fact 1:
+	 * the same declared constraint in place rather than accumulating dead ones (EBX rule:
 	 * "Same name = replaced in place").
 	 */
 	public static String deriveScriptName(final String pEntityName, final String pFunctionName, final ScopeDecision pScope)
@@ -397,7 +396,7 @@ public final class ConstraintBodyBuilder
 	/**
 	 * {@code data-model/<Model>/root/<Entity>/<Attribute>/@nodeConstraint/<Name>} or {@code
 	 * data-model/<Model>/root/<Entity>/@constraint/<Name>} - the deducible idePath on the {@code scripting}
-	 * MCP server (CLAUDE.md &sect;5, fact 2).
+	 * MCP server.
 	 */
 	public static String scriptIdePath(final String pModelName, final String pEntityName, final ScopeDecision pScope, final String pScriptName)
 	{
@@ -427,8 +426,7 @@ public final class ConstraintBodyBuilder
 	 * msg.add(Warning|Error)(...)}, {@code setup()} built by {@link #buildSetupBlock} (fix/node-scope-
 	 * multi-attribute, 2026-09-21 - {@code setDependencyToLocalNode()} for one dependency attribute, one
 	 * {@code addDependencyToModify} call per attribute otherwise - see this class's own Javadoc for why a
-	 * TABLE constraint with {@code checkRecord} is never generated any more: proven wrong on the real
-	 * instance, {@code checkRecord} only fires when a single record is validated, never on a whole-dataset
+	 * TABLE constraint with {@code checkRecord} is never generated any more: {@code checkRecord} only fires when a single record is validated, never on a whole-dataset
 	 * pass). {@code pScope} must be {@link Scope#NODE} - a {@link Scope#TABLE} decision can no longer reach
 	 * this method through the normal apply path ({@link #chooseScope} never returns one); it throws
 	 * defensively if one slips through anyway, the same discipline already used for an unsettled binding.
@@ -437,8 +435,8 @@ public final class ConstraintBodyBuilder
 	 * the caller refuses apply before calling it (see {@code ebx.CapabilityApplier}); this method throws
 	 * defensively if one slips through anyway, rather than silently emitting a broken script.
 	 * <p>
-	 * <b>apply-ux fix (2026-09-21):</b> the reported message is no longer computed here - "the meaning must
-	 * come from the LLM, not from Java" (a real deployed run's own message, {@code "'phone' failed
+	 * <b>apply-ux fix (2026-09-21):</b> the reported message is no longer computed here - the meaning must
+	 * come from the language model, not from Java (a real deployed run's own message, {@code "'phone' failed
 	 * phone.isValid."}, was developer jargon a business user should never see). {@code pMessage} is the FINAL
 	 * plain-language text to report (the suggestion's own stored {@code userMessage}, or {@link
 	 * #buildFallbackMessage} for a row suggested before that field existed) - this method only escapes it
@@ -552,9 +550,9 @@ public final class ConstraintBodyBuilder
 	 * CapabilitySuggestion} row that has no stored {@code userMessage} (suggested before that field
 	 * existed) - now used ONLY by the deterministic TEMPLATE path (the LLM path has the body-writing model
 	 * write its own business-readable message instead, see {@code capability.ConstraintBodySubmission}'s
-	 * own Javadoc - it has the function's documentation in front of it and can actually read it). A real
-	 * live run showed the EARLIER version of this fallback (attribute label + the function's own doc
-	 * SENTENCE appended) is itself unusable to a business reviewer: for a function whose doc reads
+	 * own Javadoc - it has the function's documentation in front of it and can actually read it). The
+	 * EARLIER version of this fallback (attribute label + the function's own doc
+	 * SENTENCE appended) proved itself unusable to a business reviewer: for a function whose doc reads
 	 * "Validates an IBAN and compares its country with the one of the postal address. Never raises: inspect
 	 * 'valid' first, then 'status'.", echoing that sentence verbatim is exactly the kind of developer/API
 	 * text this whole fallback exists to avoid. Simplified to {@code "<Attribute label>: value not
@@ -601,7 +599,7 @@ public final class ConstraintBodyBuilder
 		return "'" + ConstraintBodyBuilder.escapeEbxString(pValue) + "'";
 	}
 
-	/** Backslash-style escaping (CLAUDE.md &sect;2: {@code 'it\'s'}, {@code '\\'} for a backslash) - never the doubled-quote convention, which is wrong for a string literal in code. Public (apply-ux fix, 2026-09-21): {@code ebx.CapabilityApplier} reuses this exact escaping to show the LLM body-authoring prompt the message already quoted as a literal. */
+	/** Backslash-style escaping (EBX Script: {@code 'it\'s'}, {@code '\\'} for a backslash) - never the doubled-quote convention, which is wrong for a string literal in code. Public (apply-ux fix, 2026-09-21): {@code ebx.CapabilityApplier} reuses this exact escaping to show the LLM body-authoring prompt the message already quoted as a literal. */
 	public static String escapeEbxString(final String pValue)
 	{
 		if (pValue == null)
@@ -683,8 +681,8 @@ public final class ConstraintBodyBuilder
 	// ------------------------------------------------------------------------------- language-model source checks
 
 	/**
-	 * fix/review-assets (2026-09-21), IBAN-body normalisation: a real captured failure - suggestion 6,
-	 * {@code Fasttrack.lib.iban.validate} - had the model's own {@code submit_constraint_body} argument
+	 * fix/review-assets (2026-09-21), IBAN-body normalisation: a failure with
+	 * {@code Fasttrack.lib.iban.validate} had the model's own {@code submit_constraint_body} argument
 	 * arrive as ONE physical line, with every intended line break sent as the TWO characters backslash+n
 	 * (a double-JSON-escaped payload) instead of a real line break. Every line-based check in {@link
 	 * #checkSubmittedSource} (the import line, the {@code uses} lines, the entry-point lines) then found
@@ -701,7 +699,7 @@ public final class ConstraintBodyBuilder
 	 * <p>
 	 * <b>{@code pProtectStringLiterals}</b>: when true (EBX Script source, {@link #checkSubmittedSource}'s
 	 * own caller), an escape sequence written INSIDE a single-quoted string literal is copied verbatim,
-	 * NEVER unescaped - CLAUDE.md &sect;2's own EBX Script string-escaping rule: {@code 'it\'s'},
+	 * NEVER unescaped - the EBX Script string-escaping rule: {@code 'it\'s'},
 	 * {@code '\\'} (one literal backslash), {@code '\t'}/{@code '\n'}/{@code '\r'} are all legal escapes
 	 * there and must survive exactly as written (a message literal with an intentional embedded newline,
 	 * or a value that legitimately contains a backslash-n two-character substring rather than an actual
@@ -780,12 +778,12 @@ public final class ConstraintBodyBuilder
 	private static final Pattern IMPORT_LINE = Pattern.compile("^\\s*import\\s+([\\w.]+)\\s+as\\s+(\\w+)\\s*;", Pattern.MULTILINE);
 
 	/**
-	 * Everything the task brief asks to be checked before a language-model-authored body is ever sent to
+	 * Everything that must be checked before a language-model-authored body is ever sent to
 	 * {@code update_script}: imports exactly {@code pImportName} (and no other library), actually calls
 	 * {@code pFunctionName} through that import's own alias, declares no {@code uses} outside the four
 	 * allow-listed modules, defines every entry point the declared {@code pScope} requires, and touches
 	 * neither the database nor an outbound call ({@code core.data}, {@code core.http}, any {@code db.xxx(}
-	 * call - CLAUDE.md &sect;2: EBX Script has no try/catch, so a script able to reach the network or another
+	 * call - EBX Script has no try/catch, so a script able to reach the network or another
 	 * table is exactly the capability this constraint must never smuggle in unreviewed). Audit F-08: all of this
 	 * is read by {@link ScriptGuard} as tokens, with comments and string literals removed.
 	 * <p>
@@ -890,7 +888,7 @@ public final class ConstraintBodyBuilder
 	private static final Pattern USES_CORE_VALIDATION_LINE = Pattern.compile("^\\s*uses\\s+core\\.validation(?:\\s+as\\s+(\\w+))?\\s*;", Pattern.MULTILINE);
 
 	/**
-	 * Three cases, exactly as the coordinator's own instruction states them:
+	 * Three cases:
 	 * <ol>
 	 * <li>{@code uses core.validation as <alias>;} already present - use THAT alias, {@code pSource}
 	 * unchanged.</li>
@@ -995,8 +993,8 @@ public final class ConstraintBodyBuilder
 	// -------------------------------------------------------------------------------------- message attribution
 
 	/**
-	 * What a message-attribution match may rely on, extracted from a language-model-authored body (coordinator
-	 * review, apply lot 2026-09-21: "Path + severity alone will count any other warning on the same field").
+	 * What a message-attribution match may rely on, extracted from a language-model-authored body (apply
+	 * lot 2026-09-21: path and severity alone would count any other warning on the same field).
 	 * {@link #text} is unescaped (EBX Script's own backslash-style, mirrored by {@link #unescapeEbxString}) -
 	 * comparable directly against {@code UserMessage.formatMessage(Locale)}'s own plain-text output.
 	 */
@@ -1090,7 +1088,7 @@ public final class ConstraintBodyBuilder
 		return null;
 	}
 
-	/** The inverse of {@link #escapeEbxString} - a best-effort reversal (used only to compare against a rendered {@code UserMessage}, never re-emitted as code), so an escape sequence this class itself never emits (e.g. {@code \t}/{@code \n}/{@code \r}, which CLAUDE.md's own EBX Script notes say are legal) still degrades sensibly rather than throwing. */
+	/** The inverse of {@link #escapeEbxString} - a best-effort reversal (used only to compare against a rendered {@code UserMessage}, never re-emitted as code), so an escape sequence this class itself never emits (e.g. {@code \t}/{@code \n}/{@code \r}, which are legal in EBX Script) still degrades sensibly rather than throwing. */
 	static String unescapeEbxString(final String pRaw)
 	{
 		final StringBuilder out = new StringBuilder(pRaw.length());

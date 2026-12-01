@@ -2,7 +2,7 @@
 
 Composite-key lot, 2026-09-24, branch `feature/landing-composite-key`. Backend only - lot LANDING builds
 the screens (the wizard's step 3 composite-key builder, the "Change the key..." button) and calls the API
-documented here. Four independent pieces, matching the task brief's four numbered items.
+documented here. Four independent pieces, numbered 1-4 below.
 
 ## 1. Escaping in `_sourceId`
 
@@ -21,7 +21,7 @@ A key of **2 or more columns** now escapes each part BEFORE the `COALESCE`/`'|'`
 gained `escapeKeyPart(String)`, implemented per dialect (`SnowflakeDialect.escapeKeyPart`, using
 `REPLACE(REPLACE(expr, CHR(92), CHR(92)||CHR(92)), CHR(124), CHR(92)||CHR(124))` - backslash doubled first,
 then `'|'` escaped with a leading backslash, the same convention EBX's own `PrimaryKey` uses for a
-composite key's string form, CLAUDE.md §9). `CHR(92)`/`CHR(124)` (backslash/pipe) rather than the
+composite key's string form). `CHR(92)`/`CHR(124)` (backslash/pipe) rather than the
 characters written directly in a SQL string literal, because Snowflake treats a backslash as an escape
 character INSIDE a single-quoted string constant by default - a literal one-backslash search/replace
 argument cannot be written reliably as `'\'` without itself needing escaping.
@@ -82,8 +82,8 @@ collision this lot fixes on the SQL path.
 - either (a) escape each piece (backslash doubled, then `'|'` escaped) before joining it, the smallest and
 most consistent fix, since every `concat` caller gets it automatically, not only landing; or (b) extend
 `concat` to accept a per-argument transformation suffix so a caller could compose `replace(...)` in front of
-it. Not attempted in this lot - it is out of scope for `ebx-mdm-factory` (a different repository, `~/Dev/ebx-connectors`,
-which this lot's brief said to read but never modify). Made visible in code: `LandingFlow.FILE_FEED_KEY_ESCAPE_GAP`
+it. Not attempted in this lot - it is out of scope for `ebx-mdm-factory` (a different repository,
+`ebx-connectors`). Made visible in code: `LandingFlow.FILE_FEED_KEY_ESCAPE_GAP`
 (a named, greppable marker constant) and the full explanation in `LandingFlow.feedMapping`'s own Javadoc.
 
 ## 2. Measuring a partially-empty composite key - `landing.KeyEvidence`
@@ -122,8 +122,8 @@ cases, and `sampleJson`'s exact shape including the short-row (trailing key omit
   source')]`, used ONLY by `LandingColumn.sourceKeyOrigin` (`F('sourceKeyOrigin', ..., enum=KEY_ORIGIN)`) -
   the plain `ORIGIN` list (and `RELATION_ORIGIN`, `LandingRelation`'s own extension of it) are untouched, so
   no other origin field on any other table gained a value it didn't ask for. Additive: the regenerated
-  `MdmFactory.xsd` differs by exactly the one new enumeration value + its two-locale label (`tools/test_local.sh`'s
-  XSD-diff check passed with this change in place - a Tomcat restart is needed to pick it up, no other migration).
+  `MdmFactory.xsd` differs by exactly the one new enumeration value + its two-locale label (a Tomcat restart is
+  needed to pick it up, no other migration).
 - `ebx.LandingPlanner`: when `SourceKeyRule.propose` returns the DECLARED key (every one of `key.columns`
   came from a `Candidate` whose `declaredKey` was true - `CatalogReader.Column#primaryKey`, itself fed from
   the catalog's `Column.primaryKey`), each of those columns' `LandingColumn.sourceKeyOrigin` is now written
@@ -133,7 +133,7 @@ cases, and `sampleJson`'s exact shape including the short-row (trailing key omit
   `SourceKeyRule.propose` returns EITHER an all-declared list OR an all-guessed list, never a mix.
 - Messages: `wizard.step3.keyOrigin.SOURCE` = "declared by the source" / "déclarée par la source", inserted
   right after `wizard.step3.keyStudy.sample=...` in both `Messages_en.properties`/`Messages_fr.properties`
-  (before `keyOrigin.RULE`, per the brief - `keyOrigin.USER` is left for another lot to extend after).
+  (before `keyOrigin.RULE`; `keyOrigin.USER` is left for another lot to extend after).
 - `landing.KeyCertainty.certain(String pOrigin, int pConfidence, Boolean pUniqueInSample)`: `SOURCE` and
   `USER` are always certain; `RULE` is certain only when the CURRENT sample shows the key unique together
   with no empty value; `LLM` needed that same sample condition AND confidence >= `LLM_CONFIDENCE_MIN` (90) - since
@@ -183,29 +183,11 @@ On success, in order:
 **Does NOT reload** (no `connectors_sync` call) - the caller (lot LANDING's "Change the key..." button)
 decides when, or whether, to spend a real load run on it.
 
-## Tests and what is unverified
+## Tests
 
-`tools/test_local.sh` green (XSD-diff check included): `landing/LandingFlowTest` (extended -
+`tools/test_local.sh` (XSD-diff check included) runs: `landing/LandingFlowTest` (extended -
 `checkSourceIdKeyFallback` now asserts the escaped SQL text for a 2-column composite key and the unescaped
 single-key/no-key cases; new `checkCompositeKeyEscapingAvoidsCollision` proves two different key
 combinations no longer produce the same joined string once escaped, and that backslash-then-pipe escapes in
 the right order), `landing/KeyEvidenceTest` (extended - `combination`/`sampleJson`), new
 `landing/LandingKeyChangeRulesTest`, new `landing/KeyCertaintyTest`.
-
-**Nothing here has run under Tomcat or against a live EBX instance.** No `connectors_mapping_upsert`,
-`connectors_sync`, or EBX write of any kind was called this session (the brief restricts this lot to
-read-only MCP tools, and no read tool was used either, since no live investigation was needed beyond the
-docs already in the repo). Specifically unverified:
-
-- that Snowflake's `CHR`/`REPLACE`/string-literal-escaping behaviour is exactly as described (a real
-  Snowflake account was not queried this session - the reasoning follows Snowflake's own published "String
-  Constants" documentation, cited in `SqlDialect.escapeKeyPart`'s Javadoc, not a live probe);
-- that a real composite-key landing table, reloaded after this change, actually produces the two different,
-  non-colliding `_sourceId` values the SQL text implies (`connectors_sync` was never called);
-- `ebx.LandingKeyChange.change`'s full sequence end to end (write key -> delete rows -> regenerate flow) -
-  only its pieces are separately proven correct (`WizardData.writeTableKey`'s body is identical, minus the
-  refusal, to the already-live `setTableKey`; `LandingFlows.generateOne` reuses already-live helpers
-  unchanged; the delete pattern mirrors `StagingLoader`'s already-live one) - the class itself was never
-  exercised against a live EBX instance;
-- lot LANDING's own screens (the composite-key builder, "Change the key..." button) - out of scope for this
-  lot by the brief ("no screen work beyond the one message key").

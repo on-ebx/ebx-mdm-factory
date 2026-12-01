@@ -3,7 +3,7 @@ package com.on.ebx.factory.wizard;
 /**
  * JUnit-free, like {@code SourceOnboardingTest}: run the main, a failure throws. Exercises {@link
  * ApplicationStages#from} on every {@link SourceOnboarding.Diagnosis} shape {@code SourceOnboardingTest}
- * already covers (task brief SOURCES ss2: "test it on every diagnosis shape") plus the all-DONE/ready shape,
+ * already covers plus the all-DONE/ready shape,
  * so every {@link ApplicationStages.StageState} and every grouping rule (BLOCKED beats WAITING beats TODO
  * beats DONE, first-found text for BLOCKED/WAITING/TODO, last-found text once every sub-step is DONE) is hit
  * at least once.

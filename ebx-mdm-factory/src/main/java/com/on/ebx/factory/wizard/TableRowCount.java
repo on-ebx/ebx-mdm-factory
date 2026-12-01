@@ -1,12 +1,12 @@
 package com.on.ebx.factory.wizard;
 
 /**
- * Sources-landing live fix (2026-09-24, project A, source PERSONNES_SALESFORCE): the Review screen's
+ * Sources-landing fix (2026-09-24): the Review screen's
  * per-table line read "18 columns, 0 rows" for a table that had genuinely loaded 180 rows -
  * {@code LandingTable.sourceRowCount} (what the catalog profiled) is null for these sample-file sources
  * (the catalog rarely profiles them), and {@code WizardData.tableInfo} coerced that null to the primitive
  * {@code 0}, indistinguishable from a real zero. {@code LandingTable.lastLoadRows} (what the landing's own
- * last load actually moved, measured live: 180) was sitting right there unused. This is a pure decision -
+ * last load actually moved) was sitting right there unused. This is a pure decision -
  * no EBX access - so it lives here (wizard.*) rather than in ebx.WizardData: given what is known about one
  * table, pick the best row count to show, or say none is known at all (never render a misleading "0").
  */

@@ -9,8 +9,7 @@ import java.util.List;
  * in ONE place (audit F-27). Six classes of the module read those tables by name and by integer state code; the add-on documents neither, and a
  * rename on a new build used to turn every one of those reads into "empty" - no merge, no lineage, no retire notice - with no error anywhere.
  * {@code ebx.MameMetadataGuard} checks a real table against this contract before a reader uses it and reports a difference through
- * {@link MameSchemaWatch}; {@code MameMetadataContractTest} pins it to the add-on's own {@code MetadataTemplate.xsd} reading of 2026-09-22/23
- * (CLAUDE.md section 8).
+ * {@link MameSchemaWatch}; {@code MameMetadataContractTest} pins it to the add-on's own {@code MetadataTemplate.xsd} reading of 2026-09-22/23.
  * <p>
  * Two lists per table: a {@code required} field is one without which the reader cannot work at all (the table is then reported unavailable); an
  * {@code expected} field is one a reader uses when present (a difference is reported once, the table stays readable for the other fields).

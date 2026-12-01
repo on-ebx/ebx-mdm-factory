@@ -2,6 +2,7 @@
 # Local regression: regenerates the XSD and checks it is the committed one, compiles the module into a
 # temporary folder (safe while Tomcat runs), compiles and runs the JUnit-free test classes.
 # Usage: EBX_WORKSPACE=<.../Workspace/ebx-ps-fasttrack> tools/test_local.sh      (or EBX_LIB_DIR=<ebx-ps-fasttrack-server/lib>)
+#        MDMF_B2C_DIR=<folder holding the B2C sample files> (optional) adds the checks on those real files
 # Audit F2-114: no workstation path is built in (the workspace that used to be the default is stopped): one of the two variables is mandatory.
 set -euo pipefail
 
@@ -52,7 +53,7 @@ xmllint --noout "$xsd"
 
 # message bundles must be plain ASCII (accents as \uXXXX): a JVM or a loader that reads them as ISO-8859-1 would show mojibake.
 # `grep -P` is a GNU extension - BSD grep (macOS) rejects it with "invalid option" and this check then silently
-# no-ops (an error exit from grep alone, never reaching the "if" body) - found 2026-09-22, coordinator review.
+# no-ops (an error exit from grep alone, never reaching the "if" body) - found 2026-09-22.
 # A plain bracket range (space..tilde, the printable-ASCII span, plus a literal tab) is portable POSIX ERE/BRE.
 non_ascii_class="[^ -~$(printf '\t')]"
 if LC_ALL=C grep -n "$non_ascii_class" $(find "$module_dir/src/main/resources" -name '*.properties') ; then
@@ -61,7 +62,7 @@ fi
 
 # a stray "*/" or an unbalanced "/*" inside a factory/*.css header comment usually means the comment closed
 # itself early, mid-sentence (an informal "class-a*/-class-b*" wildcard notation is exactly this shape) -
-# CLAUDE.md-worthy lesson from 2026-09-21/22: factory/lineage.css lost EVERY rule this way for as long as it
+# lesson from 2026-09-21/22: factory/lineage.css lost EVERY rule this way for as long as it
 # existed, with no build error anywhere, only caught by measuring `document.styleSheets` in a real browser;
 # factory/wizard.css and factory/review.css each silently lost one rule the same way. Plain CSS never
 # legitimately contains either two-character sequence outside a comment delimiter, so counting raw
@@ -107,7 +108,7 @@ mkdir -p "$test_output/test-classes"
 "$javac_bin" -encoding UTF-8 -nowarn -Xlint:none -cp "$test_output/classes:$module_lib/*:$server_lib/*" -d "$test_output/test-classes" "${tests[@]}"
 for file in "${tests[@]}"; do
 	class="${file#"$module_dir/src/test/java/"}"; class="${class%.java}"; class="${class//\//.}"
-	"$java_bin" -ea -Dmdmf.sourceDir="$module_dir/src/main/java" -Dmdmf.jsDump="$test_output/js" -Dmdmf.expectedJackson="$jackson_version" -cp "$test_output/test-classes:$test_output/classes:$module_lib/*:$server_lib/*" "$class"
+	"$java_bin" -ea -Dmdmf.b2cDir="${MDMF_B2C_DIR:-}" -Dmdmf.sourceDir="$module_dir/src/main/java" -Dmdmf.jsDump="$test_output/js" -Dmdmf.expectedJackson="$jackson_version" -cp "$test_output/test-classes:$test_output/classes:$module_lib/*:$server_lib/*" "$class"
 done
 # wave 10: the end-of-task notice (jobnotice.js) run against a stand-in DOM, and every script the Java side writes (wizard, review) parsed - with
 # JavaScriptCore through osascript, so on a Mac only (a machine without it skips this step and says so)

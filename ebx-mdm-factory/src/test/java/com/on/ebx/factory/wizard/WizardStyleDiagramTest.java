@@ -2,10 +2,9 @@ package com.on.ebx.factory.wizard;
 
 /**
  * JUnit-free: run the main, a failure throws. Exercises {@link WizardStyleDiagram} without any EBX type,
- * against the redesign of 2026-09-21 (product owner: "the diagrams must say precisely WHERE THE DATA IS
- * CREATED"): per style, which boxes carry the "created here" tag and the accent fill, which arrows exist
+ * against the redesign of 2026-09-21 (the diagrams say precisely WHERE THE DATA IS CREATED): per style, which boxes carry the "created here" tag and the accent fill, which arrows exist
  * and in which direction, captions present, escaping. Also guards the SAME DAY's follow-up fix: a pencil
- * badge was tried inside the "Création" boxes, measured at true card size, found unreadable, and dropped -
+ * badge was tried inside the "Création" boxes, found unreadable at true card size, and dropped -
  * {@link #noIconMarkupRemainsOnAnyDiagram()} pins that decision so it cannot silently regress.
  */
 public final class WizardStyleDiagramTest
@@ -51,7 +50,7 @@ public final class WizardStyleDiagramTest
 		}
 	}
 
-	/** Captions are ALWAYS visible under the boxes, whatever the style (product owner: "captions always visible"). */
+	/** Captions are ALWAYS visible under the boxes, whatever the style. */
 	private static void everyDiagramShowsAllThreeCaptions()
 	{
 		for (final WizardRules.ImplementationStyle style : WizardRules.IMPLEMENTATION_STYLES)
@@ -121,10 +120,10 @@ public final class WizardStyleDiagramTest
 	}
 
 	/**
-	 * Pins the 2026-09-21 follow-up decision (product owner, zoomed screenshot: "I do not understand the
-	 * stroke at the very top... nobody can read it as a pencil"): a badge-plus-pencil-glyph version was
-	 * built and measured at the diagram's TRUE rendered size inside a real card (~270px wide) in a real
-	 * browser - at that size it read as an unidentifiable small dot, not a pencil, so it was dropped
+	 * Pins the 2026-09-21 follow-up decision (a zoomed screenshot: the stroke at the very top could not be
+	 * read as a pencil): a badge-plus-pencil-glyph version was
+	 * found unreadable at the diagram's TRUE rendered size inside a card (~270px wide) -
+	 * at that size it read as an unidentifiable small dot, not a pencil, so it was dropped
 	 * entirely rather than kept as a mark nobody can explain. No icon of any kind remains on any of the four
 	 * diagrams: no free-floating stroke ({@code stroke-linecap}, the original defect), no badge circle, no
 	 * white glyph fill. The accent fill and the text tag are the only things that say "created here", on

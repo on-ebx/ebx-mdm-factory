@@ -20,13 +20,13 @@ import java.util.Set;
  * it resolves {@link Candidate}s from the project's master model and the data catalog's asset list, then
  * re-runs this same planner server-side on the browser's {@link Draft} - the browser is never trusted,
  * same discipline as {@code ProductWizard.problems} in ebx-data-catalog (read for reference, not
- * imported: CLAUDE.md's own "reads the ... dataset as data" pattern, {@code ebx.CatalogReader}'s own
+ * imported: the "reads the ... dataset as data" pattern, {@code ebx.CatalogReader}'s own
  * Javadoc - this module has no compile dependency on ebx-data-catalog or ebx-connectors beyond the
  * mapping-engine subset already vendored as {@code on-ebx-mapping.jar}, and neither ships the classes
  * this planner would need).
  * <p>
  * <b>Cross-references are a SECOND root mapping on the SAME master table, not a separate physical
- * table</b> (coordinator review, 2026-09-24 - corrects the first version of this class, which tried to
+ * table</b> (review, 2026-09-24 - corrects the first version of this class, which tried to
  * publish the Factory's own shared {@code Xref} table and could not scope it to one project). A master
  * table keeps one row PER SOURCE RECORD (its own {@code sourceSystem}/{@code sourceId} pass-through
  * fields, {@code MasterFieldNameRule.RESERVED}) together with its Match and Merge state, so a crosswalk
@@ -62,7 +62,7 @@ public final class ProductPlan
 
 	/**
 	 * Refresh choices offered by the screen, mapped to the data catalog's {@code OutputPort.maxLagMinutes}/
-	 * {@code autoPublish} (coordinator review, 2026-09-24 - replaces a first version of this lot that
+	 * {@code autoPublish} (review, 2026-09-24 - replaces a first version of this lot that
 	 * created its own Scheduler REST schedule and workflow launcher; the catalogue already has a sweep
 	 * task for exactly this, {@code PortSlaTask}/{@code PortSla}, lot 26 of ebx-data-catalog: it republishes
 	 * an {@code autoPublish} port once its age nears {@code maxLagMinutes} - see {@link #maxLagMinutes}).
@@ -411,7 +411,7 @@ public final class ProductPlan
 		if (problems.isEmpty() && ProductPlan.maxLagMinutes(pDraft.refreshMode) != null && !ProductPlan.TARGET_EBX_ONLY.equals(pDraft.target))
 		{
 			warnings.add("Refresh: the actual republish cadence depends on the data catalog's own PortSlaTask sweep (its schedule and lead time), "
-				+ "not exactly the maximum-lag value below - not verified live, see docs/DISTRIBUTION-PRODUCT.md.");
+				+ "not exactly the maximum-lag value below.");
 		}
 		final List<String> creationSteps = problems.isEmpty() ? ProductPlan.creationSteps(pDraft, tables) : new ArrayList<String>();
 		return new Result(tables, contractColumns, creationSteps, problems, warnings);

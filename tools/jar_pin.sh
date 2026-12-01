@@ -5,7 +5,7 @@
 # No shebang and no set -e of its own: it runs inside the caller's shell.
 #
 # Jar store (2026-10-14): every jar that passes the pin is also kept in $jar_store as <sha256>-<name>. The default source,
-# ~/Dev/ebx-connectors/.../dist, holds whatever was last built in that shared checkout, on whatever branch it was on (it
+# the ebx-connectors checkout's dist, holds whatever was last built in that shared checkout, on whatever branch it was on (it
 # drifted to an older build, and a fresh worktree has no WEB-INF/lib copy): embed_jar then takes the PINNED build from the
 # store instead of refusing. The hash check is the same; ACCEPT_NEW_JARS=1 still means "take this new jar".
 

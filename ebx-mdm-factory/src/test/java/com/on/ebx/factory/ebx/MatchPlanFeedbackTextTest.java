@@ -41,7 +41,7 @@ public final class MatchPlanFeedbackTextTest
 		}
 	}
 
-	/** 703 pairs, 341 SUSPECTED that agree on e-mail + phone (the SAFE pair): the shape of the live run 6, as the unit test of the class under it measures it. */
+	/** 703 pairs, 341 SUSPECTED that agree on e-mail + phone (the SAFE pair): the shape of a real run, as the unit test of the class under it covers it. */
 	private static SimulationFeedback.Result feedback(final int pSuspectedOnTheSafePair, final int pPairs)
 	{
 		try

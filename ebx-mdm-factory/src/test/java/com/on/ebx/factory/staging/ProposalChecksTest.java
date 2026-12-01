@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * JUnit-free: run the main, a failure throws. Fix/staging-proposal-quality (2026-10-17, item 2): the modelling checks on the shape measured on
- * TiersB2CRetestLanding (Customer / CustomerAddress / StoreTransaction), and the same checks on an unrelated retail shape (domain-free).
+ * JUnit-free: run the main, a failure throws. Fix/staging-proposal-quality (2026-10-17, item 2): the modelling checks on a shape
+ * (Customer / CustomerAddress / StoreTransaction), and the same checks on an unrelated retail shape (domain-free).
  */
 public final class ProposalChecksTest
 {
@@ -36,7 +36,7 @@ public final class ProposalChecksTest
 	}
 
 	/**
-	 * Lot M7 (2026-10-18), the shape measured on E2EMASTER20261017235630: {@code ContactEmail} (child of the person entity, attributes {@code client} =
+	 * Lot M7 (2026-10-18), the shape: {@code ContactEmail} (child of the person entity, attributes {@code client} =
 	 * the link to the parent, {@code email}), confidence 89, attributes at 96-100, and NOT ONE feed - accepted in bulk, built, loaded with 0 rows. The
 	 * check names the fix on the entity, caps it under every bulk threshold, caps its business attributes (nothing fills them) and leaves the link to the
 	 * parent alone; a note of the run naming the entity is kept as the model's reason; an entity that has a feed is never touched.
@@ -80,7 +80,7 @@ public final class ProposalChecksTest
 	}
 
 	/**
-	 * Lot M15 (2026-10-18, E2EMASTER20261018090711): {@code Client} replaced the per-source entities while STORES.TELEPHONE was read only by the superseded one. The
+	 * Lot M15 (2026-10-18): {@code Client} replaced the per-source entities while STORES.TELEPHONE was read only by the superseded one. The
 	 * canonical gets SUPERSEDED_COLUMN_LEFT_BEHIND: confidence capped under the bulk bars (not as low as NO_FEED), the sentence naming the columns and the superseded
 	 * entities first in its rationale, attributes untouched; an entity of an earlier run (adopted) or one the groups do not name is left alone.
 	 */
@@ -149,7 +149,7 @@ public final class ProposalChecksTest
 		return tables;
 	}
 
-	/** The shape of the live test: tickets feed StoreTransaction AND the same columns feed Customer fields. */
+	/** The shape: tickets feed StoreTransaction AND the same columns feed Customer fields. */
 	private static List<StagingLlmPass.CreatedEntity> b2cEntities()
 	{
 		return new ArrayList<StagingLlmPass.CreatedEntity>(Arrays.asList(

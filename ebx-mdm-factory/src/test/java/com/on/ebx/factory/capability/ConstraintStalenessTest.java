@@ -16,7 +16,7 @@ public final class ConstraintStalenessTest
 		System.out.println("ConstraintStalenessTest OK");
 	}
 
-	/** The exact wording the task brief itself gives as an example. */
+	/** The exact wording of the reference example. */
 	private static void tableScopeRowIsStaleWithScopeReason()
 	{
 		final ConstraintStaleness.AppliedFacts facts = new ConstraintStaleness.AppliedFacts("TABLE", "/root/Supplier",

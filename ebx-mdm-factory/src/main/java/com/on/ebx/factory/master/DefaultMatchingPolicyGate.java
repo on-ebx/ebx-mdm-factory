@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 /**
  * The pure decision behind correcting a table's own {@code tableSettings.defaultMatchingPolicy} after a
- * matching-policy write - `docs/MATCHING.md` &sect;26, live measurement 2026-09-23 13:30 (Contact, table
+ * matching-policy write - `docs/MATCHING.md` &sect;26 (Contact, table
  * {@code /root/Contact}): a {@code Simulate} click's {@code generate_matching_policy} (the FIRST matching
  * policy ever generated for that table) left {@code get_matching_config} answering {@code
  * tableSettings.defaultMatchingPolicy: "Contact__preview"} - the add-on makes the FIRST policy generated on a
@@ -17,7 +17,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * default indefinitely - including after the entity IS accepted and a real policy exists, since nothing about
  * {@code ebx.MatchingConfigurator.configureOne}'s own {@code generate_matching_policy}/{@code
  * apply_matching_config} calls touches {@code tableSettings} either (that surface belongs to {@code
- * set_table_settings} alone, `CLAUDE.md`'s own live tool signature).
+ * set_table_settings} alone, per that tool's live signature).
  * <p>
  * <b>Pure, total, no EBX/Jackson-JsonNode dependency in the decision itself</b> ({@link #decide}) - the one
  * JsonNode-aware convenience ({@link #currentDefault}) only extracts the one string the decision needs,

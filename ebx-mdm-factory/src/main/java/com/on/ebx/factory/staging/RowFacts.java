@@ -13,9 +13,9 @@ import java.util.regex.Pattern;
 import com.on.ebx.factory.quality.Shapes;
 
 /**
- * B2B test (2026-10-23, project E2EB2B20261023081141, docs/TARGET-MAPPING.md sec 23): the facts about a landing column that only a ROW can show - how its value relates to
- * the other columns of the same row and to the keys of the other sources - measured, and given to the staging language model with the rule to apply. The live B2B run
- * proposed, for want of them: a SIREN attribute fed with a column that holds a SIREN for French partners and a VAT number for the others; a SIRET attribute fed with the
+ * 2026-10-23 (docs/TARGET-MAPPING.md sec 23): the facts about a landing column that only a ROW can show - how its value relates to
+ * the other columns of the same row and to the keys of the other sources - measured, and given to the staging language model with the rule to apply. For want of them, a proposal
+ * could contain: a SIREN attribute fed with a column that holds a SIREN for French partners and a VAT number for the others; a SIRET attribute fed with the
  * Salesforce column that holds SAP Business Partner numbers; the name fed with the second half of a name SAP cuts at 40 characters; a VAT number kept with its inner spaces
  * in one source and compact in another; and the preflight took the partner number repeated in a sub-record for a phone number.
  * <p>

@@ -23,15 +23,14 @@ import com.orchestranetworks.service.Session;
 import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
- * Deduced-scan lot (2026-09-24, read-recipe-contract.md sec 1): writes ONE {@code Asset} row (+ its {@code
+ * Deduced-scan lot (2026-09-24): writes ONE {@code Asset} row (+ its {@code
  * Column} rows) into the data catalog's own dataset ({@link CatalogReader#dataset}) for a table the "Name
  * and key" stage proposed - {@code scanOrigin=DEDUCED}, {@code scanState=TO_CONFIRM}, {@code readRecipe} the
  * exact JSON {@link ReadRecipe} builds. Writes across dataspaces the same way {@code ebx.PerspectiveInstaller}/
  * {@code ebx.DmaToolbarWriter} already do for their own technical datasets: {@code
  * ProgrammaticService.createForSession(pSession, catalogDataset.getHome())}, not the factory's own home.
  * <p>
- * <b>The new {@code Asset}/{@code Column} fields do not exist yet on the live instance</b> (task brief,
- * confirmed by {@link CatalogReader#scanInfo} needing its own schema-node guard to read them back): every
+ * <b>The new {@code Asset}/{@code Column} fields do not exist yet on the live instance</b> (confirmed by {@link CatalogReader#scanInfo} needing its own schema-node guard to read them back): every
  * write of a {@code scan*}/{@code readRecipe} field here is ALSO guarded the same way (checked against the
  * table's own {@code getTableOccurrenceRootNode()} before {@code setValue} is even attempted) - on today's
  * catalog this writer still creates a perfectly usable {@code Asset}/{@code Column} row (qualifiedName,
@@ -69,7 +68,7 @@ public final class DeducedScanCatalogWriter
 		/** False when the catalog does not have the {@code scan*}/{@code readRecipe} fields yet - see class Javadoc. */
 		public final boolean scanFieldsWritten;
 		/**
-		 * Fix lot (2026-09-27, round 5, task item 2): which of the four outcomes {@link AssetReconciliation}
+		 * Fix lot (2026-09-27, round 5): which of the four outcomes {@link AssetReconciliation}
 		 * (or the lack of any prior asset at all) produced for THIS table - {@code ebx.DeducedScanRun} tallies
 		 * these into a {@code DeducedScanRunSummary.Counts} to build the run's own end message instead of one
 		 * frozen phrase for every outcome. {@code true}/{@code true} is never a valid combination (created and
@@ -110,7 +109,7 @@ public final class DeducedScanCatalogWriter
 
 	/**
 	 * @param pSourceId the catalog {@code Source} row id ({@code ProjectSource.catalogSource})
-	 * @param pProposal the confirmed table name + key columns (contract: the LLM's own proposal, validated by
+	 * @param pProposal the confirmed table name + key columns (the LLM's own proposal, validated by
 	 *        {@link TableProposal#firstViolation} before this is ever called)
 	 * @param pMeasured every measured column, in the order the sample gave them (becomes {@code Column.position})
 	 * @param pRecipe how to read the whole table - written into {@code Asset.readRecipe} verbatim
@@ -146,7 +145,7 @@ public final class DeducedScanCatalogWriter
 		// the primary keys since audit D-07: always written.
 		final boolean firstLastSeenExist = assetTable.getTableOccurrenceRootNode().getNode(Path.parse("./firstSeen")) != null;
 		final boolean columnFirstLastSeenExist = columnTable.getTableOccurrenceRootNode().getNode(Path.parse("./firstSeen")) != null;
-		// contract sec 1: "reuse whatever Column already has, add nothing if an equivalent exists" -
+		// reuse whatever Column already has, add nothing if an equivalent exists -
 		// ./lastDistinctCount already exists (CatalogReader.Column#distinctCount) and is reused verbatim for
 		// the distinct count; ./sampleFilled and ./sampleExample have no existing equivalent (a rate is not a
 		// count, and nothing at all names an example value), so those two are the only genuinely new Column
@@ -324,7 +323,7 @@ public final class DeducedScanCatalogWriter
 		{
 			throw EngineRefusal.coded("unexpected.saveFailed", result.getExceptionFullMessage(pLocale == null ? Locale.ENGLISH : pLocale));
 		}
-		// fix lot (2026-09-27, round 5, task item 2): tell the caller which outcome this write was, so it can
+		// fix lot (2026-09-27, round 5): tell the caller which outcome this write was, so it can
 		// build an end-of-run message from what actually happened rather than a single frozen phrase - see
 		// Result's own Javadoc. existing==null: a brand new asset. existing!=null && decision.columnsChanged:
 		// reopened (back to TO_CONFIRM). existing!=null && !decision.columnsChanged: kept exactly as it was,

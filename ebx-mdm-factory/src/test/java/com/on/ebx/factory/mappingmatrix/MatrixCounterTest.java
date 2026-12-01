@@ -119,7 +119,7 @@ public final class MatrixCounterTest
 		return Integer.parseInt(matcher.group(1));
 	}
 
-	/** Measured on UxCrmSf: header 4 / queue 20, then 4 / 16, then 1 / 'nothing left'. Now both read one tally, on every fixture and every state. */
+	/** Example: header 4 / queue 20, then 4 / 16, then 1 / 'nothing left'. Now both read one tally, on every fixture and every state. */
 	private static void headerAndFooterAreTheSameNumberOnEveryRender()
 	{
 		final Pattern header = Pattern.compile("id=\"mdmmHeadline\">(\\d+) points? needs? your attention");

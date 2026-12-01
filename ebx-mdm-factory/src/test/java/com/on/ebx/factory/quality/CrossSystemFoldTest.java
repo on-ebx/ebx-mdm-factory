@@ -10,23 +10,14 @@ import java.util.Map;
  * JUnit-free, like the tests of the sibling modules: run the main, a failure throws. Reproduces the real
  * defect PLAN.md records for 2026-09-21 (city values only meeting after folding case and accents) as a
  * fixture, plus the structural gates {@link CrossSystemFold#propose} must apply before ever measuring
- * anything, plus (coordinator review, same day) the fix for measuring on RAW landing values instead of values
+ * anything, plus (review, same day) the fix for measuring on RAW landing values instead of values
  * as a mapping's own ACCEPTED-or-APPLIED pipeline already leaves them.
  * <p>
- * <b>2026-09-22 redesign (product-owner decision, PLAN.md)</b>: {@link CrossSystemFold#propose} no longer
+ * <b>2026-09-22 redesign (decision, PLAN.md)</b>: {@link CrossSystemFold#propose} no longer
  * returns {@code MappingStep} proposals - it returns 0 or 1 {@link CrossSystemFold.AttributeProposal},
  * material for a NEW {@code StagingAttribute} row ({@code derivation FOLD_KEY}), never a pair written to
  * every mapping. Every fixture below is rewritten to the new shape; the MEASUREMENT rules themselves
  * (structural gates, accepted-pipeline replay, per-source-system grouping) are unchanged and still verified.
- * <p>
- * <b>NOT covered here, by design</b>: the idempotence rule "a {@code FOLD_KEY} attribute already derived from
- * this source, in ANY status including {@code REJECTED}, is never re-proposed" is real ({@code
- * ebx.QualitySuggester.writeDerivedFoldKeyAttribute}'s own Javadoc) but lives entirely on the EBX-bound side
- * (a live {@code StagingAttribute} table read) - {@link CrossSystemFold#propose} itself has, and needs, no
- * notion of what already exists in EBX, exactly like every other pure detector in this package (a rejected
- * {@code AttributeMapping}'s own filtering is likewise EBX-side, in {@code ebx.QualitySuggester.readAcceptedMappings}).
- * {@code ebx.QualitySuggester} is not itself unit-tested for the same reason every other EBX-bound generator
- * in this codebase is not (see its own class Javadoc); a real idempotence check needs a live instance.
  */
 public final class CrossSystemFoldTest
 {
@@ -193,13 +184,13 @@ public final class CrossSystemFoldTest
 			Arrays.asList(new CleaningSteps.Step(CleaningSteps.TRANSCODE_REFERENCE, "{\"reference\":\"LEGAL_FORM\",\"scopeField\":\"country\"}"))));
 	}
 
-	// --------------------------------------------------------------------------------------------- coordinator review
+	// --------------------------------------------------------------------------------------------- review
 
 	/**
-	 * The exact defect the coordinator measured live: {@code Company.country} fed by CRM ({@code Fr}/{@code
+	 * The defect: {@code Company.country} fed by CRM ({@code Fr}/{@code
 	 * France}/{@code Suisse}) and ERP ({@code FR}/{@code CH}), each mapping already carrying an ACCEPTED step
 	 * that resolves it to the same ISO codes (COUNTRY_TO_ISO2 on CRM, unscoped TRANSCODE_REFERENCE on ERP).
-	 * Measured AFTER those accepted steps (the fix), the values already coincide (FR/FR, CH/CH) - folding case
+	 * AFTER those accepted steps (the fix), the values already coincide (FR/FR, CH/CH) - folding case
 	 * and accents on top gains nothing, so NOTHING is proposed. Still true under the 2026-09-22 redesign.
 	 */
 	private static void countryFixtureAlreadyNormalisedByAcceptedStepsProposesNothing()
@@ -227,7 +218,7 @@ public final class CrossSystemFoldTest
 
 	/**
 	 * The same fixture as above, measured the WRONG way (on raw values, ignoring each mapping's own accepted
-	 * pipeline) - reproduces the exact false positive the coordinator's review caught, so a future regression
+	 * pipeline) - reproduces the exact false positive the review caught, so a future regression
 	 * that goes back to measuring on raw values fails this test, not just the "real" one.
 	 */
 	private static void rawValueMeasurementOnTheSameCountryFixtureWouldHaveWronglyProposed()
@@ -280,7 +271,7 @@ public final class CrossSystemFoldTest
 	}
 
 	/**
-	 * Coordinator review item 5: a value shared by two MAPPINGS of the SAME system must never count as "shared
+	 * Review item 5: a value shared by two MAPPINGS of the SAME system must never count as "shared
 	 * across systems" - only when folding onto the SAME key requires a genuinely different system to already
 	 * carry it. Three mappings: two ERP columns (redundant, one spelled with an accent, the other without) plus
 	 * one unrelated CRM value, satisfying the {@code >= 2 distinct systems} structural gate on their own but

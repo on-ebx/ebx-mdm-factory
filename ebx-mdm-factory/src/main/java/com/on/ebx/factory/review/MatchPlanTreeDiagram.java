@@ -12,7 +12,7 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
 /**
  * Builds the decision-tree block of the Matching review line's expanded body (section 1) - binary-decision-
  * tree-screen lot, 2026-09-22, REPLACES the single-column cascade drawing entirely
- * (`docs/mockups/review-match-plan-binary-tree.html`, the product owner: "C'est parfait" - `docs/MATCHING.md`
+ * (`docs/mockups/review-match-plan-binary-tree.html` - `docs/MATCHING.md`
  * &sect;16, lot 2). Geometry comes from {@link MatchPlanTreeLayout} (pure, separately unit-tested); this
  * class only turns a laid-out {@link ReviewDecisionTree.Plan} into markup: the general binary SVG (node
  * cards, elbow connectors, leaf boxes, folding for a tree beyond {@link MatchPlanTreeLayout#FOLD_LEAF_THRESHOLD}
@@ -36,11 +36,11 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
  * leaf at all (this documents the STANDING RULE, exactly as the pre-lot per-plan annotation did, not a
  * specific leaf's own proposal).
  * <p>
- * <b>tree-diagram-labels fix lot, 2026-09-22</b> ({@code docs/MATCHING.md} &sect;16.10 - the product owner's live
+ * <b>tree-diagram-labels fix lot, 2026-09-22</b> ({@code docs/MATCHING.md} &sect;16.10 - a live
  * screenshot of the expanded MATCH-1 row, one AVERAGE node): two rendering defects fixed. (1) A branch label
  * used to sit centred on the elbow connector's own horizontal run, which collided with the vertical segment
  * whenever the two ends of that run were close together (the AVERAGE node's own {@code >= 80}/{@code < 80}
- * labels, in the product owner's screenshot) - {@link #renderConnector} now places the label BESIDE the connector's
+ * labels, in that screenshot) - {@link #renderConnector} now places the label BESIDE the connector's
  * FIRST vertical segment (its own x, +8, vertically centred on that segment) with a white halo behind the
  * text ({@code paint-order: stroke}) so it stays legible crossing a line. (2) A leaf box was a fixed 120px
  * regardless of its own text (the SUSPECT leaf's "Proposed to a data steward" clipped) - the leaf wording is
@@ -69,8 +69,7 @@ final class MatchPlanTreeDiagram
 	/**
 	 * tree-plain-words lot (2026-09-23): the node card is now {@link MatchPlanTreeLayout#WIDE_NODE_WIDTH} wide and
 	 * its field list WRAPS over up to {@link #NODE_BODY_MAX_LINES} lines of this many characters (11.5px text over
-	 * ~276px) instead of being cut at {@link #NODE_BODY_CHARS_BUDGET} - the product owner: "l'affichage est rogne, il faut
-	 * utiliser plus de place". Only a list longer than three full lines is still cut (tooltip keeps the rest).
+	 * ~276px) instead of being cut at {@link #NODE_BODY_CHARS_BUDGET}, so the display is not clipped. Only a list longer than three full lines is still cut (tooltip keeps the rest).
 	 */
 	private static final int NODE_BODY_WRAP_CHARS = 44;
 	private static final int NODE_BODY_MAX_LINES = 3;
@@ -231,8 +230,8 @@ final class MatchPlanTreeDiagram
 	}
 
 	/**
-	 * What the band says - candidate-search-wording fix (2026-09-23, the product owner: "Est-ce qu'ils doivent vraiment
-	 * avoir les memes noms et prenoms ?"). The add-on's pre-clustering is a CANDIDATE SEARCH on every field the
+	 * What the band says - candidate-search-wording fix (2026-09-23: must the records really share the same names?).
+	 * The add-on's pre-clustering is a CANDIDATE SEARCH on every field the
 	 * policy declares - {@code master.MatchingPolicyTranslator} declares the plan's {@code clusteringFields}
 	 * first, then every other field the tree compares, all with the {@code @default} search strategy (for a
 	 * name it resolves to the add-on's own {@code @Name} template, an approximate search - {@code
@@ -787,7 +786,7 @@ final class MatchPlanTreeDiagram
 		return raw;
 	}
 
-	/** "Reached by: {parentId} {branchWord}" for any node but the root, "Root node" for the root - see task brief, the detail panel's own single-hop parent edge (not the full path, which is section 3's job). */
+	/** "Reached by: {parentId} {branchWord}" for any node but the root, "Root node" for the root - the detail panel's own single-hop parent edge (not the full path, which is section 3's job). */
 	private static String reachedByWords(final ReviewDecisionTree.Plan pPlan, final ReviewDecisionTree.Node pNode, final Locale pLocale)
 	{
 		for (final ReviewDecisionTree.Node candidate : pPlan.nodes)
@@ -809,10 +808,10 @@ final class MatchPlanTreeDiagram
 	// --------------------------------------------------------------------------------------------------- script
 
 	/**
-	 * Node selection and fold expansion - both purely client-side (task brief: "costs no round trip"), scoped
+	 * Node selection and fold expansion - both purely client-side (costs no round trip), scoped
 	 * per {@code .mdmf-tree-diagram} container so several expanded MATCH lines on the same page each keep
 	 * their own selection independently. Appended by {@code ebx.ui.ProposalReviewUserService.pageJs} into the
-	 * page's single {@code addJS_cr} script (CLAUDE.md &sect;9: never a hand-written {@code <script>} tag).
+	 * page's single {@code addJS_cr} script (never a hand-written {@code <script>} tag).
 	 */
 	static final String SCRIPT = "root.querySelectorAll('.mdmf-tree-node').forEach(function(nodeEl){nodeEl.addEventListener('click',function(){"
 		+ "var diagram=nodeEl.closest('.mdmf-tree-diagram');if(!diagram)return;var id=nodeEl.getAttribute('data-tree-node');"

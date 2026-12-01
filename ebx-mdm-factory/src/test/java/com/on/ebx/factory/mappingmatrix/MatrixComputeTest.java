@@ -314,7 +314,7 @@ public final class MatrixComputeTest
 		MatrixComputeTest.check("row header shows accept/reject for a PROPOSED, non-key attribute", MatrixCompute.canDecideAttribute(proposedAttr));
 		MatrixComputeTest.check("row header hides it once accepted", !MatrixCompute.canDecideAttribute(acceptedAttr));
 		MatrixComputeTest.check("the technical source-key row never gets its own decision, even when PROPOSED", !MatrixCompute.canDecideAttribute(sourceKeyAttr));
-		// demoBala, 2026-10-21: Adresse.personne, the structural link to the parent, follows its entity like the technical key
+		// demoDesk, 2026-10-21: Adresse.personne, the structural link to the parent, follows its entity like the technical key
 		final MatrixModel.Attr parentLinkAttr = new MatrixModel.Attr("a4", "personne", "STRING", false, true, false, "PROPOSED", Integer.valueOf(99));
 		MatrixComputeTest.check("the parent-link row never gets its own decision, even when PROPOSED", !MatrixCompute.canDecideAttribute(parentLinkAttr));
 		// and the queue never lists it, nor counts it as proposed: it would sit there with no button to clear it
@@ -329,7 +329,7 @@ public final class MatrixComputeTest
 		MatrixComputeTest.check("column header hides it once accepted", !MatrixCompute.canDecideFeed(acceptedFeed));
 	}
 
-	/** Coordinator review, 2026-09-23: "if the ENTITY itself is not accepted, show the refusal clearly ... do not silently cascade to the entity". */
+	/** Review, 2026-09-23: if the ENTITY itself is not accepted, show the refusal clearly, never silently cascade to the entity. */
 	private static void cellAcceptActionNeverCascadesToTheEntitySilently()
 	{
 		MatrixComputeTest.check("entity not accepted -> ENTITY_NOT_ACCEPTED, whatever the attribute's own status",
@@ -346,7 +346,7 @@ public final class MatrixComputeTest
 			MatrixCompute.cellAcceptAction("APPLIED", "APPLIED") == MatrixCompute.CellAcceptAction.ACCEPT_MAPPING_ONLY);
 	}
 
-	/** Task brief: "entity, then non-key attributes, then feeds, then mappings". */
+	/** Rule: "entity, then non-key attributes, then feeds, then mappings". */
 	private static void entityBulkCascadesInOrderAndSkipsTheTechnicalKey()
 	{
 		final MatrixModel.Attr sourceKey = new MatrixModel.Attr("aKey", "sourceId", "TXT", false, false, true, "PROPOSED", Integer.valueOf(100));
@@ -631,7 +631,7 @@ public final class MatrixComputeTest
 		MatrixComputeTest.check("lowest left-out confidence tracked", plan.lowestLeftOutConfidence == 40);
 	}
 
-	/** Task brief: "Bulk per feed = the feed itself + the eligible attributes its mappings point to + its eligible mappings" - never a sibling feed's own attribute. */
+	/** Rule: "Bulk per feed = the feed itself + the eligible attributes its mappings point to + its eligible mappings" - never a sibling feed's own attribute. */
 	private static void feedBulkOnlyTouchesItsOwnFeedAndAttributes()
 	{
 		final MatrixModel.Attr nom = new MatrixModel.Attr("aNom", "nom", "STRING", true, false, false, "PROPOSED", Integer.valueOf(90));
@@ -667,7 +667,7 @@ public final class MatrixComputeTest
 		return false;
 	}
 
-	/** Coordinator review, 2026-09-23: "a feed PROPOSED with all mappings accepted is not 'all validated'" - counters must reflect the entity's/attribute's/feed's OWN pending decision too, not only mapping cells. */
+	/** Review, 2026-09-23: a feed PROPOSED with all mappings accepted is not 'all validated' - counters must reflect the entity's/attribute's/feed's OWN pending decision too, not only mapping cells. */
 	private static void countersIncludeUndecidedStructuralRows()
 	{
 		final MatrixModel.Attr nom = new MatrixModel.Attr("aNom", "nom", "STRING", true, false, false, "ACCEPTED", Integer.valueOf(100));
@@ -701,7 +701,7 @@ public final class MatrixComputeTest
 	/**
 	 * fix/mapping-matrix-live (2026-09-24): {@code curveChipPoint} existed but was never called - no status
 	 * chip was ever drawn. {@code chipT} is the missing "which t" - verified here for 2, 5 and 8 sources (the
-	 * task's own "2 sources x 2 entities and 5 x 2 and 8 x 6" spread) that DIFFERENT entities never land their
+	 * "2 sources x 2 entities and 5 x 2 and 8 x 6" spread) that DIFFERENT entities never land their
 	 * chip at the same depth along a shared-source curve, whatever the entity count.
 	 */
 	private static void chipPositionsDoNotCollideAcrossEntityCounts()
@@ -727,10 +727,10 @@ public final class MatrixComputeTest
 	}
 
 	/**
-	 * Live fix (bug 7, docs/STAGING-PROPOSAL.md "live fixes"): {@code chipT(entity, entityCount)} alone gives
-	 * every source feeding the same entity the identical {@code t} - measured live on project Personnes (2
-	 * sources x 2 entities), two chips landed on the exact same x. The 4-arg overload additionally spreads
-	 * over the source index; checked for 2 and 5 sources (the case actually seen live, and the mockup's own
+	 * Fix (bug 7, docs/STAGING-PROPOSAL.md): {@code chipT(entity, entityCount)} alone gives
+	 * every source feeding the same entity the identical {@code t}: with 2
+	 * sources x 2 entities, two chips landed on the exact same x. The 4-arg overload additionally spreads
+	 * over the source index; checked for 2 and 5 sources (the mockup's own
 	 * "5 sources" scale) x 2 and 6 entities that: (1) every (entity, source) pair gets its own x on a shared
 	 * curve, and (2) the per-source spread never crosses into a neighbouring entity's own base position (the
 	 * two-entity case is the tightest: only two bases 0.4 apart on the 0..1 curve).

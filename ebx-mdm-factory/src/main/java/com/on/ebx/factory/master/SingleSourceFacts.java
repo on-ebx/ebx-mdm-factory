@@ -12,8 +12,8 @@ import com.on.ebx.factory.matching.KeyFacts;
  * Lot M17 (2026-10-18, {@code docs/MATCHING.md} &sect;69): how many source systems feed an entity and, when ONE source system only feeds it, whether any two rows of that source share
  * an exact key - measured facts, told to the language model before its first proposal. Pure (no EBX class).
  * <p>
- * Seen live (12th end-to-end run, 2026-10-18, project {@code E2EMASTER20261018115006}): after the person plan and the ticket plan, the model spent the rest of its token budget proposing
- * one-node plans with no clustering field for three reference tables fed by a single source ({@code VisiteMagasin}, {@code PaysClient}, {@code SuiviClient}), until the run ended on its
+ Without it (2026-10-18), after the main plans, the model could spend the rest of its token budget proposing
+ * one-node plans with no clustering field for reference tables fed by a single source, until the run ended on its
  * budget. A table fed by ONE source system whose rows carry that source's own key cannot hold cross-system duplicates, and a duplicate inside the source is a fact to measure.
  * <p>
  * What is measured, and where it comes from (nothing new is read: the numbers are the ones the pass already has):

@@ -19,14 +19,14 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
  * {@code {runId, status: "RUNNING", mapping, feed: true, async: true, nextStep}} (no {@code count} field at
  * all), or, on a Connectors build that does not know {@code async} and ignores it, the complete synchronous
  * answer {@code LandingFlow#loadOutcome} already reads (always carries {@code count}). {@link
- * #isAsyncStart} tells the two apart STRUCTURALLY - never from a version/build number, per this lot's own
- * instruction: an old build can only ever finish synchronously, so it can never answer {@code status:
+ * #isAsyncStart} tells the two apart STRUCTURALLY - never from a version/build number:
+ * an old build can only ever finish synchronously, so it can never answer {@code status:
  * "RUNNING"} with no {@code count} at all.</li>
  * <li>{@code connectors_run_get(runId)}'s {@code execution{}} object once its own {@code status} is
  * TERMINAL ({@link #isTerminal}): {@code status, mapping, nextIndex, startedAt, updatedAt, created,
  * updated, noChange, errorCount, skipped, rejected, conflicts, truncated, available, resultsOmitted,
  * firstErrors, message}. {@link #outcome} maps it onto the same {@link LandingFlow.LoadOutcome} shape
- * {@link LandingFlow#loadOutcome(JsonNode, long)} builds from a synchronous answer, per the task's own
+ * {@link LandingFlow#loadOutcome(JsonNode, long)} builds from a synchronous answer, with this
  * field mapping: {@code count = created + updated + noChange}, {@code errors = errorCount}, {@code
  * truncated}/{@code available} read the same way and fed to the SAME {@link LoadOutcomeRule} a synchronous
  * answer uses.</li>
@@ -46,7 +46,7 @@ public final class RunStateOutcome
 	 * synchronous answer. An acknowledgement never carries {@code count} (the synchronous shape always does,
 	 * whatever its {@code status}), so absence of {@code count} is checked first and is on its own sufficient;
 	 * {@code runId} present and {@code status} exactly {@code "RUNNING"} are then required too, defensively,
-	 * in case a future/older build's shape drifts in some other way not yet seen live.
+	 * in case a future/older build's shape drifts in some other way.
 	 */
 	public static boolean isAsyncStart(final JsonNode pStartAnswer)
 	{

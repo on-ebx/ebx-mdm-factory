@@ -22,8 +22,8 @@ import com.orchestranetworks.service.Profile;
 import com.orchestranetworks.service.Session;
 
 /**
- * The landing key study (2026-09-23, product owner on project Personnes: "we should get some help from the
- * LLM to identify the key, but also be able to display a sample of data to help me make a choice"). One
+ * The landing key study (2026-09-23, project Personnes): help from the LLM to identify the key, with a
+ * sample of data displayed to help a person make the choice. One
  * button of the wizard's step 3 per table, three things in one round trip:
  * <ol>
  * <li>a live sample of the source object ({@link LandingPreview}, {@link #SAMPLE_MAX} rows - larger than the

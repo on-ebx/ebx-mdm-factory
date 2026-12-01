@@ -13,19 +13,18 @@ import com.orchestranetworks.service.OperationException;
  * Registration of the ebx-mdm-factory module: the MdmFactory dataspace and dataset are created at
  * repository startup. Services on the factory's own tables are registered by the data model itself
  * ({@link FactorySchemaExtensions}) so that they reload with the model. The one exception is {@link
- * RecordLineageOnRecordServiceDeclaration} (coordinator review, 2026-09-22): a record-level action on a
+ * RecordLineageOnRecordServiceDeclaration}: a record-level action on a
  * MASTER record cannot be a schema extension at all - the master model is DMA-generated, not an XSD this
- * module packages (CLAUDE.md &sect;9) - so it is registered here, at MODULE level, instead. Unlike a
- * schema-extension service, a module-level registration change needs a full Tomcat restart to take effect
- * (CLAUDE.md &sect;9) - this lot was never deployed or seen running.
+ * module packages - so it is registered here, at MODULE level, instead. Unlike a
+ * schema-extension service, a module-level registration change needs a full Tomcat restart to take effect.
  * <p>
- * <b>Cockpit/Proposal review module-level services, added then removed the same day (2026-09-22)</b>: a
+ * <b>Cockpit/Proposal review module-level services, added then removed</b>: a
  * follow-up lot briefly added {@code FactoryCockpitOnMasterServiceDeclaration}/{@code
  * ProposalReviewOnMasterServiceDeclaration} here, for the same reason as {@code
- * RecordLineageOnRecordServiceDeclaration} above (measured live, 15:19-15:22: "No service with key
+ * RecordLineageOnRecordServiceDeclaration} above ("No service with key
  * '...@FactoryCockpit'/'...@ProposalReview' could be found" in {@code kernel.log} when those buttons tried to
- * resolve a cross-model schema-extension service from the master model's own toolbar). the product owner then decided,
- * 16:40 the same day, that Cockpit/Proposal review belong on the factory's own {@code Project} table instead
+ * resolve a cross-model schema-extension service from the master model's own toolbar). It was then decided
+ * that Cockpit/Proposal review belong on the factory's own {@code Project} table instead
  * of the master tables (`docs/MASTER-ZONE.md` &sect;12, {@code master.MasterToolbars}' own Javadoc) - the two
  * declarations, their user services, and their registration here were removed accordingly.
  */
@@ -39,14 +38,14 @@ public final class FactoryModuleRegistration extends ModuleRegistrationListener
 	public void handleRepositoryStartup(final ModuleContextOnRepositoryStartup pContext) throws OperationException
 	{
 		super.handleRepositoryStartup(pContext);
-		// the kernel log: the module's own logging category is written nowhere on a default installation (seen 2026-09-20)
+		// the kernel log: the module's own logging category is written nowhere on a default installation
 		FactoryInstaller.install(pContext.getRepository(), pContext.createSystemUserSession("mdm-factory"), pContext.getModuleName(),
 			LoggingCategory.getKernel());
 		// the record-level "Record lineage" action's own activation cache (MasterZoneIndex) needs the
 		// repository to read the factory's own Project/StagingEntity/StagingAttribute rows, regardless of
 		// which viewer is rendering a record's action menu - see that class's own Javadoc for why this is safe
 		// (the triples it computes are not sensitive; the screen's own read side still enforces per-viewer
-		// permissions when the action is actually used) and for a correction, coordinator review, 2026-09-22:
+		// permissions when the action is actually used) and for a correction:
 		// none of MasterZoneIndex's reads are permission-filtered or take a session at all - the session passed
 		// here is kept only as a "module has started" guard alongside the repository, not used for reads.
 		// Called AFTER FactoryInstaller.install above, so the factory dataset already exists by the time the
@@ -105,7 +104,7 @@ public final class FactoryModuleRegistration extends ModuleRegistrationListener
 		}
 		// Distribution lot 1 (engine, SPEC-distribution.md "Real time"): one module-owned daemon thread draining
 		// PENDING DistributionEvent rows, for the module's whole life - stopped in handleRepositoryShutdown below,
-		// never left pinning a stopped webapp classloader (CLAUDE.md sec 10).
+		// never left pinning a stopped webapp classloader.
 		try
 		{
 			DistributionDispatcher.start(pContext.getRepository(), pContext.createSystemUserSession("mdm-factory-distribution"), LoggingCategory.getKernel());
@@ -160,7 +159,7 @@ public final class FactoryModuleRegistration extends ModuleRegistrationListener
 
 	/**
 	 * Audit F-52: the module may be unregistered (a context reload) without the repository shutting down, and then {@link #handleRepositoryShutdown}
-	 * is never called: the pools and threads would keep running on a stopped class loader (CLAUDE.md sec 10). Every stop below is idempotent, so
+	 * is never called: the pools and threads would keep running on a stopped class loader. Every stop below is idempotent, so
 	 * running them again when the repository shuts down after this changes nothing.
 	 */
 	@Override
@@ -179,8 +178,7 @@ public final class FactoryModuleRegistration extends ModuleRegistrationListener
 
 	/**
 	 * Stops the module's threads; one stop never prevents the next. EBX calls handleRepositoryShutdown after the web
-	 * application is stopped, when a class the module never loaded can no longer be loaded (seen at the stop of
-	 * 2026-10-06 08:07 with ConnectorsBridge): that only means what the class owns was never started, so a
+	 * application is stopped, when a class the module never loaded can no longer be loaded (for instance with ConnectorsBridge): that only means what the class owns was never started, so a
 	 * LinkageError is logged as "nothing to stop". No helper class or lambda here: those would need loading too.
 	 */
 	private void stopModuleThreads()

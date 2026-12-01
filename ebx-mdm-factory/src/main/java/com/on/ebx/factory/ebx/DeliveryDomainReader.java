@@ -26,8 +26,7 @@ import com.orchestranetworks.service.OperationException;
  * own session and rights, and writes nothing: the project's rows, its {@code PipelineStep} ledger (a zone
  * travels only when its model and dataset steps are {@code DONE}), the promoted master tables and their
  * Match and Merge configuration rows ({@code ebx-addon-mame/ebx-addon-mame-configuration/root/TableConfiguration},
- * whose {@code id} is the staging element id of a {@code ebx-addon-mame-MatchingConfiguration} - measured on
- * the POS domain, {@code docs/DELIVERY.md} sec 3.1), the source connectors and the reference datasets.
+ * whose {@code id} is the staging element id of a {@code ebx-addon-mame-MatchingConfiguration} - {@code docs/DELIVERY.md} sec 3.1), the source connectors and the reference datasets.
  * Route: {@code GET /rest/v1/projects/{code}/delivery/domain}. No MCP call, no agent account.
  */
 public final class DeliveryDomainReader
@@ -43,7 +42,7 @@ public final class DeliveryDomainReader
 	private static final Path C_API_KEY = Path.parse("./apiKey");
 	private static final Path C_PASSWORD = Path.parse("./password");
 
-	/** The DMA's technical dataspace: one dataset per data model, table {@code /root/toolbarNode} (CLAUDE.md sec 6). */
+	/** The DMA's technical dataspace: one dataset per data model, table {@code /root/toolbarNode}. */
 	private static final String DMA_DATASPACE = "ebx-dma";
 	private static final Path TOOLBAR_NODE_TABLE = Path.parse("/root/toolbarNode");
 	private static final Path TB_SERVICE_KEY = Path.parse("./actionButton/service/serviceKey");
@@ -51,7 +50,7 @@ public final class DeliveryDomainReader
 	private static final Path TB_PARAM_NAME = Path.parse("./name");
 	private static final Path TB_PARAM_VALUE = Path.parse("./value");
 
-	/** EBX's own script sources (measured 2026-09-22: the "Dataset:Script sources" every {@code ScriptSource} staging element depends on). */
+	/** EBX's own script sources (the "Dataset:Script sources" every {@code ScriptSource} staging element depends on). */
 	private static final String SCRIPT_SOURCE_DATASPACE = "ebx-script-source-2";
 	private static final String SCRIPT_SOURCE_DATASET = "ebx-script-source";
 	private static final Path SCRIPT_DEFINITION_TABLE = Path.parse("/root/definition");

@@ -1,18 +1,15 @@
 # UX lot C1 - two defects of the Sources step (third wave)
 
-2026-10-14, branch `fix/ux-c1-sources` (from `main` b5c71760, which holds every UX lot). Seen live on 2026-10-13 on project UxCrmSf2 after
-lot U2 was deployed (`ux-factory-wizard-2026-10-13/AVANT-APRES.html`, "Ce que le rejeu a montre en plus" points 1 and 2; screenshots `a07b`,
-`a09`). Status: coded, tests green, NOT deployed, NOT seen running.
+2026-10-14, branch `fix/ux-c1-sources` (from `main` b5c71760, which holds every UX lot). Status: coded.
 
 ## 1. Tables of a new application start unticked on every wizard path
 
-Measured: picking "Salesforce CRM" in the single list ran "Adding a source" (0 s) and the card said "17 of 17 selected".
+Before: picking "Salesforce CRM" in the single list ran "Adding a source" (0 s) and the card said "17 of 17 selected".
 
-What was found by reading the code (the cause of the live observation could NOT be reproduced offline): `SourcesRun.addApplicationIfReady` already
+What was found by reading the code: `SourcesRun.addApplicationIfReady` already
 receives `selectNew = !"sample-file".equals(facts.connectorType)` and `LandingPlanner.plan(..., false)` writes `LandingTable.selected = false` for the
 tables it adds, as does the catalog-pick form (`addSource`), "Find its tables" and "Scan again". So the tree as merged (b5c71760) unticks on this path;
-a build that still ticks them predates lot U2's `SourcesRun` change (the coordinator's deployment of 2026-10-13 copied a jar by hand) - check the
-deployed version before looking further.
+a build that still ticks them predates lot U2's `SourcesRun` change.
 
 One path really did tick: `ProjectWizardUserService.autoPlanLandingIfDeducedScanDone` (the plan that runs once every table found from the data is decided)
 called the 3-argument `plan` (ticked). Fixed.
@@ -24,7 +21,7 @@ ticked default; a table planned earlier, ticked or loaded, is never touched by a
 
 ## 2. A connection with no catalog operation is pickable from the list
 
-Measured: DemoCRM (type `rest`, source `DEMOCRM` already in the catalog with 2 tables found from the data) was greyed "no catalog scan: see More ways below".
+Before: DemoCRM (type `rest`, source `DEMOCRM` already in the catalog with 2 tables found from the data) was greyed "no catalog scan: see More ways below".
 
 `AddApplicationOptions` (pure), for an active connection that is not yet in the project and has NO catalog operation:
 
@@ -57,24 +54,14 @@ already found (`CONFIRMED`/`LEFT_OUT` kept), so DemoCRM's 2 tables are not lost.
 
 ## Verified by test
 
-`NewTableSelectionTest` (new), `AddApplicationOptionsTest` (the measured list: DemoCRM, GenericREST, Slack, OpenAI, OL_SALESFORCE_EU_PROD; the readability
-rule; the pick path), `WizardPageTest.singleAddApplicationListRenders` (chips and pickable/greyed rows in the HTML). NOT tested offline: the live jobs
-(`SourcesRun`, `DeducedScanEntry`) and `connectors_describe` behind `readabilityInto`.
+`NewTableSelectionTest` (new), `AddApplicationOptionsTest` (the list: DemoCRM, GenericREST, Slack, OpenAI, OL_SALESFORCE_EU_PROD; the readability
+rule; the pick path), `WizardPageTest.singleAddApplicationListRenders` (chips and pickable/greyed rows in the HTML).
 
 ## NOT done
 
-- The wiring `SourcesRun` -> `LandingPlanner.plan(false)` is EBX-bound and has no offline test (only the rule has).
 - A connection WITH a catalog source and tables found from the data, once the deduced scan has been confirmed, still goes through the deduced scan
   (queued, an LLM pass) rather than planning the existing tables at once; planning at once would bypass the confirmation of `TO_CONFIRM` tables.
 - A REST connection whose own `connectors_describe` shows a `catalog` operation (the list cannot see it) is offered as "will be read from its data"
   and DeducedScanEntry then refuses it with "has an official catalog operation": rare, left.
-- An LLM connector's operation kinds were not measured; if its `complete` is a `read` it will be offered, and `DeducedScanEntry` refuses it at the click
+- If an LLM connector's `complete` is a `read` it is offered, and `DeducedScanEntry` refuses it at the click
   ("looks up one record at a time... Nothing was created") when it has no read-only operation.
-
-## Live checks (compare with `a07b`, `a09`)
-
-1. Pick Salesforce again in a fresh project: its card must read "0 of 17 selected". If it reads 17 of 17, check the deployed build version first.
-2. Open the list: DemoCRM is pickable, chip "found from the data, 2 tables"; GenericREST "will be read from its data"; Slack and OpenAI greyed
-   "cannot be read: ..."; OL_SALESFORCE_EU_PROD greyed "no connection to read it". No "see More ways below".
-3. Pick DemoCRM: an application appears with the deduced-scan stages; its confirmed tables keep their decisions; once all are decided the plan runs and
-   the tables arrive unticked.

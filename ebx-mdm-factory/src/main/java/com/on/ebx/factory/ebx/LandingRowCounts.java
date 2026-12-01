@@ -10,7 +10,7 @@ import com.onwbp.adaptation.Adaptation;
  * OF" - before this class the answer was read from three different fields in three different files
  * ({@code ebx.AnomalyLlmSuggester}, {@code ebx.ui.FeedDesignerUserService}: {@code
  * LandingTable.sourceRowCount}; {@code ebx.MappingMatrixReader}: {@code LandingTable.lastLoadRows}),
- * which silently disagreed on a sample-file source (project Personnes, measured live 2026-09-23):
+ * which silently disagreed on a sample-file source:
  * {@code sourceRowCount} ("as profiled by the catalog", {@code tools/build_xsd.py}) is populated only by
  * a live-database catalog scan ({@code ebx.LandingPlanner}) and stays {@code null} for a sample-file
  * source, while {@code lastLoadRows} ("rows of the last load") was correctly 180/165 - so the two files

@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * Lot M16 (2026-10-18, {@code docs/MATCHING.md} &sect;68): the CANDIDATE COVERAGE of a plan, measured on the pivots of a simulation - for each exact key of the plan, how many records that share the
+ * Lot M16 (2026-10-18, {@code docs/MATCHING.md} &sect;68): the CANDIDATE COVERAGE of a plan, computed on the pivots of a simulation - for each exact key of the plan, how many records that share the
  * key's value with a pivot were NOT among the candidates the add-on evaluated for that pivot. It is a measurement handed to the language model (and shown on the plan card), never a correction: the
  * model rewrites the weights.
  * <p>

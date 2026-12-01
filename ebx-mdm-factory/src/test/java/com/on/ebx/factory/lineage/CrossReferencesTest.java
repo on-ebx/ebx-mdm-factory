@@ -72,7 +72,7 @@ public final class CrossReferencesTest
 	// ------------------------------------------------------------------------------------------------------ tests
 
 	/**
-	 * The scenario the task brief names explicitly: a golden and two merged members, one of them restricted.
+	 * The reference scenario: a golden and two merged members, one of them restricted.
 	 * Every field the REST route documents is checked on the two visible rows, plus the top-level anchor.
 	 */
 	private static void goldenWithTwoMergedMembersOneRestricted_allFieldsProjected()

@@ -6,9 +6,9 @@ import java.util.List;
 
 /**
  * Pure rule of the "Create a catalog source" onboarding panel (step 2 of the wizard, source-onboarding
- * lot, 2026-09-23): given everything the live side ({@code com.on.ebx.factory.ebx.SourceOnboarder},
- * another agent's task) gathered about one Connectors connection, decide which of the five steps of the
- * chain described in {@code scratchpad/source-onboarding-brief.md} (connection -&gt; catalog operation
+ * lot, 2026-09-23): given everything the live side ({@code com.on.ebx.factory.ebx.SourceOnboarder})
+ * gathered about one Connectors connection, decide which of the five steps of the
+ * chain (connection -&gt; catalog operation
  * -&gt; catalog source -&gt; scan flows -&gt; scan -&gt; ready) is done, still to do, blocked, or waiting on
  * an earlier one, and what the ONE next action button should be. No EBX or MCP import: unit-tested as is
  * in {@link SourceOnboardingTest}, against fixtures copied from the brief's measured tool answers.
@@ -89,7 +89,7 @@ public final class SourceOnboarding
 	private static final String PLAN_ACTION_SET_NAMESPACE = "SET_NAMESPACE";
 	private static final String PLAN_ACTION_MANUAL = "MANUAL";
 
-	/** Connectors connection type whose namespace collides on the baseUrl host alone (CLAUDE.md ss14) - the only type this rule special-cases with a fix-it hint. */
+	/** Connectors connection type whose namespace collides on the baseUrl host alone - the only type this rule special-cases with a fix-it hint. */
 	private static final String CONNECTOR_TYPE_SAMPLE_FILE = "sample-file";
 
 	private SourceOnboarding()
@@ -118,7 +118,7 @@ public final class SourceOnboarding
 		public String samplingNote;
 		/**
 		 * Fix lot (2026-09-25): whether {@code connectors_describe}'s {@code operations[]} carries at least one
-		 * entry with {@code readOnly=true} (read-recipe-contract.md sec 2 - a missing/absent flag defaults to
+		 * entry with {@code readOnly=true} (a missing/absent flag defaults to
 		 * {@code false}, never trusted, same rule {@link com.on.ebx.factory.deducedscan.OperationCatalog}
 		 * already applies for the deduced-scan pass itself). Only consulted when {@link #catalogOperation} is
 		 * false: {@code true} offers the deduced-scan path instead of a dead end, {@code false} means this
@@ -146,8 +146,8 @@ public final class SourceOnboarding
 		/** Whether at least one asset row exists for the source. */
 		public boolean assetsScanned;
 		/**
-		 * UX lot U2 (2026-10-13): whether at least one of those assets holds a scanned column. Measured live the same day: the source
-		 * "salesforce://login.salesforce.com" had {@code lastScanStatus} OK and one asset, but that asset came from OpenLineage events
+		 * UX lot U2 (2026-10-13): whether at least one of those assets holds a scanned column. Example: a source
+		 * had {@code lastScanStatus} OK and one asset, but that asset came from OpenLineage events
 		 * and had no column, so the diagnosis said "Ready" for a source whose landing plan can only answer "0 tables". The scan step is
 		 * done only when this is true.
 		 */
@@ -162,7 +162,7 @@ public final class SourceOnboarding
 		 */
 		public String scanMessage;
 		/**
-		 * Audit F-02 (catalog reads): the catalog {@code Source} row and its assets are read as the person
+		 * catalog reads: the catalog {@code Source} row and its assets are read as the person
 		 * ({@code ebx.SourceOnboarder}), and their catalog right hides them - the scan step then says so instead of
 		 * "never scanned".
 		 */
@@ -383,7 +383,7 @@ public final class SourceOnboarding
 		{
 			if (SourceOnboarding.CONNECTOR_TYPE_SAMPLE_FILE.equals(pFacts.connectorType))
 			{
-				// two sample-file connections on the same host collide (CLAUDE.md ss14: the namespace is derived
+				// two sample-file connections on the same host collide (the namespace is derived
 				// from the baseUrl HOST only) - the fix a person can actually apply is to give this connection its
 				// own host, so the hint says so instead of leaving them to guess from the plan's generic message
 				return new Step(SourceOnboarding.KEY_CATALOG_SOURCE, State.BLOCKED, "wizard.onboard.step.catalogSource.manualSampleFileHint",
@@ -420,7 +420,7 @@ public final class SourceOnboarding
 		}
 		if (pFacts.catalogRestricted)
 		{
-			// audit F-02 (catalog reads): what the scan left is hidden from this person - never offered as "run the scan"
+			// catalog reads: what the scan left is hidden from this person - never offered as "run the scan"
 			return new Step(SourceOnboarding.KEY_SCAN, State.BLOCKED, "wizard.onboard.step.scan.catalogRestricted", new Object[] { SourceOnboarding.orEmpty(pFacts.planSourceId) },
 				Action.NONE);
 		}

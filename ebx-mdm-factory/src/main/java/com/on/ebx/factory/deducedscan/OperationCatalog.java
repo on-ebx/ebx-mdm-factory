@@ -24,11 +24,10 @@ public final class OperationCatalog
 
 	/**
 	 * One operation of {@code connectors_describe}'s {@code operations[]}, as much as this stage needs.
-	 * Bug fix 2026-09-26: {@code connectors_describe} answers a real operation's inputs as TWO separate
+	 * Bug fix: {@code connectors_describe} answers a real operation's inputs as TWO separate
 	 * string arrays, {@code requiredInputs}/{@code optionalInputs} (plus {@code kind}/{@code description}) -
 	 * not a single {@code inputs}/{@code parameters}/{@code params} array of objects, which {@link
-	 * com.on.ebx.factory.ebx.DeducedScanOperations} used to assume exclusively. Measured live on OpenFDA
-	 * (project DeducedTest, PipelineStep 405): every operation came back with an empty {@link #inputNames},
+	 * com.on.ebx.factory.ebx.DeducedScanOperations} used to assume exclusively. Every operation came back with an empty {@link #inputNames},
 	 * so the model was never told any operation needed an input at all, and picked all three (udi,
 	 * deviceSearch, drug - each a single-record lookup by DI/brand/NDC) as "listings". The distinction
 	 * between required and optional matters on its own, independent of the parsing fix: a listing operation
@@ -193,7 +192,7 @@ public final class OperationCatalog
 	}
 
 	/**
-	 * Bug fix 2026-09-26 (contract point 3, the callability guard): required input names of {@code
+	 * Bug fix (contract point 3, the callability guard): required input names of {@code
 	 * pOperation} that {@code pChoice} did not fill with a non-blank value. {@code firstViolation} above
 	 * only checks that a chosen input KEY is one the operation actually declares - it never checked that
 	 * every REQUIRED key got a real value, which is how OpenFDA's {@code deviceSearch} (required input
@@ -247,7 +246,7 @@ public final class OperationCatalog
 	}
 
 	/**
-	 * Bug fix 2026-09-26 (contract point 3): partitions {@code pChosen} into the choices that can actually be
+	 * Bug fix (contract point 3): partitions {@code pChosen} into the choices that can actually be
 	 * called (every required input of their operation got a non-blank value) and the ones that can't, each
 	 * with a {@link #notCallableReason}. A choice naming an operation not found in {@code pOperations} is
 	 * also reported as not callable (defence in depth - {@link #firstViolation} should already have refused

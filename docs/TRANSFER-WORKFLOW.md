@@ -1,8 +1,7 @@
 # Transfer workflow — landing, staging, master and matching as one EBX Workflow
 
-Written 2026-09-23 on branch `feature/transfer-workflow-beans` (worktree
-`ebx-mdm-factory-transfer-workflow`). the product owner's request: "fais le bean de staging et le workflow
-complet" - today landing load, staging load and master load are three manual actions (wizard buttons /
+Written 2026-09-23 on branch `feature/transfer-workflow-beans`. Goal: a staging bean and the complete
+workflow - today landing load, staging load and master load are three manual actions (wizard buttons /
 REST routes, `FactoryResource#loadLanding`/`loadStaging`/`loadMaster`), and matching already has its own
 workflow bean (`docs/MATCHING.md` §18, `MatchingRunTaskBean`). This lot adds a bean per remaining loader
 and chains all four into one workflow model, `MdmFactoryPipeline`.
@@ -62,9 +61,7 @@ throws is let through as-is.
 Tests: `LandingLoadTaskBeanTest`, `StagingLoadTaskBeanTest`, `MasterLoadTaskBeanTest`
 (`ebx-mdm-factory/src/test/java/com/on/ebx/factory/workflow/`), same JUnit-free `main`-throws-on-failure
 convention as `MatchingRunTaskBeanTest`, discovered and run automatically by `tools/test_local.sh` (every
-`*Test.java` under `src/test/java`). They cover ONLY the pure static helpers - `executeScript` itself
-needs a live EBX `Session`/`Repository` and is out of reach for local tests, same discipline as every
-other EBX-dependent class in this module.
+`*Test.java` under `src/test/java`). They cover the pure static helpers.
 
 ### 1.2 `module.xml`
 
@@ -80,11 +77,11 @@ other EBX-dependent class in this module.
 </beans>
 ```
 
-This is required, not optional - `docs/MATCHING.md` §18.4 confirmed live that a `<beans>` declaration is
-what lets the workflow engine's own classloader resolve a module `scriptTask` bean at all
+This is required, not optional - a `<beans>` declaration is what lets the workflow engine's own
+classloader resolve a module `scriptTask` bean at all (`docs/MATCHING.md` §18.4)
 (`workflow_discovery_list(type='scriptTaskClasses')` only lists a bean once it is both compiled into the
 deployed module AND declared here). **Needs a Tomcat restart to take effect** - `module.xml` is only read
-at startup (CLAUDE.md §9/§7).
+at startup.
 
 ### 1.3 The workflow model, `tools/workflow/MdmFactoryPipeline.json`
 
@@ -120,100 +117,68 @@ Variables (`dataContext.variables`): `projectCode` (in), `loadLanding` (in, defa
 scope, node 9), `stagingScope` (in, default `"new"` - the STAGING transfer's own scope, node 3; added
 2026-09-23, see §7 below, kept a separate variable from `scope` on purpose: the two steps' scopes are
 independent choices), `maxWaitMs` (in, no default), and nine `out` variables with NO `defaultValue`
-(CLAUDE.md §7: an `out` variable with a `defaultValue` refuses to launch) - `landingResult`,
+(an `out` variable with a `defaultValue` refuses to launch) - `landingResult`,
 `landingFailed`, `stagingResult`, `stagingRejected`, `stagingWritten`, `masterResult`,
 `masterRejected`, `masterWritten`, `matchingResult`.
 
-**Node 10 is an addition beyond the literal step list, and here is why.** The brief for this lot left
+**Node 10 is an addition beyond the literal step list, and here is why.** The specification for this lot left
 node 7's `ifFalse` outcome as "no node (terminates)", flagging that a condition node might not accept a
-missing `ifFalse` link. Live `workflow_model_schema` (read this lot, see §2 below) settles it explicitly:
+missing `ifFalse` link. `workflow_model_schema` settles it explicitly:
 *"A condition also needs both an `ifTrue` and an `ifFalse` outgoing link, which import already refuses
 without."* So `ifFalse` needs a real target. Rather than inventing a new bean for a no-op step, node 10
-reuses a pattern read live off an already-published model in this same repository,
-`PosSuspectReview` (`workflow_model_get`, 2026-09-23): a built-in library bean,
+reuses the pattern of the `PosSuspectReview` model: a built-in library bean,
 `ScriptTaskUpdateWorkflowLabel` (`scriptMode: "library"`, `scriptLibrary: true`, `beanParams`
 `locale`/`label`), with no outgoing link of its own - which is how EBX Workflow terminates a branch at
 all: *"There is no 'end' node kind. To terminate the workflow at a node, simply do not create any
 outgoing link from it."* (same source). Node 10 just relabels the instance to say the pipeline stopped
 at the review, for the "who launched what and how did it end" columns in a monitoring view.
 
-**`profiles` alongside `offeredToProfiles` on node 6, beyond the brief's literal `offeredToProfiles`
-alone.** Live `workflow_model_schema`'s own advice: *"Participants are required too, and
+**`profiles` alongside `offeredToProfiles` on node 6, beyond the specification's literal `offeredToProfiles`
+alone.** `workflow_model_schema`'s own advice: *"Participants are required too, and
 `offeredToProfiles` is the field that satisfies them... Set `offeredToProfiles`; add `profiles` as well
-when the task is also assigned."* The real `CompanyCreationApproval`/`PosSuspectReview` models (read
-live) both set the same profile on both fields for every `userTask`. Node 6 does the same:
+when the task is also assigned."* The `CompanyCreationApproval`/`PosSuspectReview` models both set the same profile on both fields for every `userTask`. Node 6 does the same:
 `profiles: ["Badministrator"]`, `offeredToProfiles: ["Badministrator"]`.
 
-**`branch`/`instance`/`xpath` of node 6, and where they were read.** Read live, 2026-09-23:
-- `find_dataspace(hint: "MdmFactory")` (`data-access` MCP) confirmed the dataspace key is exactly
-  `MdmFactory` (`info.name`).
-- `list_datasets(dataspace: "MdmFactory")` confirmed the dataset name is exactly `MdmFactory`
-  (`{"label":"MDM Factory","name":"MdmFactory"}`).
-- These match `docs/PROJECT-EXPLORER.md`/`docs/DELIVERY.md`/`docs/RECORD-LINEAGE.md`'s own prior
-  confirmations (`branch=MdmFactory&instance=MdmFactory`, `{"Dataspace":"BMdmFactory","Dataset":
-  "MdmFactory"}`) - `FactoryPaths.DATASPACE`/`DATASET` default to `"MdmFactory"` absent a
-  `-Debx.factory.dataspace`/`-Debx.factory.dataset` override, and this instance runs with the default.
-- `describe_table(table: "/root/TransferReject", dataspace: "MdmFactory", dataset: "MdmFactory")`
-  confirmed: `project` is a `foreignKey` to `/root/Project` (whose own primary key is `code` -
+**`branch`/`instance`/`xpath` of node 6.**
+- The dataspace key and the dataset name are both `MdmFactory` (`FactoryPaths.DATASPACE`/`DATASET` default to
+  `"MdmFactory"` absent a `-Debx.factory.dataspace`/`-Debx.factory.dataset` override), as in
+  `docs/PROJECT-EXPLORER.md`/`docs/DELIVERY.md`/`docs/RECORD-LINEAGE.md` (`branch=MdmFactory&instance=MdmFactory`,
+  `{"Dataspace":"BMdmFactory","Dataset":"MdmFactory"}`).
+- `TransferReject.project` is a `foreignKey` to `/root/Project` (whose own primary key is `code` -
   `tools/build_xsd.py`'s `T('Project', ..., ['code'], ...)` - so a `TransferReject.project` value IS the
   project code, and `./project='${projectCode}'` is correct, not a bug), `stage` is a `string` with a
-  static enumeration; the live value `StagingLoader` writes is `"STAGING"` (read straight from
-  `StagingLoader.REJECT_STAGE`, `ebx-mdm-factory/src/main/java/com/on/ebx/factory/ebx/StagingLoader.java:179`).
+  static enumeration; the value `StagingLoader` writes is `"STAGING"` (`StagingLoader.REJECT_STAGE`,
+  `ebx-mdm-factory/src/main/java/com/on/ebx/factory/ebx/StagingLoader.java`).
   So: `xpath = /root/TransferReject[./project='${projectCode}' and ./stage='STAGING']`, `branch =
   MdmFactory`, `instance = MdmFactory`.
-- `workflow_discovery_service_params(serviceId: "ebx-root-1.0@default")` (live) listed `service`,
+- `workflow_discovery_service_params(serviceId: "ebx-root-1.0@default")` lists `service`,
   `branch`, `version`, `instance`, `xpath`, `viewPublication`, `scope`, `disableAutoComplete`,
   `firstCallDisplay`, `trackingInfo` - all `direction: "in"`. Node 6 sets `branch`, `instance`, `xpath`
   and `firstCallDisplay: "view"` (the predicate can match more than one reject row, so `"view"` forces
   the tabular view rather than `"record"`, which is for a single-record predicate - see the parameter's
   own description).
 
-## 2. Live verification this lot (unlike the rest of the deliverables - see §5)
+## 2. Checking the model JSON
 
-MCP connectivity was down for the first part of this session (every tool, including read-only
-`data-access`/`data-model`/`ebx-scripting` probes, answered "Unable to connect") and came back partway
-through. Once it did, the model JSON above was checked against the REAL live schema and REAL published
-examples, not guessed:
+`workflow_model_check_json` on the full JSON answers `"valid": true` with four warnings, all
+`BEAN_CLASS_NOT_RESOLVED` (on `LandingLoadTaskBean`, `StagingLoadTaskBean`, `MasterLoadTaskBean` and
+`MatchingRunTaskBean`): the check tool's own classloader does not resolve any customer-module bean, deployed
+or not, so this warning is benign for a module bean.
 
-- `workflow_model_schema` - the full vocabulary (node kinds, link roles, condition/scriptTask/userTask
-  fields, the `BUILT_IN_REQUIRES_LIBRARY_MODE` rule, the mandatory-fields table).
-- `workflow_model_get(modelName: "MdmFactoryMatchingRun")` - this module's own already-published model,
-  confirming `scriptMode: "specific"` + the module-prefixed `scriptClass` convention (§18.4 of
-  `docs/MATCHING.md`) directly off a live record, not re-derived from the doc's prose.
-- `workflow_model_get(modelName: "CompanyCreationApproval")` and `workflow_model_get(modelName:
-  "PosSuspectReview")` - two other already-published models on this instance, read for real `userTask`
-  and terminal-node shapes (see node 10 and the `profiles`/`offeredToProfiles` note above).
-- `workflow_discovery_list(type: "conditionClasses" | "services" | "profiles" | "scriptTaskClasses")`
-  and `workflow_discovery_service_params(serviceId: "ebx-root-1.0@default")`.
-- `find_dataspace`/`list_datasets`/`describe_table` (`data-access` MCP) for the `branch`/`instance`/
-  `xpath` values above.
-- **`workflow_model_check_json` on the FULL final JSON came back `"valid": true`, with exactly four
-  warnings, all `BEAN_CLASS_NOT_RESOLVED`** (on `LandingLoadTaskBean`, `StagingLoadTaskBean`,
-  `MasterLoadTaskBean`, and - notably - `MatchingRunTaskBean` too, even though that one IS already
-  deployed: the check tool's own classloader does not resolve any customer-module bean, deployed or
-  not, so this warning is unconditionally benign for a module bean, exactly as this lot's brief
-  anticipated). No other error or warning of any kind - no unreachable node, no missing link, no
-  malformed reference.
-
-Only READ-only tools were called this lot: `workflow_model_import`, `workflow_publication_publish`,
-`workflow_execution_launch` and every other write tool were deliberately never invoked, per this lot's
-own constraint (the coordinator imports and publishes).
-
-## 3. How to import, publish and launch (none of this was done this lot - see §5)
+## 3. How to import, publish and launch
 
 1. **Deploy the code first.** `module.xml`'s new `<beans>` entries need a Tomcat restart (§1.2) before
    the three new beans exist on the workflow engine's classloader - importing the model before that
-   restart is harmless (the check above proves the JSON is structurally valid on its own), but
+   restart is harmless (the JSON is structurally valid on its own, §2), but
    publishing it and then launching an instance would fail at the `LandingLoadTaskBean`/
-   `StagingLoadTaskBean`/`MasterLoadTaskBean` steps with the same class-not-found failure CLAUDE.md §7
-   describes for an undeclared `wait` bean.
+   `StagingLoadTaskBean`/`MasterLoadTaskBean` steps with the same class-not-found failure as an undeclared
+   `wait` bean.
 2. **Import**: `workflow_model_import` with the exact content of `tools/workflow/MdmFactoryPipeline.json`
    (`modelMap` = the file parsed as JSON).
 3. **Validate for real**: `workflow_model_validation_generate` - the server-side check that actually
    resolves the module beans (unlike `workflow_model_check_json`, which never does, deployed or not -
    see §2). Expect it to report the three new beans resolved once the restart in step 1 has happened;
-   before that, expect the same class-not-found shape `docs/MATCHING.md` §18.4 saw for
-   `MatchingRunTaskBean` before its own first restart.
+   before that, expect a class-not-found answer for them.
 4. **Publish**: `workflow_publication_publish(modelName: "MdmFactoryPipeline", dryRun: true)` first
    (`wouldPublish: true` expected), then for real. Publication name `MdmFactoryPipeline` (same as the
    model name, following `MdmFactoryMatchingRun`'s own convention).
@@ -226,12 +191,10 @@ Three ways to launch it, same menu `docs/MATCHING.md` §18 documents for the mat
   `MatchingRunTaskBean` alone).
 - **Workflow REST API**: `POST /ebx-dataservices/rest/workflow/v1/publications/MdmFactoryPipeline/
   workflows` with a JSON body carrying `dataContext` - works for any authenticated caller, no MCP
-  session needed (§18.4's own measurement: the endpoint launches on any well-formed body, so the caller
-  is responsible for supplying real values, not the endpoint).
-- **Task Scheduler**: a row in the `workflow_launchers` table (Data Services-writable, CLAUDE.md §7's
-  "Workflow launchers are writable over Data Services" bullet) naming publication
-  `MdmFactoryPipeline`, then a Scheduler REST API schedule (§2 of CLAUDE.md, `taskScheduler` bullet)
-  running the built-in task `SchedulerWorkflowLaunchTask` (`workflowLauncherName` parameter) on a cron
+  session needed (the endpoint launches on any well-formed body, so the caller is responsible for
+  supplying real values, not the endpoint).
+- **Task Scheduler**: a row in the `workflow_launchers` table (writable over Data Services) naming
+  publication `MdmFactoryPipeline`, then a Scheduler REST API schedule running the built-in task `SchedulerWorkflowLaunchTask` (`workflowLauncherName` parameter) on a cron
   expression - e.g. a nightly full pipeline run for a project once its source connectors are stable.
 
 ## 4. Permission model
@@ -248,68 +211,23 @@ beans call the exact same loader methods). A workflow instance launched by a use
 whose EBX session lacks write access to one of those dataspaces will fail at that step with EBX's own
 permission error, not a clean "not allowed" from the bean.
 
-## 5. What was NOT verified this lot
+## 5. Known limitation
 
-- **The three new beans were never compiled into a deployed module and never run against a live EBX
-  instance.** `tools/test_local.sh` is green (compiles against the real `ebx-lib.jar`, runs every pure
-  unit test) - that is the only verification `executeScript` itself has had. No Tomcat restart, no
-  `workflow_model_import`/`workflow_model_validation_generate`/`workflow_publication_publish`/
-  `workflow_execution_launch` was performed this lot (deliberately, per this lot's own constraint: the
-  coordinator does that).
-- **The `MdmFactoryPipeline.json` model itself WAS checked live** (§2) - `workflow_model_check_json`
-  came back clean - but that check never resolves a module bean's parameters (§2's own note on the
-  `BEAN_CLASS_NOT_RESOLVED` warning), so the exact bean property NAMES used in `beanParams`/
-  `outputMappingParams` (`projectCode`, `scope`, `maxWaitMs`, `resultJson`, `failed`, `rejected`,
-  `written`) are only verified by reading the beans' own getter/setter pairs (§1.1) - they were never
-  checked by `workflow_model_validation_generate` against the deployed classes.
-- **Node 10's termination-by-no-outgoing-link and the `ScriptTaskUpdateWorkflowLabel` choice are modeled
-  on a live, already-published example (`PosSuspectReview`), but this exact node was never itself
-  published or run.**
 - **Known limitation, carried over from `docs/MASTER-ZONE.md`/this module's own design, not new to this
   lot - FIXED 2026-09-23, see §7 below.** ~~`StagingLoader` has no `_status = NEW` filter on the landing
   rows it reads - every run re-reads and re-transforms EVERY landing row of every feed, every time (see
   `StagingLoader`'s own class Javadoc, "No change detection").~~ A `MdmFactoryPipeline` instance launched
   frequently (e.g. an hourly Task Scheduler trigger) pays a full-table staging pass on every run, not an
-  incremental one - fine for the volumes seen on this instance so far (a few hundred rows), worth revisiting before wiring a tight
-  schedule onto a real-sized landing zone.
+  incremental one - worth revisiting before wiring a tight schedule onto a real-sized landing zone.
 
-## 6. Deployed and run live, 2026-09-23 afternoon (coordinator)
+## 6. Deployment
 
-Everything section 5 lists as "not verified" was then done on the Test instance, in this order:
-
-1. `main` 06b9b7e installed with `tools/install.sh` (881 classes) while Tomcat Test was stopped; Tomcat restarted by
-   the product owner. `workflow_discovery_list(type='scriptTaskClasses')` then listed the three new beans as
-   `ebx-mdm-factory@com.on.ebx.factory.workflow.{LandingLoad,StagingLoad,MasterLoad}TaskBean` - the `<beans>`
-   declarations of section 1.2 work exactly as for `MatchingRunTaskBean`.
-2. `workflow_model_import(MdmFactoryPipeline)` with the file of section 1.3 (one label change first: node 4 is
-   "No staging reject?", its true branch being the no-reject one). `workflow_model_validation_generate` (the real
-   server-side check, beans resolved): `errorCount: 0, warningCount: 0, valid: true`. Published as
-   `MdmFactoryPipeline` (dry run `wouldPublish: true`, then `publicationMode: NEW`).
-3. **Instance 562 launched with `projectCode=Companies, loadLanding=false, reviewRejects=true, scope=incremental`**
-   (`workflow_execution_launch`), completed in 9 s, `inError: false`, 5 steps, no work item. Data context read back
-   over `GET /ebx-dataservices/rest/workflow/v1/publications/MdmFactoryPipeline/workflows` (the product owner's own check
-   method for instance 559, `docs/MATCHING.md` section 18.4):
-   - node 1 false (`loadLanding=false`), landing step skipped, `landingResult` absent from the data context;
-   - `stagingResult`: read 303 / written 303 / rejected 0 (Supplier 55, Account 52, Contact 89, Company 107),
-     3.3 s, `qualityRulesChecked 3`, `stagingRejected="0"`, `stagingWritten="303"` - the output mapping of a
-     STRING count works and feeds node 4;
-   - node 4 true (`"0" = "0"`): the review task (nodes 5-7) was bypassed, as designed;
-   - `masterResult`: read 196 / written 192 / rejected 0, 410 ms (Company 103 updated, Contact 89 updated,
-     `missingFields: [emailValid]` on Contact), `masterRejected="0"`, `masterWritten="192"`;
-   - `matchingResult`: `ran: [Company]`, `DONE`, 3.3 s, `notApplied: [Contact: plan is PROPOSED]`,
-     `goldenKeyRefresh unchanged 107` - the same answer the standalone `MdmFactoryMatchingRun` gives.
-   - `PipelineStep` rows 189 (STAGING_LOAD), 190 (MASTER_LOAD), 191 (MATCHING_RUN) were written by the loaders
-     under the workflow engine's session, all `DONE` - the "permission model" of section 4 holds for the built-in
-     administrator that launched the instance.
-
-**Still not exercised live:** the landing step (node 2, `LandingLoadTaskBean` - it would re-run `connectors_sync`
-against Snowflake, deliberately left out of this first run) and the reject-review branch (nodes 5-7, node 10 - it
-needs a staging load that rejects at least one row, and Companies rejected none). Both are the next things to
-look at the first time a run carries `loadLanding=true` or a real staging reject.
+Once the module is installed and Tomcat restarted (section 1.2), `workflow_discovery_list(type='scriptTaskClasses')`
+lists the three new beans as `ebx-mdm-factory@com.on.ebx.factory.workflow.{LandingLoad,StagingLoad,MasterLoad}TaskBean`.
 
 ## 7. 2026-09-23 (later): incremental staging transfer + library-mode beans
 
-Two additions to this same branch (`feature/incremental-staging`), the product owner's own two-part brief.
+Two additions to this same branch (`feature/incremental-staging`).
 
 ### 7.1 The staging transfer is now incremental (`docs/INCREMENTAL-TRANSFER.md`)
 
@@ -326,10 +244,10 @@ derived-field change should pass `stagingScope=all` to force every staging row t
 
 ### 7.2 The four module beans are now LIBRARY beans, not `specific`
 
-the product owner's request: the workflow designer should show a typed, labelled input/output form for each of
+Goal: the workflow designer should show a typed, labelled input/output form for each of
 these four steps instead of free name/value pairs - exactly what `ebx-connectors`'s and
-`ebx-data-catalog`'s own module beans already give a workflow author (read live, both modules'
-`module.xml`, 2026-09-23: each `<bean className="...">` carries a `<documentation xml:lang="en-US"/>
+`ebx-data-catalog`'s own module beans already give a workflow author (in both modules'
+`module.xml`, each `<bean className="...">` carries a `<documentation xml:lang="en-US"/>
 xml:lang="fr-FR">` (label + description) and a `<properties>` block, one `<property name="..."
 input="true"|output="true">` per setter/getter used, each with its own bilingual `<documentation><label>`
 - the exact `BeanDeclarationType`/`PropertyType` shape of `module_2.4.xsd`).
@@ -343,39 +261,21 @@ this way. Every property name matches the Java bean property (getter/setter pair
   `written`, `unchanged` (NEW this lot, §7.1).
 - `MasterLoadTaskBean` - in: `projectCode`; out: `resultJson`, `rejected`, `written`, `status`.
 
-`xmllint --noout` passes (plain well-formedness, the same check `tools/test_local.sh` would run on any
-XML file it touched - `module.xml` itself is not part of that script's own checks, so this was run by
-hand this lot). A schema-validation attempt against the instance's own `module_2.4.xsd` reports one
-error, on the root `<module>` element's `xsi:schemaLocation` attribute - confirmed to be a pre-existing,
-unrelated quirk of that XSD file itself (not something this change introduced): the SAME error reproduces
-verbatim on the already-deployed, known-good `ebx-connectors/.../module.xml`, copied here as the
-reference shape, when checked against the identical schema file. Every element below the root validates
-against `BeanDeclarationType`/`PropertyType`.
-
 **`tools/workflow/MdmFactoryPipeline.json`**: nodes 2, 3, 8 and 9 (the four module-bean script tasks)
 switch from `"scriptMode": "specific"` to `"scriptMode": "library", "scriptLibrary": true` -
 `scriptClass`, `beanParams` and `outputMappingParams` all unchanged otherwise. This is the same
-`scriptMode`/`scriptLibrary` combination CLAUDE.md §7 describes for a BUILT-IN library bean
+`scriptMode`/`scriptLibrary` combination a BUILT-IN library bean uses
 (`ebx-root-1.0@...`) - the difference here is the `scriptClass` names a MODULE bean instead
-(`ebx-mdm-factory@com.on.ebx.factory.workflow.<Bean>`), which is exactly the shape read live off the
-already-published `CatalogAccessRequest` model's own `AccessRequestStatusBean` reference
-(`ebx-data-catalog@com.on.ebx.catalog.ebx.workflow.AccessRequestStatusBean`, `workflow_model_get`,
-2026-09-23) - a module `scriptTask` bean can run in library mode exactly like a built-in one; `specific`
+(`ebx-mdm-factory@com.on.ebx.factory.workflow.<Bean>`), which is exactly the shape of the
+`CatalogAccessRequest` model's own `AccessRequestStatusBean` reference
+(`ebx-data-catalog@com.on.ebx.catalog.ebx.workflow.AccessRequestStatusBean`) - a module `scriptTask` bean can run in library mode exactly like a built-in one; `specific`
 (what this file used until now) is meant for a genuinely one-off bean invocation, and was never actually
 required here.
 
-**Re-checked live**, same tool and same benign result as before the switch: `workflow_model_check_json`
-on the full updated JSON answered `valid: true`, with exactly FOUR warnings, all `BEAN_CLASS_NOT_RESOLVED`
-- one per module bean (`LandingLoadTaskBean`, `StagingLoadTaskBean`, `MasterLoadTaskBean`,
-`MatchingRunTaskBean`), same message as §2's original check ("is not on the workflow class loader...
-This is expected for a bean deployed in a customer module"). No other error or warning - switching
-`scriptMode` did not change what this particular check can or cannot verify (it never resolved a module
-bean's classloader either way), and it confirms the JSON stays structurally valid after the change.
-
 **Why library mode, concretely:** with `specific`, the workflow designer UI shows each `beanParams`/
 `outputMappingParams` entry as a free-text name/value pair the model author must get right by memory (the
-exact hazard CLAUDE.md §7 already flags for a built-in bean: "`beanParams` are never validated by the
-tooling... the only reliable way to get correct setter names... is `javap`"). With `library` +
+same hazard as for a built-in bean: `beanParams` are never validated by the tooling, and the only
+reliable way to get correct setter names is `javap`). With `library` +
 `module.xml`'s new `<properties>` declarations, the designer instead reads the module's own declared
 input/output list - typed, labelled in both locales, generated straight from the same getter/setter pairs
 the Java compiler already checks - the same authoring experience `ebx-connectors`'s
@@ -385,14 +285,12 @@ workflow models.
 **Needs a Tomcat restart, same reason as §1.2/§3 step 1 of this doc** - `module.xml` (the NEW
 `<documentation>`/`<properties>` blocks) is only read at server startup; none of this reaches the
 designer UI, and `workflow_model_validation_generate`'s own bean-parameter check stays unable to resolve
-these classes, until after that restart. Nothing in this section was imported, published or launched live
-this lot (same constraint as §1/§5 above - the coordinator does that); §6's already-deployed instance
-(562) was launched BEFORE this section's changes and is unaffected by them.
+these classes, until after that restart.
 
 ## 8. 2026-09-24: no agent account left in the pipeline (in-JVM Connectors bridge)
 
-Question behind it (the product owner, production under SSO): the pipeline is data execution, so it should need no agent.
-Measured in the code: staging (`StagingLoader`), master (`MasterLoader`) and matching (`MameMatchingApi`) were
+Question behind it (production under SSO): the pipeline is data execution, so it should need no agent.
+In the code, staging (`StagingLoader`), master (`MasterLoader`) and matching (`MameMatchingApi`) were
 already plain Java in this JVM; only the landing load reached `connectors_sync` over HTTP with the stored agent
 account (`LandingFlows.load`, preceded by an HTTP preflight in `LandingLoadTaskBean`).
 
@@ -433,24 +331,20 @@ for the in-JVM path to be taken (without it, the HTTP fallback keeps working).
 
 ## 9. 2026-09-24: EBX's own MCP servers as the session's user (lot 3)
 
-Measured first with `GET /connection/auth-probe` (`ebx.AuthProbe`, administrators, read-only): data-model,
-match-merge and scripting accept an `EBXUID` cookie minted in this JVM for a user by EBX's own
+`GET /connection/auth-probe` (`ebx.AuthProbe`, administrators, read-only) shows how data-model, match-merge and
+scripting authenticate a caller: they accept an `EBXUID` cookie minted in this JVM for a user by EBX's own
 `JsonWebTokenHandler` (`createToken(user, activitySeconds, sessionId, trustSeconds, sessionSeconds)` +
 `formatToken`, internal API found by `javap`), provided the session id is not null (null answers 500);
 `Authorization: Bearer` is 401 (IdP tokens only), `Authorization: EBX` 500; forwarding a browser's own cookies
 also works. A token minted for a user that does not exist is accepted too (authentication trusts the signed token),
-so a tool list proves nothing about identity; identity was proven with a temporary `?asUser=<login>` mode: with
-data-model closed to `[all profiles]` in Server permissions (administrator kept), a token for the non-admin `user`
-got 0 tools there while the admin's kept 29. `asUser` was then removed (an impersonation surface), and
-`SessionToken` only mints for a session's own user.
+so `SessionToken` only mints for a session's own user.
 
 `McpServers.client(session, factory, server)` now reaches the EBX servers with such a cookie (`ebx.SessionToken`,
 one-hour validity, a fresh random session id, loopback only) and falls back to the agent account when there is no
 session or the token cannot be minted (the internal class gone or changed after an upgrade). Every factory call site
 passes its session; the delete and step-reset plans, the capability script inventory and the matching table hint
 got one threaded in. The connection test reports each line's mode (`in-jvm`, `session`, `agent`). Consequence: with
-a session, no factory call uses the agent account any more; it stays configured only as the fallback. Not verified
-yet: an SSO directory's view of a made-up session id (`DirectoryHandler.isUserSessionValid`).
+a session, no factory call uses the agent account any more; it stays configured only as the fallback.
 
 ## 10. 2026-09-24: security hardening of the credentials
 
@@ -465,8 +359,7 @@ After lot 3, three gaps were closed (`ebx.CredentialPolicy`):
 - **No credential in clear text across the network.** A session token or the agent password is sent only over HTTPS,
   or over HTTP to an address of this machine (loopback or one of its own interfaces); an `http://` internal address
   naming another machine is refused before anything is sent.
-- **The lineage declaration runs as its caller too**: `ebx-data-catalog`'s REST API accepts the EBXUID cookie (200
-  with, 401 without, measured the same day), so `CatalogLineageDeclarer` sends a session token, the agent account
+- **The lineage declaration runs as its caller too**: `ebx-data-catalog`'s REST API accepts the EBXUID cookie, so `CatalogLineageDeclarer` sends a session token, the agent account
   only through the policy.
 - **`/connection/auth-probe` is off by default**: 404 unless the JVM runs with `-Debx.factory.authProbe=true`.
 

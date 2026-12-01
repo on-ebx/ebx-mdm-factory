@@ -21,7 +21,7 @@ public final class ApplicationCodesTest
 		return new HashSet<String>();
 	}
 
-	/** Measured live: no schema, catalog label "salesforce://login.salesforce.com", connection label "Salesforce" - the field stayed empty. */
+	/** No schema, catalog label "salesforce://login.salesforce.com", connection label "Salesforce" - the field stayed empty. */
 	private static void salesforceWithoutSchemaGetsACode()
 	{
 		final String code = ApplicationCodes.propose("", "salesforce://login.salesforce.com", "Salesforce", "Salesforce", ApplicationCodesTest.none());

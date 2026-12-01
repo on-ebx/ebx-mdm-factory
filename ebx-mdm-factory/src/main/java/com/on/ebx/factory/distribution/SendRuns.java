@@ -25,7 +25,7 @@ import com.on.ebx.factory.landing.RunStateOutcome;
  * conflicts, truncated, available, firstErrors, message, nextIndex}} - {@code status} RUNNING, then DONE / PARTIAL / ERROR / STOPPED /
  * INTERRUPTED.</li>
  * </ul>
- * <b>Measured against the Connectors of 2026-10-12: that module accepts {@code async} for an inbound feed only</b> - for a scope send it
+ * <b>Connectors accepts {@code async} for an inbound feed only</b> - for a scope send it
  * refuses with {@code "async only applies to an inbound feed with no key, predicate or scope"} ({@link #asyncRefused}), and it keeps no
  * {@code execution{}} state for an outbound scope run. The Factory therefore asks for {@code async} first and, on that refusal, sends the
  * way it did before (one synchronous call, read timeout {@link DistributionBatches#sendTimeoutMs}); the day Connectors accepts it, the same

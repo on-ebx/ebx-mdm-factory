@@ -30,7 +30,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * steward reading the resulting {@code PipelineStep}/{@code MatchPlan} detail should see exactly which field(s)
  * were skipped and what to do about it: run {@code master/generate} again).
  * <p>
- * <b>Deliberately kept pure</b> - a {@link Predicate} is the schema-lookup seam (CLAUDE.md &sect;9: {@code
+ * <b>Deliberately kept pure</b> - a {@link Predicate} is the schema-lookup seam ({@code
  * Adaptation.get(path)}/a raw {@code SchemaNode} lookup throws on an unknown path, so the actual EBX call this
  * predicate wraps at the caller - {@code masterTable.getTableOccurrenceRootNode().getNode(Path.parse("./" +
  * name)) != null} - stays outside this class entirely). This class itself never touches an EBX class, so it is
@@ -50,7 +50,7 @@ public final class MasterFieldFilter
 	 * <p>
 	 * A survivor entry's own {@code field} is read exactly as {@code MatchingPolicyTranslator#toFieldPath} wrote
 	 * it (a leading slash, e.g. {@code /emailValid}) - the leading slash is stripped before the predicate is
-	 * asked, since a master field name never carries one (CLAUDE.md &sect;9, {@code getNode(Path.parse("./" +
+	 * asked, since a master field name never carries one ({@code getNode(Path.parse("./" +
 	 * name))}). An entry with a blank/missing {@code field} is left in place untouched (never dropped by this
 	 * method - {@code MatchingPolicyTranslator.buildMergePolicy}'s own {@code assertMergePolicyWellFormed}
 	 * self-check already refuses to build one, so this should never actually occur; this method is defensive
@@ -97,8 +97,8 @@ public final class MasterFieldFilter
 	/**
 	 * A {@code *Valid} field ({@code quality.ValidValueDerivation}'s own naming convention, {@code
 	 * "&lt;sourceName&gt;Valid"}) gets a slightly more specific note - the same "accepted but master/generate
-	 * has not caught up yet" root cause either way, this is a wording-only distinction (task brief: "distinguish,
-	 * if cheap"), never a different check.
+	 * has not caught up yet" root cause either way, this is a wording-only distinction,
+	 * never a different check.
 	 */
 	private static String droppedNote(final String pFieldName, final String pTablePath)
 	{

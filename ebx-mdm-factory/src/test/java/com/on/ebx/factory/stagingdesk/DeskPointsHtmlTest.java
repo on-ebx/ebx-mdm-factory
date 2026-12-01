@@ -12,7 +12,7 @@ import com.on.ebx.factory.review.ReviewLine;
 
 /**
  * JUnit-free: run the main, a failure throws. Validation desk lot L3 - the points to check: the callouts collected from a matrix model (pure) and their HTML. Fixture = the
- * DemoBala case: Adresse.addressType is fed {@code constant(MAILING)} by both feeds, the SAP rationale says the row is the RESIDENTIAL address.
+ * DemoDesk case: Adresse.addressType is fed {@code constant(MAILING)} by both feeds, the SAP rationale says the row is the RESIDENTIAL address.
  */
 public final class DeskPointsHtmlTest
 {
@@ -55,7 +55,7 @@ public final class DeskPointsHtmlTest
 			ReviewLine.PROPOSED, Integer.valueOf(90));
 		final MatrixModel.Entity personne = new MatrixModel.Entity("e1", "Personne", new ArrayList<MatrixModel.Attr>(),
 			Arrays.asList(DeskPointsHtmlTest.feed("f1", "s1", null, "/designer/root-sap", null)), ReviewLine.ACCEPTED, Integer.valueOf(90));
-		return new MatrixModel.Project("DemoBala", Arrays.asList(new MatrixModel.Source("s1", "SAP", "#000"), new MatrixModel.Source("s2", "Salesforce", "#111")),
+		return new MatrixModel.Project("DemoDesk", Arrays.asList(new MatrixModel.Source("s1", "SAP", "#000"), new MatrixModel.Source("s2", "Salesforce", "#111")),
 			Arrays.asList(personne, adresse));
 	}
 
@@ -117,7 +117,7 @@ public final class DeskPointsHtmlTest
 		check("every source answered: no ask", !both.get(0).needsAsk() && !DeskPointsHtmlTest.html(both, false, Locale.ENGLISH).contains("ASK_CORRECTION"));
 	}
 
-	/** Lot L3b, the DemoBala case: the model gave SAP RESIDENTIAL (alternative m900) and judged MAILING right for Salesforce (m696). */
+	/** Lot L3b, the DemoDesk case: the model gave SAP RESIDENTIAL (alternative m900) and judged MAILING right for Salesforce (m696). */
 	private static void aSourceTheModelKeptIsSaidAndNoLongerAsked()
 	{
 		final MatrixModel.Alternative alt = new MatrixModel.Alternative("m900", "Type", Arrays.asList("constant(RESIDENTIAL)"), null, "The SAP rationale and the data say residential.");
@@ -197,7 +197,7 @@ public final class DeskPointsHtmlTest
 		check("no point, no callout", !other.contains("class=\"mdskPoint\""));
 	}
 
-	/** Live fix, round 2: a SAME_CONSTANT flag is shown by its callout only; the older list keeps the other flags and disappears when empty. */
+	/** Fix, round 2: a SAME_CONSTANT flag is shown by its callout only; the older list keeps the other flags and disappears when empty. */
 	private static void theOlderListDoesNotRepeatASameConstantFlag()
 	{
 		final DeskModel model = DeskGroupsTest.desk();

@@ -151,8 +151,8 @@ def test_measures():
     check("phone sources: filled phone columns by name, an empty one skipped, an unknown fill rate counts",
           L.phone_source_systems(tables, columns, {"ECOM": "ECOM-SYS"}) == {"ECOM-SYS": ["mobile"], "STORES": ["TELEPHONE"], "CRM": ["phone"]},
           str(L.phone_source_systems(tables, columns, {"ECOM": "ECOM-SYS"})))
-    # lot M16: Data Services answers a LandingTable id as a NUMBER and the scenario keys the columns by that very value - the lookup by text(id) missed every table (run 11: SKIP although
-    # STORES.TELEPHONE was filled 234/234); ids of either kind must be found, the column named by sourceColumn or, failing that, fieldName
+    # lot M16: Data Services answers a LandingTable id as a NUMBER and the scenario keys the columns by that very value - the lookup by text(id) missed every table:  SKIP although
+    # STORES.TELEPHONE was filled); ids of either kind must be found, the column named by sourceColumn or, failing that, fieldName
     int_tables = {"ECOM": {"id": 207}, "STORES": {"id": 211}, "LOYALTY": {"id": 213}}
     int_columns = {207: [{"sourceColumn": "mobile", "fillRate": 100.0}], 211: [{"sourceColumn": "TELEPHONE", "fillRate": 100.0}, {"sourceColumn": "EMAIL", "fillRate": 55.98}],
                    213: [{"sourceColumn": "", "fieldName": "telephone", "fillRate": None}]}
@@ -328,12 +328,12 @@ DEFECT_EXPECTATIONS = [
     ("isodate", "birth dates filled (300)"),
     ("plusdrop", "no step drops a leading '+'"),
     ("noe164", "E.164 field exists and is filled"),
-    # lot M15 (2026-10-18, E2EMASTER20261018090711): the STORES phone never reached the entity; the E.164 check counts only rows with a phone and passed
+    # Lot M15: the STORES phone never reached the entity; the E.164 check counts only rows with a phone and passed
     ("phonegap", "phone reaches the person entity from every source"),
     ("reject", "0 TransferReject"),
     ("lowload", "ECOM: 160 rows loaded"),
     ("resume", "everything loaded in ONE launch"),
-    # lot M4 (2026-10-18, point C): a constraint left ACCEPTED with no word on the row is the defect
+    # lot M4, point C: a constraint left ACCEPTED with no word on the row is the defect
     ("constraintleft", "accepted script constraints applied by the load, or the reason said on the row"),
 ]
 
@@ -386,8 +386,8 @@ def test_scenario_flows():
     check("constraint left ACCEPTED with its reason on the row: the check passes", code == 0 and explained and explained[0]["status"] == "PASS" and "to be provided" in explained[0]["detail"], text[-1500:])
     check("constraint left ACCEPTED with its reason: the reason is printed as information", any(c["status"] == "INFO" and "could not apply" in c["name"] and "to be provided" in c["detail"] for c in sc.rep.checks),
           str([c["name"] for c in sc.rep.checks if c["status"] == "INFO"]))
-    # lot M7 (2026-10-18): an accepted entity no column feeds, said on its row by the load ("No feed: ..."), is reported as information - the scenario measures the
-    # engine, not the model's variance (ContactEmail on E2EMASTER20261017235630 failed "rows written" although the engine had done exactly what the decisions said)
+    # lot M7: an accepted entity no column feeds, said on its row by the load ("No feed: ..."), is reported as information - the scenario measures the
+    # engine, not the model's variance (ContactEmail failed "rows written" although the engine had done exactly what the decisions said)
     code, text, sc, factory = stand_in_run(("nofeed",))
     check("entity without a feed, said on the row: exit 0", code == 0, text[-1500:])
     check("entity without a feed: no 'rows written' failure on it", not [c for c in sc.rep.checks if c["status"] == "FAIL" and "ContactEmail" in c["name"]],
@@ -529,7 +529,7 @@ def test_hard_flows():
     code, text, sc, factory = hard_run(("keepflags",))
     check("a code table flagged at 59 with its reason is tolerated (exit 0)", code == 0, "\n".join(failed_names(sc)))
     check("... and the alignment is then not judged", any(c["status"] == "INFO" and "alignment not judged" in c["name"] for c in sc.rep.checks))
-    # staging last points (2026-10-17): the factory refuses to ACCEPT a code table while an observed code with rows has no target; the scenario rejects it (documented policy)
+    # the factory refuses to ACCEPT a code table while an observed code with rows has no target; the scenario rejects it (documented policy)
     steps = [st for st in factory.table("MappingStep").values() if st["kind"] == "TRANSCODE_REFERENCE" and any(not t for t in json.loads(st["argument"])["codes"].values())]
     check("an incomplete code table is not accepted: the stand-in refused it and the scenario rejected it", steps and all(st["status"] == "REJECTED" for st in steps)
           and len(sc.report_data["decisions"].get("incompleteCodeTables", [])) == len(steps), str([(st["id"], st["status"]) for st in steps]))

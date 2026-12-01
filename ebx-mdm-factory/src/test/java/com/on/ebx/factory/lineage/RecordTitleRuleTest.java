@@ -47,7 +47,7 @@ public final class RecordTitleRuleTest
 		RecordTitleRuleTest.check("a blank label is treated as absent, same as null", "BPCE".equals(title));
 	}
 
-	/** The task's own acceptance example: label blank/echoes the key, a "name" field is present. */
+	/** Acceptance example: label blank/echoes the key, a "name" field is present. */
 	private static void pickTitle_labelEqualToKey_nameFieldWins()
 	{
 		final List<Field> fields = RecordTitleRuleTest.fields("id", "183", "name", "BPCE", "accountName", "Should not be used");
@@ -55,7 +55,7 @@ public final class RecordTitleRuleTest
 		RecordTitleRuleTest.check("label == key -> falls back to the 'name' field, before any suffix match", "BPCE".equals(title));
 	}
 
-	/** The task's own second acceptance example: label blank, only an accountName-shaped field available. */
+	/** Second acceptance example: label blank, only an accountName-shaped field available. */
 	private static void pickTitle_labelEqualToKey_onlyAccountNameWins()
 	{
 		final List<Field> fields = RecordTitleRuleTest.fields("sourceSystem", "ERP", "accountName", "Banque Populaire");

@@ -10,11 +10,10 @@ import com.orchestranetworks.service.Session;
 import com.onwbp.adaptation.Adaptation;
 
 /**
- * 1.4.2 (X3-11): on a standard ON EBX 6.3.0-gp instance, a zone (landing, staging, master) the factory has just created with {@code Repository.createHome} and NO copied
+ * 1.4.2 (X3-11): on a standard ON EBX 6.3.0 instance, a zone (landing, staging, master) the factory has just created with {@code Repository.createHome} and NO copied
  * permissions refuses {@code create_dataset} of the {@code data-model} server, even to an administrator: the server answers {@code tools/call: Tool invocation failed: } with
- * an EMPTY reason (the console holds {@code UowErrorOperationNotAllowed}). Measured 2026-11-12 on a clean instance; the same operation succeeds in {@code Reference} and in a
- * dataspace created by Data Services; with {@code -Debx.factory.zonePermissionsFrom=<a dataspace created by an administrator>} the landing passes. On the FastTrack development
- * instance the same sequence passes (cause not established).
+ * an EMPTY reason (the console holds {@code UowErrorOperationNotAllowed}). The same operation succeeds in {@code Reference} and in a
+ * dataspace created by Data Services; with {@code -Debx.factory.zonePermissionsFrom=<a dataspace created by an administrator>} the landing passes.
  * <p>
  * 1.4.3: the default changed (the parent's permissions are copied when no setting is given, {@link ZonePermissions}), so a refusal now means the parent's own permissions, a
  * named dataspace, {@code none}, or a zone created before 1.4.3. This class makes the refusal readable and the relaunch possible: an empty tool failure is translated to a coded message that says what happened and what to do; and when the zone was created by THIS step and holds
@@ -74,7 +73,7 @@ final class ZoneDatasetDenial
 	 * that fails) and the zone holds nothing, the zone is deleted so that a relaunch creates it again, with the setting.
 	 */
 	/**
-	 * A child dataspace starts with every dataset of its parent (measured 2026-11-12 on a standard instance: a zone created a second earlier
+	 * A child dataspace starts with every dataset of its parent (a zone created a second earlier
 	 * listed the datasets of Reference, so "no dataset" was never true and the zone was never removed). The zone holds something OF ITS OWN
 	 * only when a dataset is not one its parent has, when a snapshot other than the initial one exists, or when it has a child dataspace.
 	 */

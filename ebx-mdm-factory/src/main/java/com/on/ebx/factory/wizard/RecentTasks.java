@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Audit F-43: the "Recent tasks" list of a project - its last background jobs ({@code FactoryJob} rows) with their outcome, when they
+ * the "Recent tasks" list of a project - its last background jobs ({@code FactoryJob} rows) with their outcome, when they
  * ran, who asked, a link to the step they belong to and, for a task the server restart interrupted, "Run again" where its kind can
  * safely be started again with the same parameters. Shown by the wizard and by the Cockpit; it replaces the result lines the jobs
  * banner used to keep in the tab's {@code sessionStorage} (lost with the tab, invisible from another one). Pure: no EBX class.
@@ -268,7 +268,7 @@ public final class RecentTasks
 		pOut.append("<tr class=\"mdmf-recent-").append(WizardPage.esc(shown.toLowerCase(Locale.ROOT))).append("\" data-mdmf-job=\"").append(WizardPage.esc(pTask.jobId))
 			.append("\">");
 		pOut.append("<td>").append(WizardPage.esc(RecentTasks.kindLabel(pTask.kind, pLocale))).append("</td>");
-		// the outcome: the status in the person's language; a finished job's own sentence; a failure's engine text folded (audit F-39);
+		// the outcome: the status in the person's language; a finished job's own sentence; a failure's engine text folded;
 		// an interruption explained, since its stored message is the engine's English sentence
 		pOut.append("<td><span class=\"mdmf-recent-status\">").append(WizardPage.esc(RecentTasks.statusLabel(shown, pLocale))).append("</span>");
 		final String message = pTask.message == null ? "" : pTask.message.trim();

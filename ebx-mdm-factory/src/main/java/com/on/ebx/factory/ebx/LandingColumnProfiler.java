@@ -30,7 +30,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 /**
  * Staging-proposal lot 0 (docs/STAGING-PROPOSAL.md): measures {@code LandingColumn.fillRate}/{@code
  * distinctCount}/{@code maxLength} against the real landing data - null on every column for a sample-file
- * source today (measured live on project Personnes, 2026-09-23: {@code LandingPlanner}'s schema scan never
+ * source today ({@code LandingPlanner}'s schema scan never
  * profiles a sample file the way a live database connector's own {@code profile} operation would, see
  * PLAN.md's "Suggestion du staging"). One EBX SQL aggregate query per {@code LandingTable} ({@link
  * ColumnProfileSql#build}), never one per column - the pure SQL text and its interpretation live there;
@@ -38,7 +38,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * landing.RelationCheck}/{@code ebx.RelationChecker} split this module already keeps for its other
  * generated-SQL feature.
  * <p>
- * <b>Never throws for one bad table</b> (task brief): a table whose landing dataset cannot be resolved, or
+ * <b>Never throws for one bad table</b>: a table whose landing dataset cannot be resolved, or
  * whose generated query the EBX SQL engine refuses, is skipped - logged to {@code System.err} (this module
  * has no logging framework anywhere else to plug into - see {@code ColumnProfileSql}'s own Javadoc for
  * where the one real uncertainty of this lot, the {@code CHAR_LENGTH} function name, would surface as
@@ -53,7 +53,7 @@ public final class LandingColumnProfiler
 	/**
 	 * Measures every selected {@code LandingTable} of the project {@code pProjectCode}, one EBX SQL query per
 	 * table, and writes {@code fillRate}/{@code distinctCount}/{@code maxLength} back onto each {@code
-	 * LandingColumn} - one {@code Procedure} per table (task brief). {@code pOnlyMissing}: {@code true} skips
+	 * LandingColumn} - one {@code Procedure} per table. {@code pOnlyMissing}: {@code true} skips
 	 * a table outright when every one of its columns already carries a non-null {@code fillRate} (no query
 	 * run at all), and otherwise still runs the table's query but only OVERWRITES a column whose stored
 	 * {@code fillRate} is currently null - an already-profiled column's stored value is left untouched
@@ -120,7 +120,7 @@ public final class LandingColumnProfiler
 		{
 			refs.add(new ColumnProfileSql.ColumnRef(column.id, column.fieldName));
 		}
-		// volume-guards lot (2026-09-28, task item 7): bounded sample, not the whole table - see
+		// volume-guards lot (2026-09-28): bounded sample, not the whole table - see
 		// ColumnProfileSql's own Javadoc (EBX SQL LIMIT, confirmed live via get_query_syntax).
 		final ColumnProfileSql.Statement statement = ColumnProfileSql.build(pTable.tableName, refs, LandingColumnProfiler.sampleRows(pFactory));
 		final Map<String, Object> row = LandingColumnProfiler.runOne(pLanding, pSession, statement);
@@ -130,7 +130,7 @@ public final class LandingColumnProfiler
 		}
 		if (ColumnProfileSql.sampled(statement, LandingColumnProfiler.rowCountOf(row)))
 		{
-			// diagnostic only (task item 7's "report sampled" - see StagingLlmPass.systemPrompt's own generic
+			// diagnostic only ("report sampled" - see StagingLlmPass.systemPrompt's own generic
 			// caveat for what actually reaches the language model): no LandingColumn/LandingTable field stores
 			// this per-table flag today, and adding one is a larger XSD/UI change than this guard-rail lot's own
 			// scope - see docs/VOLUME.md "Lot 1b" for the reasoning.

@@ -17,7 +17,7 @@ public final class StagingModelStateTest
 		Decision d = StagingModelState.decide(Found.NOTHING, "COMPANIES360_Staging", "COMPANIES360", planned, Collections.<String>emptyList());
 		StagingModelStateTest.check("nothing exists: build, patch and publish, never regenerate", d.ok() && d.build && d.patch && d.publish && !d.regenerate);
 
-		// the exact defect the coordinator flagged: a run resumed at MODEL_ONLY (built, never published -
+		// the exact defect flagged: a run resumed at MODEL_ONLY (built, never published -
 		// died, or the publish call itself failed) must still re-apply the facets before publishing, or a
 		// staging model with no maxLength and no mandatory field gets published silently wrong
 		d = StagingModelState.decide(Found.MODEL_ONLY, "COMPANIES360_Staging", "COMPANIES360", planned, planned);
@@ -34,7 +34,7 @@ public final class StagingModelStateTest
 		d = StagingModelState.decide(Found.MODEL_AND_PUBLICATION, "COMPANIES360_Staging", "COMPANIES360", planned, Arrays.asList("/root/Contact", "/root/Account"));
 		StagingModelStateTest.check("table order does not matter, still regenerate", d.ok() && !d.build && !d.patch && !d.publish && d.regenerate);
 
-		// the exact live case round 4 asked for: Company accepted after the model was already published - a
+		// the exact live case of round 4: Company accepted after the model was already published - a
 		// published model missing a planned table no longer refuses, it regenerates (StagingGenerator's diff
 		// then classifies the missing table as an ADDITIVE new-table change and creates it)
 		d = StagingModelState.decide(Found.MODEL_AND_PUBLICATION, "COMPANIES360_Staging", "COMPANIES360", planned, Arrays.asList("/root/Account"));

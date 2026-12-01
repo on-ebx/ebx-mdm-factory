@@ -30,7 +30,7 @@ import com.orchestranetworks.service.Session;
 import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
- * Source drift (lot B, 2026-10-30, {@code docs/DRIFT.md}): the {@code SourceDrift} proposals and what accepting one does. Detection runs in
+ * Source drift (gap lot B, 2026-10-30, {@code docs/DRIFT.md}): the {@code SourceDrift} proposals and what accepting one does. Detection runs in
  * the landing plan ({@link LandingPlanner}, a rescan of the catalog): each column ADDED, REMOVED or RETYPED since the landing was generated becomes one
  * PROPOSED row with the landing, staging and mapping changes it implies. Nothing changes until a person decides: a steward accepts or rejects
  * ({@link #decide}), then a designer applies an accepted row ({@link #apply}) - the landing model patched through {@code apply_data_model_patch} and

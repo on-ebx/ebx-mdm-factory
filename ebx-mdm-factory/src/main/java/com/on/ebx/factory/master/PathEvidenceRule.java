@@ -10,13 +10,11 @@ import com.on.ebx.factory.matching.KeyFacts;
  * Lot M10a (2026-10-18, {@code docs/MATCHING.md} &sect;64): a path to {@code SUSPECTED} or {@code MATCH} must be able to tell two records apart from two NAMESAKES - it must require
  * at least one exact condition that identifies a record.
  * <p>
- * Measured on the 7th live run of the B2C master scenario (plan 74, 35 leaves, recall 1.00): of the 581 pairs the plan found, 16 were two different people, chaining three clusters
- * of two people. All 15 suspect edges behind them went through ONE path - the same name key, similar names, and the same postal code - and nothing else: different e-mail, phone,
- * birth date and street. In the simulate-first variant of the same run (plan 75), 234 of 768 suspect edges - 274 of 839 pairs, precision 0.67 - went through "same first name,
- * similar names". The conditions of such a path (a name, a postal code) are shared by dozens of unrelated records; the plan's other paths already found every true pair, so the
+ * Example from a B2C master scenario: some pairs the plan found were two different people. The suspect edges behind them went through ONE path - the same name key, similar names,
+ * and the same postal code - and nothing else: different e-mail, phone, birth date and street. A path through "same first name, similar names" produced many false pairs too. The conditions of such a path (a name, a postal code) are shared by dozens of unrelated records; the plan's other paths already found every true pair, so the
  * path added false pairs only.
  * <p>
- * The rule, purely structural and measured (no field name is looked at): for every path from the root to a positive leaf, the nodes it passes through their {@code onTrue} edge
+ * The rule, purely structural (no field name is looked at): for every path from the root to a positive leaf, the nodes it passes through their {@code onTrue} edge
  * must include, in an {@code ALL_FIELDS} node, an exact condition ({@code exact}, or {@code exactFullText} at {@value #MIN_FULL_TEXT_SCORE} or more) on a field that
  * <ul>
  * <li>is a key of the entity's {@link KeyFacts} that is {@linkplain KeyFacts#predictive PREDICTIVE}: among the pairs of records that share it, at least {@link KeyFacts#MIN_PREDICTIVE_RATE} of the
@@ -425,7 +423,7 @@ final class PathEvidenceRule
 	 * Lot M14. Two structural rules on every path to SUSPECTED or MATCH, active under complete key facts when the entity has a key of its own to put on a path:
 	 * <ol>
 	 * <li><b>Child evidence never carries a path alone.</b> A derived child-keys attribute ({@code addressKeys}) or a field of a related record ({@code street of Adresse}) is evidence about the
-	 * record's CHILDREN: whatever its measured rate it needs an exact own-identity key of the record on the same {@code onTrue} chain. Measured on the 10th live run: a path
+	 * record's CHILDREN: whatever its measured rate it needs an exact own-identity key of the record on the same {@code onTrue} chain. For example a path
 	 * {@code addressKeys -> SUSPECTED} paired store tickets of one area (the address of a ticket is a bare postal code).</li>
 	 * <li><b>A failed comparison is not evidence.</b> A positive leaf reached through the {@code onFalse} edge of a similarity node ({@code AVERAGE}, a fuzzy comparison: "names NOT similar -> suspect")
 	 * is allowed only when the conjunction of the exact conditions already met along the path holds an own-identity key ("key equal but the secondary comparison differs" is a legitimate suspect).</li>

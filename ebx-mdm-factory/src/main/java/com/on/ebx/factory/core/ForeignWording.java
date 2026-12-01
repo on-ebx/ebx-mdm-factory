@@ -13,7 +13,7 @@ import java.util.Locale;
  * <p>
  * Where the component offers a TYPED answer the module uses it instead, and this class says so: the MCP servers' soft misses carry a {@code code}
  * ({@code TABLE_NOT_FOUND}, {@code MODEL_NOT_REGISTERED}... read from the {@code code} field, never from the message); the add-on's index failures are
- * recognised by the exception class first ({@link #ADDON_INDEX_PACKAGE}). What is left here has no typed alternative on 6.3.0-RC2: a plain
+ * recognised by the exception class first ({@link #ADDON_INDEX_PACKAGE}). What is left here has no typed alternative: a plain
  * {@code InvalidStateException} / an MCP error text.
  * <p>
  * Pure, no EBX type.
@@ -24,7 +24,7 @@ public final class ForeignWording
 
 	/**
 	 * The add-on's {@code InvalidStateException} when a scoped {@code matchRecords} cannot start because another process still holds the master
-	 * dataspace. Measured live 2026-09-27 (PersVol7, docs/MATCHING.md section 41). No typed alternative: the same exception class carries "matching paused"
+	 * dataspace. See docs/MATCHING.md section 41. No typed alternative: the same exception class carries "matching paused"
 	 * and "policy inactive". Lower case, compared case-insensitively.
 	 */
 	public static final String ADDON_DATASPACE_LOCKED = "dataspace is locked";
@@ -35,7 +35,7 @@ public final class ForeignWording
 	 */
 	public static final String ADDON_MANUAL_MERGE = "manual merge";
 
-	/** A business table whose Lucene index lacks the metadataset-linked fields: the add-on names {@code Linked_Field_State} in its exception text (measured 2026-09-23). */
+	/** A business table whose Lucene index lacks the metadataset-linked fields: the add-on names {@code Linked_Field_State} in its exception text. */
 	public static final String ADDON_LINKED_FIELD = "Linked_Field_";
 
 	/** The kernel's candidate-search package: an exception raised there is recognised by its CLASS, which is the typed check. */
@@ -45,11 +45,11 @@ public final class ForeignWording
 
 	/**
 	 * The Connectors server's sentence for a mapping it cannot find: {@code "no mapping <id>"} from {@code connectors_mapping_delete}, {@code "No mapping '<id>'"}
-	 * from its read tools. Lower case. Measured 2026-09-28; the tools answer an error TEXT, there is no code.
+	 * from its read tools. Lower case. The tools answer an error TEXT, there is no code.
 	 */
 	public static final String CONNECTORS_NO_MAPPING = "no mapping ";
 
-	/** The data-model server's sentence for a model it cannot find ({@code "Data model not found: '<name>'. Call list_data_models ..."}), thrown as a JSON-RPC error. Lower case. Measured 2026-09-29. */
+	/** The data-model server's sentence for a model it cannot find ({@code "Data model not found: '<name>'. Call list_data_models ..."}), thrown as a JSON-RPC error. Lower case. */
 	public static final String DATA_MODEL_NOT_FOUND = "data model not found";
 
 	/**

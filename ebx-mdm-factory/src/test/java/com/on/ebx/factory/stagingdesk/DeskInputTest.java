@@ -95,8 +95,8 @@ public final class DeskInputTest
 		DeskInputTest.check("second card: the country code, no field", cards.get(1).suggestions() == 1 && cards.get(1).fields.isEmpty());
 	}
 
-	/** The live DemoBala case: four suggestions, four different sentences, one business object, no field yet. */
-	private static DeskInput demoBala()
+	/** The live DemoDesk case: four suggestions, four different sentences, one business object, no field yet. */
+	private static DeskInput demoDesk()
 	{
 		final DeskInput input = new DeskInput();
 		input.needs.add(DeskInputTest.need("g5", "EXTERNAL_SERVICE", "BAN", "q", "BAN requires the full address as one input"));
@@ -108,7 +108,7 @@ public final class DeskInputTest
 
 	private static void differentSentencesOfOneObjectAreOneCardWithOneButton()
 	{
-		final DeskInput input = DeskInputTest.demoBala();
+		final DeskInput input = DeskInputTest.demoDesk();
 		final Set<String> all = DeskInputTest.ids("g5", "g6", "g7", "g8");
 		final List<DeskInput.Card> cards = input.cards(all);
 		DeskInputTest.check("one card for the four: " + cards.size(), cards.size() == 1 && cards.get(0).suggestions() == 4);

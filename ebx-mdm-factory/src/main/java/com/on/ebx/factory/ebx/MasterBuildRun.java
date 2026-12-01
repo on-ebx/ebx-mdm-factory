@@ -53,10 +53,10 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * has even reached the matching step would just be extra MCP calls for no benefit the wizard can show yet.
  * </ol>
  * <p>
- * <b>Why background (task brief question), same reasoning as {@link StagingLoadRun}:</b> {@link #TABLES}
+ * <b>Why background, same reasoning as {@link StagingLoadRun}:</b> {@link #TABLES}
  * makes several MCP calls to the {@code data-model} server (build/publish the model, declare the add-on,
  * create the dataset) - the board's OWN text says "About two minutes", which is consistent with the
- * model-build timings CLAUDE.md &sect;15 measured for the sibling landing-model step (80-100s) - well past a
+ * model-build timings measured for the sibling landing-model step (80-100s) - well past a
  * single HTTP postback. {@link #COPY} runs with the caller's own session, no MCP call, like {@code
  * StagingLoader.load}.
  */
@@ -301,7 +301,7 @@ public final class MasterBuildRun
 				MasterBuildRun.matchingReady(pSession, pFactory, pStepId, progress, runTables, entitiesPromotedCount[0]);
 			}
 
-			// live bug fix (coordinator, 2026-09-24): same pattern found and fixed in ebx.StagingLoadRun - this
+			// live bug fix (2026-09-24): same pattern found and fixed in ebx.StagingLoadRun - this
 			// used to report the parent step "Master build finished." with success=true unconditionally,
 			// ignoring tablesOk/copyOk entirely (MATCHING_READY is deliberately always true once TABLES
 			// succeeded - see its own comment above - so it is not part of this check). A run whose TABLES or

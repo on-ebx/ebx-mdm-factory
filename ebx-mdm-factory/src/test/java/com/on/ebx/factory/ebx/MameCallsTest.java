@@ -7,9 +7,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * JUnit-free: run the main, a failure throws. Covers {@link MameCalls#decide} only - the pure part of {@link
  * MameCalls#call} (`docs/MATCHING.md` &sect;28) that decides, from a raw match-merge answer, whether to retry
  * once with a resolved {@code dataModel}, refuse outright, or use the answer as it came back. {@link
- * MameCalls#call} itself is never exercised here (it needs a real {@code McpClient}, whose {@code ToolResult}
- * cannot be constructed from a test - same discipline {@code MatchingPreviewPolicyTest}'s own class Javadoc
- * states, and the exact reason {@link MameCalls#decide} exists as a separate, {@code JsonNode}-only method).
+ * MameCalls#call} needs a real {@code McpClient}, whose {@code ToolResult} cannot be constructed from a test
+ * (same discipline {@code MatchingPreviewPolicyTest}'s own class Javadoc states): the exact reason {@link
+ * MameCalls#decide} exists as a separate, {@code JsonNode}-only method.
  * <p>
  * The live {@code AMBIGUOUS_TABLE} payload fixtures here are the SAME ones {@code MameDataModelResolutionTest}
  * already pins - this class does not re-derive the candidate-extraction logic, only checks that {@link

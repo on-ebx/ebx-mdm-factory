@@ -25,7 +25,7 @@ import com.on.ebx.factory.quality.Shapes;
  * few before/after pairs) exactly as {@code quality.Detectors} does. Pure: no EBX class; {@code
  * ebx.NormalisationSuggester} reads the data, calls {@link #propose} and writes the rows (origin {@code RULE}).
  * <p>
- * <b>Domain-free</b> (CLAUDE.md sec 15: suggestions are language-model first, the module never hard-codes a business
+ * <b>Domain-free</b> (suggestions are language-model first, the module never hard-codes a business
  * domain): no rule below reads a column or attribute name. Everything is decided from the values and from the
  * structure of the proposal (which sources feed the same attribute).
  * <ul>
@@ -285,7 +285,7 @@ public final class NormalisationPass
 		final Map<String, List<Detectors.ValueCount>> working = new LinkedHashMap<String, List<Detectors.ValueCount>>();
 		final Set<String> transcoded = new LinkedHashSet<String>();
 		// lot G2 (2026-10-17): a mapping whose pipeline does not read its column (constant(HOME)) has nothing for a cleaning step to clean: its landing column
-		// is a placeholder, and the values the profile saw are not the ones the staging will hold (a TITLE_CASE was written on constant(HOME), measured live)
+		// is a placeholder, and the values the profile saw are not the ones the staging will hold (a TITLE_CASE was written on constant(HOME))
 		final List<Column> columns = new ArrayList<Column>();
 		for (final Column column : pAllColumns)
 		{
@@ -512,7 +512,7 @@ public final class NormalisationPass
 				title += column.profile.title;
 				letters += column.profile.letterBearing();
 			}
-			// lot E (2026-10-17, coordinator addition (c)): capitals or lower case would DESTROY the case of a source that writes the field in
+			// lot E (2026-10-17, addition (c)): capitals or lower case would DESTROY the case of a source that writes the field in
 			// title or mixed case (ECOM lastName "André" became "ANDRÉ" because the ticket source, in capitals, had more rows). As soon as one
 			// source carries it, the common form is the title case, whatever the row counts, and only the all-capitals / all-lower sources move.
 			boolean someSourceKeepsItsCase = false;

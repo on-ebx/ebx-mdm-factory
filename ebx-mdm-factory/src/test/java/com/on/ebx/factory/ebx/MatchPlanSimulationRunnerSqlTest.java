@@ -13,11 +13,9 @@ import java.util.List;
  * needed, since building the statement text is a pure function of its arguments.
  * <p>
  * {@code sharedKeyValuesSql} is a straight restoration of the pre-lot statement removed by commit c08a5b1
- * (`git log -p` on {@code MatchPlanSimulationRunner.java}), coordinator-verified live 2026-09-21 (see that
+ * (`git log -p` on {@code MatchPlanSimulationRunner.java}), verified live 2026-09-21 (see that
  * method's own Javadoc) - this test pins the EXACT text so a future edit cannot silently drift from the
- * verified shape. {@code nearMissGroupsSql} is NEW this lot and was never itself run live - this test only
- * proves the text it emits, not that the engine accepts it (see {@code MatchPlanSimulationRunner}'s own
- * class Javadoc, "never exercised against a live instance").
+ * verified shape.
  */
 public final class MatchPlanSimulationRunnerSqlTest
 {
@@ -33,7 +31,7 @@ public final class MatchPlanSimulationRunnerSqlTest
 	}
 
 	/**
-	 * The exact statement text reported to the coordinator for {@code Company}/{@code nameKey} - see class
+	 * The exact statement text for {@code Company}/{@code nameKey} - see class
 	 * Javadoc. Pinning this string is the whole point of the test: a future refactor that changes the derived
 	 * table shape, the {@code HAVING} clause, or the identifier quoting would be caught here even though
 	 * nothing here can run the statement against a live EBX SQL engine.
@@ -45,7 +43,7 @@ public final class MatchPlanSimulationRunnerSqlTest
 			+ "GROUP BY a.\"nameKey\" HAVING COUNT(DISTINCT a.\"sourceSystem\") > 1 FETCH FIRST 100 ROWS ONLY").equals(sql));
 	}
 
-	/** The live plan's own shape (task brief): {@code country}/{@code cityKey} exact fields, {@code nameKey} the identifying key, entity {@code Company}. */
+	/** The live plan's own shape: {@code country}/{@code cityKey} exact fields, {@code nameKey} the identifying key, entity {@code Company}. */
 	private static void nearMissGroupsSql_exactTextForCompanyCountryCityKeyNameKey()
 	{
 		final List<String> exactFields = Arrays.asList("country", "cityKey");

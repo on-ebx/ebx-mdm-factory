@@ -1,7 +1,7 @@
 package com.on.ebx.factory.landing;
 
 /**
- * Sources+landing redesign, lot LANDING (2026-09-24, coordinator follow-up on
+ * Sources+landing redesign, lot LANDING (2026-09-24, follow-up on
  * docs/mockups/sources-landing/LandingReview.dc.html "Several columns together"): the ONE call site that
  * decides exactly what sample JSON {@code wizard.js}'s composite-key builder reads client-side, kept as its
  * own tiny pure method (rather than inlined in {@code wizard.WizardPage}) so it has a single, pinned,

@@ -30,10 +30,10 @@ import com.sun.net.httpserver.HttpServer;
  * on purpose (same discipline as {@code quality.QualityLlmPassTest}): a "Product" entity with a phone-shaped
  * attribute and a registry-lookup-shaped connector, never party/company vocabulary that would anchor the
  * test (and, by extension, a reader's mental model) on one business domain. The {@code validate(rawIban,
- * addressCountryCode): json_object} fixture reproduces the coordinator's own real capture (2026-09-21) to
+ * addressCountryCode): json_object} fixture reproduces the real capture (2026-09-21) to
  * exercise literal binding and the any-return-type fix directly against the shape that motivated them.
  * <p>
- * Rewritten for the two-stage inventory (coordinator, 2026-09-21, second review): the compact catalogue
+ * Rewritten for the two-stage inventory (2026-09-21, second review): the compact catalogue
  * ({@link CapabilityLlmPass.LibrarySummary}/{@link CapabilityLlmPass.ConnectorSummary}) plus the detail tools
  * ({@code get_library_functions}/{@code get_service_details}) that must be called before {@code suggest_*}
  * accepts a target - a positive-path test now calls the matching detail tool first, exactly as the system
@@ -139,7 +139,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("instructs calling the detail tool before suggesting",
 			system.toLowerCase(Locale.ROOT).contains("get_library_functions") && system.contains("refused if you have not looked"));
 		CapabilityLlmPassTest.check("instructs batching detail calls in one turn", system.toLowerCase(Locale.ROOT).contains("same turn"));
-		// coordinator, 2026-09-21, round 3: a real DONE run answered entirely in prose and recorded nothing
+		// 2026-09-21, round 3: a real DONE run answered entirely in prose and recorded nothing
 		CapabilityLlmPassTest.check("says a plain text answer records nothing and every outcome must be a tool call",
 			system.toLowerCase(Locale.ROOT).contains("records nothing") && system.toLowerCase(Locale.ROOT).contains("must go through"));
 		CapabilityLlmPassTest.check("tells the model to finish with a single note tool call, never plain prose",
@@ -149,9 +149,9 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Service-choice lot (coordinator, 2026-09-21, item 2/3), required test: "ordering rule rendered in the
-	 * prompt". The product owner's own question ("why does it suggest Melissa, which is paid, when
-	 * OpenStreetMap is free?") is answered by a prompt rule, never Java: prefer READY over NOT_CONFIGURED,
+	 * Service-choice lot (2026-09-21, item 2/3), required test: "ordering rule rendered in the
+	 * prompt". The question "why does it suggest Melissa, which is paid, when OpenStreetMap is free?" is
+	 * answered by a prompt rule, never Java: prefer READY over NOT_CONFIGURED,
 	 * then FREE before FREEMIUM before PAID, UNKNOWN neither preferred nor penalised, and 'alternativeTo'
 	 * required when suggesting a lesser choice anyway.
 	 */
@@ -169,7 +169,7 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Live fix (bug 8, docs/STAGING-PROPOSAL.md "live fixes"): measured live on project Personnes, the
+	 * Fix (bug 8, docs/STAGING-PROPOSAL.md "fixes"): the
 	 * capability pass proposed a SCRIPT_CONSTRAINT duplicating a quality rule the quality pass had just
 	 * proposed on the SAME field (email PATTERN + Fasttrack.lib.validator.email.isValid; same for phone).
 	 * The instruction is generic - no domain example - so it is checked to name neither "phone" nor "email",
@@ -214,7 +214,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("says the master zone is not reachable", prompt.contains("master zone: no"));
 	}
 
-	/** Task brief: "exact profile numbers and value shapes exactly as QualityLlmSuggester obtains them" - never a real value, just numbers/shapes/kind-evidence. */
+	/** "exact profile numbers and value shapes exactly as QualityLlmSuggester obtains them" - never a real value, just numbers/shapes/kind-evidence. */
 	private static void userPromptShowsProfileShapesAndEvidenceWhenPresent()
 	{
 		final CapabilityLlmPass.AttributeInfo phone = new CapabilityLlmPass.AttributeInfo("phone", "STRING", Integer.valueOf(20), Long.valueOf(1000), Double.valueOf(98.5),
@@ -226,13 +226,13 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("profile numbers shown", prompt.contains("1000 row(s)") && prompt.contains("98.5%") && prompt.contains("950"));
 		CapabilityLlmPassTest.check("shapes shown, never a real phone number", prompt.contains("999-999-9999 (800)") && !prompt.contains("555-123-4567"));
 		CapabilityLlmPassTest.check("accepted cleaning step evidence shown", prompt.contains("Accepted cleaning steps: TRIM"));
-		// live fix (bug 8): the label no longer claims every listed rule is accepted - ebx.CapabilityLlmSuggester
+		// fix (bug 8): the label no longer claims every listed rule is accepted - ebx.CapabilityLlmSuggester
 		// now also feeds a PROPOSED one here (see its own Javadoc).
 		CapabilityLlmPassTest.check("existing quality rule evidence shown",
 			prompt.contains("Quality rules already on this field (accepted or proposed): PATTERN"));
 	}
 
-	/** Coordinator, 2026-09-21: catalogue text is untrusted data - the prompt must fence it clearly, never let it read as part of the instructions. */
+	/** 2026-09-21: catalogue text is untrusted data - the prompt must fence it clearly, never let it read as part of the instructions. */
 	private static void userPromptDelimitsCatalogueAsData()
 	{
 		final CapabilityLlmPass.EntityInfo entity = CapabilityLlmPassTest.entity(true);
@@ -303,7 +303,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("write operation never listed (never a candidate)", !r.text.contains("insert"));
 	}
 
-	/** Coordinator, 2026-09-21, item 2: a connector whose configuration is invalid falls back to the catalogue's own operation names rather than showing nothing. */
+	/** 2026-09-21, item 2: a connector whose configuration is invalid falls back to the catalogue's own operation names rather than showing nothing. */
 	private static void getServiceDetailsDescribeFailureFallsBackToCoarseNames()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.session(true);
@@ -315,7 +315,7 @@ public final class CapabilityLlmPassTest
 
 	// ------------------------------------------------------------------------------------------------ script tool
 
-	/** Coordinator, 2026-09-21, item 1: a suggest_* call is refused when the model never called the matching detail tool this run - keeps a guess out. */
+	/** 2026-09-21, item 1: a suggest_* call is refused when the model never called the matching detail tool this run - keeps a guess out. */
 	private static void scriptRefusedBeforeLibraryDetailsFetched()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.session(true);
@@ -368,7 +368,7 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Coordinator, 2026-09-21, BLOCKING fix: an earlier revision refused anything but boolean/string, which would have refused a real library's own documented entry point
+	 * 2026-09-21, BLOCKING fix: an earlier revision refused anything but boolean/string, which would have refused a real library's own documented entry point
 	 * ({@code validate(...): json_object}) - a report is still accepted. Lot G2 (2026-10-17): a function that returns a plain VALUE (here a decimal) computes something, it
 	 * cannot flag a record: refused, with the way out (a derivation).
 	 */
@@ -382,7 +382,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("nothing recorded", session.proposedScriptConstraints().isEmpty());
 	}
 
-	/** Coordinator, 2026-09-21: the import name is looked up from the inventory (get_script's own "name"), never chosen by the model - the tool schema has no such argument at all. */
+	/** 2026-09-21: the import name is looked up from the inventory (get_script's own "name"), never chosen by the model - the tool schema has no such argument at all. */
 	private static void scriptImportNameStoredFromInventoryNotModel()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.fetchedSession(true);
@@ -439,7 +439,7 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Coordinator, 2026-09-21, real case: {@code validate(rawIban, addressCountryCode)} where the second
+	 * 2026-09-21, real case: {@code validate(rawIban, addressCountryCode)} where the second
 	 * parameter may have no matching attribute - bind it to a documented literal constant instead of dropping
 	 * the whole proposal.
 	 */
@@ -512,7 +512,7 @@ public final class CapabilityLlmPassTest
 			session2.proposedScriptConstraints().get(0).userMessage.length() == CapabilityLlmPass.USER_MESSAGE_MAX_LENGTH);
 	}
 
-	/** Coordinator's own instruction: "tested with an apostrophe" - stored RAW (unescaped) here; ConstraintBodyBuilder.escapeEbxString does the EBX Script escaping later, at apply time. */
+	/** Tested with an apostrophe - stored RAW (unescaped) here; ConstraintBodyBuilder.escapeEbxString does the EBX Script escaping later, at apply time. */
 	private static void scriptMessageWithApostropheStoredVerbatimUnescaped()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.fetchedSession(true);
@@ -553,7 +553,7 @@ public final class CapabilityLlmPassTest
 
 	// ----------------------------------------------------------------------------------------------- service tool
 
-	/** Coordinator, 2026-09-21, item 1: same refusal-before-details discipline on the service side. */
+	/** 2026-09-21, item 1: same refusal-before-details discipline on the service side. */
 	private static void serviceRefusedBeforeServiceDetailsFetched()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.session(true);
@@ -589,7 +589,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("missing required input refused: " + r.text, r.isError && r.text.contains("missing"));
 	}
 
-	/** Coordinator, 2026-09-21: {@code requiredInputs} comes straight from {@code connectors_describe} - when it is genuinely empty, any binding of real attributes is accepted, no separate "unknown" gate any more. */
+	/** 2026-09-21: {@code requiredInputs} comes straight from {@code connectors_describe} - when it is genuinely empty, any binding of real attributes is accepted, no separate "unknown" gate any more. */
 	private static void serviceEmptyRequiredInputsAcceptsAnyBinding()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.fetchedServiceSession(true, "REGISTRY");
@@ -605,7 +605,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("binding to an unknown attribute refused: " + r.text, r.isError && r.text.contains("not a real accepted attribute"));
 	}
 
-	/** Service-choice lot (coordinator, 2026-09-21, item 1), required test: the top-level 'attribute' argument itself naming an unknown attribute is refused - distinct from a binding entry naming one. */
+	/** Service-choice lot (2026-09-21, item 1), required test: the top-level 'attribute' argument itself naming an unknown attribute is refused - distinct from a binding entry naming one. */
 	private static void serviceUnknownAttributeIsRefused()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.fetchedServiceSession(true, "REGISTRY");
@@ -614,7 +614,7 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Service-choice lot (coordinator, 2026-09-21, item 1), required test: a suggestion with NEITHER 'attribute'
+	 * Service-choice lot (2026-09-21, item 1), required test: a suggestion with NEITHER 'attribute'
 	 * NOR any real attribute in 'binding' is unanchored - the real capture's own VIES row (no attribute, empty
 	 * binding, a rationale the model itself disbelieved) is exactly this case.
 	 */
@@ -671,7 +671,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("pricingNote copied too", "per-lookup billing".equals(session.proposedServices().get(0).pricingNote));
 	}
 
-	/** {@code alternativeTo} is stored verbatim when the model supplies it, and left null otherwise - never inferred by this class (task brief: the MODEL reasons over readiness/pricing, this class only relays). */
+	/** {@code alternativeTo} is stored verbatim when the model supplies it, and left null otherwise - never inferred by this class (the MODEL reasons over readiness/pricing, this class only relays). */
 	private static void serviceAlternativeToStoredWhenGiven()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.fetchedServiceSession(true, "REGISTRY");
@@ -692,7 +692,7 @@ public final class CapabilityLlmPassTest
 	// ------------------------------------------------------------------------------------- coverage lot: toBeProvided
 
 	/**
-	 * Coverage lot (coordinator, 2026-09-21, item 1), required test: the real GLEIF capture - a required input
+	 * Coverage lot (2026-09-21, item 1), required test: the real GLEIF capture - a required input
 	 * (registrationAuthority) with no real matching attribute - is now declared toBeProvided instead of being
 	 * force-bound to the wrong attribute (the real run bound it to legalForm). Accepted, confidence capped.
 	 */
@@ -712,7 +712,7 @@ public final class CapabilityLlmPassTest
 			session.proposedServices().get(0).bindingJson.contains("\"registrationAuthority\":{\"toBeProvided\":\"no attribute names the issuing registration authority\"}"));
 	}
 
-	/** The refusal for a missing required input must offer the to-be-provided way explicitly, not just repeat "bind an attribute" (coordinator: "so the model stops forcing a link"). */
+	/** The refusal for a missing required input must offer the to-be-provided way explicitly, not just repeat "bind an attribute", so the model stops forcing a link. */
 	private static void serviceMissingRequiredInputRefusalOffersToBeProvided()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.fetchedServiceSession(true, "GLEIF");
@@ -767,7 +767,7 @@ public final class CapabilityLlmPassTest
 
 	// ------------------------------------------------------------------------ fix/match-key-confidence (2026-09-26)
 
-	/** A session whose only library holds a string-returning, two-parameter normalisation function (value, region) - the shape of the PersVol4 capture, domain-neutral. */
+	/** A session whose only library holds a string-returning, two-parameter normalisation function (value, region) - a domain-neutral shape. */
 	private static CapabilityLlmPass.Session derivationSession()
 	{
 		final CapabilityLlmPass.FunctionRef canonical = new CapabilityLlmPass.FunctionRef("library/Fasttrack/lib/codes", "Fasttrack.lib.codes", "Codes",
@@ -795,8 +795,8 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Lot P1 (2026-10-04): a derivation parameter the model cannot settle may be {@code toBeProvided} (measured on Vol1m: the forced blank country
-	 * left 68,905 of 92,175 phones empty). It is ACCEPTED, stored as given, and - the PersVol4 regression this guards - NOT capped: accepting the
+	 * Lot P1 (2026-10-04): a derivation parameter the model cannot settle may be {@code toBeProvided} (a forced blank country
+	 * would leave most phones empty). It is ACCEPTED, stored as given, and - the regression this guards - NOT capped: accepting the
 	 * attribute and applying its computation are two moments, a capped key attribute would fall out of the one-click accept and the matching plan.
 	 * The stored rationale says which parameter a person must still provide; the block is at apply time ({@code DerivationApplier.prepare}).
 	 */
@@ -884,7 +884,7 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Lot E (2026-10-17, coordinator addition (b)): the accepted {@code toE164WithDefault} derivation was bound to a blank default country and left all
+	 * Lot E (2026-10-17, addition (b)): the accepted {@code toE164WithDefault} derivation was bound to a blank default country and left all
 	 * 394 phone numbers empty, on the grounds that "all profiled numbers include a leading plus" - true of the one mapping the shapes were read from,
 	 * false of the sources in national format. When the phone attribute is measured to hold national numbers, a blank literal is refused (the honest ways
 	 * out are listed); a country attribute, a literal the data establishes, or toBeProvided are accepted. Without national numbers a blank stays valid.
@@ -937,7 +937,7 @@ public final class CapabilityLlmPassTest
 
 	/** "One suggestion per (entity, attribute set, target)": the SAME session, called twice with the identical target, records only once - the second call is informational. */
 	/**
-	 * "A re-run must not duplicate rows 6-9" (coordinator, item 3), confirmed with the NEW binding forms: a
+	 * "A re-run must not duplicate rows 6-9" (item 3), confirmed with the NEW binding forms: a
 	 * first run's suggestion (a to-be-provided GLEIF binding, mirroring the real capture) is persisted as an
 	 * {@code ExistingSuggestion} the way {@code ebx.CapabilityLlmSuggester} would read it back on the next
 	 * route call - a SECOND, fresh {@link CapabilityLlmPass.Session} (a genuine re-run, not the same session
@@ -968,7 +968,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("nothing new recorded on the second run", secondRun.proposedServices().isEmpty());
 	}
 
-	/** A REJECTED existing script-constraint target is called out explicitly - "same rule as the quality pass" (coordinator, item 3). */
+	/** A REJECTED existing script-constraint target is called out explicitly - "same rule as the quality pass" (item 3). */
 	private static void scriptRejectedExistingTargetTellsModelExplicitly()
 	{
 		final List<CapabilityLlmPass.ExistingSuggestion> existing = Arrays
@@ -1017,7 +1017,7 @@ public final class CapabilityLlmPassTest
 		CapabilityLlmPassTest.check("phone no longer a gap, postalCode still is: " + gaps, !gaps.contains("phone") && gaps.contains("postalCode"));
 	}
 
-	/** A {@code notes[]} entry's own {@code attributes} marks them covered - group text itself is never checked, only relayed (coordinator: "the factory cannot know what an address is"). */
+	/** A {@code notes[]} entry's own {@code attributes} marks them covered - group text itself is never checked, only relayed (the factory cannot know what an address is). */
 	private static void noteArrayWithGroupAndAttributesMarksAttributesCovered()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.session(true);
@@ -1101,7 +1101,7 @@ public final class CapabilityLlmPassTest
 			prompt.toLowerCase(Locale.ROOT).contains("group the accepted attributes"));
 	}
 
-	/** Coordinator, 2026-09-21, item 2, required test: a connector whose describe call fails still accepts the suggestion, recorded NOT CONFIGURED with the real reason. */
+	/** 2026-09-21, item 2, required test: a connector whose describe call fails still accepts the suggestion, recorded NOT CONFIGURED with the real reason. */
 	private static void serviceDescribeFailureStillAcceptsNotConfiguredSuggestion()
 	{
 		final CapabilityLlmPass.Session session = CapabilityLlmPassTest.fetchedServiceSession(true, "BROKEN");
@@ -1217,7 +1217,7 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Coordinator, 2026-09-21, required test: "5 tool calls in one turn all executed". {@code AgentLoop.run}
+	 * 2026-09-21, required test: "5 tool calls in one turn all executed". {@code AgentLoop.run}
 	 * already executes every entry of one turn's {@code toolCalls} before sending the next request ({@code
 	 * AgentLoop.java}, the loop over {@code turn.toolCalls} inside one {@code step}) - this proves it end to
 	 * end against this pass's own tools, with a single scripted response carrying 5 {@code tool_use} blocks.
@@ -1284,7 +1284,7 @@ public final class CapabilityLlmPassTest
 	}
 
 	/**
-	 * Coordinator, 2026-09-21, round 3: a REAL deployed run ended DONE, 2 turns, its own text correctly
+	 * 2026-09-21, round 3: a REAL deployed run ended DONE, 2 turns, its own text correctly
 	 * describing a suggestion - and recorded NOTHING, because that description was prose, never a tool call.
 	 * This proves the actual recovery mechanism end to end, with a fake HTTP provider and a real {@link
 	 * AgentLoop}: two separate {@code loop.run(...)} calls against the SAME {@link CapabilityLlmPass.Session}
@@ -1402,10 +1402,10 @@ public final class CapabilityLlmPassTest
 			"Shared phone-number helpers.", "isValid", Arrays.asList(new CapabilityLlmPass.ParamRef("value", "string")), "boolean", "Checks a phone number's format.");
 		final CapabilityLlmPass.FunctionRef checksum = new CapabilityLlmPass.FunctionRef("library/Fasttrack/validator/Phone", "Fasttrack.validator.Phone", "Phone",
 			"Shared phone-number helpers.", "checksum", Arrays.asList(new CapabilityLlmPass.ParamRef("value", "string")), "decimal",
-			"Returns a checksum - a non-boolean/string return type, on purpose (coordinator fixture).");
+			"Returns a checksum - a non-boolean/string return type, on purpose (fixture).");
 		final CapabilityLlmPass.FunctionRef weight = new CapabilityLlmPass.FunctionRef("library/Fasttrack/validator/Phone", "Fasttrack.validator.Phone", "Phone",
 			"Shared phone-number helpers.", "weight", Arrays.asList(new CapabilityLlmPass.ParamRef("amount", "decimal")), "boolean", "Expects a decimal parameter.");
-		// coordinator's own real fixture, 2026-09-21 (library/Fasttrack/lib/iban), domain reused here for the IBAN library name only
+		// real fixture, 2026-09-21 (library/Fasttrack/lib/iban), domain reused here for the IBAN library name only
 		final CapabilityLlmPass.FunctionRef validate = new CapabilityLlmPass.FunctionRef("library/Fasttrack/validator/IBAN", "Fasttrack.validator.iban", "IBAN",
 			"Shared IBAN helpers: normalize, format, validate.", "validate",
 			Arrays.asList(new CapabilityLlmPass.ParamRef("rawIban", "string"), new CapabilityLlmPass.ParamRef("addressCountryCode", "string")), "json_object",
@@ -1444,7 +1444,7 @@ public final class CapabilityLlmPassTest
 
 	/**
 	 * The compact catalogue line per connector - never carries kind/description/required inputs, only what
-	 * {@code connectors_list} itself gives (coordinator, 2026-09-21). REGISTRY looks coarse-ready=false, on
+	 * {@code connectors_list} itself gives (2026-09-21). REGISTRY looks coarse-ready=false, on
 	 * purpose (mirrors the real capture: "secrets not set"); BROKEN's live describe call will fail. Service-
 	 * choice lot (2026-09-21): REGISTRY is tagged PAID (mirrors the real "Melissa" capture, a paid connector
 	 * the model suggested) so pricing propagation can be exercised end to end.
@@ -1456,14 +1456,14 @@ public final class CapabilityLlmPassTest
 				Arrays.asList("lookup", "checkOnly"), "PAID", "per-lookup billing"),
 			new CapabilityLlmPass.ConnectorSummary("BROKEN", "Broken Connector", "broken", false, "secrets not set for authType API_KEY_HEADER",
 				Arrays.asList("lookup")),
-			// coverage lot (coordinator, 2026-09-21): mirrors the real GLEIF capture - TWO required inputs, one of
+			// coverage lot (2026-09-21): mirrors the real GLEIF capture - TWO required inputs, one of
 			// which (registrationAuthority) has no real matching attribute in the fixture entity, exactly the shape
 			// that used to force a wrong link
 			new CapabilityLlmPass.ConnectorSummary("GLEIF", "GLEIF Registry", "gleif", true, null, Arrays.asList("searchByRegistration"), "FREE", null));
 	}
 
 	/**
-	 * The lazy live seam - only ever called via {@code get_service_details} (coordinator, 2026-09-21, item 2).
+	 * The lazy live seam - only ever called via {@code get_service_details} (2026-09-21, item 2).
 	 * REGISTRY answers configured; BROKEN reproduces the real capture's "configuration is invalid" refusal.
 	 * Filters to read/search operations only, exactly as the real {@code ebx.CapabilityLlmSuggester
 	 * #describerFor} does before ever building a {@link CapabilityLlmPass.DescribeOutcome} - a write operation

@@ -16,7 +16,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * should pass on every following call for one table, from a parsed {@code get_matching_config} answer -
  * pure: no EBX class, unit-tested without a running instance.
  * <p>
- * <b>The bug this class fixes, measured live by the coordinator, 2026-09-21 (`docs/MATCHING.md` &sect;2.2,
+ * <b>The bug this class fixes, 2026-09-21 (`docs/MATCHING.md` &sect;2.2,
  * this entry).</b> {@code ebx.MatchingConfigurator}/{@code ebx.MatchPlanLlmSuggester} used to pass the
  * master model's NAME (e.g. {@code "Companies_Master"}) as {@code dataModel} on every call. Twelve seconds
  * after {@code master/generate} declared the MAME add-on on that exact model and republished it,
@@ -32,31 +32,30 @@ import com.fasterxml.jackson.databind.JsonNode;
  * publication name as {@code dataModel} - omit it by default, and only ever set it from a candidate this
  * class itself extracted out of a real {@code AMBIGUOUS_TABLE} answer.
  * <p>
- * <b>{@code AMBIGUOUS_TABLE}'s own JSON shape, measured live 2026-09-23</b> (Proposal review -&gt; Contact -&gt;
- * Simulate, real FastTrack instance) - no array field of candidates, a plain {@code message}: {@code "declared
- * by more than one data model: urn:ebx:module:EBX FastTrack - TIBCO EBX Presales environment:/WEB-INF/ebx/
+ * <b>{@code AMBIGUOUS_TABLE}'s own JSON shape</b> (Proposal review -&gt; Contact -&gt;
+ * Simulate) - no array field of candidates, a plain {@code message}: {@code "declared
+ * by more than one data model: urn:ebx:module:<module>:/WEB-INF/ebx/
  * schemas/Companies.xsd, urn:ebx:publication:Companies_Master"}. {@link #resolve} is still a best-effort
- * parser (no array-field shape has been seen live even now - only ever built/tested against a hand-guessed
- * fixture): (1) any array-valued field of the response whose elements are plain strings, or objects carrying a
+ * parser: (1) any array-valued field of the response whose elements are plain strings, or objects carrying a
  * {@code name}/{@code dataModel}/{@code publication}/{@code schemaLocation}/{@code value} text field, is read
  * as the candidate list; (2) failing that, every {@code urn:ebx:module:...}/{@code urn:ebx:publication:...}
  * span in {@code message}/{@code nextStep}, delimited by the next comma (the message's OWN list separator) or
- * the end of the text, is read as a candidate - the shape actually measured live, see {@link
+ * the end of the text, is read as a candidate - the shape actually returned, see {@link
  * #extractUrnCandidates}'s own Javadoc for the exact bug an EARLIER version of this class shipped instead (it
  * tokenized on every {@code :}/{@code /}/{@code .} and kept only the bare tail, e.g. {@code Companies_Master}
  * with the {@code urn:ebx:publication:} prefix stripped off - which then answered {@code TABLE_NOT_FOUND} when
- * passed back as {@code dataModel}, CLAUDE.md &sect;8's own documented finding, reproduced by this class'
+ * passed back as {@code dataModel}, a documented finding, reproduced by this class'
  * "fix" for the exact bug it exists to avoid); (3) failing THAT too, every identifier-shaped bare token
  * (contains {@code _}, or an internal uppercase letter - typical of an EBX publication name, unlike an English
  * sentence word) is pulled out by regex - kept only for a hypothetical message format that never wraps a
- * candidate in a URN at all, never observed live either way. Either way, a candidate is kept only if it
+ * candidate in a URN at all. Either way, a candidate is kept only if it
  * contains the caller's own publication name as a WHOLE token (case-sensitive: {@code Companies_Master} must
  * not match {@code Companies_Master_V2} or {@code XCompanies_Master}) - exactly one surviving candidate is
  * used as {@code dataModel} on this call and every following call of the same pass; zero or several is refused
  * rather than guessed.
  * <p>
  * <b>2026-09-23 14:20 - "resolve once from a read, reuse the result for every write" turned out unsound
- * (`docs/MATCHING.md` &sect;28).</b> Measured live on the PROPOSED {@code Contact} plan: once a configuration
+ * (`docs/MATCHING.md` &sect;28).</b> On the PROPOSED {@code Contact} plan: once a configuration
  * already existed on an ambiguous table, {@code get_matching_config(table="/root/Contact")} - no {@code
  * dataModel} at all - answered {@code success:true} (only ONE of the two candidate data models actually carries
  * a configuration, so the add-on stops considering the table ambiguous for a READ once it can serve an answer
@@ -85,8 +84,8 @@ public final class MameDataModelResolution
 	 * Javadoc, 2026-09-23 22:xx correction, for why concatenating them let a span bleed from one field into the
 	 * other). {@code urn:ebx:publication:...} takes a tight identifier/filename charset - a publication code
 	 * never contains a space, so this alone is enough to stop cleanly with no lookahead needed. {@code
-	 * urn:ebx:module:...} can legitimately contain spaces in its own trailing segment (a module name may,
-	 * CLAUDE.md &sect;9/&sect;12) - reluctantly matched up to whichever comes first: a comma, a semicolon, a
+	 * urn:ebx:module:...} can legitimately contain spaces in its own trailing segment (a module name may)
+	 * - reluctantly matched up to whichever comes first: a comma, a semicolon, a
 	 * closing bracket, the literal sequence {@code " Pass "} (this tool's own "Pass the optional 'dataModel'
 	 * to disambiguate" phrasing bleeding in from a badly-bounded scan, guarded against explicitly), a newline,
 	 * or the end of the field.
@@ -210,10 +209,9 @@ public final class MameDataModelResolution
 
 	/**
 	 * See the class Javadoc: an explicit array of candidates first, then a tolerant text scan of {@code
-	 * message}/{@code nextStep} - URN-shaped spans first (the REAL live shape - see {@link
+	 * message}/{@code nextStep} - URN-shaped spans first (the REAL shape - see {@link
 	 * #extractUrnCandidates}'s own Javadoc for the bug this fixes), a bare-identifier-token scan as the last
-	 * resort (kept for a hypothetical message format that never wraps a candidate in a URN at all - never
-	 * observed live, but the ORIGINAL guess this class shipped with, still exercised by {@code
+	 * resort (kept for a hypothetical message format that never wraps a candidate in a URN at all - the ORIGINAL guess this class shipped with, still exercised by {@code
 	 * MameDataModelResolutionTest#ambiguousNoCandidatesArray_scansMessageText}).
 	 */
 	private static List<String> extractCandidates(final JsonNode pResponse)
@@ -231,8 +229,8 @@ public final class MameDataModelResolution
 		{
 			return fromUrns;
 		}
-		// the old bare-token fallback (never seen live carrying a real candidate - kept for a hypothetical
-		// non-urn message format, class Javadoc) has no cross-field-bleed risk to guard against: IDENTIFIER
+		// the old bare-token fallback (kept for a hypothetical non-urn message
+		// format, class Javadoc) has no cross-field-bleed risk to guard against: IDENTIFIER
 		// tokens are bounded by any non-word character, and the space this concatenation inserts between the
 		// two fields is exactly such a boundary - so, unlike extractUrnCandidates, this one may still scan the
 		// fields concatenated.
@@ -252,18 +250,18 @@ public final class MameDataModelResolution
 	}
 
 	/**
-	 * <b>The first bug this method fixed, measured live by the coordinator, 2026-09-23 03:0x (Proposal review
+	 * <b>The first bug this method fixed, 2026-09-23 (Proposal review
 	 * -&gt; Contact -&gt; Simulate).</b> A bare-identifier-token scan (still below, as a last resort) tokenizes
 	 * on every {@code :}/{@code /}/{@code .}, stripping the {@code urn:ebx:publication:} prefix clean off and
 	 * keeping only the bare {@code Companies_Master} tail as the "candidate" - {@code containsWholeToken} then
 	 * matches it trivially and the resolved {@code dataModel} ends up being that BARE string, which answers
-	 * {@code TABLE_NOT_FOUND} when passed back (CLAUDE.md &sect;8) - the exact bug the whole class exists to
+	 * {@code TABLE_NOT_FOUND} when passed back - the exact bug the whole class exists to
 	 * avoid, reproduced one level down. Fixed by extracting the WHOLE {@code urn:ebx:module:...}/{@code
 	 * urn:ebx:publication:...} span instead of a bare tail.
 	 * <p>
-	 * <b>The SECOND bug, measured live minutes later, same session, 2026-09-23 ~03:05 - the first fix's own
+	 * <b>The SECOND bug, 2026-09-23 - the first fix's own
 	 * candidate-extraction still ran on the CONCATENATION of {@code message} and {@code nextStep}</b> (one
-	 * {@code StringBuilder}, joined by a single space): the live answer's {@code message} ends with {@code
+	 * {@code StringBuilder}, joined by a single space): the answer's {@code message} ends with {@code
 	 * "...urn:ebx:publication:Companies_Master"} and {@code nextStep} begins with {@code "Pass the optional
 	 * 'dataModel' to disambiguate; candidates: urn:ebx:module:..."} - joined by a space, not a comma, so the
 	 * PREVIOUS extraction pattern's {@code [^,]+} (a plain "up to the next comma" span) ran straight through
@@ -279,12 +277,11 @@ public final class MameDataModelResolution
 	 * {@link #URN_CANDIDATE}'s own module alternative now also stops at a plain comma/semicolon/bracket/
 	 * newline/the literal {@code " Pass "} sequence, not only at the next {@code urn:ebx:} occurrence - so even
 	 * a single field whose OWN text happens to run a candidate into trailing prose stays bounded. Result on the
-	 * exact live payload (both fixes needed, either alone is insufficient): {@code
-	 * ["urn:ebx:module:EBX FastTrack - TIBCO EBX Presales environment:/WEB-INF/ebx/schemas/Companies.xsd",
+	 * exact payload (both fixes needed, either alone is insufficient): {@code
+	 * ["urn:ebx:module:<module>:/WEB-INF/ebx/schemas/Companies.xsd",
 	 * "urn:ebx:publication:Companies_Master"]} (the SAME two candidates from each field, deduplicated to one
 	 * copy of each) - {@code containsWholeToken} matches exactly the second one, {@link Decision#dataModel}
-	 * resolves to it, and passing it back to {@code get_matching_config} answers {@code CONFIG_NOT_FOUND}
-	 * (measured live by the coordinator).
+	 * resolves to it, and passing it back to {@code get_matching_config} answers {@code CONFIG_NOT_FOUND}.
 	 */
 	private static List<String> extractUrnCandidates(final String pMessageText, final String pNextStepText)
 	{

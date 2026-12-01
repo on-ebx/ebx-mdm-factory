@@ -1,6 +1,6 @@
 package com.on.ebx.factory.landing;
 
-/** JUnit-free, like every other test in this module: run the main, a failure throws. {@link LoadOutcomeRule} (volume-guards lot, 2026-09-28, task item 1). */
+/** JUnit-free, like every other test in this module: run the main, a failure throws. {@link LoadOutcomeRule} (volume-guards lot, 2026-09-28). */
 public final class LoadOutcomeRuleTest
 {
 	public static void main(final String[] pArgs)
@@ -60,7 +60,7 @@ public final class LoadOutcomeRuleTest
 		LoadOutcomeRuleTest.check("sourceRowCount negative (defensive): OK, never guessed", LoadOutcomeRule.decide(null, null, 1, -5).level == LoadOutcomeRule.Level.OK);
 	}
 
-	/** Exactly at the 95% boundary: the task brief's own wording ("FAILED when count < 0.95 * sourceRowCount") is a strict less-than, so exactly 95% is WARN, not FAILED. */
+	/** Exactly at the 95% boundary: the rule ("FAILED when count < 0.95 * sourceRowCount") is a strict less-than, so exactly 95% is WARN, not FAILED. */
 	private static void checkExactBoundaryOfTheTolerance()
 	{
 		final LoadOutcomeRule.Decision exactBoundary = LoadOutcomeRule.decide(null, null, 95, 100);

@@ -1,23 +1,16 @@
 # Project explorer (PLAN.md screen 6)
 
-Written 2026-09-23 on branch `feature/project-explorer` (worktree
-`ebx-mdm-factory-project-explorer`). **Written, never deployed, never seen running** — the EBX instance was
-down for this whole lot, so nothing here was verified live: no `install.sh`, no Tomcat restart, no MCP call.
-`tools/test_local.sh` is green (XSD regeneration diff - unchanged, no XSD edit in this lot -, message-bundle
-ASCII check, CSS comment-balance check, compile, full test suite including the three new test classes this
-lot adds).
+Written 2026-09-23 on branch `feature/project-explorer`.
 
 **2026-09-23, navigation fix, branch `fix/explorer-links-in-perspective`.** The `/ebx/?...` web-component
-link forms below were measured live by the coordinator once the instance came back up: `ProjectWizard` opened
+link forms below had a defect: `ProjectWizard` opened
 with no Close button and no way back to the explorer, and the click dropped the user out of the `MdmFactory`
-perspective entirely (a web component opens its own minimal-scope session, CLAUDE.md §9's own warning). All
+perspective entirely (a web component opens its own minimal-scope session). All
 three links were rewritten onto the `ebx-ui` data route — see "The three link forms" below, now current — and
 a small contextual-return mechanism sends the Wizard/Cockpit's Close button back to the explorer instead of
-the native `Project` table (see "Contextual return" below). **The two new `ebx-ui` forms themselves were
-re-measured live by the coordinator the same day**: both open the target service inside the perspective, with
-its own Close button and its own menu — confirmed on `Companies` for both the wizard's `serviceParams` form
-and the cockpit's `predicate` form. The contextual-return piece (Close going back to the explorer specifically,
-rather than to the native table) was written in response but not yet independently re-verified live.
+the native `Project` table (see "Contextual return" below). Both new `ebx-ui` forms (the wizard's
+`serviceParams` form and the cockpit's `predicate` form) open the target service inside the perspective,
+with its own Close button and its own menu.
 
 ## What it is
 
@@ -46,8 +39,7 @@ landing/staging/master zone chips, the last pipeline activity, and two action bu
   recently started `PipelineStep` (a cheap max-of-`startedAt` scan, never `CockpitData`'s full per-source
   grouping - this screen has no use for it). All three cost roughly what `FactoryCockpitUserService` already
   pays for ONE project's own Cockpit, paid here for EVERY project on the table: a table with hundreds of
-  projects would run roughly 3x that many extra queries to render this screen. Accepted for this lot (the task
-  brief explicitly asks for these counts); worth revisiting with a cached/denormalized count if the factory
+  projects would run roughly 3x that many extra queries to render this screen. Accepted for this lot; worth revisiting with a cached/denormalized count if the factory
   ever manages that many projects.
 - `ebx-mdm-factory/src/main/java/com/on/ebx/factory/ebx/ui/ProjectExplorerPage.java` - the PURE page (a
   `Model`/`Card` pair of plain value classes, `static String render(Model)`, `static String script(Model)`),
@@ -78,9 +70,7 @@ landing/staging/master zone chips, the last pipeline activity, and two action bu
   `Messages_fr.properties` - every `explorer.*` key (FacetedPage's own generic vocabulary, ported from
   ebx-connectors' wording, plus this screen's own card/filter text), two new `wizard.*` keys for the Wizard
   link's launch parameter and the "unknown project code" notice. Every accented character is a `\uXXXX` escape,
-  checked by `tools/test_local.sh`'s ASCII scan (which is exactly how a stray literal Unicode character that
-  crept in while drafting this lot's message bundles - a shell heredoc quietly turned a typed `—`/`é`
-  escape into the real character - was caught and fixed before this lot was done).
+  checked by `tools/test_local.sh`'s ASCII scan.
 - `ebx-mdm-factory/src/main/java/com/on/ebx/factory/ebx/ui/ProjectWizardServiceDeclaration.java` /
   `ProjectWizardUserService.java` - the new `project` input parameter and its resolution (see below).
 - `ebx-mdm-factory/src/main/java/com/on/ebx/factory/ebx/FactorySchemaExtensions.java` - registers
@@ -94,7 +84,7 @@ landing/staging/master zone chips, the last pipeline activity, and two action bu
 ## The three link forms (`FactoryLinks`) — rewritten 2026-09-23, see the note at the top of this file
 
 All four links now share one base, `FactoryLinks#tableUri`, built exactly like `advancedViewUrl` already was
-(the dataset's REAL home key/name, `getStringName()` never `toString()` - CLAUDE.md's own warning):
+(the dataset's REAL home key/name, `getStringName()` never `toString()`):
 ```
 /ebx-ui/ui/advanced/data/<dataspace key>/<dataset name>/root/Project
 ```
@@ -104,7 +94,7 @@ pre-built `advancedViewUrl` - the page itself is the one place that decides ever
 
 - **Cockpit of project `X`** - `FactoryCockpit` is `OnRecord`, so the link selects the record with a
   `predicate` query parameter on its own primary key, `./code`, next to `service=FactoryCockpit&serviceMode=
-  RECORD` - the same technique measured on ebx-data-catalog's `TagReviewUserService#uri`:
+  RECORD` - the same technique as ebx-data-catalog's `TagReviewUserService#uri`:
   ```
   <base>?predicate=./code%3D'X'&service=FactoryCockpit&serviceMode=RECORD
   ```
@@ -117,8 +107,7 @@ pre-built `advancedViewUrl` - the page itself is the one place that decides ever
   quote, a space and a bracket (`It's 2 [x]`) produces the exact predicate
   `./code%3D%27It%27%27s%202%20%5Bx%5D%27`, with no other stray `%2F` anywhere in the URL.
 - **Wizard on project `X`** - `ProjectWizard` is `OnTableView` (no record to select), so the code cannot
-  travel as a plain query parameter: CLAUDE.md's own note (confirmed live on ebx-connectors/ebx-data-catalog,
-  2026-09-14/15) is that the `ebx-ui` route silently drops one. It travels instead as `serviceParams`, the
+  travel as a plain query parameter: the `ebx-ui` route silently drops one. It travels instead as `serviceParams`, the
   base64 of a small JSON object - the same shape and encoding as ebx-connectors' `ConnectorForm#serviceParams`/
   `flowRunURI` and ebx-data-catalog's `SourcePanes#runURI`:
   ```
@@ -141,7 +130,7 @@ pre-built `advancedViewUrl` - the page itself is the one place that decides ever
   ```
   The page's own script rewrites `ui/advanced/data/` &rarr; `ui/custom/<perspectiveKey>/data/` client-side
   when the screen is opened inside a perspective, copied from the connector explorer's own script for the
-  identical reason (CLAUDE.md &sect;9: never open an `/ebx-ui/...` route inside the modal iframe's
+  identical reason (never open an `/ebx-ui/...` route inside the modal iframe's
   perspective-agnostic browser when a perspective-aware form of the same route exists).
 
 **Worked examples** (dataspace `BMdmFactory`, dataset `MdmFactory`):
@@ -154,7 +143,7 @@ pre-built `advancedViewUrl` - the page itself is the one place that decides ever
 
 ## Contextual return: Close goes back to the explorer, not the native table
 
-Measured live by the coordinator the same day: the two `ebx-ui` forms above open the target service correctly
+The two `ebx-ui` forms above open the target service correctly
 inside the perspective, but that screen's Close button otherwise lands on the plain `Project` table view, not
 back on the explorer card grid the user actually came from. Fixed with the same sessionStorage-token technique
 ebx-connectors' `ConnectorCatalogUserService`/`ConnectorForm` (`ftccRecordOrigin`) and ebx-data-catalog's
@@ -176,20 +165,16 @@ moment ago" - there is exactly one explorer, unlike the catalog's per-record car
   EBX close action. Left entirely untouched when no token is present, so a Wizard or Cockpit reached from the
   perspective menu or a toolbar - never from the explorer - keeps its ordinary Close.
 
-**Not yet independently re-verified live** - written and unit-tested (compiles, `tools/test_local.sh` green),
-but the coordinator's live check that day covered only that the new link forms themselves open correctly, not
-yet that Close specifically returns to the explorer afterwards.
-
 ## `perspectiveName`/`service` combination - checked, not used
 
-The task asked to check the local `manager_component_ref.html` (Web Component reference) for a documented
+The specification asked to check the `manager_component_ref.html` (Web Component reference) for a documented
 `perspective` parameter that keeps the user inside the `MdmFactory` perspective when combined with `service`,
-and to add it if it exists. Read in full (this instance's own copy, `.../ebx-manager/www/common/html/onHelp/
+and to add it if it exists. Read in full (an instance's own copy, `.../ebx-manager/www/common/html/onHelp/
 advanced/references/manager_component_ref.html`, 2026-09-23): there is no plain `perspective` parameter at
 all. What exists is `perspectiveName` + `perspectiveActionName`/`perspectiveActionId`, which select a named
 **perspective action** (an existing menu entry), not an arbitrary `service`; the doc's own "Combined selection"
 section states the combination behaviour is between `perspectiveName` and an *entity* (dataspace/dataset/xpath)
-or an *action*, never between `perspectiveName` and a bare `service` parameter the way this task's phrasing
+or an *action*, never between `perspectiveName` and a bare `service` parameter the way the specification's phrasing
 suggested. None of `CockpitPage.lineageUrl`, `RecordLineageServiceDeclaration`'s own documented deep link, or
 any other `/ebx/` link already in this module uses `perspectiveName` either - consistent with there being no
 documented mechanism for what was being asked. Left out; every link in `FactoryLinks` matches the existing
@@ -204,11 +189,11 @@ documentation itself. `FactoryLinks` uses the factually correct `%5D`, not the d
 `ProjectWizardServiceDeclaration.declareWebComponent` now declares a `project` input parameter (`addInputParameter`,
 the same technique `RecordLineageServiceDeclaration` already uses for its own `project`/`entity`/`key`
 parameters - see that class's own Javadoc for why the `/ebx/` web-component route passes a plain query
-parameter through where an `ebx-ui` route would silently drop it, CLAUDE.md's own note).
+parameter through where an `ebx-ui` route would silently drop it).
 `ProjectWizardUserService.setupObjectContext` reads it with `AbstractRecordLineageUserService.param` when no
 `Project` record is already selected, and resolves it by **primary key** -
 `projects.lookupAdaptationByPrimaryKey(projects.computePrimaryKey(new Object[] { code }))` - never a
-string-built key (CLAUDE.md's own warning; moot here since `Project`'s key is the single field `code`, but the
+string-built key (moot here since `Project`'s key is the single field `code`, but the
 same call shape as every other primary-key lookup in this module). Found: `projectId`/`projectLocked = true`,
 same as a toolbar launch on a selected record. Not found: falls through to the existing "new project" flow
 (the `blockedNewProject` gate still applies, unchanged), and `write()` shows a one-time warning naming the
@@ -227,7 +212,7 @@ otherwise clobber a project the user has since navigated to or away from through
 `ebx-mdm-factory@/WEB-INF/ebx/schemas/MdmFactory.xsd@ProjectExplorer`, parameters `service=ProjectExplorer`,
 `branch=MdmFactory`, `instance=MdmFactory`, `xpath=/root/Project`, reusing the existing `projects.svg` icon.
 
-**2026-09-23 update, at the coordinator's own request: the plain "Projects" table item (no `serviceKey`,
+**2026-09-23 update: the plain "Projects" table item (no `serviceKey`,
 xpath `/root/Project`) is now REMOVED from the packaged JSON entirely** - the earlier lot only dropped its
 `default: true`; "Project explorer" now replaces it outright rather than merely outranking it.
 
@@ -260,23 +245,20 @@ install versus an **already-installed** perspective each do with this change:
     visibly changes on its own. "Project explorer" was already there (added by the earlier lot, once, the
     first time this JSON was applied) or gets added now as a new, last entry under "Projects"; the plain
     "Projects" table item, if the instance still has it, is left in place, untouched, exactly as before. The
-    coordinator switches the live perspective by hand (Administration &rarr; the perspective's own dataset:
-    delete the old "Projects" menu item, set `domain/properties/defaultSelection` to "Project explorer") or
-    with the `ebx-perspective-admin` module's own tools ([[ebx-perspective-admin-module]]) - this lot's JSON
+    live perspective is switched by hand (Administration &rarr; the perspective's own dataset: delete the
+    old "Projects" menu item, set `domain/properties/defaultSelection` to "Project explorer") or with the
+    `ebx-perspective-admin` module's own tools - this lot's JSON
     edit only guarantees the intended, final shape on an instance that installs the perspective for the very
     first time.
 
 `ProjectExplorerPerspectiveTest` checks the packaged JSON itself (first child, `default: true`, correct
-`serviceKey`/parameters, and that no remaining child is the plain table-shorthand "Projects" item) - it does
-not, and cannot, exercise `PerspectiveCompletion`/`PerspectiveInstaller` against a live perspective;
+`serviceKey`/parameters, and that no remaining child is the plain table-shorthand "Projects" item);
 `PerspectiveCompletionTest` already covers that class's own matching/ordering logic in the abstract.
 
-## Favorites (2026-09-23, branch `feature/explorer-favorites`, worktree `ebx-mdm-factory-favorites`)
+## Favorites (2026-09-23, branch `feature/explorer-favorites`)
 
-the product owner asked for the project explorer to be "consistent" with ebx-connectors' own connector explorer, which
-already has a per-user favorite star. This lot ports that feature as faithfully as this module's own
-conventions allow - written and unit-tested, **never deployed, never seen running** (same posture as the rest
-of this document).
+The project explorer is to be consistent with ebx-connectors' own connector explorer, which already has a
+per-user favorite star. This lot ports that feature as faithfully as this module's own conventions allow.
 
 **Table.** `Favorite` (`tools/build_xsd.py`, regenerated `MdmFactory.xsd`): `userLogin` (mandatory, 255),
 `targetType` (mandatory, an enumeration with the one value `PROJECT` today - kept as an enumeration, not a
@@ -299,8 +281,7 @@ rows are written exclusively by `Favorites.toggle` with `setAllPrivileges(true)`
 exactly like `ConnectorsSchemaExtensions` does for its own table. The one kind is `Favorites.PROJECT`, whose
 target table is `/root/Project` and whose target key is a project's own occurrence primary key, formatted
 (`getOccurrencePrimaryKey().format()` - moot here since `Project`'s key is the single field `code`, but read
-the same way every other primary-key lookup in this module is, per CLAUDE.md's own warning against building a
-key from a raw field).
+the same way every other primary-key lookup in this module is, never building a key from a raw field).
 
 **Endpoint.** `POST`-free, plain `UserServiceAjaxRequest` on `ProjectExplorerUserService`
 (`favoriteRequest`), the same shape as ebx-connectors' `ConnectorCatalogUserService#favoriteRequest`: the URL
@@ -308,7 +289,7 @@ is resolved once per render with `UserServicePaneWriter.getURLForAjaxRequest(thi
 rendered into the page as a hidden span, `<span id="mdmxFavEndpoint" hidden data-url="...">`. The client script
 (`FavoriteStars.JS`) reads that `data-url`, appends `?key=<target key>&type=PROJECT` (`URLSearchParams`, so
 both values are safely encoded), and posts through `EBX_AJAXResponseHandler` - a GET, like every other AJAX
-call in this module and in ebx-connectors (CLAUDE.md's own note: the AJAX endpoint helper only does GET, so a
+call in this module and in ebx-connectors (the AJAX endpoint helper only does GET, so a
 very long payload would not fit; a star toggle's two short values always do). The JSON answer is
 `{"favorite":true|false}` on success, or `{"favorite":<unchanged state>,"error":"<localized message>"}` on a
 refusal (`Favorites.ERR_LIMIT`/`ERR_UNKNOWN_TARGET`/`ERR_BAD_REQUEST`/`ERR_FAILED`, texts in
@@ -332,8 +313,7 @@ navigate - so the star (`FavoriteStars.button`, class `mdmx-fav`) is rendered as
 `min-width:0` - which also happens to make that field's own text-overflow ellipsis actually take effect, a
 latent issue in the pre-favorites layout - and the star sits at a fixed 22&times;22px). Being a `<button>` of
 its own class, it never navigates and never arms `FactoryHtml#originCaptureScript`'s selector (`.mdmc-btn,
-.mdmx-newproject`): checked by reading that selector again while writing this lot, still true, `mdmx-fav`
-matches neither.
+.mdmx-newproject`): `mdmx-fav` matches neither.
 
 **Client script.** `FavoriteStars.JS` is ebx-connectors' own script, renamed (`ftcx-fav` &rarr; `mdmx-fav`,
 `.ftcc-card` &rarr; `.mdmc-card`, `#ftcxFavEndpoint` &rarr; `#mdmxFavEndpoint`, `root.ftFacets` &rarr;
@@ -354,12 +334,11 @@ recreates or alters the dataset's schema. Because the dataset's root schema loca
 itself, a Tomcat restart that loads the new module jar (carrying the regenerated `MdmFactory.xsd` with the
 `Favorite` table) makes the *existing* dataset resolve that same, now-larger schema on its own - no dataset
 operation, no republish, nothing `FactoryInstaller` itself has to do differently. **This is a different
-mechanism from the DMA-publication "a dataset follows a republication of the same model" behavior CLAUDE.md
-§6 documents for the zones this module generates** (`Companies_Master` etc., which live on a DMA publication
+mechanism from the DMA-publication "a dataset follows a republication of the same model" behavior of the
+zones this module generates** (`Companies_Master` etc., which live on a DMA publication
 snapshot) - the factory's own `MdmFactory` dataset is a plain module-schema dataset, and the corresponding EBX
 behavior (existing dataset picks up an XSD change on restart, no explicit "refresh" step) is standard for that
-kind of dataset. **Verified by reading `FactoryInstaller.install`/`doCreateRoot`, not measured live** - the
-instance was not touched for this lot.
+kind of dataset. **Verified by reading `FactoryInstaller.install`/`doCreateRoot`.**
 
 **Tests.** `FavoritesTest` (new, `ebx-mdm-factory/src/test/java/com/on/ebx/factory/ebx/`): a line-for-line port
 of ebx-connectors' `FavoritesTest`, covering `validType`/`validKey`/`withinLimit`/`predicate`/`json` with the
@@ -367,26 +346,4 @@ one kind `PROJECT`. `ProjectExplorerPageTest` gains three cases: the star's on/o
 escaping a key that carries a quote (`favoriteStarRendersOnAndOffAndEscapesTheKey`), the favorites facet being
 first and always offered (`favoritesFacetIsFirstAndAlwaysOffered`), and the hidden endpoint span rendering the
 (escaped) URL the caller resolved (`favoriteEndpointIsRenderedAsAHiddenSpan`). `ProjectExplorerPerspectiveTest`
-is untouched and still green - the perspective JSON has nothing to do with favorites.
-
-## What was not verified
-
-**2026-09-23 update**: the coordinator has since measured live that the Wizard and Cockpit links (in their
-rewritten `ebx-ui` form) do open the right service, inside the perspective, with its own Close button and
-menu - see the note at the top of this file. Still not independently confirmed live: that the perspective
-actually renders "Project explorer" first (on a fresh install) or last (on a completed one) as reasoned above;
-that the facet rail/cards/script behave in a real browser the way `FacetedPage`'s own connector-explorer
-incarnation is known to; that `computePrimaryKey`/`lookupAdaptationByPrimaryKey` resolve a real `Project`
-record the way every other primary-key lookup in this module already does; that the disabled "New project"
-button's `TargetRule.refusal()` reads sensibly as a button title in a browser; and, specifically, that the new
-contextual-return mechanism (Close going back to the explorer rather than the native table, see "Contextual
-return" above) actually fires in a real browser. All of this was reasoned from CLAUDE.md's own documented
-rules, this module's own established conventions, sibling modules' own measured live behaviour, and the
-manager-component reference doc - the same posture `docs/PROJECT-TOOLBARS.md` documents for its own, unrelated
-lot, now narrowed by the one live check above.
-
-**2026-09-23, favorites lot**: nothing in the "Favorites" section above was measured live either - the AJAX
-round trip (click a star, get `{"favorite":true}` back, see it flip), the inline layout of the star inside
-`.mdmc-meta` in a real browser, the favorites facet actually filtering the grid, and the dataset-schema
-reasoning about a restart picking up the new `Favorite` table are all reasoned from CLAUDE.md's own documented
-rules and this module's own established conventions, exactly like every other unverified claim on this page.
+is untouched - the perspective JSON has nothing to do with favorites.

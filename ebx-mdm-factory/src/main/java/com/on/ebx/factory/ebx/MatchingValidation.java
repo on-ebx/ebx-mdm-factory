@@ -9,15 +9,13 @@ import com.on.ebx.factory.wizard.EngineMessageCodec;
 import com.orchestranetworks.service.OperationException;
 
 /**
- * Lot M6 (2026-10-18, docs/MATCHING.md &sect;61): the {@code validate_matching_config} call of a configure, with the fallback measured
- * live on E2EMASTER20261018000216 / E2EMASTER20261017235630 (6.3.0-rc3 + Match and Merge RC3). On the main table of a declared business
+ * Lot M6 (2026-10-18, docs/MATCHING.md &sect;61): the {@code validate_matching_config} call of a configure, with its fallback. On the main table of a declared business
  * object the tool is called with {@code businessObject} (it validates every configured member); the add-on's own validator then dies
  * in its 7th iterator ({@code BusinessObjectValidationIterator} &rarr; {@code buildResult} looks the business-object record up as a
  * {@code MatchingTableConfig} and finds none) as soon as the report has one item, and the MCP client receives a JSON-RPC ERROR -
  * {@code tools/call: Tool invocation failed: Cannot invoke "...MatchingTableConfig.getDataModel()" because "matchingTableRecord" is
  * null} - while the configuration itself is fine (the same call with {@code table} answers {@code valid:true}, the object reads
- * ENABLED with its metadatasets). A product bug of the add-on's tool, {@code
- * product-bugs/2026-10-18-mame-validate-business-object-npe.md}.
+ * ENABLED with its metadatasets). A product bug of the add-on's tool.
  * <p>
  * What this class does: when the business-object validation ends in a THROWN error (a {@link McpException}, or a tool-level {@code
  * isError} answer - a transport/tool failure, never a soft miss {@code success:false}), it validates the main table alone ({@code
@@ -37,7 +35,7 @@ final class MatchingValidation
 	/** The bundle key of the note; {0} the business object (main table path), {1} the table validated alone, {2} the product-bug file. */
 	static final String NOTE_KEY = "wizard.step6.configure.note.validateBusinessObjectFallback";
 
-	/** The product-bug text handed to the editor (written by the product owner; named here so the note points at it). */
+	/** The product-bug text handed to the editor (named here so the note points at it). */
 	static final String PRODUCT_BUG_FILE = "product-bugs/2026-10-18-mame-validate-business-object-npe.md";
 
 	/** The English of {@link #NOTE_KEY}, once; {@code Messages_en} says the same ({@code MatchingValidationTest} pins it). */

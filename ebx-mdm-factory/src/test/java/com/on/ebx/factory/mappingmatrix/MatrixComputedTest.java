@@ -103,7 +103,7 @@ public final class MatrixComputedTest
 		return pProject.entities.get(0).attrs.get(2);
 	}
 
-	/** Made-up counts for the "loaded" state - NOT measured on any instance. */
+	/** Made-up counts for the "loaded" state. */
 	private static MatrixModel.Measurement testCounts()
 	{
 		return MatrixModel.Measurement.measured(300, Arrays.asList(

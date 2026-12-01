@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * "Cross-references of a golden record" (the product owner's request, 2026-09-23): a flat, one-row-per-{@code Xref}
+ * "Cross-references of a golden record" (requested 2026-09-23): a flat, one-row-per-{@code Xref}
  * projection of what {@link RecordLineage#assemble}/{@code ebx.RecordLineageReader#read} already computed -
  * every source that fed the record being looked at, the golden's own row (if any - an auto-created golden
  * has none) plus every record merged into it.

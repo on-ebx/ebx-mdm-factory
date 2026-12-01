@@ -19,7 +19,7 @@ public final class MatchSimulationBlockTest
 {
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	/** One AVERAGE tier, three fields (fuzzy anchor + two exact fields) - the real MATCH-1 plan shape (task brief). */
+	/** One AVERAGE tier, three fields (fuzzy anchor + two exact fields) - the real MATCH-1 plan shape. */
 	private static final String AVERAGE_PLAN = "{\"tiers\":[{\"outcome\":\"SUSPECTED\",\"type\":\"AVERAGE\",\"minimumScore\":80,"
 		+ "\"fields\":[{\"field\":\"name\",\"algorithm\":\"ebx-addon-mame@fuzzyFullText\",\"weight\":10},"
 		+ "{\"field\":\"country\",\"algorithm\":\"ebx-addon-mame@exact\",\"weight\":5},"
@@ -36,8 +36,8 @@ public final class MatchSimulationBlockTest
 	 * same shape as {@code master.DecisionTreePlanTest#mockupSixNodeTree}/{@code
 	 * review.MatchPlanTreeDiagramTest#sixNodeMockupRequirements}) - feeds {@link
 	 * #leafWords_heuristicWalk_twoOfTheFourMockupPathExamples}/{@link
-	 * #leafWords_enginePath_twoOfTheFourMockupPathExamples} (binary-decision-tree-screen lot, 2026-09-22, task
-	 * brief: "path naming for the four mockup examples").
+	 * #leafWords_enginePath_twoOfTheFourMockupPathExamples} (binary-decision-tree-screen lot, 2026-09-22: path
+	 * naming for the four mockup examples).
 	 */
 	private static final String SIX_NODE_MOCKUP_PLAN = "{\"decisionTree\":{\"root\":\"N1\",\"nodes\":["
 		+ "{\"id\":\"N1\",\"function\":\"ALL_FIELDS\",\"fields\":[{\"field\":\"vatNo\",\"algorithm\":\"ebx-addon-mame@exact\",\"minimumScore\":100}],"
@@ -165,7 +165,7 @@ public final class MatchSimulationBlockTest
 	private static void isBorderline_exactlyAtTheMarginAndJustOutside()
 	{
 		final JsonNode averageTier = MatchSimulationBlockTest.parse(MatchSimulationBlockTest.AVERAGE_PLAN).path("tiers").get(0);
-		// minimumScore = 80, margin = 3.0 units (task brief: +/-0.03 on the mockup's 0-1 display scale)
+		// minimumScore = 80, margin = 3.0 units (+/-0.03 on the mockup's 0-1 display scale)
 		MatchSimulationBlockTest.check("exactly 3 above the threshold is borderline",
 			MatchSimulationBlock.isBorderline(averageTier, MatchSimulationBlockTest.pairWithUniformScore(83.0)));
 		MatchSimulationBlockTest.check("exactly 3 below the threshold is borderline",
@@ -351,7 +351,7 @@ public final class MatchSimulationBlockTest
 	// ------------------------------------------------------------------------------- four mockup path examples
 
 	/**
-	 * The mockup's own examples 1 ("BPCE - FR &lt;-&gt; BPCE - FR", Match) and 2 ("Exemplar Industries FR &lt;-&gt; Air
+	 * The mockup's own examples 1 ("BPCE - FR &lt;-&gt; BPCE - FR", Match) and 2 ("Air Liquide FR &lt;-&gt; Air
 	 * Liquide BE", Suspect) - reached with NO real {@code enginePath} (the pre-lot heuristic walk, generalized
 	 * from a cascade to this real tree). Examples 3/4 (both routed through N4's null-handling, which the
 	 * heuristic cannot model - see {@code master.DecisionTreePlan}'s own "vide d'un cote" note) are covered via
@@ -370,9 +370,9 @@ public final class MatchSimulationBlockTest
 			words1.contains("N1") && words1.contains("N2") && words1.contains("passes") && words1.contains("Match") && !words1.contains("does not pass"));
 
 		// example 2: N1 passes -> N2 does not pass -> N3 passes -> Suspect (same VAT, different country, name decides)
-		final Map<String, String> alFr = MatchSimulationBlockTest.values("vatNo", "BE999", "country", "FR", "name", "Exemplar Industries");
-		final Map<String, String> alBe = MatchSimulationBlockTest.values("vatNo", "BE999", "country", "BE", "name", "Exemplar Industries");
-		final MatchPlanView.SimulationPair example2 = MatchSimulationBlockTest.namedPair("Exemplar Industries . FR", "Exemplar Industries . BE", alFr, alBe, null, "SUSPECTED");
+		final Map<String, String> alFr = MatchSimulationBlockTest.values("vatNo", "BE999", "country", "FR", "name", "Air Liquide");
+		final Map<String, String> alBe = MatchSimulationBlockTest.values("vatNo", "BE999", "country", "BE", "name", "Air Liquide");
+		final MatchPlanView.SimulationPair example2 = MatchSimulationBlockTest.namedPair("Air Liquide . FR", "Air Liquide . BE", alFr, alBe, null, "SUSPECTED");
 		final String words2 = MatchSimulationBlock.leafWords(plan, example2, Locale.ENGLISH);
 		MatchSimulationBlockTest.check("example 2: " + words2, words2.contains("N1") && words2.contains("N2") && words2.contains("N3")
 			&& words2.contains("does not pass") && words2.contains("Suspect"));
@@ -422,8 +422,8 @@ public final class MatchSimulationBlockTest
 
 	/**
 	 * A relabelled node the engine path cannot match by name alone: {@link MatchSimulationBlock} falls back
-	 * positionally (whichever branch target is itself a node) and marks the whole path approximate - task
-	 * brief item 3, "fall back to the node order when labels are ambiguous and say so".
+	 * positionally (whichever branch target is itself a node) and marks the whole path approximate - item 3:
+	 * fall back to the node order when labels are ambiguous, and say so.
 	 */
 	private static void leafWords_enginePath_ambiguousLabelFallsBackPositionallyAndSaysSo() throws Exception
 	{
@@ -458,7 +458,7 @@ public final class MatchSimulationBlockTest
 
 	/**
 	 * review-match-plan-simulation-probes lot (2026-09-22): the pre-lot literal "No pair of this kind in this
-	 * sample." is gone - every empty family now says why, with real numbers (task brief item 2). A lone
+	 * sample." is gone - every empty family now says why, with real numbers (item 2). A lone
 	 * MATCHED, same-key, engine-origin pair belongs to no family (families 1-3 AND family 0, which only ever
 	 * collects SUSPECT pairs) - so all three of families 1-3 must render their OWN, distinct, numeric empty
 	 * line, and family 0 must not render at all (nothing to show there either).
@@ -519,7 +519,7 @@ public final class MatchSimulationBlockTest
 			analysis.family2.size() == 1 && "SK-pivot".equals(analysis.family2.get(0).pivotLabel));
 	}
 
-	/** Task brief: family 1 = "pairs with different key whose verdict is SUSPECTED/MATCHED" - a MATCHED verdict counts too, not only SUSPECTED. */
+	/** Family 1 = "pairs with different key whose verdict is SUSPECTED/MATCHED" - a MATCHED verdict counts too, not only SUSPECTED. */
 	private static void analyze_matchVerdictWithDifferentKeyAlsoCountsAsFamily1()
 	{
 		final java.util.Set<String> exactFields = MatchSimulationBlock.exactFieldNames(MatchSimulationBlockTest.parse(MatchSimulationBlockTest.AVERAGE_PLAN));
@@ -556,7 +556,7 @@ public final class MatchSimulationBlockTest
 		MatchSimulationBlockTest.check("1 near-miss probe", analysis.probeNearMissExamined == 1);
 	}
 
-	/** Task brief, "never an empty panel": family 0 collects up to 3 scored, engine-origin SUSPECT pairs, but ONLY when families 1-3 are all empty - otherwise it stays empty so {@code render} hides it. */
+	/** Never an empty panel: family 0 collects up to 3 scored, engine-origin SUSPECT pairs, but ONLY when families 1-3 are all empty - otherwise it stays empty so {@code render} hides it. */
 	private static void analyze_family0PopulatedOnlyWhenFamilies1To3AreAllEmpty()
 	{
 		final java.util.Set<String> exactFields = MatchSimulationBlock.exactFieldNames(MatchSimulationBlockTest.parse(MatchSimulationBlockTest.AVERAGE_PLAN));
@@ -578,7 +578,7 @@ public final class MatchSimulationBlockTest
 			&& emptyFamilies.family3.isEmpty());
 		MatchSimulationBlockTest.check("family 0 falls back to the trivial scored pair", emptyFamilies.family0.size() == 1);
 
-		// add a real family-1 pair too - family 0 must now stay EMPTY (task brief: hidden when 1-3 are not empty)
+		// add a real family-1 pair too - family 0 must now stay EMPTY (hidden when 1-3 are not empty)
 		final MatchPlanView.SimulationPair caughtByFuzzy = MatchSimulationBlockTest.namedPair("B", "T1",
 			MatchSimulationBlockTest.values("country", "FR", "cityKey", "PARIS"), MatchSimulationBlockTest.values("country", "FR", "cityKey", "LYON"), null,
 			"SUSPECTED");
@@ -643,7 +643,7 @@ public final class MatchSimulationBlockTest
 
 	/**
 	 * French goes through the SAME {@code java.text.MessageFormat} path as English (unlike EBX's own
-	 * message-bundle mechanism, CLAUDE.md &sect;4) - every apostrophe in a key formatted WITH arguments must
+	 * message-bundle mechanism) - every apostrophe in a key formatted WITH arguments must
 	 * be doubled in the {@code .properties} source or it is silently eaten (the exact bug {@code
 	 * ReviewMessagesTest} guards for {@code review.cascade.none}). {@code family1.empty}/{@code
 	 * family3.empty} both carry an apostrophe ("n''a") and are both called with two arguments - this is the

@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * profile_table_for_matching}, {@code matching_config_schema}) into the plain shapes {@link
  * MatchPlanLlmPass} and {@code ebx.MatchPlanLlmSuggester} need - no EBX class anywhere in this file, the
  * same convention every other pure class in this package follows, so this parsing is unit-tested with hand-
- * built JSON fixtures rather than a live MCP call (`docs/MATCHING.md`, coordinator review 2026-09-21:
+ * built JSON fixtures rather than a live MCP call (`docs/MATCHING.md`, review 2026-09-21:
  * neither the live instance nor a real language model may be called from this branch).
  * <p>
  * <b>This is a pure JSON-extraction utility, not a security boundary.</b> {@link #readFieldStats} always
@@ -24,7 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * enforced exactly once, at the one place an {@link MatchPlanLlmPass.AttributeInfo} is actually built from a
  * {@link FieldStats} ({@code ebx.MatchPlanLlmSuggester#toLlmEntity}), not here.
  * <p>
- * <b>{@code matching_config_schema}'s real shape, measured live by the coordinator, 2026-09-21 (second
+ * <b>{@code matching_config_schema}'s real shape (second
  * revision - the first revision's guessed flat keys never existed).</b> Two things an earlier revision of
  * this class got wrong, both fixed here:
  * <ul>
@@ -43,7 +43,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * resolved}) {@code data} document carries the field-capabilities document under a {@code fieldCapabilities}
  * key: {@code {..."fieldCapabilities":{"description":...,"table":"/root/Company","fields":[{"field":"/name",
  * "available":[{"searchStrategy":"@default","resolvesTo":"@Name"}],"default":"@default"},...]}}}, captured
- * live by the coordinator 2026-09-21 22:1x and confirmed again 2026-09-22 (`docs/MATCHING.md`). <b>This is
+ * live 2026-09-21 22:1x and confirmed again 2026-09-22 (`docs/MATCHING.md`). <b>This is
  * the SECOND correction of this method, and the first correction was itself wrong:</b> the original guess
  * read a root {@code fieldCapabilities} key that did not exist; the {@code fix/validate-response-shape}
  * revision of 2026-09-22 morning "corrected" that to a root {@code fields} array on the strength of a claim
@@ -55,8 +55,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * measured shape), (2) a root {@code fields} array (kept as a tolerance case only, in case some future
  * server build ever flattens the document), (3) {@code data.fieldCapabilities.fields} / {@code data.fields}
  * as a last resort, mirroring the {@code data}-or-root double read {@link MameAnswer#field} already applies
- * to every other match-merge answer, even though this particular resolved document has not been observed to
- * carry a further {@code data} wrapper of its own. Absence of every one of these (a genuine soft miss, e.g.
+ * to every other match-merge answer. Absence of every one of these (a genuine soft miss, e.g.
  * {@code TABLE_NOT_FOUND}) is still treated as "no information" (an empty map, so every field defaults
  * {@code preClusteringAvailable=true}) rather than a hard failure.
  */
@@ -65,7 +64,7 @@ public final class MatchPlanProfileReader
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	/**
-	 * Dotted paths into the parsed {@code matching_config_schema} document, measured live 2026-09-21 (see
+	 * Dotted paths into the parsed {@code matching_config_schema} document (see
 	 * class Javadoc). {@code matchingPolicies.items.properties.decisionTree.properties.fields.items.
 	 * properties} is the schema of one tier FIELD - {@code algorithm}/{@code bothNullValueHandling}/{@code
 	 * oneNullValueHandling} all live there (the {@code oneNull...} enum is identical to {@code
@@ -78,8 +77,7 @@ public final class MatchPlanProfileReader
 	private static final String TREE_ONE_NULL_HANDLING_PATH =
 		"properties.matchingPolicies.items.properties.decisionTree.properties.fields.items.properties.oneNullValueHandling.enum";
 	/**
-	 * The matching-POLICY field enums (pre-processing / candidate fields), a different property from the decision-tree one since the add-on build
-	 * 6.3.0.5-RC3 (2026-10-10): {@code [DO_NOTHING, NOT_MATCH, MATCH]} here, {@code [MATCH, NOT_MATCH]} for a tree field. On the builds before it only the tree
+	 * The matching-POLICY field enums (pre-processing / candidate fields), a different property from the decision-tree one: {@code [DO_NOTHING, NOT_MATCH, MATCH]} here, {@code [MATCH, NOT_MATCH]} for a tree field. On older add-on builds only the tree
 	 * path (one shared definition) is guaranteed, so a missing policy path is not an error.
 	 */
 	private static final String POLICY_FIELD_BOTH_NULL_PATH =
@@ -180,9 +178,9 @@ public final class MatchPlanProfileReader
 		if (algorithms == null)
 		{
 			return new VocabularyResult(null, "no non-empty string array at '" + MatchPlanProfileReader.ALGORITHM_PATH
-				+ "' - matching_config_schema's shape has changed since 2026-09-21, see docs/MATCHING.md \"not verified\".");
+				+ "' - matching_config_schema's shape has changed since 2026-09-21.");
 		}
-		// two enums since add-on build 6.3.0.5-RC3: the tree one (read at the historical path) and the matching-policy-field one; one enum only
+		// two enums: the tree one (read at the historical path) and the matching-policy-field one; one enum only
 		// (older builds, or one of the two paths absent) serves for both.
 		List<String> treeNullHandlings = MatchPlanProfileReader.enumAt(pSchemaDocument, MatchPlanProfileReader.NULL_HANDLING_PATH);
 		if (treeNullHandlings == null)
@@ -197,7 +195,7 @@ public final class MatchPlanProfileReader
 		if (treeNullHandlings == null && policyNullHandlings == null)
 		{
 			return new VocabularyResult(null, "no non-empty string array at '" + MatchPlanProfileReader.NULL_HANDLING_PATH
-				+ "' - matching_config_schema's shape has changed since 2026-09-21, see docs/MATCHING.md \"not verified\".");
+				+ "' - matching_config_schema's shape has changed since 2026-09-21.");
 		}
 		if (treeNullHandlings == null)
 		{
@@ -211,7 +209,7 @@ public final class MatchPlanProfileReader
 		if (rawRecordSelections == null)
 		{
 			return new VocabularyResult(null, "no non-empty string array at '" + MatchPlanProfileReader.RECORD_SELECTION_PATH
-				+ "' - matching_config_schema's shape has changed since 2026-09-21, see docs/MATCHING.md \"not verified\".");
+				+ "' - matching_config_schema's shape has changed since 2026-09-21.");
 		}
 		final List<String> recordSelections = new ArrayList<String>();
 		for (final String rawKey : rawRecordSelections)
@@ -388,7 +386,7 @@ public final class MatchPlanProfileReader
 	// ------------------------------------------------------------------------------------------------------------ misc
 
 	/**
-	 * Every {@code match-merge} tool's soft-miss shape, measured live 2026-09-21: {@code {"success":false,
+	 * Every {@code match-merge} tool's soft-miss shape: {@code {"success":false,
 	 * "code":"...","message":"...","nextStep":"..."}}. Surfaces the real {@code message}/{@code nextStep}
 	 * the server gives - not a guessed hint - so a refusal tells a person exactly what the server said to do.
 	 */

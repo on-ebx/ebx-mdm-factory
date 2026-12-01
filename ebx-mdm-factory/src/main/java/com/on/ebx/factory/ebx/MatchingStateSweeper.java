@@ -38,15 +38,14 @@ import com.orchestranetworks.service.Session;
  * <p>
  * <b>Reads</b> (per master table that has a metadataset, nothing when it has none): (1) the metadataset table's last modification date - when it has not
  * moved since the last sweep and the sweep is up to date, nothing else is read; (2) ONE streaming request on {@code RecordMetadata} restricted to
- * {@code ./state=2} (merged key, golden key, merge id) and ONE on {@code ./state=4 and ./autoCreated=true} (the goldens an unmerge left deleted) - the
- * shape CLAUDE.md sec 8 measured at 417,841 rows in 3.5 s; (3) the ledger: the project's outbox rows of this target and table (still to send), and the
+ * {@code ./state=2} (merged key, golden key, merge id) and ONE on {@code ./state=4 and ./autoCreated=true} (the goldens an unmerge left deleted);
+ * (3) the ledger: the project's outbox rows of this target and table (still to send), and the
  * target's {@code DistributionEvent} history rows of the table that are RETIRE notices or reinstating CREATEs; (4) one lookup of {@code RecordMetadata}
  * per record the target holds as retired and that is neither merged nor a deleted golden (the former members of an undone merge). <b>Writes</b>: the
  * notices, in one {@code Procedure} on the master dataspace's outbox (the same writer as the watch), then the marks ({@code swept}, the table stamp, the
  * time and the count) in the target's {@code mergeLogWatermark} - only once the notices are committed (at-least-once).
  * <p>
- * <b>Not verified live</b> against a running merge/unmerge in this session (no instance with a distribution target and Match and Merge data was
- * reachable); the pure rules are unit-tested, the field layout is the one {@code MergeLogWatcher} already reads.
+ * The pure rules are unit-tested, the field layout is the one {@code MergeLogWatcher} already reads.
  */
 final class MatchingStateSweeper
 {

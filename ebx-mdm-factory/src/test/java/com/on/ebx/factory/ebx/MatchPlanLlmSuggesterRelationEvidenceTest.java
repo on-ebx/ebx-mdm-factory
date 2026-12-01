@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * suggest()}'s own step-detail {@code out}) and {@link MatchPlanLlmSuggester#relationEvidenceLogLine} (the one
  * {@code kernel.log} line per parent entity). Neither method touches EBX/MCP - {@link
  * MatchPlanLlmSuggester#buildRelationChildren} itself (the live half, five `continue`s each now feeding one of
- * these reports) needs a real MCP server and is not exercised here, same discipline {@code
+ * these reports) needs a real MCP server, the same pure/live split {@code
  * MatchPlanLlmSuggesterIdentityKeyTest} already established for the sibling pure-precedence split.
  */
 public final class MatchPlanLlmSuggesterRelationEvidenceTest

@@ -15,15 +15,14 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * convention as {@link ScriptInventory} and {@code master.MatchPlanProfileReader}: no EBX class anywhere in
  * this file, unit-tested with hand-built fixtures, never against a live server.
  * <p>
- * <b>{@code connectors_list}'s shape was measured live, 2026-09-21</b> (task brief): {@code
+ * <b>{@code connectors_list}'s shape (2026-09-21)</b>: {@code
  * {"types":[{"type","label","operations":["lei (read)","searchByName (search)","insert (write)", ...]}],
  * "connectors":[{"id","label","type","baseUrl","authType","active","trust","secretsSet"}],"count":105}}.
- * {@link #parseConnectorsList} reads exactly that shape - unchallenged by the coordinator's later capture,
+ * {@link #parseConnectorsList} reads exactly that shape - unchallenged by the later capture,
  * still used to enumerate connectors and decide, PER CONNECTOR (never per operation), whether it is worth a
  * {@code connectors_describe} call at all ({@link #hasReadOrSearchOperation}).
  * <p>
- * <b>{@code connectors_describe}'s real shape and real argument contract - captured live by the coordinator,
- * 2026-09-21, for {@code {"connector":"VIES"}}</b>: a BARE object, no {@code success}/{@code data} envelope:
+ * <b>{@code connectors_describe}'s real shape and real argument contract (2026-09-21), for {@code {"connector":"VIES"}}</b>: a BARE object, no {@code success}/{@code data} envelope:
  * {@code {"id":"VIES","label":"VIES (EU VAT check)","type":"vies","typeLabel":"VIES (EU VAT validation)",
  * "baseUrl":"...","authType":"NONE","trust":80,"active":true,"properties":{},"operations":[{"name":"check",
  * "kind":"READ","description":"Validate an EU VAT number (input vat, or countryCode + vatNumber)",
@@ -35,14 +34,14 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * inputs} (optional) - and passing {@code operation} makes Connectors CALL THE THIRD-PARTY SERVICE</b> (its
  * own tool description: "when an operation is given, [it describes] the fields of the documents it returns
  * or accepts (calls the service's catalog or a sample)"). This suggestion pass must NEVER call a connector on
- * real data (task brief) - {@link #describeRequestArgs} therefore builds the request with {@code connector}
+ * real data - {@link #describeRequestArgs} therefore builds the request with {@code connector}
  * ONLY, and is itself unit-tested to prove the built request never carries {@code operation} or {@code
- * inputs} (the guard the coordinator explicitly asked for).
+ * inputs}.
  * <p>
  * <b>Outputs are unknown without calling the service</b> (there is no {@code outputs}/{@code returns} key at
  * all in the real shape) - this class exposes no output-related field; "which output could fill which
  * attribute" is left as free text in a suggestion's rationale, never something a structural guard checks
- * (coordinator, 2026-09-21).
+ * (2026-09-21).
  */
 public final class ServiceInventory
 {
@@ -86,7 +85,7 @@ public final class ServiceInventory
 		}
 	}
 
-	/** {@code CapabilitySuggestion.pricing}'s own enumeration - a plain structural tag, never a Java judgment of "cheap"/"expensive" (task brief, service-choice lot, 2026-09-21: "no pricing knowledge in Java, the factory only orders and relays what the data says"). */
+	/** {@code CapabilitySuggestion.pricing}'s own enumeration - a plain structural tag, never a Java judgment of "cheap"/"expensive" (service-choice lot, 2026-09-21: no pricing knowledge in Java, the factory only orders and relays what the data says). */
 	public static final String PRICING_FREE = "FREE";
 	public static final String PRICING_FREEMIUM = "FREEMIUM";
 	public static final String PRICING_PAID = "PAID";
@@ -128,7 +127,7 @@ public final class ServiceInventory
 			this.pricingNote = pPricingNote;
 		}
 
-		/** {@code secretsSet:false} with an authType that needs one means "not ready to use" - task brief: never hide it, only say so. */
+		/** {@code secretsSet:false} with an authType that needs one means "not ready to use" - never hide it, only say so. */
 		public boolean isReady()
 		{
 			return this.secretsSet || this.authType == null || "NONE".equalsIgnoreCase(this.authType);
@@ -215,7 +214,7 @@ public final class ServiceInventory
 		return ServiceInventory.PRICING_VALUES.contains(upper) ? upper : ServiceInventory.PRICING_UNKNOWN;
 	}
 
-	/** Whether {@code pConnector}'s TYPE has at least one {@code read}/{@code search} operation per {@code connectors_list} - the pre-filter that decides whether a connector is worth a {@code connectors_describe} call at all (coordinator: "only for connectors that have at least one READ/SEARCH operation according to connectors_list"). A connector whose type is not found in {@code pList.types} is never worth describing (nothing to check it against). */
+	/** Whether {@code pConnector}'s TYPE has at least one {@code read}/{@code search} operation per {@code connectors_list} - the pre-filter that decides whether a connector is worth a {@code connectors_describe} call at all ("only for connectors that have at least one READ/SEARCH operation according to connectors_list"). A connector whose type is not found in {@code pList.types} is never worth describing (nothing to check it against). */
 	public static boolean hasReadOrSearchOperation(final ConnectorRef pConnector, final ListResult pList)
 	{
 		return !ServiceInventory.readSearchOperationNames(pConnector, pList).isEmpty();
@@ -224,7 +223,7 @@ public final class ServiceInventory
 	/**
 	 * The {@code read}/{@code search} operation names of {@code pConnector}'s TYPE, per {@code
 	 * connectors_list} only (never a {@code connectors_describe} call) - what the compact catalogue's own
-	 * connector line shows (coordinator, 2026-09-21, item 1: "one line per CONNECTOR ... its read/search
+	 * connector line shows (2026-09-21, item 1: "one line per CONNECTOR ... its read/search
 	 * operation names"). Empty when the type is not found or has no read/search operation.
 	 */
 	public static List<String> readSearchOperationNames(final ConnectorRef pConnector, final ListResult pList)
@@ -266,7 +265,7 @@ public final class ServiceInventory
 	/**
 	 * The request body for {@code connectors_describe} of exactly ONE connector - {@code {"connector":
 	 * pConnectorId}}, nothing else. Deliberately its own small, pure, unit-tested function (rather than built
-	 * inline by the caller): the coordinator's own required test is "fails if the arguments sent to
+	 * inline by the caller): the required test is "fails if the arguments sent to
 	 * connectors_describe ever contain operation or inputs" - asserting on THIS method's output is how that
 	 * is checked without needing a live MCP call.
 	 */

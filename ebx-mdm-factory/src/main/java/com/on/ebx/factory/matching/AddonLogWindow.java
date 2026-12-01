@@ -15,9 +15,9 @@ import java.util.regex.Pattern;
 /**
  * Lot MT (2026-10-04): the reason a Match and Merge process FAILED, read from {@code <ebx home>/ebxLog/ebx-addon-mame.log}. WHY the log:
  * the add-on gives no reason through its Java API ({@code MatchingOperationProcess.getDetail()} throws a {@code NullPointerException}
- * once the process has finished - see {@code ebx.MameMatchingApi}); measured live on 6.3.0-rc2 (project Vol1mF) the reason is only an
+ * once the process has finished - see {@code ebx.MameMatchingApi}); the reason is only an
  * {@code ERROR} line of that log, e.g.
- * <pre>2026-10-04 15:59:48,218 CEST ERROR  log.wbp.ebx-addon-mame.com.orchestranetworks.addon.mame.auto_merge 6.3.0-rc2 [MatchingManager] The automatic merge process failed for the Marco-Luc group: Duplicate key: 418781. Index: ...,/root/CascadingRecords ...</pre>
+ * <pre>2026-10-04 15:59:48,218 CEST ERROR  log.wbp.ebx-addon-mame.com.orchestranetworks.addon.mame.auto_merge 6.3.0 [MatchingManager] The automatic merge process failed for the Smith group: Duplicate key: 418781. Index: ...,/root/CascadingRecords ...</pre>
  * <p>
  * This class is the pure part, no file and no EBX class: {@link #errorMessages} picks, among the lines of a log, the {@code ERROR}/{@code FATAL}
  * lines written since a given instant (their message, after the category and version columns; stack-trace lines carry no timestamp and

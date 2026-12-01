@@ -6,7 +6,7 @@
    project selector needs). Checked against factory.css line by line so no selector here re-declares a value
    factory.css already sets differently.
 
-   Note (2026-09-22, coordinator review of the record-lineage graphic rebuild): an earlier version of this
+   Note (2026-09-22, record-lineage graphic rebuild): an earlier version of this
    comment wrote an asterisk directly followed by a slash mid-sentence, in an informal wildcard notation for
    a class-name family - read by the CSS parser as an accidental end-of-comment, not as a wildcard. Measured
    before/after in `docs/RECORD-LINEAGE.md` (a handful of rules right after the break were lost, not the
@@ -26,13 +26,13 @@
 .mdmf-btn-danger{background:#fff;color:var(--bad);border-color:#fecaca}
 .mdmf-btn-danger:hover{border-color:var(--bad)}
 /* the decision cell's Reject: "quiet" - a reversible, not alarming action, never confused with the button-like
-   status chip next to it (2026-09-21, product owner) */
+   status chip next to it (2026-09-21) */
 .mdmf-btn-quiet{background:transparent;border-color:transparent;color:var(--muted)}
 .mdmf-btn-quiet:hover{background:var(--bad-soft);border-color:#fecaca;color:var(--bad)}
 .mdmf-btn-sm{padding:5px 11px;font-size:11.5px}
 .mdmf-btn:disabled{opacity:.5;cursor:not-allowed}
 
-/* coordinator report, 2026-09-21: "Je ne vois pas les Ids des choses a revoir dans l'ecran" - the short
+/* 2026-09-21: the ids of the things to review were not visible on the screen - the short
    MAP-63/STEP-8/... reference next to the nature badge (ReviewPage.renderReferenceBadge). A plain <code>
    (factory.css's own .mdmf code already sets the monospace font-family) - discreet, muted, selectable/
    copyable text, never a button or a link. */
@@ -52,7 +52,7 @@ details.mdmf-rationale[open] summary::before{content:"\25be "}
 details.mdmf-rationale p{margin:5px 0 0;font-size:11.5px;color:var(--muted);max-width:420px;line-height:1.45}
 
 /* apply lot (2026-09-21): an APPLIED SCRIPT_CONSTRAINT line's plain-language explanation and measured effect -
-   a reviewer who never reads the script source (product owner's own decision) - same width/size discipline as
+   a reviewer who never reads the script source - same width/size discipline as
    the rationale <details> above, but always visible (never collapsed): these are the whole point of the line. */
 .mdmf-capability-explanation{margin:6px 0 0;font-size:11.5px;color:#344054;max-width:420px;line-height:1.45}
 .mdmf-capability-effect{margin:4px 0 0;font-size:11.5px;color:var(--muted);max-width:420px;line-height:1.45;font-style:italic}
@@ -110,7 +110,7 @@ details.mdmf-rationale p{margin:5px 0 0;font-size:11.5px;color:var(--muted);max-
    under the browser's own auto-layout sizing) is actually allowed to shrink below its content's natural width */
 .mdmf-col-wrap{max-width:280px;min-width:0;word-break:break-word}
 
-/* verified only down to ~900px pane width (coordinator's own bound) - narrower than that has not been checked */
+/* verified down to ~900px pane width */
 @media(max-width:640px){.mdmf-decide{min-width:0}.mdmf-col-decide{position:static;box-shadow:none}}
 
 /* fix-apply-ux (2026-09-21), item 3: the checkbox column - first, narrow (a plain 28px box, no header label
@@ -128,7 +128,7 @@ details.mdmf-rationale p{margin:5px 0 0;font-size:11.5px;color:var(--muted);max-
    line), everything else in the bar is one shared row once it is visible at all. */
 /* fix/review-assets (2026-09-21): flex-wrap so a narrow pane wraps the bar's own buttons onto a second line
    cleanly (the same wrapping discipline .mdmf-decide-actions already uses, item 5) instead of overflowing -
-   checked down to the coordinator's own ~900px bound; narrower than that has not been checked (see report). */
+   checked down to ~900px. */
 .mdmf-selection-bar{display:none;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--accent-soft)}
 .mdmf-selection-bar.on{display:flex}
 #mdmfSelectionCount{font-weight:700;color:var(--accent-fg)}
@@ -143,8 +143,8 @@ details.mdmf-rationale p{margin:5px 0 0;font-size:11.5px;color:var(--muted);max-
 .mdmf-match-expanded-row td{padding:0 10px 16px;background:#fafbfc;border-bottom:1px solid var(--td-line)}
 .mdmf-match-expanded-row details{margin:0}
 /* tree-diagram-labels fix lot (2026-09-22), item C: every Matching line is now COLLAPSED by default
-   (ReviewPage.renderMatchExpandedRow) - product report, the product owner: an expanded Company line pushed the Contact
-   line far enough down the page that he never noticed it. The summary is the ONLY affordance left to reach the
+   (ReviewPage.renderMatchExpandedRow) - product report: an expanded Company line pushed the Contact
+   line far enough down the page that it went unnoticed. The summary is the ONLY affordance left to reach the
    tree/evidence/simulation/survivorship content at all, so it can no longer be a quiet inline link - full
    width, its own subtle background/border, a bigger chevron, so it reads as an obvious button-like row rather
    than a caption easy to miss. */
@@ -160,7 +160,7 @@ details.mdmf-rationale p{margin:5px 0 0;font-size:11.5px;color:var(--muted);max-
 .mdmf-match-position{margin-left:8px}
 
 /* tree-diagram-labels fix lot (2026-09-22), item B: the top-of-page "N matching proposal(s) to review: ..."
-   line (ReviewPage.renderMatchCounter) - product report, the product owner missed a second Matching proposal pushed far
+   line (ReviewPage.renderMatchCounter) - product report: a second Matching proposal went unnoticed, pushed far
    down the page by the first one's own (then still open-by-default) expanded body. Plain .mdmf-hint text with
    its own anchors styled like real links (factory.css's .mdmf-hint carries no link styling of its own). */
 .mdmf-match-counter a{color:var(--accent-fg);font-weight:700;text-decoration:none}
@@ -175,7 +175,7 @@ details.mdmf-rationale p{margin:5px 0 0;font-size:11.5px;color:var(--muted);max-
 @media(max-width:900px){.mdmf-match-body{grid-template-columns:1fr}.mdmf-match-block-full{grid-column:1}}
 
 /* automerge-toggle lot (2026-09-23), task 1: "Merge confirmed matches automatically" - reuses the existing
-   .mdmf-match-block/.mdmf-hint/.mdmf-chip components (nothing new visually, per the task brief) - just lays
+   .mdmf-match-block/.mdmf-hint/.mdmf-chip components (nothing new visually) - just lays
    the checkbox label and the read-only chip out inline instead of stacked, and tightens the block's own
    padding since it carries a single control rather than a titled sub-panel. */
 .mdmf-auto-merge{padding:10px 14px}

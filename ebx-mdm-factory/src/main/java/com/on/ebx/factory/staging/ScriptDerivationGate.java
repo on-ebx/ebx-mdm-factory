@@ -9,8 +9,8 @@ import java.util.List;
  * itself keeps up to date as a STORED field through two table triggers published on the staging model ({@code quality.ScriptDerivation},
  * lot T1, 2026-10-04: {@code beforeCreate} and {@code beforeModify}) - while those triggers are NOT declared on the model yet.
  * <p>
- * <b>The defect this closes</b> (measured 2026-10-04 on Vol100k and Vol1m: {@code Personne.phoneE164}, {@code derivedFrom = phone},
- * {@code SCRIPT}, capability 107 {@code ACCEPTED} with {@code appliedModel} empty - 100 % of 491,805 rows held the raw phone): an
+ * <b>The defect this closes</b> ({@code Personne.phoneE164}, {@code derivedFrom = phone},
+ * {@code SCRIPT}, capability 107 {@code ACCEPTED} with {@code appliedModel} empty - every row held the raw phone): an
  * accepted but never applied script derivation is a plain field of the staging table, and the loader used to fill it with a copy
  * of its source ({@code ebx.StagingLoader.readDerivedFields} handed it to {@link DerivedFieldRule}, whose fall-through branch was
  * the matching-key fold, which leaves a phone number untouched). Nothing said so, the wizard showed the attribute as applied, the
@@ -137,7 +137,7 @@ public final class ScriptDerivationGate
 
 	/**
 	 * Fix/staging-proposal-quality (2026-10-17, item 1): the suggestion ids a staging load applies ITSELF before reading a row - the not-applied
-	 * entries whose suggestion is {@code ACCEPTED} ({@code pAcceptedIds}). Root cause measured on TiersB2CRetestLanding: {@code phoneE164} and
+	 * entries whose suggestion is {@code ACCEPTED} ({@code pAcceptedIds}). Root cause: {@code phoneE164} and
 	 * {@code personNameKey} were accepted but never applied (apply is its own step, which "Build and load with what is accepted" did not run), so
 	 * the loader held them empty (lot M5) on every row while the folded keys, which Java computes, were filled. Order kept, no duplicate; an entry
 	 * with no suggestion, or whose suggestion is not accepted, is not applied (the load note still says so).

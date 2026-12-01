@@ -173,7 +173,7 @@ public final class RejectReview
 
 	/**
 	 * Robustness audit F2-105: a tuple of an (entity, stage) already in {@code pOut} is ADDED to it, never listed again or overwritten, so the counts stay right even if the SQL
-	 * engine split a group (product-bugs/2026-10-06, a GROUP BY on a foreign key). Pure, package-private for the test.
+	 * engine split a group (a GROUP BY on a foreign key). Pure, package-private for the test.
 	 */
 	static void addSummary(final List<Summary> pOut, final String pEntityId, final String pEntityName, final String pStage, final long pOpen, final long pAcknowledged,
 		final long pResolved)

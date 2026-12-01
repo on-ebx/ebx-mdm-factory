@@ -85,11 +85,10 @@ public final class MatchingRunScopeTest
 	}
 
 	/**
-	 * Lot R9 (2026-09-27, coordinator review): {@code pWholeTableBelongsToProject=true} - this factory's own real
+	 * Lot R9 (2026-09-27, review): {@code pWholeTableBelongsToProject=true} - this factory's own real
 	 * callers, since a project's master dataset/dataspace is exclusive to that project - never enumerates, and
-	 * answers {@code osd:is-not-null(./&lt;pk&gt;)} rather than a bare {@code true()}: measured LIVE on the RC
-	 * (`count_records_by_xpath` against `PersVol7_Master`/`Master`/`/root/Adresse`) that {@code true()} itself
-	 * answers "Invalid XPath predicate: 'true()'", while {@code osd:is-not-null(./id)} answers 4667 (every row) -
+	 * answers {@code osd:is-not-null(./&lt;pk&gt;)} rather than a bare {@code true()}: {@code true()} itself
+	 * answers "Invalid XPath predicate: 'true()'", while {@code osd:is-not-null(./id)} matches every row -
 	 * see {@code MatchingRunScope}'s own class Javadoc. Immune to the numeric/string type bug regardless of
 	 * {@link MatchingRunScope.KeyType} (unused on this path), since it never compares the key against a literal.
 	 */
@@ -125,7 +124,7 @@ public final class MatchingRunScopeTest
 
 	/**
 	 * The enumerated form ({@code pWholeTableBelongsToProject=false}), fixed: a {@link MatchingRunScope.KeyType#NUMERIC}
-	 * key is rendered UNQUOTED - the live PersVol7 bug (`ClassCastException: BigDecimal cannot be cast to String`)
+	 * key is rendered UNQUOTED - the bug (`ClassCastException: BigDecimal cannot be cast to String`)
 	 * came from quoting a numeric {@code id} field's value as an XPath string literal.
 	 */
 	private static void all_enumerated_numericKeysUnquoted()

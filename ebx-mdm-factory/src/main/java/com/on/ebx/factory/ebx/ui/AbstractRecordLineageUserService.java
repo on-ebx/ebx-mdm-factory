@@ -42,7 +42,7 @@ import com.orchestranetworks.userservice.UserServiceValidateContext;
  * <li>{@link RecordLineageUserService} ({@code OnTableView} on {@code Project}) - the original lot 4
  * screen: deep link, toolbar action on a {@code Project} record, or a perspective entry with nothing
  * selected. See its own Javadoc.</li>
- * <li>{@link RecordLineageOnRecordUserService} ({@code OnRecord}, module-level - coordinator review,
+ * <li>{@link RecordLineageOnRecordUserService} ({@code OnRecord}, module-level - review,
  * 2026-09-22) - a record-level action on a MASTER record itself (a golden record in
  * {@code Companies_Master}/{@code Master}/{@code /root/Company}, say): project/entity/key are all resolved
  * from the record being viewed, so the first render already shows the lineage, but the SAME project/entity/
@@ -87,7 +87,7 @@ abstract class AbstractRecordLineageUserService<S extends EntitySelection> imple
 
 	/**
 	 * "Decide on a suspect" (2026-09-22 lot): {@code "ACCEPT"}/{@code "REJECT"} awaiting a SECOND click to
-	 * confirm (task brief: "each with a confirmation") - null whenever nothing is pending. Cleared on every
+	 * confirm (each with a confirmation) - null whenever nothing is pending. Cleared on every
 	 * {@code LOOKUP}/{@code SELECT_PROJECT}/{@code CHANGE_PROJECT}, and after a decision is actually applied
 	 * or cancelled, so a stale pending confirmation from a DIFFERENT record/suspect can never survive a
 	 * navigation - the same "never leave a stale answer on screen" discipline {@link #lineage} already
@@ -111,7 +111,7 @@ abstract class AbstractRecordLineageUserService<S extends EntitySelection> imple
 
 	/**
 	 * {@code true} when project/entity/key are fixed by the record being viewed, so the lookup card should
-	 * never be shown at all (coordinator review, 2026-09-23) - overridden by {@link RecordLineageOnRecordUserService},
+	 * never be shown at all (review, 2026-09-23) - overridden by {@link RecordLineageOnRecordUserService},
 	 * which resolves all three in {@code setupObjectContext} before the first render. Left {@code false} here
 	 * (the default) for {@link RecordLineageUserService}, where a steward genuinely picks project/entity/key,
 	 * so its own screen is byte-for-byte unchanged by this hook's addition. Read once per render, in {@link
@@ -277,7 +277,7 @@ abstract class AbstractRecordLineageUserService<S extends EntitySelection> imple
 	 * matching {@code ACCEPT_SUSPECT}/{@code REJECT_SUSPECT} click already set {@link #pendingSuspectAction}/
 	 * {@link #pendingSuspectKey} (the confirmation step). The screen is re-looked-up FRESH afterward
 	 * (success or failure - {@link #lookup}), so the new group/merge state (or the fact nothing changed)
-	 * shows immediately, per the task brief ("the screen re-renders the lineage fresh after the action").
+	 * shows immediately: the screen re-renders the lineage fresh after the action.
 	 */
 	void confirmSuspectDecision(final Session pSession)
 	{
@@ -316,7 +316,7 @@ abstract class AbstractRecordLineageUserService<S extends EntitySelection> imple
 		{
 			this.warn(Messages.get(this.getClass(), this.locale, "lineage.notice.unexpected"));
 		}
-		// re-render the lineage fresh either way (task brief) - a decision notice from the WRITE above is
+		// re-render the lineage fresh either way - a decision notice from the WRITE above is
 		// deliberately overwritten only on a fresh failure of THIS read, never silently dropped otherwise:
 		// lookup() sets its own notice/noticeKind on failure, which would hide the decision's own message -
 		// preserved explicitly when the refresh itself succeeds.
@@ -413,7 +413,7 @@ abstract class AbstractRecordLineageUserService<S extends EntitySelection> imple
 		pWriter.add(RecordLineagePage.render(input));
 		pWriter.addJS_cr(AbstractRecordLineageUserService.pageJs());
 		// the graphic screen's own SVG/table drawing (RecordLineagePage.render only wrote the inert container
-		// plus the <noscript> fallback) - CLAUDE.md's own "JavaScript goes through addJS" rule, never a
+		// plus the <noscript> fallback) - the "JavaScript goes through addJS" rule, never a
 		// hand-written <script> tag; see RecordLineagePage.graphicScript's own Javadoc for the XSS-safety
 		// argument. Null (no call at all) while nothing has been looked up yet - nothing to draw.
 		final String graphicScript = RecordLineagePage.graphicScript(this.lineage, this.locale);
@@ -421,8 +421,8 @@ abstract class AbstractRecordLineageUserService<S extends EntitySelection> imple
 		{
 			pWriter.addJS_cr(graphicScript);
 		}
-		// fix, 2026-09-22 (the product owner's report: he clicked a suspect lane, the "Compare with suspects" panel
-		// opened, but he never saw the confirm prompt) - null on every render except the ONE right after an
+		// fix, 2026-09-22 (reported: a click on a suspect lane opened the "Compare with suspects" panel,
+		// but the confirm prompt stayed out of view) - null on every render except the ONE right after an
 		// ACCEPT_SUSPECT/REJECT_SUSPECT click (see RecordLineagePage#pendingSuspectScrollScript's own
 		// Javadoc for why that alone makes this "run once, only when the panel was just opened").
 		final String scrollScript = RecordLineagePage.pendingSuspectScrollScript(this.pendingSuspectAction, this.pendingSuspectKey);
@@ -451,7 +451,7 @@ abstract class AbstractRecordLineageUserService<S extends EntitySelection> imple
 	 * Every PROMOTED master entity of {@link #projectCode} - the same computation {@code
 	 * RecordLineageReader.read} itself runs (staging entities of the project, fed to {@code
 	 * MasterModel.buildFromStaging}, kept if in {@code builtEntities}), read through the shared {@code
-	 * ProjectMasterEntities.readEntities} (coordinator review, 2026-09-22, "Record lineage" record-level
+	 * ProjectMasterEntities.readEntities} (review, 2026-09-22, "Record lineage" record-level
 	 * action lot - see that class's own Javadoc for why a third private copy would have been one too many).
 	 */
 	private List<RecordLineagePage.EntityOption> entityOptions()
@@ -502,7 +502,7 @@ abstract class AbstractRecordLineageUserService<S extends EntitySelection> imple
 	 * Every interactive control on the page is {@code type="button"} with {@code data-mdmf-action}; this
 	 * delegate reads it, fills the hidden fields {@link RecordLineagePage} rendered, and clicks the one real
 	 * submit button - same technique as every other screen of this module ({@code
-	 * ProposalReviewUserService.pageJs}, CLAUDE.md &sect;9).
+	 * ProposalReviewUserService.pageJs}).
 	 */
 	static String pageJs()
 	{

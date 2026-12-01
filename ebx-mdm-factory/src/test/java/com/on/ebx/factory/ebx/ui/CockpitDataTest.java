@@ -132,7 +132,7 @@ public final class CockpitDataTest
 		CockpitDataTest.check("the drift alert carries the table's own message", "new source column DISCOUNT_CODE".equals(s.alerts.get(0).message));
 	}
 
-	/** The coordinator's exact screenshot: flows regenerated with {@code ?force=true} runs LANDING_FLOWS twice. */
+	/** The reported case: flows regenerated with {@code ?force=true} runs LANDING_FLOWS twice. */
 	private static void reRunningAStepKeepsOneLineWithARunCount()
 	{
 		final CockpitData.Inputs in = CockpitDataTest.inputs();

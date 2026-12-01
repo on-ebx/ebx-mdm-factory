@@ -124,8 +124,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * check, planned to be written), {@link #computeRow} recurses into {@link TransferPlan.Feed#children}: for
  * each child feed, the element(s) it reads are the row's own document (an empty {@link
  * TransferPlan.Feed#collectionPath} - the only shape any real configuration produces today, landing rows
- * being flat) or every element of the JSON array/object found at that path (not exercised by any real
- * configuration yet, but handled the same general way {@code MappingEngine.applyChild} reads a collection -
+ * being flat) or every element of the JSON array/object found at that path (handled the same general way {@code MappingEngine.applyChild} reads a collection -
  * kept for parity with Connectors and a future JSON-typed landing column). Each element becomes its own
  * child DOCUMENT - a COPY of the element (or of the row's own document, for the flat case), plus the
  * immediate parent's document reachable under the key {@code _parent} (so a child pipeline can read
@@ -156,14 +155,11 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <p>
  * <b>...and that write-back is deferred to the very end of the WHOLE run</b> (bug fix ported from {@code
  * main} - commit {@code 9358a45}, "landing status write-back must not happen before every feed of every
- * entity has run", found live by the coordinator on workflow instance 564, project {@code Companies},
- * 2026-09-23, BEFORE this lot's feed-tree rewrite existed, and re-applied here since the rewrite has the
+ * entity has run", found 2026-09-23, BEFORE this lot's feed-tree rewrite existed, and re-applied here since the rewrite has the
  * exact same hazard: a landing table can feed more than one ROOT feed - a canonical entity and one of its
  * members both read {@code SUPPLIER}/{@code ACCOUNT}). Writing a landing row's {@code _status} back to
  * {@code STAGED} as soon as the FIRST root feed had processed it meant every LATER root feed reading the
- * SAME landing table under scope {@code new} found nothing left at {@code _status='NEW'} - measured live:
- * {@code Company} read 0 where scope {@code all} on the same data reads 107 (55 Supplier rows + 52 Account
- * rows). {@link #loadRootFeed} now only merges every root feed's decision into a whole-run accumulator
+ * SAME landing table under scope {@code new} found nothing left at {@code _status='NEW'}. {@link #loadRootFeed} now only merges every root feed's decision into a whole-run accumulator
  * ({@link PendingLandingStatus} - see its own Javadoc), and {@link #load} writes it back ONCE, in batches of
  * {@code FactorySettings.transferBatchSize} rows per landing table, only after pass 1 AND pass 2 both
  * complete without throwing. Two decisions for the SAME landing row from different root feeds within one
@@ -172,7 +168,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * every touched row at {@code _status=NEW} - safe (retried next run, upsert idempotent by primary key), and
  * actually safer than the per-root-feed write-back it replaces.
  * <p>
- * <b>Incremental by default, since 2026-09-23 (the product owner's incremental-transfer brief, {@code
+ * <b>Incremental by default, since 2026-09-23 (incremental-transfer brief, {@code
  * docs/INCREMENTAL-TRANSFER.md}) - unchanged by this lot, extended to every entity in the feed tree.</b>
  * {@link #load} takes an explicit {@code pAllRows} scope: {@code false} (scope {@code new}, the default
  * everywhere but {@code ebx.ui.ProjectWizardUserService#loadStagingData}) reads only the landing rows still
@@ -187,8 +183,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * every one of its descendants' writes, since their content is a pure function of the SAME unchanged input -
  * still visited (read, checked), never written.
  * <p>
- * <b>Scope {@code all} writes only the rows whose result differs - lot V3-S (2026-10-04, docs/VOLUME.md "Lot V3-S").</b> Measured on Vol1m: a scope {@code all}
- * load with nothing changed "wrote" 1,465,857 rows in 349 s - every row was submitted with {@code doModifyContent} (running the table triggers, rewriting
+ * <b>Scope {@code all} writes only the rows whose result differs - lot V3-S (2026-10-04, docs/VOLUME.md "Lot V3-S").</b> A scope {@code all}
+ * load with nothing changed used to submit every row with {@code doModifyContent} (running the table triggers, rewriting
  * its {@code Xref}, stamping {@code _loadId}/{@code _receivedAt}). Scope {@code all} still re-applies the whole pipeline (mappings, cleaning, derivations) to
  * every landing row, but {@link #processRow} now reads the existing staging row ONCE, outside any Procedure, compares the planned values with it
  * ({@code transfer.StagingRowDiff}: planned xs-string parsed by the node, compared typed) and buffers the row as {@code unchanged} when nothing differs - no
@@ -201,7 +197,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * or child alike - see {@link #prepareFeed}), never per row.
  * <p>
  * <b>A field that does not exist yet on the PUBLISHED staging table is never written, whatever plans to
- * write it</b> (coordinator review, 2026-09-21 - {@link FieldAvailabilityRule}): checked ONCE per feed
+ * write it</b> (review, 2026-09-21 - {@link FieldAvailabilityRule}): checked ONCE per feed
  * (including a child feed's own {@code parentLinkField}, which is exactly as liable to lag behind {@code
  * staging/generate} as any other field - see {@link #prepareFeed}). Reported once per entity: {@code
  * StagingEntity.lastLoadMessage} and the load's own JSON answer ({@code entities[].missingFields}).
@@ -234,7 +230,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * deferred machinery at all - see {@link TransferPlan.Feed#parentLinkField}'s own Javadoc for why.
  * <p>
  * <b>A child feed's own mapping of that SAME field never goes through the ordinary lookup either</b> (bug
- * fix, found live 2026-09-23 on project Personnes' first real run - see {@link
+ * fix, 2026-09-23 - see {@link
  * TransferPlan.FieldPlan#structuralParentLink}'s own Javadoc): {@link #processRow} checks the flag before
  * ever entering the foreign-key block, so a language-model-proposed rule mapping the child entity's own
  * link-to-parent attribute (harmless-looking, redundant with the structural write) is never resolved by
@@ -248,7 +244,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <b>The composite key is never built or split as a string</b> - unchanged from before this lot: every
  * staging primary key and {@code &lt;attribute&gt;Ref}/{@code parentLinkField} value goes through {@code
  * AdaptationTable.computePrimaryKey(Object[])} and {@code PrimaryKey.format()}, never manual concatenation
- * (CLAUDE.md sec 9, and this class's own history - see git blame of the pre-lot-1 version for the incident
+ * (this class's own history - see git blame of the pre-lot-1 version for the incident
  * this fixed).
  * <p>
  * Runs with the CALLER's session (unlike {@code LandingGenerator}/{@code StagingGenerator}, which act as the
@@ -430,7 +426,7 @@ public final class StagingLoader
 		}
 
 		// fix/staging-proposal-quality (2026-10-17, item 1): an accepted script derivation is applied by the load itself, before a row is written
-		// (see DerivationAutoApply: accepted-but-never-applied held phoneE164 / personNameKey empty on every row of TiersB2CRetestLanding)
+		// (see DerivationAutoApply: accepted-but-never-applied held phoneE164 / personNameKey empty on every row)
 		final List<String> autoApplyNotes = new ArrayList<String>();
 		final ArrayNode autoApplied = DerivationAutoApply.applyAccepted(pSession, pFactory, pProjectCode, projectId, autoApplyNotes);
 		// staging integration (2026-10-17): the accepted STAGING-zone script constraints too - accepted before the model existed, they were never applied
@@ -563,7 +559,7 @@ public final class StagingLoader
 		{
 			countersByEntity.put(entity.name, new Counters());
 		}
-		// 2026-09-23 bug fix (found live on `main`, workflow instance 564, project Companies - see the class
+		// 2026-09-23 bug fix (see the class
 		// Javadoc "Landing status write-back is deferred"): every root feed's landing-status decision, across
 		// EVERY entity of the WHOLE run, accumulated here and written back only ONCE, after pass 1 AND pass 2
 		// both succeed - never per root-feed call, which is what let an earlier entity's root feed mark a
@@ -1039,8 +1035,8 @@ public final class StagingLoader
 
 	/**
 	 * Tests every one of {@code pCandidateFieldNames} against the live table's own schema, once per feed (never
-	 * per row) - {@code SchemaNode.getNode} is the same "does this path actually exist" check CLAUDE.md sec 9
-	 * already uses for a record. {@link FieldAvailabilityRule#classify} is the pure set-difference this feeds.
+	 * per row) - {@code SchemaNode.getNode} is the same "does this path actually exist" check
+	 * already used for a record. {@link FieldAvailabilityRule#classify} is the pure set-difference this feeds.
 	 */
 	private static Set<String> existingFieldNames(final AdaptationTable pStagingTable, final Set<String> pCandidateFieldNames)
 	{
@@ -1236,15 +1232,11 @@ public final class StagingLoader
 	 * Volume lot 3 (2026-09-28, docs/VOLUME.md task 2, "UNIQUE rule in SQL"): the pre-lot version loaded the
 	 * WHOLE staging table (not merely this run's rows) into a {@code List<RowValue>}, then grouped it in Java -
 	 * O(table size) memory regardless of how many rows are actually duplicated. Replaced with three bounded SQL
-	 * round trips, the exact shapes validated live 2026-09-28 against a real staging table (345 rows, one
-	 * genuinely duplicated column) via the {@code data-access} MCP server's {@code execute_query} - see
-	 * docs/VOLUME.md's own "Lot 3" section for the verbatim results: (1) {@code COUNT(field)} for the non-null
+	 * round trips, the shapes are: (1) {@code COUNT(field)} for the non-null
 	 * total ({@link #queryUniqueChecked}); (2) {@code SUM} over a {@code GROUP BY ... HAVING COUNT(*) > 1}
 	 * subquery for the exact total failing row count, however many distinct duplicated values exist -
 	 * {@link #queryUniqueFailing} - never capped, unlike the examples below; (3) up to {@code
-	 * MAX_QUALITY_RULE_EXAMPLES} example row keys, gathered from up to 11 duplicated values ({@code LIMIT 11},
-	 * confirmed live to work exactly as written - CLAUDE.md's older "EBX SQL only has OFFSET...FETCH" note was
-	 * stale for this build: plain {@code LIMIT n} is supported directly) via {@link #queryUniqueExampleKeys}.
+	 * MAX_QUALITY_RULE_EXAMPLES} example row keys, gathered from up to 11 duplicated values ({@code LIMIT 11}, plain {@code LIMIT n} is supported directly) via {@link #queryUniqueExampleKeys}.
 	 * An unquotable entity/attribute name (should never happen - both come from this factory's own generated
 	 * field/table names) or any SQL failure falls back to {@link #runUniqueCheckByScan} - the original,
 	 * unbounded-but-correct behaviour - rather than silently reporting nothing.
@@ -1338,7 +1330,7 @@ public final class StagingLoader
 	}
 
 	/**
-	 * Lot M11 (2026-10-18, job 642, project E2EMASTER20261018070131): the SQL literal for a value read back from a
+	 * Lot M11 (2026-10-18): the SQL literal for a value read back from a
 	 * {@code GROUP BY} of a staging column. The example query used to write {@code String.valueOf(value)} between
 	 * quotes; for a DATE key that is the {@code java.util.Date} text {@code Sun Apr 01 00:00:00 CEST 2018}, which
 	 * the query engine compiles into a DATE constant and refuses ({@code Invalid DATE value}, an
@@ -1556,7 +1548,7 @@ public final class StagingLoader
 		return StagingLoader.queryScalarLong(pSession, pStagingDataset, "SELECT COUNT(c." + pQuotedField + ") AS N FROM " + pQuotedTable + " c");
 	}
 
-	/** {@code SELECT SUM(t.N) AS N FROM (SELECT COUNT(*) AS N FROM table c WHERE field IS NOT NULL GROUP BY field HAVING COUNT(*) > 1) t} - the exact total failing row count across EVERY duplicated value, never capped (unlike the examples list) - validated live 2026-09-28, see the class Javadoc. */
+	/** {@code SELECT SUM(t.N) AS N FROM (SELECT COUNT(*) AS N FROM table c WHERE field IS NOT NULL GROUP BY field HAVING COUNT(*) > 1) t} - the exact total failing row count across EVERY duplicated value, never capped (unlike the examples list) - see the class Javadoc. */
 	private static Long queryUniqueFailing(final Session pSession, final Adaptation pStagingDataset, final String pQuotedTable, final String pQuotedField)
 	{
 		final String sql = "SELECT SUM(t.N) AS N FROM (SELECT COUNT(*) AS N FROM " + pQuotedTable + " c WHERE c." + pQuotedField + " IS NOT NULL GROUP BY c."
@@ -2082,7 +2074,7 @@ public final class StagingLoader
 	 * feed (and, recursively, every child feed's rows off the SAME document), and flushes every entity touched
 	 * by this feed's tree together, bounded by the ROOT's own row count reaching {@code pBatchSize} - a
 	 * deliberate approximation (a child entity's own batch is not independently bounded) kept simple on
-	 * purpose; see this lot's own final report.
+	 * purpose.
 	 * <p>
 	 * <b>Landing status write-back, per batch when this table has a single reader</b> (volume lot 3, 2026-09-28,
 	 * task 1 - replacing the pre-lot whole-run accumulation): {@code pLandingTableReaderCounts} (computed once
@@ -2326,7 +2318,7 @@ public final class StagingLoader
 	 * {@code 9358a45}, "landing status write-back must not happen before every feed of every entity has run")
 	 * into this lot's feed-tree rewrite: keyed exactly the same way ({@code
 	 * landingDataspace|landingDataset|landingTableName}, plain strings already on {@link TransferPlan.Feed} -
-	 * never {@code Adaptation}/{@code AdaptationHome} identity, CLAUDE.md sec 9), but fed only by a ROOT feed's
+	 * never {@code Adaptation}/{@code AdaptationHome} identity), but fed only by a ROOT feed's
 	 * own {@link #loadRootFeed} - a child feed never writes a landing status of its own (see the class
 	 * Javadoc's "Landing status is written for the ROOT feed's own row only, once").
 	 */
@@ -2474,7 +2466,7 @@ public final class StagingLoader
 
 	/**
 	 * One-row convenience overload for a caller that only needs a HANDFUL of rows (never the hot loop) -
-	 * {@code ebx.MappingMatrixReader}'s own bounded "before -&gt; after" sample (coordinator review,
+	 * {@code ebx.MappingMatrixReader}'s own bounded "before -&gt; after" sample (review,
 	 * 2026-09-23). Re-walks the row's own schema on every call, exactly like before volume lot 3 - fine at that
 	 * caller's scale; {@link #loadRootFeed} precomputes {@link #fieldRefsOf} once and calls the two-argument
 	 * overload directly instead.
@@ -2490,12 +2482,12 @@ public final class StagingLoader
 	 * recurses into {@link TransferPlan.Feed#children} - see the class Javadoc. Never touches EBX beyond
 	 * reading the parent staging tables map (for an immediate foreign key) and the reference lookups.
 	 * <p>
-	 * <b>Empty-child bug fix, 2026-09-25</b> (volume test project {@code PersVol2}): a CHILD feed with {@code
+	 * <b>Empty-child bug fix, 2026-09-25</b> : a CHILD feed with {@code
 	 * collectionPath} empty (sec 3.3 step 6) runs once per parent row whether or not the source actually
 	 * carries that child - two {@code Adresse} child feeds (MAILING, OTHER), each with only {@code addressType
 	 * &lt;- constant(...)} telling them apart, on a contact with no OTHER address still produced an {@code
 	 * Adresse} row carrying nothing but that constant, the technical identity fields and the structural link
-	 * to the parent (737 such rows on that run). Once every reject check above has passed, a CHILD row
+	 * to the parent. Once every reject check above has passed, a CHILD row
 	 * ({@code pParentKey != null}) whose {@link EmptyChildRule#isEmpty} says yes is neither written nor
 	 * rejected: it is silently uninteresting, not an error. A row ALREADY staged at that key - written by a
 	 * run before this fix, or by a source version that used to carry this child and no longer does - is
@@ -2584,7 +2576,7 @@ public final class StagingLoader
 					}
 				}
 
-				// bug fix, 2026-09-23 (project Personnes, first real run - see TransferPlan.FieldPlan#structuralParentLink's
+				// bug fix, 2026-09-23 (see TransferPlan.FieldPlan#structuralParentLink's
 				// own Javadoc): a CHILD row's own link-to-parent field is never resolved by lookup, whatever mapping the
 				// language-model pass may have proposed for it - the structural write a few lines below (pParentKey) is
 				// the parent's own, just-computed staging key, from the SAME landing row this method is processing right
@@ -2783,7 +2775,7 @@ public final class StagingLoader
 	 * fed from the SAME parent row (the person/address demo's "MAIN" and "SHIP" addresses, each its own child
 	 * feed, {@code collectionPath} empty); (2) the 0-based position of the element WITHIN one feed's own
 	 * collection - what would tell apart several rows produced by a SINGLE feed's non-empty {@code
-	 * collectionPath} (not exercised by any real configuration today). Default = {@code
+	 * collectionPath}. Default = {@code
 	 * "<parentSourceId>#<feedIndex>"} when {@code collectionPath} is empty (a single element - axis 2 is always
 	 * 0 and adds nothing), {@code "<parentSourceId>#<feedIndex>-<elementIndex>"} otherwise. A person or the
 	 * language-model pass is still expected to give an EXPLICIT {@code sourceIdPipeline} whenever it reads
@@ -3583,8 +3575,7 @@ public final class StagingLoader
 	}
 
 	/**
-	 * Lot M7 (2026-10-18): what the load writes in {@code StagingEntity.lastLoadMessage} of a built entity no accepted mapping feeds, instead of nothing (measured on
-	 * E2EMASTER20261017235630: {@code ContactEmail} stayed APPLIED with no message and an empty table). The e2e scenario reads the "No feed" head.
+	 * Lot M7 (2026-10-18): what the load writes in {@code StagingEntity.lastLoadMessage} of a built entity no accepted mapping feeds, instead of nothing. The e2e scenario reads the "No feed" head.
 	 */
 	public static final String NO_FEED_MESSAGE = "No feed: no accepted mapping feeds this entity, nothing was loaded into it. "
 		+ "Map at least one attribute to a landing column and accept the mapping, or reject the entity.";
@@ -3869,7 +3860,7 @@ public final class StagingLoader
 				// lot M3: a CHILD_KEYS attribute is not computed row by row from a source attribute of the same entity - the post-pass
 				// (ChildKeysPass) writes it; DerivedFieldRule would otherwise read an unknown derivation as a fold
 				// lot M5: nor is a SCRIPT attribute - its triggers compute it when applied, and it is held empty (NullFillRule) when not; handed to
-				// DerivedFieldRule it was read as a fold, i.e. a copy of its source (phoneE164 = phone on every row, measured 2026-10-04)
+				// DerivedFieldRule it was read as a fold, i.e. a copy of its source (phoneE164 = phone on every row)
 				final String derivationKind = row.getString(FactoryPaths.StagingAttribute.DERIVATION);
 				if (sourceFieldName != null && !ChildKeysDerivation.DERIVATION_CHILD_KEYS.equals(derivationKind) && !ScriptDerivationGate.isScript(derivationKind))
 				{
@@ -3899,8 +3890,8 @@ public final class StagingLoader
 	 * (docs/TARGET-MAPPING.md sec 2.2). A mapping whose pipeline cannot be translated ({@link
 	 * PipelineCompat#translate}'s own {@link IllegalArgumentException} - a structurally incomplete row, e.g.
 	 * {@code PARSE_DATE} with no pattern) is SKIPPED for this run, not thrown: one mis-configured mapping must
-	 * never abort the whole project's transfer - counted nowhere today (a residual gap, see this lot's own
-	 * final report) but at least never fatal.
+	 * never abort the whole project's transfer - counted nowhere today (a residual gap) but at
+	 * least never fatal.
 	 */
 	private static List<TransferPlan.MappingInfo> readMappings(final Adaptation pFactory, final String pProjectId, final Adaptation pProject,
 		final List<StagingModel.EntityInfo> pEntities, final Set<String> pBuiltEntities, final Map<String, String> pForeignKeyFieldByEntityAttribute)
@@ -3935,7 +3926,7 @@ public final class StagingLoader
 				final String attributeId = StagingLoader.attributeId(pFactory, pProjectId, entity.name, attribute.name);
 				if (attributeId == null)
 				{
-					// live bug fix (coordinator, 2026-09-24): a name this project's own StagingModel.build
+					// bug fix (2026-09-24): a name this project's own StagingModel.build
 					// considered a valid candidate must always resolve to a real StagingAttribute row of THIS
 					// project - if it does not (a bug elsewhere, or a row deleted between the two reads), skip
 					// this one mapping rather than build a predicate from a null id (never reached in the
@@ -4202,11 +4193,11 @@ public final class StagingLoader
 	}
 
 	/**
-	 * Live bug fix (coordinator, 2026-09-24): the one place an attribute id becomes an {@code ./attribute=...}
+	 * Bug fix (2026-09-24): the one place an attribute id becomes an {@code ./attribute=...}
 	 * XPath equality predicate - pure (no EBX class), so it is unit-tested directly rather than only through
 	 * {@link #attributeId}'s own EBX-bound lookup. Null/blank in, null out - the caller must skip the row
-	 * rather than run a query built from nothing, exactly the rule CLAUDE.md &sect;9 states ("never build a
-	 * predicate from a null") and the one this class violated before this fix: an unguarded {@code "./attribute="
+	 * rather than run a query built from nothing, exactly the rule "never build a
+	 * predicate from a null", and the one this class violated before this fix: an unguarded {@code "./attribute="
 	 * + CatalogReader.quote(attributeId)} with {@code attributeId == null} produced the malformed XPath EBX
 	 * refused outright (see {@link #attributeId}'s own Javadoc for the full chain).
 	 */
@@ -4220,12 +4211,11 @@ public final class StagingLoader
 	}
 
 	/**
-	 * Live bug fix (coordinator, 2026-09-24): the entity lookup used to filter on {@code ./name} alone, with
+	 * Bug fix (2026-09-24): the entity lookup used to filter on {@code ./name} alone, with
 	 * NO project scope - harmless as long as no two projects ever proposed an entity of the same name, which
-	 * stopped being true the moment a second project existed: {@code Personnes} has an entity named {@code
-	 * Personne} (id 24, {@code PROPOSED}) and {@code Vague1} independently proposed and ACCEPTED its own,
-	 * unrelated entity also named {@code Personne} (id 28). {@code entityRows.nextAdaptation()} returns
-	 * whichever row the table happens to return first (lowest primary key in practice) - id 24, the WRONG
+	 * stopped being true the moment a second project existed: two projects can each have an unrelated entity named {@code
+	 * Personne}. {@code entityRows.nextAdaptation()} returns
+	 * whichever row the table happens to return first (lowest primary key in practice) - the WRONG
 	 * project's entity - and the attribute lookup that follows then searches for {@code pAttributeName} under
 	 * THAT entity, finds no match (the two projects' attribute sets are unrelated), and returns null. Back in
 	 * {@link #readMappings}, that null went straight into an XPath predicate (`./attribute=` + null) with no
@@ -4233,7 +4223,7 @@ public final class StagingLoader
 	 * value: null is invalid for: /root/AttributeMapping[*]/attribute} - which aborted {@link #load} before
 	 * its own {@code STAGING_LOAD} {@code PipelineStep} was even created (see {@link #load}'s own Javadoc:
 	 * {@code PipelineSteps.begin} runs after {@link #readMappings}), so nothing at all recorded the failure.
-	 * Fixed by scoping the entity lookup to {@code pProjectId} too - see CLAUDE.md &sect;9's own "never build a
+	 * Fixed by scoping the entity lookup to {@code pProjectId} too - see the "never build a
 	 * predicate from a null" rule, which this violated a different way (an outright null, not merely an empty
 	 * string that silently matches nothing).
 	 */

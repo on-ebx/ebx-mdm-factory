@@ -29,10 +29,9 @@ import com.orchestranetworks.service.LoggingCategory;
  * Staging-load lot V3-S2 (2026-10-04, docs/VOLUME.md "Lot V3-S2"): what {@code ebx.StagingLoader} reads about a staging table BEFORE it plans the first row of
  * a scope {@code all} load, so that classifying a landing row as "unchanged" needs no random read at all.
  * <p>
- * <b>The problem.</b> Lot V3-S made a full reload write only the rows whose result differs: 0 written / 1,465,857 unchanged on Vol1m in 94.5-124 s on a quiet
- * machine, but 169 s and 315 s on a loaded one, while the master load - which since lot V3-M2 reads each table once - stayed at 32-44 s under the same load.
+ * <b>The problem.</b> Lot V3-S made a full reload write only the rows whose result differs.
  * What was left in the staging loader is a RANDOM read per landing row: the existing staging row (to compare), for a child feed the parent row (is the parent
- * there), and for every empty child the row at its key (142,003 on Vol1m) - each ending in block reads and LZ4 decompression.
+ * there), and for every empty child the row at its key - each ending in block reads and LZ4 decompression.
  * <p>
  * <b>The index</b> (SCAN mode; one per staging TABLE, shared by every feed that writes it, built by ONE streaming request in table order, before the first
  * row of the first feed that needs it): {@code stagingKey -> digest}. The key is {@code PrimaryKey.format()}; the digest is a {@code long[]} holding, for
@@ -56,7 +55,7 @@ import com.orchestranetworks.service.LoggingCategory;
  * about 11, the digest {@code long[2]} 32 (16 per extra layout): about 125-135 bytes a row - 889,165 addresses about 115 MB, 576,692 persons about 75 MB. A
  * table's index is built when the first root feed whose tree touches it starts, and dropped after the last root feed that reads it as its own table or as a
  * foreign-key target ({@link #releaseAfter}); the whole set is dropped when the entity loop ends. At the bound {@link ScanBudget#DEFAULT_MAX_INDEXED_ROWS} one
- * table weighs about 0.7 GB, against the 8 GB of the FastTrack server. Above it ({@code mdm.factory.stagingLoad.maxIndexedRows}, 0 disables), or on any failure
+ * table weighs about 0.7 GB. Above it ({@code mdm.factory.stagingLoad.maxIndexedRows}, 0 disables), or on any failure
  * of the scan, the table keeps the lot V3-S per-row path ({@code LOOKUP} mode) and says why.
  * <p>
  * <b>Staleness.</b> The index is built before the table's first write of the load and read afterwards. A row WRITTEN by this load has its entry replaced by

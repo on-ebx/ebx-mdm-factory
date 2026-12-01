@@ -10,13 +10,13 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
  * What the configurator does to rewrite the policies of a table that belongs to a business object when the accepted plan differs from what the add-on stores
- * (lot W13b, 2026-10-12, `docs/MATCHING.md` &sect;33.13). Measured on Vol1mR (steps 1435/1436): {@code apply_matching_config} is refused on such a table and
+ * (lot W13b, 2026-10-12, `docs/MATCHING.md` &sect;33.13). {@code apply_matching_config} is refused on such a table and
  * {@code generate_matching_policy} answers "A matching policy with processCode 'X' already exists on this table ... Use patch_matching_config", so each part is
  * decided on its own:
  * <ul>
  * <li>the matching policy: {@link Action#GENERATE} when the table stores none of that code, otherwise {@link Action#PATCH} with the in-place operations of
  * {@link MatchingPolicyPatchPlanner} (or {@link Action#NONE});</li>
- * <li>the merge policy: {@link Action#GENERATE} when none of that code is stored (Vol1mR's {@code Adresse} had its matching policy and no merge policy at all),
+ * <li>the merge policy: {@link Action#GENERATE} when none of that code is stored (a table such as {@code Adresse} can have its matching policy and no merge policy at all),
  * otherwise {@link Action#PATCH} with {@link MergeConfigPatchPlanner}'s chain and survivor operations (or {@link Action#NONE});</li>
  * <li>the link ({@code set_merge_policy_link}): needed when anything was generated or the stored matching policy links to another merge policy.</li>
  * </ul>

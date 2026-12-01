@@ -24,8 +24,8 @@ import com.fasterxml.jackson.databind.JsonNode;
  * applies to {@code autoMerge}/{@code canSimulate}.
  * <p>
  * <b>What is shown, and why a field with no rule is simply absent</b>: a business row exists ONLY for a
- * field {@code MatchPlan.requirements.survivorship.fields[]} actually carries (task brief: "a field with no
- * rule = policy default" - the policy default is stated ONCE, in the fixed sentence above the table, never
+ * field {@code MatchPlan.requirements.survivorship.fields[]} actually carries (a field with no
+ * rule = policy default - the policy default is stated ONCE, in the fixed sentence above the table, never
  * repeated per field). The four fixed technical rows (`sourceSystem`, the source-id/source-key/`_loadId`
  * group, `_receivedAt`) and one row per derived matching-key field are always shown, greyed, attributed to
  * the Factory - {@link MatchingPolicyTranslator#buildMergePolicy} always writes them, whatever the plan.
@@ -181,7 +181,7 @@ public final class MatchSurvivorshipBlock
 
 		if (businessRules.isEmpty())
 		{
-			// Coordinator ask, 2026-09-22: a plan that predates this lot entirely (no evidence was ever written for
+			// 2026-09-22: a plan that predates this lot entirely (no evidence was ever written for
 			// it - MatchPlanFieldEvidence's own Javadoc: null "for a MATCH plan written before this field existed")
 			// says so explicitly, distinct from a plan the current pass DID consider and simply proposed nothing
 			// field-specific for (evidence exists, e.g. matching-side ANCHOR_FUZZY/CLUSTERING entries, even with no

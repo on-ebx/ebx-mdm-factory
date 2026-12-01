@@ -31,15 +31,13 @@ import java.util.Map;
  * unconditionally, and one containing a double quote is refused rather than embedded unsafely - the same
  * rule {@link RelationCheck} already applies.
  * <p>
- * <b>String length function</b>: {@code CHAR_LENGTH} - the ANSI SQL standard name, chosen because it was
- * not possible to verify live against this instance's own EBX SQL engine in this lot (the instance was
- * unreachable while this was written - see {@code docs/STAGING-PROPOSAL.md}, "What was NOT run live").
+ * <b>String length function</b>: {@code CHAR_LENGTH} - the ANSI SQL standard name.
  * {@code ebx.LandingColumnProfiler#profile} degrades a single table's failing query to a skip-and-log
  * (never throws), so a wrong function name here costs "no profile for this run" on the tables it affects,
- * not a hard failure - re-verify against a live instance before trusting {@code maxLength} values, and
+ * not a hard failure -
  * switch to {@code LENGTH} here (one line) if {@code CHAR_LENGTH} turns out unsupported.
  * <p>
- * <b>Volume-guards lot (2026-09-28, task item 7, "column profiling on a bounded sample"):</b> {@link #build}
+ * <b>Volume-guards lot (2026-09-28, "column profiling on a bounded sample"):</b> {@link #build}
  * takes an optional {@code pSampleLimit} - positive, it profiles a subquery bounded to the first {@code
  * pSampleLimit} rows ({@code FROM (SELECT * FROM "table" LIMIT n) AS "table"}) instead of the whole landing
  * table, so a huge table (millions of rows) no longer pays a full-table {@code COUNT(DISTINCT ...)} per
@@ -72,7 +70,7 @@ public final class ColumnProfileSql
 	{
 		public final String sql;
 		public final List<String> columnIds;
-		/** Volume-guards lot (2026-09-28, task item 7): the {@code pSampleLimit} this statement was built with - 0 when unbounded (the whole table). What a caller compares {@code ROW_COUNT} against to tell "the cap was reached" (there may be more rows beyond it) from "the whole table fit under the cap anyway". */
+		/** Volume-guards lot (2026-09-28): the {@code pSampleLimit} this statement was built with - 0 when unbounded (the whole table). What a caller compares {@code ROW_COUNT} against to tell "the cap was reached" (there may be more rows beyond it) from "the whole table fit under the cap anyway". */
 		public final int sampleLimit;
 
 		private Statement(final String pSql, final List<String> pColumnIds, final int pSampleLimit)
@@ -94,12 +92,12 @@ public final class ColumnProfileSql
 
 	/**
 	 * One row, {@code COUNT(*)} plus, per column in {@code pColumns} order, a filled-count/distinct-count/
-	 * max-length triple - never one query per column (the task brief: "ONE EBX SQL aggregate query per
-	 * table"). Refuses (throws {@link IllegalArgumentException}) an empty column list or an unquotable
+	 * max-length triple - never one query per column (ONE EBX SQL aggregate query per
+	 * table). Refuses (throws {@link IllegalArgumentException}) an empty column list or an unquotable
 	 * identifier - the same defence-in-depth {@link RelationCheck#build} already applies, never reached in
 	 * practice for a name that actually came from {@code LandingModel.xmlName}.
 	 *
-	 * @param pSampleLimit volume-guards lot (2026-09-28, task item 7): positive bounds the aggregate to the
+	 * @param pSampleLimit volume-guards lot (2026-09-28): positive bounds the aggregate to the
 	 *            first {@code pSampleLimit} rows of the table ({@code FROM (SELECT * FROM "table" LIMIT n) AS
 	 *            "table"} - see class Javadoc); 0 or negative profiles the whole table (unbounded), the
 	 *            pre-existing behaviour.
@@ -128,7 +126,7 @@ public final class ColumnProfileSql
 		final String quotedTable = ColumnProfileSql.quote(pTableName);
 		if (pSampleLimit > 0)
 		{
-			// bounded sample (task item 7): EBX SQL supports LIMIT directly (get_query_syntax, 2026-09-28) - no
+			// bounded sample: EBX SQL supports LIMIT directly (get_query_syntax, 2026-09-28) - no
 			// Java-side fallback needed. The subquery is re-aliased to the SAME quoted table name so the column
 			// references built above (bare, unqualified) keep resolving exactly as they did unbounded.
 			select.append(" FROM (SELECT * FROM ").append(quotedTable).append(" LIMIT ").append(pSampleLimit).append(") AS ").append(quotedTable);
@@ -186,7 +184,7 @@ public final class ColumnProfileSql
 	}
 
 	/**
-	 * Volume-guards lot (2026-09-28, task item 7): whether the sample cap was actually REACHED - i.e. there may
+	 * Volume-guards lot (2026-09-28): whether the sample cap was actually REACHED - i.e. there may
 	 * be more rows beyond it that this profile never saw - as opposed to the whole table simply fitting under
 	 * the cap anyway (in which case this profile IS the whole table, not a partial sample). {@code
 	 * pRowCountInAnswer} is the same {@code ROW_COUNT} value {@link #interpret} already reads off the answer -

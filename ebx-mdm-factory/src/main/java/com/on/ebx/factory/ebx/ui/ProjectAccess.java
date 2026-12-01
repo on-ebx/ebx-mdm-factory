@@ -24,7 +24,7 @@ import com.orchestranetworks.service.Session;
 import com.orchestranetworks.service.SessionPermissions;
 
 /**
- * The EBX permissions of one user on the project explorer (2026-10-14, the product owner: "EBX permissions are respected in every case"; grid in
+ * The EBX permissions of one user on the project explorer (2026-10-14, rule: "EBX permissions are respected in every case"; grid in
  * {@code explorer-designer/PERMISSIONS.md}). Public Javadoc APIs only: {@link SessionPermissions} and {@link Request#setSession}.
  * <p>
  * Layers, each read from EBX with the user's own session (taken from the EBX context, never from the page):

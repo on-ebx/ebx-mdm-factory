@@ -86,14 +86,13 @@ final class WizardSummaryReader
 	}
 
 	/**
-	 * Lot volume-4 (2026-09-28, task brief item 7): a bounded {@code RequestResult.getSize()} with the "not
+	 * Lot volume-4 (2026-09-28): a bounded {@code RequestResult.getSize()} with the "not
 	 * resolved" test folded into the XPath predicate itself, instead of materializing every {@code
 	 * TransferReject} row of the project just to check one field in Java - a project's reject table can hold
-	 * millions of rows on a real feed (task brief). {@code not(./resolved=true())} is the exact XPath mirror of
+	 * millions of rows on a real feed. {@code not(./resolved=true())} is the exact XPath mirror of
 	 * the old {@code !Boolean.TRUE.equals(row.get(RESOLVED))} check: a null/unset {@code resolved} (never
 	 * explicitly marked resolved) counts as unresolved either way, since {@code ./resolved=true()} answers false
-	 * for a null field. Measured live 2026-09-28 ({@code count_records_by_xpath} against a real project's
-	 * populated {@code TransferReject} table, 541 unresolved).
+	 * for a null field.
 	 */
 	/** Wave 10 (audit F-38): a reject a steward acknowledged no longer counts - it was looked at and set aside; this is the number of OPEN rejects. */
 	static int unresolvedRejectCount(final UserView pView, final Adaptation pDataset, final String pProjectId)

@@ -123,7 +123,7 @@ public final class FactoryCockpitUserService implements UserService<RecordEntity
 		in.relations = this.readRelations();
 		in.entities = this.readEntities();
 		in.rejects = this.readRejects();
-		// lot volume-4 (2026-09-28, task brief item 8): the REAL unresolved total, a bounded XPath count
+		// lot volume-4 (2026-09-28): the REAL unresolved total, a bounded XPath count
 		// (WizardSummaryReader#unresolvedRejectCount, same table/predicate this class' own readRejects() used to
 		// derive by counting every materialized row) - readRejects() itself now only samples up to
 		// REJECTS_READ_CAP rows, so Snapshot#rejects must come from here, never from counting in.rejects.
@@ -317,7 +317,7 @@ public final class FactoryCockpitUserService implements UserService<RecordEntity
 	private static final int REJECTS_READ_CAP = 10;
 
 	/**
-	 * Lot volume-4 (2026-09-28, task brief item 8): reads at most {@link #REJECTS_READ_CAP} rows, most recent
+	 * Lot volume-4 (2026-09-28): reads at most {@link #REJECTS_READ_CAP} rows, most recent
 	 * first, instead of the whole project's reject history - a real feed can reject far more rows than any
 	 * Cockpit screen renders. Entity names are resolved ONCE per DISTINCT entity id ({@code entityNameById}),
 	 * never once per reject row - a project's rejects are typically concentrated on a handful of entities, so

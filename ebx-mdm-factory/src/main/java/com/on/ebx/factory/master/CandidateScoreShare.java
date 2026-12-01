@@ -16,11 +16,10 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
 
 /**
  * Lot M16 (2026-10-18, {@code docs/MATCHING.md} &sect;68): the arithmetic of the add-on's candidate search, as a MEASUREMENT the Factory hands to the language model - never a rule it applies to the
- * weights itself (the product owner's correction of the lot: the Factory gives the model the elements that let it find the configuration; the model sets the weights).
+ * weights itself (the Factory gives the model the elements that let it find the configuration; the model sets the weights).
  * <p>
  * <b>The facts</b> (read by {@code javap} on {@code ebx-lib.jar}, {@code CnyTableMinScoreHelper}/{@code CnyMandatoryFieldSets}, and on the add-on's
- * {@code MatchingQueueProducer}, which calls {@code setThresholds(0.3f, 0.8f)}; measured on the 11th end-to-end run of the B2C master scenario, project
- * {@code E2EMASTER20261018104106}). For each pivot record the candidate search computes the pivot's own score {@code C} = the sum of the pre-clustering weights of the fields the pivot FILLS, and keeps
+ * {@code MatchingQueueProducer}, which calls {@code setThresholds(0.3f, 0.8f)}). For each pivot record the candidate search computes the pivot's own score {@code C} = the sum of the pre-clustering weights of the fields the pivot FILLS, and keeps
  * a candidate only when it scores at least {@code max(0.3 x C, the smallest set score)}. A pair that satisfies the key set S of a path scores
  * {@code sum(weight(f) x minScore(f)/100, f in S)}. The pivot that fills every declared field has {@code C = W}, the sum of ALL declared weights: such a pair is a candidate only when its set holds at
  * least 30 % of {@code W}.

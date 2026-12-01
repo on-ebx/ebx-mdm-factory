@@ -136,7 +136,7 @@ public final class WizardPageTest
 		WizardPageTest.nextButtonDisabledWithReasonWhenNextStepBlocked();
 		WizardPageTest.nextButtonEnabledWithNoTitleWhenNextStepReachable();
 
-		// staging-still-to-decide lot (2026-09-27, project ret)
+		// staging-still-to-decide lot (2026-09-27)
 		WizardPageTest.stillToDecideCardAbsentWhenNothingIsLeft();
 		WizardPageTest.stillToDecideCardGathersTheRetLeftovers();
 		WizardPageTest.stillToDecideCardRendersInFrench();
@@ -150,7 +150,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live bug seen on the deployed wizard: "3 applications, 19 tables"
+	 * fix/wizard-live-wave1 (2026-09-24, bug: "3 applications, 19 tables"
 	 * while only 4 tables were ticked): the step 2 "Continue to the landing" block must count/sum only
 	 * {@code TableInfo#selected} tables - an unselected one is still listed (a person can re-tick it later)
 	 * but is not actually going to the landing, so it must not inflate the table count or the row total.
@@ -277,7 +277,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Step-gating lot, revised 2026-09-25 (task brief item 6, live incident on project DistribTest): step 5
+	 * Step-gating lot, revised 2026-09-25 (item 6): step 5
 	 * used to switch to the "built" (done) view as soon as {@code masterBuildGrid} was non-empty - but {@code
 	 * MasterBuildGridReader.build} plans one row per ACCEPTED/APPLIED staging entity BEFORE any build even
 	 * runs (every cell a dash), so a project with an accepted entity and no build yet ALREADY had a non-empty
@@ -293,7 +293,7 @@ public final class WizardPageTest
 		model.currentStep = WizardRules.STEP_TRANSFERS;
 		// the grid already has a planned row for the ACCEPTED "Account" entity - MasterBuildGridReader's own
 		// real behaviour before any build has run (dashes in every cell), reproduced here rather than a
-		// hand-picked "DONE" cell, so this test fails the way the live incident actually did if the fix regresses.
+		// hand-picked "DONE" cell, so this test fails the way the incident actually did if the fix regresses.
 		final WizardSnapshot.RunGridInfo grid = new WizardSnapshot.RunGridInfo();
 		grid.columnLabels.add("Tables");
 		grid.columnLabels.add("Copy");
@@ -359,7 +359,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live bug item 6, measured live on project Personnes): a landing
+	 * fix/wizard-live-wave1 (2026-09-24, bug item 6): a landing
 	 * loaded before the one-click "Prepare the landing" run existed (or reloaded some other way) has no
 	 * {@code LandingRun} record, but its tables are genuinely {@code LOADED} - step 3 must show the done view,
 	 * not the plain intro again.
@@ -452,7 +452,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * fix/wizard-live-wave3 (2026-09-24, live bug item 3, measured live on project Vague1): a landing run that
+	 * fix/wizard-live-wave3 (2026-09-24, bug item 3): a landing run that
 	 * loaded SOME ticked tables but not others ("6 tables landed, 345 rows loaded in total" while 4 of the 6
 	 * had never loaded) must NOT show the done view - or its row/table totals - until EVERY ticked table is
 	 * LOADED; with a run to show progress from, it falls back to the running grid instead of the plain intro.
@@ -489,7 +489,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live bug item 8, measured live on project Personnes): with every
+	 * fix/wizard-live-wave1 (2026-09-24, bug item 8): with every
 	 * entity still PROPOSED (nothing accepted), the side card must read "N business object(s) proposed,
 	 * waiting for review", never claim anything is "accepted" when nothing is.
 	 */
@@ -532,7 +532,7 @@ public final class WizardPageTest
 		WizardPageTest.check("no second, disagreeing field count in the headline", !html.contains("2 fields \u00B7"));
 	}
 
-	/** fix/wizard-live-wave1 (2026-09-24, live bug item 9): the side card must never render an eyebrow with an empty body. */
+	/** fix/wizard-live-wave1 (2026-09-24, bug item 9): the side card must never render an eyebrow with an empty body. */
 	private static void step5SideColumnShowsAHintWhenNothingIsLoadedInStagingYet()
 	{
 		final WizardPage.Model model = WizardPageTest.model();
@@ -548,7 +548,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live bug item 3): wizard.js's client-side GOTO_STEP switch updates the
+	 * fix/wizard-live-wave1 (2026-09-24, bug item 3): wizard.js's client-side GOTO_STEP switch updates the
 	 * topbar's "Step n of 7 - name" line by replacing just these two spans (never re-parsing/rebuilding the
 	 * localized sentence) - they must exist, with the current step's own number and name, in every render.
 	 */
@@ -627,7 +627,7 @@ public final class WizardPageTest
 
 	/**
 	 * The old "Authoring:" row became the bold plain-words headline ("Donnée créée dans : ...") - the first
-	 * fact a reader sees, not a labelled row among others (product owner, 2026-09-21). Every card still
+	 * fact a reader sees, not a labelled row among others (2026-09-21). Every card still
 	 * shows the same two remaining labelled facts (golden record, flows) plus its own headline and diagram.
 	 */
 	private static void everyStyleCardShowsItsHeadlineAndTwoLabelledFacts()
@@ -644,7 +644,7 @@ public final class WizardPageTest
 		}
 	}
 
-	/** Product owner correction (2026-09-21): keep the axis, but flag Consolidation as the default/most common - and only Consolidation. */
+	/** Correction (2026-09-21): keep the axis, but flag Consolidation as the default/most common - and only Consolidation. */
 	private static void onlyConsolidationCardShowsTheMostCommonChip()
 	{
 		final String html = WizardPage.render(WizardPageTest.model());
@@ -853,7 +853,7 @@ public final class WizardPageTest
 		// input moved into the sidebar's own ordered up/down list (SOURCE_TRUST_UP/DOWN,
 		// WizardPage.renderTrustOrderAndGlossary) - "wizard.step2.applications" (the old counter heading) is
 		// no longer rendered at all, superseded by the mockup-matching layout.
-		// live fix (2026-09-24, project A): the header <b> is now the readable catalog label
+		// fix (2026-09-24): the header <b> is now the readable catalog label
 		// (WizardPage.displayName), not the raw ProjectSource.sourceSystem code - see
 		// docs/SOURCES-LANDING-SOURCES.md "Live fixes" for the live PERSONNES_SALESFORCE/PERSONNES_SAP_SAMPLE
 		// measurement this fixes.
@@ -867,12 +867,12 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Fix (2026-09-27, project A, Personnes_SAP_Sample): the deduced-scan button is offered on a tableless card only when DeducedScanRun's LIST
+	 * Fix (2026-09-27, Personnes_SAP_Sample): the deduced-scan button is offered on a tableless card only when DeducedScanRun's LIST
 	 * stage would accept the connection (SourceInfo#deducedScan). UX lot U2 (2026-10-13): a connection with a catalog scan gets "Scan again" and,
 	 * when the catalog holds tables with columns, "Find its tables" - with the reason of every object that has no column, in plain words.
 	 */
 	/**
-	 * UX lot C4 (2026-10-14), project UxCrmSf3: DemoCRM's 2 tables were CONFIRMED earlier and nothing planned them. The card offered "Find its tables" (a
+	 * UX lot C4 (2026-10-14): DemoCRM's 2 tables were CONFIRMED earlier and nothing planned them. The card offered "Find its tables" (a
 	 * deduced scan, again, three times) and the finished run stacked a second card of the same application. Now: "List its tables" is the call to action,
 	 * "Read its data again" a link, no sentence points at a button that is not there, and the finished run is a fold of the application's card.
 	 */
@@ -980,7 +980,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * UX lot U2 (2026-10-13), the live report: 17 Salesforce tables all ticked, alphabetical, each tick a full postback, a banner asking to tick
+	 * UX lot U2 (2026-10-13), the report: 17 Salesforce tables all ticked, alphabetical, each tick a full postback, a banner asking to tick
 	 * when there was nothing to tick. Now: most rows first, the ticks are plain boxes (no action of their own) kept by ONE button per card and by
 	 * "Continue", and the banner shows only when tables exist and none is ticked.
 	 */
@@ -1043,10 +1043,10 @@ public final class WizardPageTest
 		erp.tables.add(deduced);
 		model.stepStates = WizardRules.stepStates(model.snapshot);
 		WizardPageTest.check("no date: confirmed earlier", WizardPage.render(model).contains("confirmed earlier:"));
-		deduced.scanConfirmedBy = "philippe";
+		deduced.scanConfirmedBy = "steward";
 		deduced.scanConfirmedAt = 1760000000000L;
 		final String confirmed = WizardPage.render(model);
-		WizardPageTest.check("who and when", confirmed.contains("confirmed by philippe on ") && !confirmed.contains("confirmed by a person"));
+		WizardPageTest.check("who and when", confirmed.contains("confirmed by steward on ") && !confirmed.contains("confirmed by a person"));
 	}
 
 	/** UX lot U2 (2026-10-13): one "Add an application" list; the three older ways are folded under "More ways to add an application". */
@@ -1186,7 +1186,7 @@ public final class WizardPageTest
 		asset.scanConfidence = 94;
 		asset.scanRationale = "id is filled and different on every row read.";
 		asset.readRecipe = com.on.ebx.factory.deducedscan.ReadRecipe.parse("{\"connector\":\"HubSpot\",\"operation\":\"list_contacts\",\"itemsPath\":\"results\"}");
-		// fix lot (2026-09-26, defect 4): sampleSize is no longer a hardcoded 25 default (a live bug: a 10-row
+		// fix lot (2026-09-26, defect 4): sampleSize is no longer a hardcoded 25 default (a bug: a 10-row
 		// source showed "10/25" instead of "10/10") - it is the real number of rows the sample read, propagated
 		// from Asset.rowCount down to each column (DeducedScanCatalog#columns). Set explicitly here, same figure
 		// as this fixture's own "25 rows each, read only" SAMPLE stage summary above.
@@ -1309,7 +1309,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Fix lot (2026-09-26, second full live run, project DeducedTest2): the four rendering defects found live -
+	 * Fix lot (2026-09-26, the four rendering defects -
 	 * defect 10 (the review card's key label must say "proposed by the language model" for a deduced table, not
 	 * "declared by the source"), defect 12 ("Add more applications" stays open across a postback when the
 	 * onboarding panel inside it is mid-flow), defect 13a (a SKIPPED deduced-scan card's remaining stages read
@@ -1427,7 +1427,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Coordinator review (2026-09-23): {@code onboardOpen=false} (the model's own default) must render ONLY
+	 * Review (2026-09-23): {@code onboardOpen=false} (the model's own default) must render ONLY
 	 * the title button, as a real action ({@code SOURCE_ONBOARD_OPEN}) - no combobox, no checklist, not even
 	 * a hidden body: {@code connections()} is a live MCP round trip and must never fire on a plain render.
 	 */
@@ -1455,9 +1455,9 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Source-onboarding lot (2026-09-23; fixture revised after coordinator review the same day: the panel must
+	 * Source-onboarding lot (2026-09-23; fixture revised after review the same day: the panel must
 	 * be explicitly open to show anything past its title): a connection is picked in the onboarding combobox
-	 * and its diagnosis (CATALOG_APPLY, as measured live on SourceBidon - task brief) is set on the model -
+	 * and its diagnosis (CATALOG_APPLY) is set on the model -
 	 * the checklist must show all six steps with the right state class/icon, the todo message, and the ONE
 	 * next-action button (CATALOG_APPLY), never SCAN_RUN or PICK.
 	 */
@@ -1474,7 +1474,7 @@ public final class WizardPageTest
 		model.onboardConnectorId = "SourceBidon";
 		model.onboardConnectorDisplay = "SourceBidon";
 		model.onboardDiagnosis = SourceOnboarding.diagnose(WizardPageTest.sourceBidonFacts());
-		// coordinator review (2026-09-23, static-render CSS fix): the scan row's own outcome hint used to sit
+		// review (2026-09-23, static-render CSS fix): the scan row's own outcome hint used to sit
 		// to the right of the message as a separate flex sibling - it must now be a child of mdmf-onboard-text,
 		// stacking below the message inside the one flex-grow column.
 		model.onboardScanMessage = "Loaded 12 of 12 row(s).";
@@ -1496,17 +1496,17 @@ public final class WizardPageTest
 		// EBX's own "Quitter le site Web ?" prompt.
 		WizardPageTest.check("the new-connection link carries the voluntary-leave marker class",
 			html.contains("<a class=\"mdmf-leave-link\" href=\"/ebx-ui/ui/advanced/data/BConnectors/Connectors/root/Connector?service=@creation\" target=\"_top\">"));
-		// coordinator review: OPEN_CONNECTION now uses the documented ?predicate= filtered-table route, not a
+		// review: OPEN_CONNECTION now uses the documented ?predicate= filtered-table route, not a
 		// bare .../root/Connector/<id> path - see WizardPage.connectorRecordUrl
 		WizardPageTest.check("the checklist header names the picked connection", html.contains(WizardMessages.get(Locale.ENGLISH, "wizard.onboard.selected", "SourceBidon")));
 		WizardPageTest.check("connection step is done", html.contains("mdmf-onboard-step-done"));
 		WizardPageTest.check("catalogSource step is todo, with the plan's own message", html.contains("mdmf-onboard-step-todo")
 			&& html.contains("No Source for connector SourceBidon"));
 		WizardPageTest.check("scanFlows/scan/ready are waiting", WizardPageTest.count(html, "mdmf-onboard-step-waiting") == 3);
-		// coordinator review (2026-09-23): three WAITING rows in a row used to all read the same "Waiting on a
+		// review (2026-09-23): three WAITING rows in a row used to all read the same "Waiting on a
 		// previous step" with nothing saying which step - every row now leads with its own <b>name</b>, WAITING
 		// included, so the three waiting rows stay distinguishable from one another and from the earlier steps.
-		// coordinator review (2026-09-23, static-render CSS fix): the name carries its own class
+		// review (2026-09-23, static-render CSS fix): the name carries its own class
 		// (mdmf-onboard-name, kept from squeezing/wrapping in the flex row) and the message is now wrapped in
 		// its own flex-grow <span class="mdmf-onboard-text"> column - the "<b>name - </b><span>message</span>"
 		// text ORDER is unchanged, only the markup around it.
@@ -1536,7 +1536,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Coordinator review (2026-09-23): the {@code OPEN_CONNECTION} action's link must be the documented
+	 * Review (2026-09-23): the {@code OPEN_CONNECTION} action's link must be the documented
 	 * filtered-table route ({@code RecordLineageReader#openUrl}'s own pattern), a percent-encoded
 	 * {@code ?predicate=./id='...'} - never a bare {@code .../root/Connector/<id>} path.
 	 */
@@ -1566,7 +1566,7 @@ public final class WizardPageTest
 			html.contains("class=\"mdmf-btn mdmf-btn-primary mdmf-leave-link\""));
 	}
 
-	/** Same fixture, non-administrator: the CATALOG_APPLY button must render disabled with the admin-only reason - the diagnosis text itself stays visible (task brief). */
+	/** Same fixture, non-administrator: the CATALOG_APPLY button must render disabled with the admin-only reason - the diagnosis text itself stays visible. */
 	private static void sourceOnboardingWriteActionsDisabledForNonAdministrator()
 	{
 		final WizardPage.Model model = WizardPageTest.model();
@@ -1637,7 +1637,7 @@ public final class WizardPageTest
 			WizardPageTest.count(html, WizardMessages.get(Locale.ENGLISH, "wizard.step2.sampleFiles.report.applicationAdded", "PERSONSSAPSAMPLE")) == 1);
 	}
 
-	/** {@code PersonsSapSample} as measured, 2026-09-23 (task brief): LINKED, mapping found, last scan OK with assets - the fully onboarded, ready-to-pick case. Same fixture as {@code SourceOnboardingTest.personsSapSampleAsMeasuredReadyToPick}. */
+	/** {@code PersonsSapSample} as recorded: LINKED, mapping found, last scan OK with assets - the fully onboarded, ready-to-pick case. Same fixture as {@code SourceOnboardingTest.personsSapSampleAsMeasuredReadyToPick}. */
 	private static SourceOnboarding.Facts readySourceFacts()
 	{
 		final SourceOnboarding.Facts facts = new SourceOnboarding.Facts();
@@ -1659,7 +1659,7 @@ public final class WizardPageTest
 		return facts;
 	}
 
-	/** SourceBidon as measured, 2026-09-23 (task brief): CREATE, no source, no mapping - same fixture as {@code SourceOnboardingTest.sourceBidonAsMeasuredCreateNoSourceNoMapping}. */
+	/** SourceBidon as recorded: CREATE, no source, no mapping - same fixture as {@code SourceOnboardingTest.sourceBidonAsMeasuredCreateNoSourceNoMapping}. */
 	private static SourceOnboarding.Facts sourceBidonFacts()
 	{
 		final SourceOnboarding.Facts facts = new SourceOnboarding.Facts();
@@ -1830,8 +1830,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * The exact defect from the product-owner screenshot ("the Accepted tag seems to be set on attributes, but
-	 * I can still Accept them") proven per status, for both an ENTITY row (Account, ACCEPTED) and ATTRIBUTE
+	 * The exact reported defect (an attribute shown as Accepted still offered Accept) proven per status, for both an ENTITY row (Account, ACCEPTED) and ATTRIBUTE
 	 * rows (a5 REJECTED, a6 APPLIED, a7 ACCEPTED) - {@link DecisionActions#forStatus} drives both.
 	 */
 	private static void decisionCellOffersExactlyTheActionsForEachStatus()
@@ -1891,7 +1890,7 @@ public final class WizardPageTest
 			WizardPageTest.count(html, ">" + WizardMessages.get(Locale.ENGLISH, "wizard.status.APPLIED") + "</span>") == 1);
 	}
 
-	/** A technical-key attribute (primaryKey) has no decision of its own: a "follows the entity" chip, never Accept/Reject buttons (product owner, 2026-09-21). */
+	/** A technical-key attribute (primaryKey) has no decision of its own: a "follows the entity" chip, never Accept/Reject buttons (2026-09-21). */
 	private static void primaryKeyAttributeShowsFollowsEntityChipNotButtons()
 	{
 		final WizardPage.Model model = WizardPageTest.model();
@@ -1932,8 +1931,8 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Staging-focus lot (2026-09-23, the product owner on project A: "il faut simplifier l'ecran ... les entites
-	 * superseded ... ne doivent pas apparaitre"): a rule entity the language model absorbed into a canonical
+	 * Staging-focus lot (2026-09-23: a simpler screen, superseded entities no longer shown): a
+	 * rule entity the language model absorbed into a canonical
 	 * one is SUPERSEDED - out of the choice, and now out of the page entirely: no card at all, grayed or
 	 * otherwise, and its own proposals (still PROPOSED underneath, e.g. its attributes) are not offered for
 	 * decision because there is no card to offer them on. It is untouched in the snapshot (WizardData keeps
@@ -2041,7 +2040,7 @@ public final class WizardPageTest
 		WizardPageTest.check("the child feed's sourceIdPipeline is editable in place and shows the current value",
 			html.contains("mdmf-feed-sourceIdPipeline-input") && html.contains("concat(ID)|suffix(#ADDR)"));
 		// feed-designer lot (2026-09-23): the root feed's "Designer" link opens in the TOP window (target="_top",
-		// never a modal iframe - CLAUDE.md sec 9), and the class it renders with is exactly the selector
+		// never a modal iframe), and the class it renders with is exactly the selector
 		// FactoryHtml#originCaptureScript arms in ProjectWizardUserService's own write() (".mdmf-feed-designer-link").
 		WizardPageTest.check("the root feed's card carries a Designer link, opened in the top window",
 			html.contains("mdmf-feed-designer-link") && html.contains("serviceParams=eyJmZWVkIjoiZjEifQ") && html.contains("target=\"_top\""));
@@ -2335,7 +2334,7 @@ public final class WizardPageTest
 	{
 		final WizardPage.Model model = WizardPageTest.model();
 		model.snapshot = WizardPageTest.demoSnapshot();
-		// live bug fix (2026-09-25, task brief item 6): the done view now renders on MASTER_LOAD DONE, not on
+		// bug fix (2026-09-25, item 6): the done view now renders on MASTER_LOAD DONE, not on
 		// the grid's own row count (WizardPageTest#masterDoneViewJudgedOnMasterLoadNotGridRowCount covers the
 		// bug itself) - this fixture needs both PipelineStep rows for the done view to render at all.
 		model.snapshot.projectSteps.add(new WizardSnapshot.PipelineStepInfo("STAGING_LOAD", "DONE", ""));
@@ -2383,8 +2382,8 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * fix/wizard-live-wave3 (2026-09-24, live bug item 7b, measured live on project Vague1): a
-	 * {@code MATCHING_SUGGEST_LLM} {@code PipelineStep} track ("agent run 46" in the live case) must never be
+	 * fix/wizard-live-wave3 (2026-09-24, bug item 7b): a
+	 * {@code MATCHING_SUGGEST_LLM} {@code PipelineStep} track ("agent run 46") must never be
 	 * shown once the project has no matching plan at all any more (a project reset deletes every {@code
 	 * MatchPlan} but leaves the pipeline history alone) - the track would otherwise keep summarising plans
 	 * that no longer exist.
@@ -2431,8 +2430,7 @@ public final class WizardPageTest
 	/**
 	 * Wizard-match-tree lot (2026-09-23): with the plan's MATCH review line on the model (what the service
 	 * builds from ebx.ProposalReviews), the card shows the decision tree itself - review.MatchPlanView's own
-	 * markup - never MatchPlan.requirements as raw JSON (the product owner: "Il faut afficher l'arbre ici pour pouvoir
-	 * prendre une decision"). A plan awaiting a decision keeps the tree always visible and folds evidence/
+	 * markup - never MatchPlan.requirements as raw JSON (the tree is shown here so a decision can be made). A plan awaiting a decision keeps the tree always visible and folds evidence/
 	 * simulation/survivorship; a decided plan folds everything, tree included; the plan the postback just acted
 	 * on has its fold open.
 	 */
@@ -2580,7 +2578,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test): the waiting-for-review header names cleaning steps but
+	 * Bug fix (2026-09-25): the waiting-for-review header names cleaning steps but
 	 * used to offer no way to accept them from there - see {@code WizardPage#renderWaitingForReviewHeader}'s
 	 * own Javadoc and {@code ProjectWizardUserService}'s {@code STAGING_BULK_ACCEPT_STEPS} action.
 	 */
@@ -2602,7 +2600,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test): "Build and load" succeeded, every mapping/quality rule
+	 * Bug fix (2026-09-25): "Build and load" succeeded, every mapping/quality rule
 	 * was accepted (none left PROPOSED), yet the "Proposal ready for review" summary kept reading
 	 * {@link WizardSnapshot#proposedCounts} (PROPOSED-only) and showed "0 field links, 0 quality rules, 0
 	 * checks" - see {@code WizardPage#renderProposalDone}'s own Javadoc. It must read {@link
@@ -2614,7 +2612,7 @@ public final class WizardPageTest
 		final WizardPage.Model model = WizardPageTest.model();
 		model.snapshot = WizardPageTest.demoSnapshot();
 		model.proposalRunExists = true;
-		// everything already decided - the PersVol2 shape (39 mappings and 7 quality rules ACCEPTED, none waiting): the block still reads the real totals
+		// everything already decided - the shape (39 mappings and 7 quality rules ACCEPTED, none waiting): the block still reads the real totals
 		// (UX lot U3: from the rows themselves, the same Step4Counts as the waiting line and the "Your decisions" card)
 		WizardPageTest.addRows(model.snapshot, com.on.ebx.factory.review.ReviewLine.MAPPING, "ACCEPTED", 39);
 		WizardPageTest.addRows(model.snapshot, com.on.ebx.factory.review.ReviewLine.QUALITY, "ACCEPTED", 7);
@@ -2628,7 +2626,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test): steps 4 and 6 used to say the fixed "Only metadata
+	 * Bug fix (2026-09-25): steps 4 and 6 used to say the fixed "Only metadata
 	 * leaves this instance ... never row values" sentence whatever the project's own {@code
 	 * ebx.LlmDataPolicy} level - stale since the staging LLM pass started sending value shapes (2026-09-24).
 	 * The disclosure text must follow {@link WizardSnapshot.ProjectInfo#llmDataPolicyLevel}.
@@ -2709,7 +2707,7 @@ public final class WizardPageTest
 		in.masterEntities.add(masterEntity);
 		in.matchPlansApplied = 1;
 		in.matchPlansTotal = 1;
-		// coordinator review (2026-09-24, board SummaryDistribution.dc.html): the "Distribute" card and its
+		// review (2026-09-24, board SummaryDistribution.dc.html): the "Distribute" card and its
 		// "<target> not armed" open point.
 		final WizardSummaryData.DistributionSummaryTarget realtimeTarget = new WizardSummaryData.DistributionSummaryTarget();
 		realtimeTarget.label = "Salesforce CRM";
@@ -2754,7 +2752,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * UX lot U3 (2026-10-13), project UxCrmSf: the Summary said "Landing 19 tables" (4 kept), "Master 30 records" (194 rows), "2 matching plans applied,
+	 * UX lot U3 (2026-10-13): the Summary said "Landing 19 tables" (4 kept), "Master 30 records" (194 rows), "2 matching plans applied,
 	 * out of 2" (a failed run, a third object without plan) and "Organisation name 0 %" (62 named). Each card now says what it measured.
 	 */
 	private static void summaryScopesItsCardsLikeTheMeasuredProject()
@@ -2966,7 +2964,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Round 5 (2026-09-26, task brief item 1, DistribTest live incident): a target armed through the admin
+	 * Round 5 (2026-09-26, item 1): a target armed through the admin
 	 * override ({@code armedViaOverride=true}, {@code firstFullSendRunId} blank) never ran a first full send -
 	 * the 7b checklist's "First full send done" line must not tick for it, and must show a distinct
 	 * "Armed without a first full send" state instead of the plain grey "waiting" one. A target that DID run a
@@ -3043,7 +3041,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, DistribTest, task brief items 2/3/4): 7a puts write-capable connections first
+	 * Bug fix (2026-09-25, items 2/3/4): 7a puts write-capable connections first
 	 * (an existing target's own connection first among those), folds every connection without a write
 	 * operation under one closed {@code <details>} disclosure instead of a long alphabetical list; 7b's mode
 	 * picker renders as option cards (title + one-line explanation), and a Kafka-style connector (its own
@@ -3153,7 +3151,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Round 6 (2026-09-26, task brief item C, Personnes live incident: {@code /root/Personne} and
+	 * Round 6 (2026-09-26, item C: {@code /root/Personne} and
 	 * {@code /root/Adresse} both landed on the same Kafka topic). A connector whose reported {@code type} is
 	 * {@code kafka} gets one editable "Table -&gt; topic" row PER master table instead of the single
 	 * connector-level "Sends to" line; a stored value in {@code DistributionTargetRow#tableDestinations} wins
@@ -3406,7 +3404,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Coordinator review (2026-09-24, board {@code DistributionDataProduct.dc.html}): the data product panel's
+	 * Review (2026-09-24, board {@code DistributionDataProduct.dc.html}): the data product panel's
 	 * own per-child "Own table / Nested in &lt;PARENT&gt;" select, the "added" tag on a catalogue asset already
 	 * added, and the "+ Add assets from the catalogue" searchable combo listing the ones not yet added.
 	 */
@@ -3540,7 +3538,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Long-passes-visible lot (2026-09-23, coordinator finding on project Personnes): a RUNNING project step
+	 * Long-passes-visible lot (2026-09-23, finding on project Personnes): a RUNNING project step
 	 * names how long it has been running, so a person coming back to the page sees a genuinely-in-progress
 	 * pass for what it is instead of reading a bare "Running" as "probably did nothing".
 	 */
@@ -3558,7 +3556,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Staging-proposal live-run bug fix (2026-09-24): measured live on project Personnes, a RUNNING stage of
+	 * Staging-proposal bug fix (2026-09-24): a RUNNING stage of
 	 * the "Propose the staging" one-click run showed no elapsed time at all (only {@code DONE}/{@code FAILED}
 	 * stages, which carry both {@code startedAt} and {@code endedAt}, used to render a duration) - the exact
 	 * same "did it actually do anything" confusion {@link #runningProjectStepShowsElapsedMinutes} already
@@ -3594,8 +3592,8 @@ public final class WizardPageTest
 	 * Scroll-anchor lot (2026-09-23): the server-side half of the fix - wizard.js can only scroll back to an
 	 * id that is actually rendered. Every decidable block (entity card, attribute row, landing table row, and
 	 * an inline proposal line grouped under an entity) carries a stable "mdmf-<NATURE>-<id>"/"mdmf-table-<id>"
-	 * id. The JS side (walking up from the clicked button, restoring via scrollIntoView or a scrollable
-	 * ancestor's scrollTop) is not exercised here - only that the anchors it needs exist.
+	 * id - the anchors the JS side (walking up from the clicked button, restoring via scrollIntoView or a
+	 * scrollable ancestor's scrollTop) needs.
 	 */
 	private static void stableScrollAnchorIdsAreRendered()
 	{
@@ -3658,8 +3656,7 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Quality-block-bulk lot (2026-09-23, the product owner: "j'aurais aime un accept/reject all au niveau des revues
-	 * liees a la qualite"): the entity's own "Accept/Reject all quality proposals of this entity" buttons -
+	 * Quality-block-bulk lot (2026-09-23: an accept/reject all for the quality reviews): the entity's own "Accept/Reject all quality proposals of this entity" buttons -
 	 * shown only when the entity has a decidable MAPPING_STEP/QUALITY line, sharing the one "include below
 	 * threshold" checkbox with the entity-wide buttons, and showing the live threshold value.
 	 */
@@ -3687,8 +3684,8 @@ public final class WizardPageTest
 	}
 
 	/**
-	 * Apply-visibility lot (2026-09-23, coordinator finding on project Personnes): "Pourquoi le bouton Apply
-	 * des script constraints ne s'enleve jamais ?" - an ACCEPTED, not-yet-APPLIED SCRIPT_CONSTRAINT whose zone
+	 * Apply-visibility lot (2026-09-23, finding on project Personnes: the Apply button of script constraints
+	 * never went away) - an ACCEPTED, not-yet-APPLIED SCRIPT_CONSTRAINT whose zone
 	 * (MASTER) has no generated model yet shows its own {@code applyMessage} AND a disabled-looking hint
 	 * naming why, instead of a live Apply button that would only fail the exact same way every time.
 	 */
@@ -3784,7 +3781,7 @@ public final class WizardPageTest
 		WizardPageTest.check("the card lists 7 items", stillOfRet.total() == 7 && stillOfRet.optionalTotal() > 0);
 		WizardPageTest.check("title says the blocking decisions left, not the optional look-ups too",
 			html.contains(">" + stillOfRet.blockingTotal() + " decision" + (stillOfRet.blockingTotal() == 1 ? "" : "s") + " left</h3>"));
-		// polish lot (2026-09-27, measured live on ret)
+		// polish lot (2026-09-27)
 		WizardPageTest.check("no raw severity prefix in the card", !card.contains("MODEL_CONSTRAINT -"));
 		WizardPageTest.check("the severity shows as a readable chip",
 			card.contains(WizardPage.esc(WizardMessages.get(Locale.ENGLISH, "wizard.quality.severity.MODEL_CONSTRAINT"))));
@@ -3861,7 +3858,7 @@ public final class WizardPageTest
 		WizardPageTest.check("French build note keeps its apostrophes", html.contains("Ce qui n\u2019est pas encore d\u00E9cid\u00E9"));
 	}
 
-	/** Lot P1: a {@code SCRIPT_DERIVATION} line of the {@code ret} fixture (entity Personne), with the given status, binding and applyMessage. */
+	/** Lot P1: a {@code SCRIPT_DERIVATION} line of the fixture (entity Personne), with the given status, binding and applyMessage. */
 	private static WizardSnapshot derivationSnapshot(final String pStatus, final String pBinding, final String pApplyMessage)
 	{
 		final WizardSnapshot snapshot = WizardRulesTest.retSnapshot();
@@ -3907,7 +3904,7 @@ public final class WizardPageTest
 		WizardPageTest.check("French: save button and blocked reason", frGroup.contains(">Enregistrer les param\u00E8tres</button>") && frGroup.contains("Application impossible : renseignez d\u2019abord country"));
 	}
 
-	/** Fix/derivation-apply-backfill (2026-10-17, lot G1, item 3): live, capability 226 waited for defaultCountry and the only input was in the bottom list. */
+	/** Fix/derivation-apply-backfill (2026-10-17, lot G1, item 3): capability 226 waited for defaultCountry and the only input was in the bottom list. */
 	private static void aDerivationWaitingForAParameterIsAskedInThePrimaryBlock()
 	{
 		final String binding = "{\"value\":\"phone\",\"country\":{\"toBeProvided\":\"the default country\"}}";
@@ -3998,7 +3995,7 @@ public final class WizardPageTest
 		erp.id = "1";
 		erp.sourceSystem = "ERP";
 		erp.status = "GENERATED";
-		// live fix (2026-09-24): WizardData only ever sets catalogSourceLabel alongside a non-blank
+		// fix (2026-09-24): WizardData only ever sets catalogSourceLabel alongside a non-blank
 		// catalogSourceId (WizardPage.displayName reads the label only then) - the fixture now mirrors that,
 		// distinctly per source, so the Review card's title is the readable catalog label, not the raw code.
 		erp.catalogSourceId = "SNOW_DEMO";
@@ -4063,7 +4060,7 @@ public final class WizardPageTest
 		entity.attributes.add(acceptedAttribute);
 		snapshot.stagingEntities.add(entity);
 
-		// Account: accepted, only its technical key accepted (the product owner's exact case) - triggers the waiting hint
+		// Account: accepted, only its technical key accepted (the exact reported case) - triggers the waiting hint
 		final WizardSnapshot.StagingEntityInfo account = new WizardSnapshot.StagingEntityInfo();
 		account.id = "Account";
 		account.name = "Account";
@@ -4127,7 +4124,7 @@ public final class WizardPageTest
 		WizardPageTest.check("no project yet: no choice offered", !WizardPage.render(model).contains("mdmfMatchingTriggerRadio"));
 	}
 
-	/** Matching-live lot (2026-09-27, asked on project ret): the last matching action under step 6's buttons, queued -> running -> per-entity results. */
+	/** Matching-live lot (2026-09-27): the last matching action under step 6's buttons, queued -> running -> per-entity results. */
 	private static void matchingLivePanelFollowsTheActionUnderTheButtons()
 	{
 		final WizardPage.Model model = WizardPageTest.model();

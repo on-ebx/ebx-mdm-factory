@@ -236,7 +236,7 @@ public final class TransformVerifierTest
 	/** The real loyalty file when present: date_naissance through isodate() is the measured 140-row refusal. */
 	private static void realLoyaltyFile() throws Exception
 	{
-		final File file = new File(System.getProperty("mdmf.b2cDir", "test-landing-b2c-2026-10-17/fichiers"), "Fidelite_Membres.csv");
+		final File file = new File(System.getProperty("mdmf.b2cDir", ""), "Fidelite_Membres.csv");
 		if (!file.isFile())
 		{
 			System.out.println("  (loyalty file not found: real-file check skipped)");

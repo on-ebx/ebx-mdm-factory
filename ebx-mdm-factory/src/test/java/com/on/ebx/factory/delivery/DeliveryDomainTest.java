@@ -89,7 +89,7 @@ public final class DeliveryDomainTest
 
 		DeliveryDomainTest.check("safe name replaces anything outside letters, digits and underscore", "SNOW_DEMO_v2".equals(DeliveryDomain.safeName("SNOW-DEMO v2")));
 
-		// measured 2026-09-22 on the target: the staging model's constraints import Fasttrack.lib.phone (which imports
+		// the staging model's constraints import Fasttrack.lib.phone (which imports
 		// Fasttrack.lib.validator.regex) and Fasttrack.lib.iban; without their sources the publication import fails
 		final DeliveryDomain.Result withLibraries = DeliveryDomain.compose(project, sources, matching, locations,
 			Arrays.asList("Fasttrack.lib.phone", "Fasttrack.lib.iban", "Fasttrack.lib.validator.regex"));

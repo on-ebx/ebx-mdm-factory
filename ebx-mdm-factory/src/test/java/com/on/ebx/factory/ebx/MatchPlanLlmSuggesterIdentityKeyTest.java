@@ -15,7 +15,7 @@ import com.on.ebx.factory.staging.StagingModel;
  * MatchPlanLlmSuggester#entityIdentityKeyField} - and the corresponding {@code userPrompt} sentence in {@link
  * MatchPlanLlmPass}.
  * <p>
- * <b>Coordinator fix, 2026-09-22 21:36 (agent run 29, project Companies):</b> {@code entityIdentityKeyField}
+ * <b>Fix, 2026-09-22 21:36 (agent run 29, project Companies):</b> {@code entityIdentityKeyField}
  * used to read the entity's identity key from its prior {@code MatchPlan.requirements.clusteringFields[0]} - on
  * {@code Company} that is {@code country}, a BLOCKING field, never an identity signal. Grouped by {@code
  * country}, {@code CrossSystemMeasures.divergingGroupsCount} answered a huge number for {@code name} (many

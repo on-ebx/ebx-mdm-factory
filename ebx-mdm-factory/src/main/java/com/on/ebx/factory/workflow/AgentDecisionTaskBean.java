@@ -66,7 +66,7 @@ public final class AgentDecisionTaskBean extends ScriptTaskBean
 	@Override
 	public void executeScript(final ScriptTaskBeanContext pContext) throws OperationException
 	{
-		// production review 2026-11-12 (F3-08): closed agents decide and apply nothing; the refusal stops this step (AgentReviews.close would only report each line UNCHANGED)
+		// closed agents decide and apply nothing; the refusal stops this step (AgentReviews.close would only report each line UNCHANGED)
 		FeatureSwitches.requireAgents();
 		final Adaptation factory = FactoryInstaller.dataset(pContext.getRepository());
 		if (factory == null)

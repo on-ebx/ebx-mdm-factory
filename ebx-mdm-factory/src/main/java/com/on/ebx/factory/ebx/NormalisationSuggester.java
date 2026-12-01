@@ -47,7 +47,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
  * Staging normalisation lot D (2026-10-17, docs/UX-STAGING-TEST-FIXES-D.md): the EBX side of the deterministic,
- * VERIFIED normalisation of the staging proposal. Measured live on project TiersB2CRetestLanding (report of
+ * VERIFIED normalisation of the staging proposal. The defect it fixes (report of
  * 2026-10-17): every cleaning step and every transform of the proposal came from the language model, none was checked
  * on the values - {@code date_naissance} written {@code 10/06/1963} was mapped with {@code isodate()} (which only cuts an
  * ISO text), the whole loyalty source was refused at the load, and a {@code STRIP_CHARS} / {@code digits()} dropped the
@@ -570,7 +570,7 @@ public final class NormalisationSuggester
 	// ------------------------------------------------------------------------------------------ the whole chain of steps
 
 	/**
-	 * Staging feed-conversion lot E (2026-10-17, coordinator addition (a)): {@link StepChainCheck} on every step of the mapping, in position
+	 * Staging feed-conversion lot E (2026-10-17, addition (a)): {@link StepChainCheck} on every step of the mapping, in position
 	 * order, on the raw values of its landing column. Of a step still {@code PROPOSED} that is not this pass's own: one that drops the leading
 	 * {@code +} of a phone-like column (whatever its kind) is rejected with a note, and one that changes nothing after the steps before it
 	 * is withdrawn the same way (rejected, with the note - never deleted: the row is the model's, a person can read why). A step a person

@@ -22,13 +22,13 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * goes to the landing's existing key chooser (the SAME key-editing machinery {@code WizardData#setTableKey}/
  * the landing key-study lot already built for every table, deduced or not) - once a deduced table's Asset row
  * exists with a proposed primary key ({@code Column.primaryKey}), the landing plan reads it exactly like any
- * source-declared key (task brief item 2 of the landing-key-study/composite-key lots), so re-choosing it is
+ * source-declared key (item 2 of the landing-key-study/composite-key lots), so re-choosing it is
  * the landing step's own job, not a new deduced-scan-specific editor.
  * <p>
  * A table with no {@code scan*} fields at all (older catalog - see {@link DeducedScanCatalogWriter}'s own
  * Javadoc) simply cannot be confirmed/left-out through this class: {@link #confirm}/{@link #leaveOut} both
  * refuse with a plain message rather than silently doing nothing, since a silent no-op here is exactly the
- * kind of bug CLAUDE.md warns about ("Continue to the landing" would stay disabled forever with no visible
+ * kind of bug to avoid ("Continue to the landing" would stay disabled forever with no visible
  * reason).
  * <p>
  * Audit D-07 (2026-10-06): the asset is named by its key ({@code assetKey = source:qualifiedName}, a string), and an

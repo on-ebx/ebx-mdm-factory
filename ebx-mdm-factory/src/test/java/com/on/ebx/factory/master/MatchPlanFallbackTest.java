@@ -15,7 +15,7 @@ import com.on.ebx.factory.matching.CandidateFilterCheck;
 import com.on.ebx.factory.matching.KeyFacts;
 
 /**
- * JUnit-free: run the main, a failure throws. Lot M9 (2026-10-18, {@code docs/MATCHING.md} &sect;63): live run 497 left the person entity without a plan after five
+ * JUnit-free: run the main, a failure throws. Lot M9 (2026-10-18, {@code docs/MATCHING.md} &sect;63): a run left the person entity without a plan after five
  * refused proposals, two identical {@code UNKNOWN_BRANCH_TARGET} among them. Three things: the refusal names the ids the tree defines and the two fixes; a structural
  * refusal gets one more chance before the breaker ends the entity; and the Factory proposes its own plan, built from the measured key facts, when the model ends with
  * none - run through the same checks as a model plan.
@@ -131,7 +131,7 @@ public final class MatchPlanFallbackTest
 			+ "\"clusteringFields\":[],\"rationale\":\"a tree with a dangling branch\",\"confidence\":60}";
 	}
 
-	/** The refusal of live run 433: an exact MATCH-terminal node on a phone that is not near-unique. */
+	/** The refusal of a run: an exact MATCH-terminal node on a phone that is not near-unique. */
 	private static String phoneMatch(final String pSecondNodeField)
 	{
 		return "{\"entity\":\"Person\",\"root\":\"N1\",\"nodes\":[{\"id\":\"N1\",\"function\":\"ALL_FIELDS\",\"fields\":[" + MatchPlanFallbackTest.key("mobile") + "],\"onTrue\":\"MATCH\",\"onFalse\":\"N2\"},"
@@ -410,7 +410,7 @@ public final class MatchPlanFallbackTest
 	}
 
 	/**
-	 * The B2C fixture of lot M3 ({@code b2c_person_keys.tsv}, the 534 persons of the e2e scenario reduced to their keys) reproduces the SAFE pairs the refusal of live run 497
+	 * The B2C fixture of lot M3 ({@code b2c_person_keys.tsv}, the 534 persons of the e2e scenario reduced to their keys) reproduces the SAFE pairs the refusal of that run
 	 * quoted (mobileE164 + fullNameKey 565 of 565, emailKey + fullNameKey 341 of 341): the tree the Factory would have proposed for Client.
 	 */
 	private static void theB2cPersonFactsGiveTheTreeOfRun497() throws Exception

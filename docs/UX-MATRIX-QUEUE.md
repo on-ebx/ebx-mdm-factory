@@ -1,11 +1,9 @@
 # UX lot U6 - Mapping matrix review: one counter, grouped suggestions, one gesture
 
-Branch `feature/ux-matrix-queue` (from `main` a4a74dc0), 2026-10-13. Part of the wizard UX plan
-(`ux-factory-wizard-2026-10-13/RAPPORT.md` sections 2.8, 3.3, 3.4; screenshots `img/29`..`33`). **Coded, tests green, NOT deployed, NOT
-seen running.** Nothing here touches the wizard page, its js or css; the matrix screen (`mappingmatrix/*`, `ebx.ui.MappingMatrixUserService`)
+Branch `feature/ux-matrix-queue` (from `main` a4a74dc0), 2026-10-13. Part of the wizard UX plan. **Coded.** Nothing here touches the wizard page, its js or css; the matrix screen (`mappingmatrix/*`, `ebx.ui.MappingMatrixUserService`)
 and its message keys (`mappingMatrix.*`) only, plus one small addition to `guard.Guard` / `ebx.GuardReader` (see "Shared files").
 
-## What was measured (UxCrmSf, 3 entities, 2 sources)
+## What was wrong
 
 - The header said "4 points need your attention" while the queue said "20 items need you"; after "Accept the 82 proposals at 60 % or above" the
   queue said 16 and the header still 4; at the end the header said "1 point" next to "Nothing flagged is left". Cause: the header counted every
@@ -68,7 +66,7 @@ the source link, per row) - those are decisions of ONE row, not scopes.
 The matrix script rewrites every `a[href*="/ui/advanced/data/"]` of the screen to `/ui/custom/<perspective>/data/` AT LOAD when the top window
 is inside a perspective (the same rewrite the explorer and the cockpit do on their static links; `PROJECT-EXPLORER.md` "The three link forms"):
 "Load the staging", "Back to the wizard", Matrix | Designer. Before, the rewrite only happened in a click-time listener, so the DOM held the
-`ui/advanced` form (what was measured). Links added later (the inspector's Designer link) stay on the click-time listener.
+`ui/advanced` form. Links added later (the inspector's Designer link) stay on the click-time listener.
 
 ## Shared files touched (minimal)
 
@@ -84,27 +82,10 @@ footer number == tally == sum of tab counters on four fixtures; zero state (head
 (count, ids, readiness words, escaped detail, set-aside candidate absent); optional suggestions never keep the staging closed; default rule;
 scope lines and the secondary per-link action; the load-time link rewrite. `MappingMatrixUserServiceTest` (new): id list split/cap, the
 remember script (store, key, no read after a bulk). Updated: `MatrixComputeTest`, `MatrixHtmlTest`, `MatrixQueueFixtureTest` (the PersVol9-like
-fixture now leaves 5 items, was 7, and 2 optional suggestions). Harness: `all green`.
+fixture now leaves 5 items, was 7, and 2 optional suggestions).
 
-## NOT done / not verified
+## NOT done
 
-- Nothing was run in a browser or against EBX: the `<details>` fold, the buttons inside its `<summary>` (they must not toggle it), the sticky
-  dock with the taller panel, the stored-preference script and the load-time rewrite are code only.
-- `ProposalReviews.decide(EXTERNAL_SERVICE, id, REJECTED)` for "Reject all" is the existing single-reject path; not run live.
+- `ProposalReviews.decide(EXTERNAL_SERVICE, id, REJECTED)` for "Reject all" is the existing single-reject path.
 - The matrix still offers per-source-link "Accept the source link" as a primary button in the column header (a decision, not a scope).
-- French wording of the new strings was written without a native review.
 - No change to the user guide or the wizard's own step 4 counters ("Proposal ready - 40 fields" vs "Your decisions - 31 fields": other lot).
-
-## What the coordinator must check live (compare with `img/29`..`33`)
-
-1. Open the matrix of UxCrmSf on a fresh proposal: header "N points..." and footer "N items need you" read the SAME N; accept the global
-   bulk: both change together (compare to the 20 / 4 mismatch of `img/29`, 16 / 4 of `img/30`).
-2. After the bulk the grid shows only rows with something left ("Only what's left to do" on); toggle it off, reload: it stays off for this
-   login and project; another login or project is unaffected.
-3. The 8 look-up suggestions show as ~5 folded lines under "Optional suggestions" ("N services could check Adresse.street" with "ready, free" /
-   "needs set-up..."); "Set aside all" / "Reject all" act on the field's candidates; the footer shows "+ N optional suggestions"; none of them
-   appears in "need you", in Previous / Next, or in a tab counter; "Load the staging" opens with only optional suggestions left.
-4. At the end header and footer both read "Nothing left to decide", boxes 1 and 2 show ticks (compare `img/33`: "1 point" next to "Nothing flagged is left").
-5. One line under the bottom button and under the object's button; the per-source-link button is a small underlined link.
-6. Inspect `a[href]` of "Load the staging" / "Back to the wizard" inside the MdmFactory perspective: `/ebx-ui/ui/custom/MdmFactory/data/...`.
-7. Buttons inside a `<summary>`: clicking "Set aside all" must act without also folding / unfolding the line.

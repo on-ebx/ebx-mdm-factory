@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /**
  * JUnit-free, like the tests of the sibling modules: run the main, a failure throws. Guards the exact
- * defect the coordinator flagged in {@code com.on.ebx.factory.ebx.ui.Messages_fr.properties}
+ * defect flagged in {@code com.on.ebx.factory.ebx.ui.Messages_fr.properties}
  * ({@code review.cascade.none}, 2026-09-20): {@code java.text.MessageFormat} silently eats a single,
  * un-doubled apostrophe in any key that is formatted with arguments - the apostrophe (and everything up
  * to the next one) simply vanishes from the output, no exception, no warning. Every {@code review.*}

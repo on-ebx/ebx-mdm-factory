@@ -478,7 +478,7 @@ public final class MatrixModel
 		public final String before;
 		public final String after;
 		public final String unavailableReason;
-		/** Caveat on an otherwise available sample - e.g. "cleaning steps skipped: needs a reference lookup this screen cannot provide" (coordinator review, 2026-09-23) when a cleaning step could not be honestly applied, so {@link #after} reads "before cleaning" rather than silently pretending it ran. Empty (never null) when there is nothing to caveat. */
+		/** Caveat on an otherwise available sample - e.g. "cleaning steps skipped: needs a reference lookup this screen cannot provide" (review, 2026-09-23) when a cleaning step could not be honestly applied, so {@link #after} reads "before cleaning" rather than silently pretending it ran. Empty (never null) when there is nothing to caveat. */
 		public final String note;
 		/** How many filled source values the sample ran the pipeline on (0 when unavailable) - with {@link #emptied}, the input of {@code staging.AttentionRules#emptiedByRule}. */
 		public final int filled;

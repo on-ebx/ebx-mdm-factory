@@ -355,11 +355,11 @@ public final class WizardPageVocabularyTest
 			WizardPageVocabularyTest.check(locale + ": no 'deduced scan' on the page", !html.toLowerCase(Locale.ENGLISH).contains("deduced scan"));
 			final String earlier = WizardPage.esc(WizardPage.withoutTrailingColon(WizardMessages.get(locale, "wizard.review.key.deduced")));
 			WizardPageVocabularyTest.check(locale + ": 'confirmed earlier' sentence, the one of the Sources cards: " + earlier, html.contains(earlier));
-			table.scanConfirmedBy = "philippe";
+			table.scanConfirmedBy = "steward";
 			table.scanConfirmedAt = 1760000000000L;
 			html = WizardPageVocabularyTest.landingDone(WizardPage.render(model));
-			WizardPageVocabularyTest.check(locale + ": 'confirmed by <user> on <date>' once the catalog knows it", html.contains("philippe"));
-			WizardPageVocabularyTest.check(locale + ": no colon left at the end of the sentence", !html.contains(":</span>") || !html.contains("philippe"));
+			WizardPageVocabularyTest.check(locale + ": 'confirmed by <user> on <date>' once the catalog knows it", html.contains("steward"));
+			WizardPageVocabularyTest.check(locale + ": no colon left at the end of the sentence", !html.contains(":</span>") || !html.contains("steward"));
 		}
 		WizardPageVocabularyTest.check("the trailing colon and the French no-break space go", WizardPage.withoutTrailingColon("Clé x :").equals("Clé x"));
 		// a key chosen by a person or the naming rule keeps its own chip

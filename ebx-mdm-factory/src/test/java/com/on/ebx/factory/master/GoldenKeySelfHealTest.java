@@ -43,7 +43,7 @@ public final class GoldenKeySelfHealTest
 
 	private static void oneDisagrees_onlyThatOneWritten()
 	{
-		// the BPCE scenario the product owner must check on a real instance: 290/248/322 all correct except 290,
+		// the scenario: 290/248/322 all correct except 290,
 		// which stayed pointed at the OLD golden after an Unmerge nobody refreshed Xref for
 		final Map<String, String> current = new LinkedHashMap<String, String>();
 		current.put("290", "183");
@@ -75,7 +75,7 @@ public final class GoldenKeySelfHealTest
 
 	private static void singleKeyStaleValue_oneRowWritten()
 	{
-		// the defect measured live 2026-09-23 (golden 322 / member 290, after an Unmerge): computeMerge
+		// the defect of 2026-09-23 (golden 322 / member 290, after an Unmerge): computeMerge
 		// resolves contributingKeys == {"290"} for the now-isolated 290 (a single contributing key - itself),
 		// but its Xref row still carries the stale golden it no longer belongs to. The caller
 		// (ebx.RecordLineageReader#selfHealGoldenKeys) used to return early whenever there was only one

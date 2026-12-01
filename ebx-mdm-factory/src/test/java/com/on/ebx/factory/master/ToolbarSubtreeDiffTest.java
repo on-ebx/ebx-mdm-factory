@@ -134,7 +134,7 @@ public final class ToolbarSubtreeDiffTest
 
 	/**
 	 * The exact shape of the 2026-09-22 16:40 migration ({@code master.MasterToolbars}'s own class Javadoc:
-	 * Cockpit/Proposal review buttons removed from every master-table toolbar, the product owner's decision) - the
+	 * Cockpit/Proposal review buttons removed from every master-table toolbar) - the
 	 * EXISTING row (written while those buttons still existed) has MORE children than the new, narrower
 	 * definition, the opposite direction from {@link #differentChildCount_oneDifference_noCrash} (which has
 	 * the definition carrying more). Must be reported the same way, so {@code DmaToolbarWriter} replaces the

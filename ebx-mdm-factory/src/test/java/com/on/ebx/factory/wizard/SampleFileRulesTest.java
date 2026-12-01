@@ -2,7 +2,7 @@ package com.on.ebx.factory.wizard;
 
 /**
  * sample-files lot (2026-09-23): JUnit-free, same technique as {@code SourceOnboardingTest} - run the main, a
- * failure throws. Covers every rule of {@link SampleFileRules}, including the task brief's own two
+ * failure throws. Covers every rule of {@link SampleFileRules}, including the two reference
  * {@link SampleFileRules#connectionId(String)} examples.
  */
 public final class SampleFileRulesTest
@@ -53,12 +53,12 @@ public final class SampleFileRulesTest
 
 	private static void connectionIdPersonnesSapSampleExample()
 	{
-		SampleFileRulesTest.check("task brief example 1", "PersonnesSapSample".equals(SampleFileRules.connectionId("Personnes_SAP_Sample.json")));
+		SampleFileRulesTest.check("example 1", "PersonnesSapSample".equals(SampleFileRules.connectionId("Personnes_SAP_Sample.json")));
 	}
 
 	private static void connectionIdClientsExportV2Example()
 	{
-		SampleFileRulesTest.check("task brief example 2", "ClientsExportV2".equals(SampleFileRules.connectionId("clients export (v2).csv")));
+		SampleFileRulesTest.check("example 2", "ClientsExportV2".equals(SampleFileRules.connectionId("clients export (v2).csv")));
 	}
 
 	private static void connectionIdStripsAccents()
@@ -145,7 +145,7 @@ public final class SampleFileRulesTest
 	private static void parseDataUrlRejectsMissingNameParameter()
 	{
 		// the OLD Connectors contract (no ;name=) - genuinely invalid under THIS contract, by design (the
-		// dependency on the parallel Connectors lot, task brief)
+		// dependency on the parallel Connectors lot)
 		SampleFileRulesTest.check("old-style data URL with no ;name= is rejected", !SampleFileRules.parseDataUrl("data:text/csv;base64,AAAA").valid);
 	}
 

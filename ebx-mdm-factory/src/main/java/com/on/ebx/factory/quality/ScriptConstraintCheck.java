@@ -8,8 +8,8 @@ import com.on.ebx.factory.capability.ConstraintBodyBuilder;
 import com.on.ebx.factory.capability.MeasurementMatch;
 
 /**
- * quality-script-rule lot (2026-09-23, the product owner on project Personnes: "les regles de validation scriptees ne
- * devraient pas s'appliquer egalement au staging, pour ne pas laisser arriver en MDM des donnees erronees ?").
+ * quality-script-rule lot (2026-09-23, project Personnes): scripted validation rules also apply to staging, so that
+ * erroneous data does not reach MDM.
  * The pure decision half of enforcing an APPLIED {@code CapabilitySuggestion} (nature {@code SCRIPT_CONSTRAINT},
  * zone {@code STAGING}) at the staging -&gt; master transfer, the sibling of {@link QualityRuleCheck} for
  * script-backed checks. No EBX class here - {@code ebx.MasterLoader} is the only caller: it reads ONE staging

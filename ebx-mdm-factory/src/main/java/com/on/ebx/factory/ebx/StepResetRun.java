@@ -21,10 +21,9 @@ import com.orchestranetworks.service.Session;
  * see that method's own comment) but runs it on the job pool instead: nothing is refused any more, a request
  * for a busy project simply queues and starts once every resource frees up, cancellable between its own
  * per-item deletions the same way every other job is (though {@link StepResetter}'s own item loop has no
- * mid-loop cancellation check today - see "What is not verified" in this lot's own {@code docs/VOLUME.md}
- * section for that gap).
+ * mid-loop cancellation check today).
  * <p>
- * {@link StepResetter#plan} is UNTOUCHED and stays synchronous (it only counts - task brief's own instruction).
+ * {@link StepResetter#plan} is UNTOUCHED and stays synchronous (it only counts).
  * {@code rest.FactoryResource}'s confirm/plan route keeps calling it directly; only the actual reset moved.
  */
 public final class StepResetRun

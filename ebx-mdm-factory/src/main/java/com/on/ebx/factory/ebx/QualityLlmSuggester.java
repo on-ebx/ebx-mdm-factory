@@ -41,7 +41,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * project's ACCEPTED-or-APPLIED mapped columns (the exact same scope {@code QualitySuggester}'s own
  * deterministic RULE pass reads), through {@link AgentRuntime}.
  * <p>
- * <b>Coordinator review, 2026-09-21 (real first run, OpenAI, project Companies): ONE agent run over all 60
+ * <b>Review, 2026-09-21 (real first run, OpenAI, project Companies): ONE agent run over all 60
  * mapped columns of 4 entities covered only the FIRST entity - the model declared itself done after one
  * entity, with 0 refused tool calls and budget to spare.</b> {@link #suggest} now runs ONE AGENT RUN PER
  * ACCEPTED ENTITY (an entity with at least one mapped column), sequentially, each scoped to only that
@@ -64,7 +64,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * re-run just the one entity a previous call left in a non-{@code DONE} state, without re-spending tokens on
  * every other entity that already finished cleanly.
  * <p>
- * <b>Coordinator review round 3, 2026-09-21 (the per-entity fix ran for real - OpenAI, {@code SAMPLE_VALUES},
+ * <b>Review round 3, 2026-09-21 (the per-entity fix ran for real - OpenAI, {@code SAMPLE_VALUES},
  * 4 entities): it worked, but cost roughly the SQUARE of the column count in input tokens</b> (~480 000 for a
  * 60-column demo), because the round-2 prompt's own per-column {@code note} instruction made the model call
  * one tool per turn, mostly {@code note}, and every turn re-sends the whole conversation - see {@code
@@ -74,7 +74,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * accepted mappings by {@code entity.attribute} before building any {@code ColumnInfo}/evidence - the same
  * real run found a genuine duplicate {@code QualityRule} on {@code Company.country}, fed by two mappings that
  * were previously shown (and, worse, silently mismeasured) as two separate columns; see {@link #runOneEntity}'s
- * own Javadoc and {@code docs/QUALITY-LLM.md} section 1.3 for the full mechanism and the product owner's own
+ * own Javadoc and {@code docs/QUALITY-LLM.md} section 1.3 for the full mechanism and the
  * live decision on the resulting duplicate pair. {@link #write} changed to match: a {@code QualityRule} is
  * still written ONCE per attribute, a {@code MappingStep} is now written ONCE PER MAPPING of that attribute.
  */
@@ -268,7 +268,7 @@ public final class QualityLlmSuggester
 				entityOut.put("agentRunId", outcome.runId);
 				entityOut.put("status", outcome.status);
 				// turns (LLM round trips - what the step budget actually counts) reported SEPARATELY from
-				// toolCalls (coordinator review round 3, 2026-09-21: "make the expensive path visible" - a run
+				// toolCalls (review round 3, 2026-09-21: make the expensive path visible - a run
 				// making one tool call per turn costs roughly the SQUARE of its column count in input tokens,
 				// since every turn re-sends the whole conversation; a run batching several calls per turn does
 				// not, and this is how the difference becomes visible without reading raw AgentStep rows)
@@ -359,7 +359,7 @@ public final class QualityLlmSuggester
 		final int rulesCreated;
 		final List<String> notes;
 		final List<String> columnsWithoutProposalOrNote;
-		/** Round 3 (coordinator, 2026-09-21): whether a follow-up run was needed AND made the session record something. See {@code ProseAnswerRecovery}. */
+		/** Round 3 (2026-09-21): whether a follow-up run was needed AND made the session record something. See {@code ProseAnswerRecovery}. */
 		final boolean proseAnswerRecovered;
 		/** The model's own last text, bounded - non-null only when {@link #status} is {@code NO_OUTPUT}. */
 		final String modelText;
@@ -408,15 +408,13 @@ public final class QualityLlmSuggester
 	 * refusal circuit breaker are per-entity, matching one agent run each), writes whatever it proposed, and
 	 * reports the coverage gap ({@link QualityLlmPass.Session#columnsWithoutProposalOrNote()}).
 	 * <p>
-	 * <b>Coordinator review round 3, 2026-09-21 (real run, row ids 28/29): {@code Company.country} - fed by
+	 * <b>Review round 3, 2026-09-21 (real run, row ids 28/29): {@code Company.country} - fed by
 	 * TWO accepted mappings, one from an ERP source, one from a CRM source - was measured and proposed TWICE,
 	 * writing the identical {@code QualityRule} row twice.</b> {@code QualityRule} is keyed on the ATTRIBUTE,
 	 * not the mapping, but the previous version of this method built one {@code ColumnInfo}/evidence entry PER
 	 * MAPPING, both under the SAME {@code entity.attribute} map key - the second mapping's {@code Map.put}
 	 * silently overwrote the first's evidence entirely, so BOTH of the model's two (apparently distinct)
-	 * "columns" were, underneath, always measured against whichever mapping was inserted LAST (both rows 28/29
-	 * showed the identical {@code valuesSeen = 52}, one mapping's own row count, never the other's 55 - the
-	 * first mapping's own evidence was silently unreachable the whole run). Mappings are now grouped by
+	 * "columns" were, underneath, always measured against whichever mapping was inserted LAST (the first mapping's own evidence was silently unreachable the whole run). Mappings are now grouped by
 	 * {@code entity.attribute} FIRST: an attribute fed by N mappings is shown to the model ONCE, with every
 	 * contributing source column named, and its {@link QualityLlmPass.ColumnEvidence} is the UNION of every
 	 * mapping's own distinct values (concatenated) and EXACT aggregates (summed) - {@code exactDistinctCount}
@@ -507,9 +505,9 @@ public final class QualityLlmSuggester
 				}
 				final QualitySuggester.ColumnQuery query = QualitySuggester.distinctValues(pSession, landingRef, mapping.fieldName, null,
 					QualitySuggester.DEFAULT_MAX_DISTINCT_VALUES);
-				// EXACT, never derived from query.values (coordinator review, 2026-09-21) - the sole source of
+				// EXACT, never derived from query.values (review, 2026-09-21) - the sole source of
 				// truth for every context number shown to the model AND for the sampled/exact split the pure
-				// Session applies; SUMMED across this attribute's mappings (coordinator review round 3)
+				// Session applies; SUMMED across this attribute's mappings (review round 3)
 				final QualitySuggester.ExactAggregates aggregates = QualitySuggester.exactAggregates(pSession, landingRef, mapping.fieldName);
 				unionValues.addAll(query.values);
 				totalRows += aggregates.rows;
@@ -578,7 +576,7 @@ public final class QualityLlmSuggester
 			"Propose normalisation/quality rules for entity " + pEntityName + " of project " + pProjectCode + ".", systemPrompt, QualityLlmPass.userPrompt(entityInfo, pFocus),
 			tools);
 
-		// round 3 (coordinator, 2026-09-21): a DONE run whose own text correctly described proposals, but never
+		// round 3 (2026-09-21): a DONE run whose own text correctly described proposals, but never
 		// called a tool, recorded nothing - one follow-up on the SAME Session/tools (measure budget, refusal
 		// counters carry over), quoting the model's own text and telling it plainly to use the tools
 		final ProseAnswerRecovery.RecordedNothing recordedNothing = new ProseAnswerRecovery.RecordedNothing()
@@ -706,7 +704,7 @@ public final class QualityLlmSuggester
 
 	/**
 	 * Every {@code QualityRule} (kind, status, argument) already present for {@code (pEntityId, pAttributeId)}.
-	 * {@code argument} is read here (coordinator review round 3, 2026-09-21) because identity for "does this
+	 * {@code argument} is read here (review round 3, 2026-09-21) because identity for "does this
 	 * already exist" is {@code (kind, argument)}, not {@code kind} alone - see {@link
 	 * QualityLlmPass.ExistingProposal}'s own Javadoc and {@link QualityLlmPass.Session#proposeQualityRule}'s
 	 * matching loop.

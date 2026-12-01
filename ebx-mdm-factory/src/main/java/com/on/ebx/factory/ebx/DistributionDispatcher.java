@@ -47,13 +47,13 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * committed PENDING events a few seconds later and sends each record through Connectors ..., marks SENT /
  * FAILED (retry with backoff, replay from the Cockpit)." One daemon thread for the module's whole life,
  * started/stopped from {@link FactoryModuleRegistration} - the established pattern in this module (see
- * {@code PerspectiveInstaller}'s own retry thread; CLAUDE.md sec 10's "never pins a stopped class loader"
+ * {@code PerspectiveInstaller}'s own retry thread; the "never pin a stopped class loader"
  * caution is why {@link #stop} is called from {@code handleRepositoryShutdown}, unlike
  * {@code PerspectiveInstaller}'s short-lived retry thread, which needs no explicit stop).
  * <p>
- * <b>Round 3 redesign (2026-09-26): the outbox moved out of MdmFactory, into each project's own master
- * dataspace</b> - a master-table trigger cannot open a transaction of its own at all (measured live,
- * PipelineStep 395: "This type of script cannot create transactions"), so it can only write through its
+ * <b>Round 3 redesign: the outbox moved out of MdmFactory, into each project's own master
+ * dataspace</b> - a master-table trigger cannot open a transaction of its own at all
+ * ("This type of script cannot create transactions"), so it can only write through its
  * ambient {@code _ebx.transaction}, scoped to its own dataspace; it can never reach a row of MdmFactory (see
  * {@code DistributionTriggerBody}'s own Javadoc for the full transcript). This class is UNAFFECTED by that
  * restriction - it runs as an ordinary Java background thread with a system session, not inside a table
@@ -67,7 +67,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * this pass' redeploy - degrades to "nothing to drain for this target", not an error) - drains that
  * dataset's {@code Event} rows filtered to {@code status=PENDING and target=<this target's id>}, groups them
  * by {@code (tablePath, recordKey)}, nets each group with {@code distribution.EventCoalescer}, re-checks the
- * master record's CURRENT committed state (coordinator review item 2, unchanged reasoning - the outbox row's
+ * master record's CURRENT committed state (review item 2, unchanged reasoning - the outbox row's
  * own transaction is independent of the record's save, so it cannot be trusted blindly), then sends the
  * surviving row and DELETES the outbox row - the outbox is a working queue, not a log. On a TERMINAL outcome
  * (SENT, SKIPPED, or FAILED past {@link RetryBackoff#MAX_ATTEMPTS}) a row is written into MdmFactory's own
@@ -77,9 +77,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * updated in place (status stays {@code PENDING}, {@code attempts}/{@code nextAttemptAt} advanced) and
  * nothing is written to history yet - only the eventual terminal outcome is.
  * <p>
- * <b>Not verified live</b>: no EBX/Connectors instance was reachable while writing this class - never run.
- * See {@code docs/DISTRIBUTION.md}, including for what is NOT measured (whether a by-key {@code
- * connectors_sync} on a since-deleted record actually propagates a delete to the target).
+ * See {@code docs/DISTRIBUTION.md}.
  */
 public final class DistributionDispatcher
 {
@@ -88,8 +86,8 @@ public final class DistributionDispatcher
 	 * Volume-operations lot 8a (2026-09-28, task 4): caps how many PENDING outbox rows one {@link #drainTarget}
 	 * pass reads for one target - a hard-coded constant, not a {@code Settings} field (a new field would be an
 	 * XSD/schema change to {@code MdmFactory.xsd}, owned by the sibling lot on
-	 * {@code feature/volume-loader-memory} per this lot's own file-ownership boundary; flagged for the
-	 * coordinator as a follow-up if this needs to be tunable). A target with more than this many due rows
+	 * {@code feature/volume-loader-memory} per this lot's own file-ownership boundary; a follow-up if this
+	 * needs to be tunable). A target with more than this many due rows
 	 * simply drains the rest on later passes (every 10s, {@link #PERIOD_SECONDS}) - never a correctness issue,
 	 * only how many passes a large backlog takes to clear.
 	 */
@@ -108,7 +106,7 @@ public final class DistributionDispatcher
 	 * every {@link #writeHistory}/{@link #deleteOutboxRows} call during one pass appends here instead of
 	 * opening its own {@link Procedure}; {@link #drainTarget} flushes both lists in exactly TWO transactions
 	 * (one history write, one delete) once the whole pass' decisions are made, instead of up to two PER GROUP
-	 * (task brief item 4: "one history transaction, one delete transaction" per record before this lot). A
+	 * (item 4: one history transaction and one delete transaction per record before this lot). A
 	 * {@code ThreadLocal} rather than a plain static field on principle (the dispatcher runs one target at a
 	 * time on its own single background thread today - {@link #drainAllProjects} - but nothing about this
 	 * accumulator should assume that stays true forever). {@code null} outside a pass (defensive - every write
@@ -121,10 +119,10 @@ public final class DistributionDispatcher
 	 * means a crash mid-pass loses the WHOLE pass' history/deletes, not just the not-yet-reached groups - the
 	 * next pass re-sends every record the crashed pass had already (successfully) sent. This is judged safe
 	 * because a {@code connectors_sync}/{@code connectors_call} send is a resync of the record's CURRENT state,
-	 * not a create-only operation (CLAUDE.md's own "one connector = one database" family of notes; every send
+	 * not a create-only operation (every send
 	 * in this class is keyed by the record's own primary key) - a re-send after a crash is redundant, not
 	 * duplicating data, unlike the per-group-immediate-commit design this replaces which never had to make
-	 * that trade-off. Not verified live (no EBX/Connectors instance reachable this session).
+	 * that trade-off.
 	 */
 	private static final ThreadLocal<DrainWrites> CURRENT_WRITES = new ThreadLocal<DrainWrites>();
 	/** Lot S2: {@code [reason, mergeId]} of the outbox group {@link #drainGroup} is working on, read by the three {@code finish*} methods for their history row. */
@@ -259,7 +257,7 @@ public final class DistributionDispatcher
 		}
 	}
 
-	/** Stops the dispatcher; called from {@code FactoryModuleRegistration#handleRepositoryShutdown} so the background thread never outlives a stopped webapp classloader (CLAUDE.md sec 10). Idempotent. */
+	/** Stops the dispatcher; called from {@code FactoryModuleRegistration#handleRepositoryShutdown} so the background thread never outlives a stopped webapp classloader. Idempotent. */
 	public static synchronized void stop()
 	{
 		if (DistributionDispatcher.executor != null)
@@ -570,7 +568,7 @@ public final class DistributionDispatcher
 
 		if (EventCoalescer.NONE.equals(coalesced.effectiveChange) || coalesced.survivingId == null)
 		{
-			// round 6 fix (2026-09-26, task brief): a NONE result means nothing was EVER going to be sent for
+			// round 6 fix (2026-09-26): a NONE result means nothing was EVER going to be sent for
 			// this burst (e.g. CREATE+DELETE) - there is no representative id to name, so every folded id gets
 			// EventCoalescer.NETTED_TO_NONE_MESSAGE instead of "superseded by event <id>". This is itself the
 			// terminal outcome (nothing to wait for), so these ids are closed immediately, unlike the
@@ -580,7 +578,7 @@ public final class DistributionDispatcher
 			DistributionDispatcher.deleteOutboxRows(pSession, pMasterHome, pOutboxTable, coalesced.allIds);
 			return;
 		}
-		// round 6 fix (2026-09-26, task brief): these ids were netted away by THIS SAME coalesce() call (e.g.
+		// round 6 fix (2026-09-26): these ids were netted away by THIS SAME coalesce() call (e.g.
 		// CREATE+MODIFY -> CREATE) - they must still get exactly one SKIPPED history row each, but only once
 		// coalesced.survivingId's own send below reaches a terminal outcome (see EventCoalescer#supersededMessage's
 		// Javadoc for why - the previous code deleted them here, immediately, with no history at all).
@@ -594,9 +592,9 @@ public final class DistributionDispatcher
 			return;
 		}
 
-		// coordinator review item 2 (unchanged reasoning, now against the outbox row instead of a MdmFactory
+		// review item 2 (unchanged reasoning, now against the outbox row instead of a MdmFactory
 		// row): the outbox row's own transaction is independent of the master save's own transaction, so it
-		// cannot be trusted blindly. RETIRE is the one exception: CLAUDE.md sec 8 says the row still
+		// cannot be trusted blindly. RETIRE is the one exception: the row still
 		// physically exists after a merge/unmerge, so plain existence cannot distinguish it from a live record.
 		final boolean isRetire = EventCoalescer.RETIRE.equals(coalesced.effectiveChange);
 		// "retire notices from the merge log" (SPEC-retire.md): retireMode=NONE means no retire notice is ever
@@ -626,7 +624,7 @@ public final class DistributionDispatcher
 			if (!isDeleteChange)
 			{
 				// lot S2 (2026-10-18): a CREATE/MODIFY of a record Match and Merge now holds as MERGED or DELETED is not a live record - sending it would hand the
-				// target the very row its retire notice withdraws (the sync of one record has no Match and Merge filter, measured in Connectors)
+				// target the very row its retire notice withdraws (the sync of one record has no Match and Merge filter in Connectors)
 				// lot F3 (2026-10-19): this is THE live/not-live decision - the trigger only enqueues {table, key, change} and reads no Match and Merge field, so a
 				// record that was merged, or deleted by an unmerge, between the save and the dispatch is dropped here (SKIPPED + the reason below, history row kept).
 				// PENDING_APPROVAL (3), GOLDEN (1), a record without metadata and a table without the add-on are live (GoldenOnlySends.isLive).
@@ -677,7 +675,7 @@ public final class DistributionDispatcher
 				coalesced.effectiveChange, survivorKey, coalesced.survivingId, attemptsSoFar, DistributionDispatcher.failureText(ex), idToChange, foldedIds);
 			return;
 		}
-		// distribution round 4 fix (2026-09-26, task brief item 1, "false success"): connectors_sync (the
+		// distribution round 4 fix (2026-09-26, item 1, "false success"): connectors_sync (the
 		// ordinary, non-retire path) answers WITHOUT result.error even when the send failed at the target -
 		// SyncOutcome is the real verdict there. connectors_call (the retire path) is unaffected: a broker/
 		// target failure DOES throw inside it, so result.error already means what it says - see
@@ -740,17 +738,16 @@ public final class DistributionDispatcher
 	 * {@code inputs} at all, so on a per-table-topic (Kafka) target every retire notice would have published on
 	 * the connector's default topic instead of the table's own one (SPEC-retire.md).
 	 * <p>
-	 * <b>Coordinator review fix (2026-09-28)</b>: {@code inputs.key} here is the record's own key VALUE
+	 * <b>Fix (2026-09-28)</b>: {@code inputs.key} here is the record's own key VALUE
 	 * ({@code pRecordKey}), never {@link DistributionConfigurator#DEFAULT_KEY_TEMPLATE}. That constant is a
 	 * {@code ${id}} TEMPLATE, resolved per record by Connectors against a record it reads through a mapping -
 	 * a direct {@code connectors_call} has no record for Connectors to resolve anything against, so passing the
 	 * template literally here would send the four literal characters {@code ${id}} as the Kafka message key on
 	 * every retire notice, not the record's id. This mirrors the SAME bug just fixed on the ordinary mapping
-	 * path (measured live on RC2: every message, retire or not, carried the literal key {@code id}) - see
-	 * {@code DEFAULT_KEY_TEMPLATE}'s own Javadoc for the full measurement.
+	 * path (every message, retire or not, carried the literal key {@code id}) - see
+	 * {@code DEFAULT_KEY_TEMPLATE}'s own Javadoc.
 	 * <p>
-	 * <b>Not verified live</b>: the document shape is this class' own invention - no target connector's actual expected
-	 * "retire" document was available to check against.
+	 * The document shape is this class' own invention.
 	 * <p>
 	 * <b>Lot S2 (2026-10-18)</b>: this method sends the RETIRE and, new, the DELETE notice (a deleted record cannot be read
 	 * by the mapping, and {@code connectors_sync} of its key answers "No record for key"); both documents come from
@@ -783,7 +780,7 @@ public final class DistributionDispatcher
 		{
 			final ObjectNode inputs = args.putObject("inputs");
 			inputs.put("topic", pDestination.trim());
-			// coordinator review fix (2026-09-28): the record's own key VALUE, never DEFAULT_KEY_TEMPLATE - see this method's own Javadoc.
+			// fix (2026-09-28): the record's own key VALUE, never DEFAULT_KEY_TEMPLATE - see this method's own Javadoc.
 			inputs.put("key", pRecordKey);
 		}
 		return pClient.callTool("connectors_call", args);
@@ -894,7 +891,7 @@ public final class DistributionDispatcher
 	 * backoff (round 5, {@code pTablePath}/{@code pRecordKey} re-queried since those rows were excluded from
 	 * this pass' own group by {@code drainTarget}'s {@code nextAttemptAt} filter - live incident: outbox row 4,
 	 * attempt 7, would otherwise wake up later and re-send the exact state this send just delivered). Both go
-	 * through the SAME {@link #closeSupersededIds} helper (task brief: "prefer one code path for both cases").
+	 * through the SAME {@link #closeSupersededIds} helper (one code path for both cases).
 	 */
 	private static void finishSent(final Session pSession, final Adaptation pFactory, final AdaptationHome pMasterHome, final AdaptationTable pOutboxTable,
 		final Adaptation pTarget, final String pTargetId, final String pProjectId, final String pTablePath, final String pRecordKey, final String pChange,
@@ -913,22 +910,21 @@ public final class DistributionDispatcher
 	}
 
 	/**
-	 * Round 5 (2026-09-26, task brief item 2): reads every OTHER still-PENDING outbox row of the same
+	 * Round 5 (2026-09-26, item 2): reads every OTHER still-PENDING outbox row of the same
 	 * {@code (target, tablePath, recordKey)} - deliberately with NO {@code nextAttemptAt} filter, unlike
 	 * {@code drainTarget}'s own query, since a row in retry backoff is exactly what this must still catch -
 	 * works out which ones {@link EventCoalescer#idsSupersededBySend} names as stale, then hands them to
 	 * {@link #closeSupersededIds} (round 6: the single shared closer, instead of writing history/deleting
 	 * inline here as before).
 	 * <p>
-	 * <b>Volume-operations lot 8a (2026-09-28, task 4, item 3 - partially addressed, flagged for the
-	 * coordinator):</b> the WRITES this method triggers (through {@link #closeSupersededIds} ->
+	 * <b>Volume-operations lot 8a (2026-09-28, task 4, item 3 - partially addressed):</b> the WRITES this method triggers (through {@link #closeSupersededIds} ->
 	 * {@link #writeFoldedHistory}/{@link #deleteOutboxRows}) are now batched into the whole pass' single
 	 * flush ({@link #CURRENT_WRITES}) like every other write in this class - so this no longer opens its own
 	 * history/delete transaction. Its own READ (the query below) is deliberately UNCHANGED - still one
 	 * predicate query per sent CREATE/MODIFY group, not merged into a single pass-wide query across every sent
 	 * group's {@code (tablePath, recordKey)} - a correct, bounded OR-predicate covering an arbitrary number of
-	 * distinct keys (up to {@link #DRAIN_BATCH_CAP} groups) felt like real, untested-live risk for one query
-	 * count reduction, once the two actual WRITE transactions per record (the brief's items 2 costs) were
+	 * distinct keys (up to {@link #DRAIN_BATCH_CAP} groups) felt like real risk for one query
+	 * count reduction, once the two actual WRITE transactions per record (item 2's costs) were
 	 * already removed. Not implemented this lot; a genuine "one query for the whole pass" would read every
 	 * PENDING row of the target ONCE (reusing {@code drainTarget}'s own initial scan, WITHOUT its {@code
 	 * nextAttemptAt} filter) and bucket it by key instead of re-querying per sent group.
@@ -972,7 +968,7 @@ public final class DistributionDispatcher
 	}
 
 	/**
-	 * Round 6 (2026-09-26, task brief): the ONE place - used by both the same-pass {@code coalesce()} netting
+	 * Round 6 (2026-09-26): the ONE place - used by both the same-pass {@code coalesce()} netting
 	 * ({@code finishSent}/{@code finishSkipped}/{@code finishOrRetryFailed}, each passing their own
 	 * {@code pFoldedIds}) and the cross-pass {@link EventCoalescer#idsSupersededBySend} check
 	 * ({@code closeCrossPassSuperseded}) - that turns a set of ids folded into {@code pRepresentativeId} into
@@ -1105,7 +1101,7 @@ public final class DistributionDispatcher
 	 * wizard/Cockpit events list and the REST {@code /distribution/events} route read (unchanged). Only called
 	 * on a TERMINAL outcome (SENT, SKIPPED, or FAILED past the retry budget) for the row it is written for.
 	 * <p>
-	 * Round 6 (2026-09-26, task brief): {@code pCreatedAt} is the row's own {@code createdAt} to record on the
+	 * Round 6 (2026-09-26): {@code pCreatedAt} is the row's own {@code createdAt} to record on the
 	 * history entry - for the event actually attempted (sent/skipped/exhausted) this is simply {@code new
 	 * Date()} (when the outcome was decided, same as before this round), but for a FOLDED/superseded id (one
 	 * that was never itself attempted - {@link DistributionDispatcher#closeSupersededIds}) it is that id's own

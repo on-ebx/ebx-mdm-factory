@@ -17,7 +17,7 @@ import com.onwbp.adaptation.RequestResult;
  * ({@code MasterModel.Result#builtEntities}) and, from there, each one's table path
  * ({@code MasterModel.tablePath(entityName)}).
  * <p>
- * <b>Extracted, not a third copy</b> (coordinator review, 2026-09-22, "Record lineage" record-level action
+ * <b>Extracted, not a third copy</b> (review, 2026-09-22, "Record lineage" record-level action
  * lot): before this class, {@code RecordLineageReader.read} and {@code RecordLineageUserService}'s own
  * project/entity selector each carried their own private, near-identical version of this reader. The
  * module-level activation cache this lot adds ({@link MasterZoneIndex}) needed the exact same resolution

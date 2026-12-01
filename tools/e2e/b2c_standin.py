@@ -1,6 +1,6 @@
 """A stand-in MDM Factory for the B2C scenario's self-test (lot H2): an in-memory fake of the REST routes and the Data Services tables the scenario uses, with a
-happy path modelled on the live retest of 2026-10-17 (project TiersB2CRetestFinal) and switchable defects, so every assertion of the scenario is shown to pass
-on a good run and to fail on the defect it guards. It is NOT a model of EBX: it answers what the scenario asks, in the shapes read from the live instance.
+happy path modelled on a real run and switchable defects, so every assertion of the scenario is shown to pass
+on a good run and to fail on the defect it guards. It is NOT a model of EBX: it answers what the scenario asks, in the shapes read from a real instance.
 
 Defects (a set of names given to FakeFactory): "isodate" (the loyalty birth date read as ISO), "plusdrop" (a step strips the + of phones), "orphan" (a rule entity
 left PROPOSED), "noe164" (no E.164 attribute), "phonegap" (lot M15: the phone column of the STORES tickets is mapped only to a superseded entity, so no STORES row of Client has a phone), "namelib" (lot M11: the name key is a SCRIPT derivation of the names library whose attribute has an unrelated name and no source - found by its library only), "nonamekey" (no name key at all), "reject" (a TransferReject row), "lowload" (the web source loads one row), "resume" (a second job was needed to finish the landing).
@@ -16,15 +16,15 @@ comments are loaded), "bannerrule" (the banner blames a rule), "crmiso" (the CRM
 MASTER MODE (FakeFactory(master=True), tools/e2e/b2c_master.sh): the one-click master build, the matching plan (proposed, accepted, simulated, configured), the add-on's activation read on
 the match-merge MCP endpoint, the matching run that clusters the master person records and writes the metadataset (RecordMetadata, Suspected), the Xref rows. Matching is a stand-in:
 records are grouped by the last 9 digits of the E.164 phone, which is the same person in the generated files. Its defects: "mm_noplan" (no plan is proposed), "mm_previewblocks" (the
-live defect of 2026-10-17: Configure refuses once the plan was simulated), "mm_previewleft" (the preview policy stays after the configure), "mm_nometadataset" (state ENABLED but no
+defect: Configure refuses once the plan was simulated), "mm_previewleft" (the preview policy stays after the configure), "mm_nometadataset" (state ENABLED but no
 metadataset), "mm_masterrows" (the master build drops 5 rows without a reject), "mm_masterreject" (a MASTER reject, a row not copied), "mm_falsemerge" (records are grouped by last name:
 two people become one), "mm_nomatch" (nothing is merged or suspected), "mm_suspectonly" (NOT a defect: the plan has autoMerge off, every duplicate is a suspect), "mm_runfails" (the run
 job fails), "mm_xrefdangling" (an Xref row points to no master record), "mm_unknownsource" (a master row carries a source that is not in the truth), "mm_sourceoverwritten" (the
-run turns the sourceSystem of every master record into MDM: lot M1, 2026-10-17), "mm_nomemberpolicy" (a member table of the business object without a default matching policy
-and a merge policy: lot M4, 2026-10-18), "mm_membermode" (the member's merge policy in another mode than the main table's, Adresse DISABLED against Client ONLY_DUPLICATES: the
-live refusal of 2026-10-18 02:57, lot M8), and for lot M10b "mm_automergeoff" (NOT a defect, the live state: a MATCH leaf but autoMerge false, so nothing merges until the option --auto-merge writes
+run turns the sourceSystem of every master record into MDM: lot M1), "mm_nomemberpolicy" (a member table of the business object without a default matching policy
+and a merge policy: lot M4), "mm_membermode" (the member's merge policy in another mode than the main table's, Adresse DISABLED against Client ONLY_DUPLICATES: the
+add-on's refusal, lot M8), and for lot M10b "mm_automergeoff" (NOT a defect, the usual state: a MATCH leaf but autoMerge false, so nothing merges until the option --auto-merge writes
 MatchPlan.autoMerge), "mm_automergeignored" (the write is accepted but the run never merges), "mm_suspectchain" (NOT a defect: one false suspect pair chains two people; no false merge),
-for lot M18 "mm_boleft" (the project deletion leaves the add-on's business-object and table configuration rows of the project's publication: the cleanup check must FAIL) and "noorphanroute" (GET /matching/orphans is missing: the check is skipped, never passed), and for lot M11 "mm_goldennosource" (NOT a defect, the older shape: the auto-created golden carries no source; by default it carries the source "MDM" and a generated key, as on the live instance).
+for lot M18 "mm_boleft" (the project deletion leaves the add-on's business-object and table configuration rows of the project's publication: the cleanup check must FAIL) and "noorphanroute" (GET /matching/orphans is missing: the check is skipped, never passed), and for lot M11 "mm_goldennosource" (NOT a defect, the older shape: the auto-created golden carries no source; by default it carries the source "MDM" and a generated key, as on a real instance).
 
 B2B MODE (FakeFactory(b2b=True), tools/e2e/b2b_scenario.sh): the same routes and tables, but the files are the SAP / Salesforce / website ones and what the factory proposes and loads is an organisation
 entity with its address child (propose_b2b / load_b2b -> b2b_standin.py, which lists its own defects).
@@ -33,9 +33,9 @@ DISTRIBUTION (lot S1, master mode, step 10 and 11 of the master scenario): a Kaf
 take), the Connectors dataset (Connector, ConnectorProperty), the distribution routes (connections, targets, configure, install-triggers, first-full-send, stop, disarm, events), the
 add-on's acceptSuspects REST, the DistributionFlow items of the deletion plan, PipelineStep rows and the Linked_Field_State column on the person master rows. The good behaviour sends the
 golden records only (merged members and unmerged goldens are left out), one topic per table named after the project, key = id, a real-time message on a change, a message for the
-golden a merge creates and, since lot S2 (2026-10-18), a RETIRE notice for each merged member. Every message carries `"_change"` (lot S2: UPSERT, RETIRE, DELETE), the reader prints the CLI's own
+golden a merge creates and, since lot S2, a RETIRE notice for each merged member. Every message carries `"_change"` (lot S2: UPSERT, RETIRE, DELETE), the reader prints the CLI's own
 notice line first like kafka-console-consumer.sh 4.x does (the scenario must not count it), and the unmerge route of the add-on (DELETE mergingProcesses/{dataspace}/{dataset}/root/<Table>/<golden>)
-retires the deleted golden (reason UNMERGE) and re-sends the members that are GOLDEN again. NOT defects: "ds_noretire" (the gap measured 2026-09-27, before lot S2: no retire notice for a merged
+retires the deleted golden (reason UNMERGE) and re-sends the members that are GOLDEN again. NOT defects: "ds_noretire" (the gap before lot S2: no retire notice for a merged
 member), "ds_nochange" (a build before lot S2: no `_change`, the retire notice recognised by `retired: true`), "ds_unmergebare" (the add-on wants the dataspace without its B prefix),
 "ds_unmergedouble" (it wants the double-slash table path), "mm_unmergepending" (the members come back PENDING_APPROVAL, nothing to re-send), "ds_unmergenoretire" (the unmerge sends the members
 but no retire notice for the golden), "mm_membercopies" (the cascade merge gives the member table golden copies and leaves MERGED originals). Its defects: "ds_unmergerefused" (the unmerge is
@@ -69,7 +69,7 @@ DS_ROOT = re.compile(r"^/ebx-dataservices/rest/data/v1/B([^/]+)/([^/]+)/root/([^
 
 class FakeKafka(object):
     """A broker in memory: topic -> [{key, value}]. `reader(topic, idle_ms)` and `probe()` have the signatures the scenario's injection points take. The reader goes through the SAME text
-    parser as the real CLI reader: it builds the stdout of `kafka-console-consumer.sh` (the CLI 4.x deprecation notice first, as measured live on 2026-10-18, then `key<TAB>value` lines)
+    parser as the real CLI reader: it builds the stdout of `kafka-console-consumer.sh` (the CLI 4.x deprecation notice first, then `key<TAB>value` lines)
     and parses it, so a notice line counted as a message would show in the scenario."""
 
     CLI_NOTICE = "Option --property is deprecated and will be removed in a future version. Use --formatter-property instead."
@@ -115,7 +115,7 @@ class FakeKafka(object):
 
 def numeric_id(fields):
     """Lot M16: the real instance answers an auto-increment `id` as a NUMBER ({"content": 207}) and a foreign key to it as a string ("207"); the stand-in kept every id a string, which hid
-    a lookup by text(id) in a dict keyed by the number (the phone-per-source check ended SKIP on the real instance). Only the row's own `id` of the factory tables is turned back into a number."""
+    a lookup by text(id) in a dict keyed by the number (the phone-per-source check ended SKIP on a real instance). Only the row's own `id` of the factory tables is turned back into a number."""
     ident = fields.get("id")
     if isinstance(ident, str) and ident.isdigit():
         fields = dict(fields)
@@ -309,7 +309,7 @@ class FakeFactory:
                                    "memberEntities": ["177", "178", "179"] + (["181"] if self.hard else []), "rationale": "Persons."})
         self.add("StagingEntity", {"id": "182", "project": code, "name": "Achat", "origin": "LLM", "confidence": 88, "status": "PROPOSED", "memberEntities": ["178"], "rationale": "Tickets."})
         if "nofeed" in self.defects:
-            # lot M7 (2026-10-18, E2EMASTER20261017235630): an entity the model proposed and fed from no landing column, already ACCEPTED by a person (the sweep
+            # Lot M7: an entity the model proposed and fed from no landing column, already ACCEPTED by a person (the sweep
             # itself never takes one) - its attributes have no mapping; the load writes nothing into it and says so on the row (see load)
             self.add("StagingEntity", {"id": "185", "project": code, "name": "ContactEmail", "origin": "LLM", "confidence": 89, "status": "ACCEPTED", "memberEntities": [],
                                        "rationale": "An e-mail address is a means of contact distinct from the identity of the client."})
@@ -386,7 +386,7 @@ class FakeFactory:
             tier = {"Bronze": "L1", "Argent": "L2", "Or": "L3"}
             targets_c, targets_t = ["MR", "MRS", "MISS"], ["L1", "L2", "L3"]
             confidence, rationale = 85, "The loyalty titles are mapped onto the common list."
-            # staging last points (2026-10-17): a table that leaves a code without target lists the code with an EMPTY target (the shape the factory writes), and the
+            # a table that leaves a code without target lists the code with an EMPTY target (the shape the factory writes), and the
             # factory refuses to accept it (see accept_refusal)
             if "codegap" in self.defects:
                 civility = {"M.": "MR", "Mme": ""}
@@ -510,8 +510,8 @@ class FakeFactory:
 
 
     def apply_accepted_constraints(self, code):
-        # like ebx.ConstraintAutoApply (2026-10-17): the load applies the accepted STAGING-zone script constraints
-        # lot M4 (2026-10-18, point C): "constraintleft" = a constraint left ACCEPTED with no word on the row (the defect); "constraintexplained" = left ACCEPTED because a parameter is
+        # like ebx.ConstraintAutoApply: the load applies the accepted STAGING-zone script constraints
+        # lot M4, point C: "constraintleft" = a constraint left ACCEPTED with no word on the row (the defect); "constraintexplained" = left ACCEPTED because a parameter is
         # still "to be provided", and the row says so (applyMessage) - what the load does now
         for c in self.table("CapabilitySuggestion").values():
             if c.get("project") == code and c.get("nature") == "SCRIPT_CONSTRAINT" and c.get("status") == "ACCEPTED" and c.get("zone", "") in ("", "STAGING"):
@@ -556,14 +556,14 @@ class FakeFactory:
     def propose_matching(self, code):
         if "mm_noplan" not in self.defects:
             auto_off = "mm_suspectonly" in self.defects
-            # "mm_automergeoff" (NOT a defect, the live state of 2026-10-18): the plan holds a MATCH leaf but autoMerge is false, so the MATCH leaf is configured as SUSPECTED and nothing merges
+            # "mm_automergeoff" (NOT a defect, the usual state): the plan holds a MATCH leaf but autoMerge is false, so the MATCH leaf is configured as SUSPECTED and nothing merges
             # until the option --auto-merge writes MatchPlan.autoMerge
             nodes = [{"id": "N1", "function": "ALL_FIELDS", "onTrue": "SUSPECTED" if auto_off else "MATCH", "onFalse": "N2"},
                      {"id": "N2", "function": "AVERAGE", "onTrue": "SUSPECTED", "onFalse": "NOT_MATCHED"}]
             self.add("MatchPlan", {"entity": "180", "status": "PROPOSED", "origin": "LLM", "confidence": 82, "autoMerge": not (auto_off or "mm_automergeoff" in self.defects),
                                    "requirements": json.dumps({"decisionTree": {"root": "N1", "nodes": nodes}})})
         if "mm_childplan" in self.defects:
-            # the defect of lot M2 (2026-10-17): a plan is proposed for a CHILD entity (an address with an accepted reference to the person)
+            # the defect of lot M2: a plan is proposed for a CHILD entity (an address with an accepted reference to the person)
             self.add("StagingEntity", {"id": "184", "project": code, "name": "ClientAddress", "origin": "LLM", "confidence": 90, "status": "ACCEPTED", "memberEntities": [], "rationale": "Addresses."})
             self.add("StagingAttribute", {"entity": "184", "name": "clientRef", "referenceEntity": "180", "status": "ACCEPTED", "origin": "LLM", "confidence": 90, "dataType": "STRING"})
             self.add("MatchPlan", {"entity": "184", "status": "PROPOSED", "origin": "LLM", "confidence": 80, "autoMerge": False,
@@ -632,7 +632,7 @@ class FakeFactory:
                 continue
             if auto:
                 golden = dict(members[0])
-                # live (2026-10-18): the add-on stamps the policy's autoCreateNewGoldenSource ("MDM") and a generated key on the golden it creates; "mm_goldennosource" = the older shape, none
+                # the add-on stamps the policy's autoCreateNewGoldenSource ("MDM") and a generated key on the golden it creates; "mm_goldennosource" = the older shape, none
                 golden.update({"id": next_id, "sourceSystem": None if "mm_goldennosource" in self.defects else "MDM",
                                "sourceId": None if "mm_goldennosource" in self.defects else "FID%010d" % (5979509493 + next_id)})
                 self.master_data[code]["Client"].append(golden)
@@ -651,12 +651,12 @@ class FakeFactory:
             if len(alone) >= 2:
                 suspected.append({"id": str(len(suspected) + 1), "sourceId": str(alone[0]["id"]), "targetId": str(alone[1]["id"])})
         if "mm_sourceoverwritten" in self.defects:
-            # the live defect of 2026-10-17 (lot M1): the add-on applied a constant survivor to records that were not merged - every source became MDM
+            # the defect of lot M1: the add-on applied a constant survivor to records that were not merged - every source became MDM
             for r in clients:
                 r["sourceSystem"] = "MDM"
         self.mds[code] = {"RecordMetadata": meta, "Suspected": suspected}
         if "mm_membercopies" in self.defects:
-            # lot S4: the cascade merge gives the member table golden copies of its rows and leaves the originals MERGED (live: Adresse 1068 rows = 534 GOLDEN + 534 MERGED)
+            # lot S4: the cascade merge gives the member table golden copies of its rows and leaves the originals MERGED (Adresse: one GOLDEN copy and one MERGED original per row)
             achats = self.master_data[code].get("Achat", [])
             next_achat = max([r["id"] for r in achats] + [0]) + 1
             for r in list(achats[:2]):
@@ -673,13 +673,13 @@ class FakeFactory:
         code = getattr(self, "last_code", None)
         business_object = call["params"]["arguments"].get("businessObject", "")
         if tool == "get_business_object_config":
-            # lot M4: the business object of the person table, its member /root/Adresse; "mm_nomemberpolicy" = the member holds no policy (the live state of 2026-10-18 that made the run refuse)
+            # lot M4: the business object of the person table, its member /root/Adresse; "mm_nomemberpolicy" = the member holds no policy (the state that made the run refuse)
             if business_object != "/root/Client" or code is None or code not in self.configured:
                 doc = {"success": False, "code": "CONFIG_NOT_FOUND", "message": "no member table has a configuration"}
             else:
                 member = {"table": "/root/Adresse", "matchingPolicies": [], "mergePolicies": [], "tableSettings": {"defaultMatchingPolicy": None}}
                 if "mm_nomemberpolicy" not in self.defects:
-                    # lot M8: "mm_membermode" = the member's merge policy in another mode than the main table's (the live state of 2026-10-18 02:57: Adresse DISABLED, Client ONLY_DUPLICATES)
+                    # lot M8: "mm_membermode" = the member's merge policy in another mode than the main table's (Adresse DISABLED, Client ONLY_DUPLICATES)
                     mode = "DISABLED" if "mm_membermode" in self.defects else "ONLY_DUPLICATES"
                     member = {"table": "/root/Adresse", "matchingPolicies": [{"processCode": "Adresse"}], "mergePolicies": [{"code": "Adresse", "mode": mode}],
                               "tableSettings": {"defaultMatchingPolicy": "Adresse"}}
@@ -1059,7 +1059,7 @@ class FakeFactory:
         for _ in range(copies):
             self.kafka.publish(dest, row["id"], self.message_doc(row))
         if "ds_livemerged" in self.defects and table == "Client":
-            # the live-only defect: the write also sends a record message for a record Match and Merge holds as MERGED
+            # the live-only defect (sends for records already merged): the write also sends a record message for a record Match and Merge holds as MERGED
             merged = [m for m in self.mds.get(code, {}).get("RecordMetadata", []) if m["state"] == 2]
             if merged:
                 member = [r for r in self.master_data[code]["Client"] if str(r["id"]) == str(merged[0]["functionalId"])]

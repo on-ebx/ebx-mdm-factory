@@ -17,8 +17,7 @@ import com.orchestranetworks.service.OperationException;
  * resolve {@code dataModel} once from the first {@code get_matching_config} read, thread the (possibly
  * {@code null}) result through every following call of the pass" discipline {@code
  * ebx.MatchingConfigurator}/{@code ebx.MatchingPreviewPolicy}/{@code ebx.MatchingActivationGuard}/{@code
- * ebx.ProjectDeleter}/{@code ebx.MatchPlanLlmSuggester} each grew independently between 2026-09-21 and
- * 2026-09-23 (&sect;2.2/&sect;2.2.1/&sect;2.2.2/&sect;2.2.3/&sect;13.8/&sect;25/&sect;27).</li>
+ * ebx.ProjectDeleter}/{@code ebx.MatchPlanLlmSuggester} each grew independently (&sect;2.2/&sect;2.2.1/&sect;2.2.2/&sect;2.2.3/&sect;13.8/&sect;25/&sect;27).</li>
  * <li><b>Retry once on a genuine {@code AMBIGUOUS_TABLE}</b> - the safety net for the rare case where the
  * guessed publication URN still comes back ambiguous (most likely: the wrong project/table pairing, or a
  * table this factory does not actually own). {@link #decide} is the pure part (never touches {@code
@@ -26,8 +25,7 @@ import com.orchestranetworks.service.OperationException;
  * unchanged - never duplicated here.</li>
  * </ol>
  * <p>
- * <b>The bug that made layer 1 necessary, measured live 2026-09-23 14:20 (`docs/MATCHING.md` &sect;28,
- * Proposal review, Contact, plan PROPOSED, table {@code /root/Contact}).</b> A "Simulate" click failed:
+ * <b>The bug that made layer 1 necessary (`docs/MATCHING.md` &sect;28).</b> A "Simulate" click failed:
  * {@code apply_matching_config} answered {@code AMBIGUOUS_TABLE} (both candidates: the FastTrack module's own
  * {@code Companies.xsd} and {@code urn:ebx:publication:Companies_Master}) even though the SAME table's own
  * {@code get_matching_config}, called WITHOUT {@code dataModel} right before it in the exact same request,
@@ -49,8 +47,7 @@ import com.orchestranetworks.service.OperationException;
  * repository) - this codebase's established rule (see {@code ebx.MatchingPreviewPolicyTest}'s own class
  * Javadoc) is to never construct a real one in a test. {@link #decide} is therefore the seam this class was
  * split around: it takes only the raw {@link JsonNode} answer, never a {@code ToolResult}, so {@code
- * MameCallsTest} can drive it directly against hand-built fixtures - only {@link #call} itself (the transport
- * part) is untested, like every other real {@code McpClient.callTool} caller in this package.
+ * MameCallsTest} can drive it directly against hand-built fixtures.
  */
 final class MameCalls
 {

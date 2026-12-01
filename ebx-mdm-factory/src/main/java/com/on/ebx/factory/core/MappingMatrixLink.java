@@ -11,8 +11,8 @@ import java.util.Base64;
  * way {@link FeedDesignerLink} is. Same shape and the same reason as {@link FeedDesignerLink}:
  * {@code ebx.ui.MappingMatrixServiceDeclaration} is declared {@code OnTableView} on {@code /root/Project}
  * (no fixed record to select), so the project code and the optional entity to open travel as {@code
- * serviceParams} - the base64 of a small JSON object - never a plain query parameter (CLAUDE.md &sect;9,
- * "the ebx-ui routes drop plain URL parameters").
+ * serviceParams} - the base64 of a small JSON object - never a plain query parameter (the
+ * ebx-ui routes drop plain URL parameters).
  */
 public final class MappingMatrixLink
 {

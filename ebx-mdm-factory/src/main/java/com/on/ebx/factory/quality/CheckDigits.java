@@ -5,8 +5,7 @@ import java.util.Locale;
 /**
  * Check-digit algorithms with no ready-made implementation on this module's classpath (docs/NORMALISATION.md
  * sec 5.3: {@code commons-validator} is not even a dependency of this module, and it has no LEI validator
- * regardless) - about ten lines each, computed directly rather than pulled in as a dependency (the task's own
- * instruction: "implement mod 97 / Luhn yourself, they are ten lines each"). Pure: no EBX class, no regex - a
+ * regardless) - about ten lines each, computed directly rather than pulled in as a dependency. Pure: no EBX class, no regex - a
  * malformed input is simply not valid, never an exception.
  * <p>
  * <b>IBAN and LEI share the same ISO/IEC 7064 MOD 97-10 algorithm</b> (letters A-Z expand to 10-35, the

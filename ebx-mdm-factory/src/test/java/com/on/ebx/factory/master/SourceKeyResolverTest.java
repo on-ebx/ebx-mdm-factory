@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * JUnit-free: run the main, a failure throws (same convention as every other test in this codebase).
  * <p>
- * {@link #canonicalEntity_twoMembers_bothSourceKeysResolvedByName} is the exact live case
+ * {@link #canonicalEntity_twoMembers_bothSourceKeysResolvedByName} is the exact case
  * (`docs/MATCHING.md` &sect;19.10, 2026-09-23): {@code Company} (canonical, members {@code Supplier}/{@code
  * Account}) - {@code Supplier.supplierId}/{@code Account.accountId} are each the member's own business-key
  * attribute, {@code Company} itself carries eligible attributes named {@code supplierId}/{@code accountId}
@@ -67,10 +67,10 @@ public final class SourceKeyResolverTest
 
 	// -------------------------------------------------------------------------------------------------- canonical
 
-	/** The exact live case, `docs/MATCHING.md` &sect;19.10 - see class Javadoc. */
+	/** The exact case, `docs/MATCHING.md` &sect;19.10 - see class Javadoc. */
 	private static void canonicalEntity_twoMembers_bothSourceKeysResolvedByName()
 	{
-		// Company's OWN attributes: supplierId/accountId exist but are NOT flagged businessKey (measured live) -
+		// Company's OWN attributes: supplierId/accountId exist but are NOT flagged businessKey -
 		// still eligible in every OTHER respect, so the same-name mapping can actually land on them.
 		final List<SourceKeyResolver.AttributeInfo> companyOwn = Arrays.asList(new SourceKeyResolver.AttributeInfo("supplierId", false, false, false, true),
 			new SourceKeyResolver.AttributeInfo("accountId", false, false, false, true), new SourceKeyResolver.AttributeInfo("sourceId", true, true, false, true));
@@ -124,7 +124,7 @@ public final class SourceKeyResolverTest
 
 	private static void canonicalEntity_neverDuplicatesWhenBothOwnAndMemberAgree()
 	{
-		// defensive: if a canonical attribute were EVER directly flagged businessKey=true itself (not the live
+		// defensive: if a canonical attribute were EVER directly flagged businessKey=true itself (not the usual
 		// shape, but not assumed impossible either), the member resolution for the same name must not add it twice.
 		final List<SourceKeyResolver.AttributeInfo> companyOwn = Arrays.asList(new SourceKeyResolver.AttributeInfo("supplierId", true, false, false, true));
 		final Map<String, List<SourceKeyResolver.AttributeInfo>> members = new LinkedHashMap<String, List<SourceKeyResolver.AttributeInfo>>();

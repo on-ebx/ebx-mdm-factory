@@ -4,7 +4,7 @@ Mixed into tools/e2e/b2c_master.py (class MasterScenario). Kept in a file of its
 scenario never touches.
 
     step 10  (only with --distribute)
-        a  a Kafka connection of the run is created in the Connectors dataset (Data Services, the write the earlier sessions used), named after the project
+        a  a Kafka connection of the run is created in the Connectors dataset (Data Services), named after the project
         b  POST distribution/targets: a REALTIME target on that connection
         c  POST .../configure (one outbound mapping per master table, one topic per table)
         d  POST .../install-triggers (the real-time triggers and the outbox on the master model)
@@ -509,11 +509,11 @@ class DistributionSteps(object):
         source, target, group = pick
         body = {"dataspace": "B" + self.master_space, "dataset": self.master_dataset, "tablePath": "/root/" + self.person_table, "groupId": M.group_number(group), "recordPrimaryKeys": [source]}
         resp = self.admin.request("POST", ADDON_ACCEPT, body)
-        if resp.status in (400, 404, 500):       # the dataspace may be wanted without its B prefix (the shape was not seen live): one more try, the first one changed nothing
+        if resp.status in (400, 404, 500):       # the dataspace may be wanted without its B prefix: one more try, the first one changed nothing
             body = dict(body, dataspace=self.master_space)
             resp = self.admin.request("POST", ADDON_ACCEPT, body)
         if resp.status not in (200, 204):
-            self.rep.info("10", "acceptSuspects refused (the request shape was never seen live)", "HTTP %d %s; body %s" % (resp.status, S.clip(resp.error_text(), 200), {k: v for k, v in body.items()}))
+            self.rep.info("10", "acceptSuspects refused", "HTTP %d %s; body %s" % (resp.status, S.clip(resp.error_text(), 200), {k: v for k, v in body.items()}))
             self.rep.skipped("10", name, "the add-on refused POST manageGroup/acceptSuspects: the merge was not made, the retire gap is not measured")
             return
         self.dist_merged = True
@@ -616,7 +616,7 @@ class DistributionSteps(object):
                 accepted = url
                 break
         if accepted is None:
-            self.rep.info("10", "unmerge refused by the add-on's REST (route never seen live before lot S4)", " | ".join(attempts))
+            self.rep.info("10", "unmerge refused by the add-on's REST", " | ".join(attempts))
             self.rep.skipped("10", name, "the add-on refused DELETE mergingProcesses for golden record %s (%d attempt(s), listed above): the unmerge was not made, the retire path is not measured" % (golden, len(attempts)))
             return
         self.dist_unmerged = True

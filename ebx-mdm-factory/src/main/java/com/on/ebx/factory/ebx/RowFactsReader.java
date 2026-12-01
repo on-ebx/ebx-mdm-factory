@@ -18,7 +18,7 @@ import com.orchestranetworks.service.Session;
 
 /**
  * B2B test (2026-10-23, docs/TARGET-MAPPING.md sec 23): the EBX half of {@link RowFacts}. For each landing table of the staging proposal it reads the text columns in ONE
- * streaming pass ({@code createRequestResult}, CLAUDE.md sec 15: read each table once), bounded by the volume guard the fill rates use ({@code quality.ScanGuard}) and by
+ * streaming pass ({@code createRequestResult}: read each table once), bounded by the volume guard the fill rates use ({@code quality.ScanGuard}) and by
  * {@link RowFacts#ROW_CAP} rows kept, measures them and, once every table is read, compares each column with the keys of the other sources ({@link RowFacts#crossTable}).
  * The figures are written onto the columns the prompt renders ({@link StagingRules.LandingColumnInfo#rowFacts}); nothing else leaves this class, nothing is logged.
  * <p>

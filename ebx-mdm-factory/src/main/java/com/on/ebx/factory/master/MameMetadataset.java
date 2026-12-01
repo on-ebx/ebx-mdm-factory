@@ -1,8 +1,7 @@
 package com.on.ebx.factory.master;
 
 /**
- * The Match and Merge add-on's own metadataset naming convention - MEASURED LIVE 2026-09-22 (coordinator,
- * instance 6.3.0-dev, add-on MAME 6.3.0-DEV, `docs/RECORD-LINEAGE.md` "The metadataset naming convention -
+ * The Match and Merge add-on's own metadataset naming convention (`docs/RECORD-LINEAGE.md` "The metadataset naming convention -
  * fixed, not just flagged"): one metadataset per business TABLE, named
  * {@code <masterDatasetName>_<tableLastStep>_MDS}, in the SAME dataspace as the master dataset - e.g. dataspace
  * {@code Companies_Master}, dataset {@code Master}, table {@code /root/Company} -&gt; metadataset

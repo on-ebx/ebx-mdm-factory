@@ -45,7 +45,7 @@ public final class WizardSnapshot
 	 */
 	public boolean landingGapIsKnown;
 	/**
-	 * Audit F-32 (2026-10-06): every review line of the project as {@code ProposalReviews.lines} answered while the snapshot was read (null when the
+	 * 2026-10-06: every review line of the project as {@code ProposalReviews.lines} answered while the snapshot was read (null when the
 	 * snapshot did not read them - not a GREENFIELD project, or none read yet), and the locale it was read with. The snapshot already needs them to
 	 * group the inline proposals; the wizard's step 6 plan cards need the same lines, so they are kept (a {@link ReviewLine} is immutable) instead of
 	 * being read a second time in the same render. Never rendered.
@@ -57,12 +57,12 @@ public final class WizardSnapshot
 	 * ({@code MAPPING}/{@code MAPPING_STEP}/{@code QUALITY}/{@code SCRIPT_CONSTRAINT}/{@code MATCH}) - step
 	 * 4's one-line header ("N proposal(s) waiting for review: ..."). Inline-reviews lot (2026-09-23): every
 	 * nature but {@code MATCH} is now ALSO rendered in place, decidable, right under its entity - this count
-	 * is the header only, never a substitute for the pointer-to-Proposal-review block it replaced (the product owner:
-	 * "l'acces aux reviews devrait se faire dans l'ecran, sans avoir a le quitter").
+	 * is the header only, never a substitute for the pointer-to-Proposal-review block it replaced (the
+	 * reviews are reached in the screen, without leaving it).
 	 */
 	public final java.util.Map<String, Integer> proposedCounts = new java.util.LinkedHashMap<String, Integer>();
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test): the same natures as {@link #proposedCounts}
+	 * Bug fix (2026-09-25): the same natures as {@link #proposedCounts}
 	 * ({@code MAPPING}/{@code MAPPING_STEP}/{@code QUALITY}/{@code SCRIPT_CONSTRAINT}), but counting every row
 	 * NOT {@code REJECTED} (so {@code PROPOSED}/{@code ACCEPTED}/{@code APPLIED} all count) rather than
 	 * {@code PROPOSED} only - "what this proposal run produced", for the "Proposal ready for review" summary
@@ -77,17 +77,17 @@ public final class WizardSnapshot
 	/** Whether the session driving the wizard is an administrator: gates the long-running/agent-account actions (landing generate/flows/load, staging LLM pass), same rule as {@code FactoryResource}. */
 	public boolean administrator;
 	/**
-	 * Audit F-02: whether the session holds the MDM Factory right DESIGN (administrators included) - gates the design and run
+	 * whether the session holds the MDM Factory right DESIGN (administrators included) - gates the design and run
 	 * actions and the language-model passes the wizard offers ({@link WizardRules#actionGates}); {@link #administrator} keeps
 	 * gating what stays with the EBX administrator (resets, the arming override).
 	 */
 	public boolean designer;
-	/** Audit F-02: the session's widest Factory right (null = none), for the read-only rendering of the wizard. */
+	/** the session's widest Factory right (null = none), for the read-only rendering of the wizard. */
 	public com.on.ebx.factory.core.FactoryRight right;
 	/** False when the data catalog module is not installed: step 2 says so instead of silently listing nothing. */
 	public boolean catalogAvailable = true;
 	/**
-	 * Audit F-02 (catalog reads): true when something the wizard reads in the data catalog (sources, tables, columns,
+	 * catalog reads: true when something the wizard reads in the data catalog (sources, tables, columns,
 	 * deduced tables, data product) exists there but the person's catalog right hides it: steps 2 and 3 then say so,
 	 * instead of showing an empty list that reads as "nothing found".
 	 */
@@ -242,7 +242,7 @@ public final class WizardSnapshot
 		public String masterDataspace = "";
 		public String masterDataset = "";
 		/**
-		 * Live bug fix (2026-09-25, PersVol2 volume test): {@code ebx.LlmDataPolicy.Level} effective for this
+		 * Bug fix (2026-09-25): {@code ebx.LlmDataPolicy.Level} effective for this
 		 * project ({@code NONE}/{@code SHAPES_ONLY}/{@code SAMPLE_VALUES} - the more restrictive of the
 		 * instance's own maximum and this project's own {@code llmValueSharing} choice), so steps 4 and 6 can
 		 * say truthfully what actually leaves this instance instead of a fixed "never row values" sentence -
@@ -296,17 +296,17 @@ public final class WizardSnapshot
 		public String catalogSourceId = "";
 		public String catalogSourceLabel = "";
 		/**
-		 * Sources-landing live fix (2026-09-24, project A / PERSONNES_SALESFORCE + PERSONNES_SAP_SAMPLE):
+		 * Sources-landing fix (2026-09-24):
 		 * the connector's OWN {@code type} (e.g. {@code sample-file}) - the Review screen's "kind" chip.
 		 * Used to read {@code Source.platform} (a coarse catalog category - CLOUD_STORAGE/DATABASE/OTHER -
-		 * measured live as {@code OTHER} for both sample-file sources above, so the chip always read "Live
+		 * {@code OTHER} for sample-file sources, so the chip always read "Live
 		 * connection"); {@code WizardData#sourceInfo} now reads the connector's own type instead, falling
 		 * back to {@code Source.platform} only when the connector row itself cannot be found. Empty when
 		 * unknown.
 		 */
 		public String platform = "";
 		public String connector = "";
-		/** Same live fix: the connector's OWN {@code label} - a readable fallback for the application title when no catalog source label exists ({@link #catalogSourceId} blank). Empty when unknown. */
+		/** Same fix: the connector's OWN {@code label} - a readable fallback for the application title when no catalog source label exists ({@link #catalogSourceId} blank). Empty when unknown. */
 		public String connectorLabel = "";
 		/** Wizard summary lot (2026-09-24): {@code ProjectSource.landingDataset} - the generated dataset name of this source's own landing zone (dataspace = the project's {@code landingDataspace}), used to build an "Open the tables" link from step 7. Empty until the landing model/dataset have been generated for this source. */
 		public String landingDataset = "";
@@ -409,9 +409,9 @@ public final class WizardSnapshot
 		 * Long-passes-visible lot (2026-09-23): {@code PipelineStep.startedAt} in epoch millis, 0 when unknown
 		 * - only meaningful while {@link #status} is {@code RUNNING} ({@code endedAt} is still null then), so
 		 * {@link com.on.ebx.factory.wizard.WizardPage#renderTrack} can show "running since N min" instead of a
-		 * bare "Running" that looks identical whether it started 10 seconds or 10 minutes ago (the product owner,
-		 * 2026-09-23: clicked "Suggest script constraints" and, seeing nothing after the page re-rendered,
-		 * concluded it proposed nothing - the pass was still genuinely running, 4 minutes in).
+		 * bare "Running" that looks identical whether it started 10 seconds or 10 minutes ago (2026-09-23:
+		 * after a click on "Suggest script constraints", a page re-rendered with nothing on it read as
+		 * "it proposed nothing" - the pass was still genuinely running, 4 minutes in).
 		 */
 		public final long startedAtMillis;
 		/**
@@ -443,7 +443,7 @@ public final class WizardSnapshot
 		public boolean selected = true;
 		public int columnCount;
 		public long sourceRowCount;
-		/** Sources-landing live fix (2026-09-24): whether {@link #sourceRowCount} is a REAL profiled value (the catalog rarely profiles a sample-file source's row count) - false means {@link #sourceRowCount} is just the unset default 0 and must not be shown as "0 rows"; see {@link TableRowCount}. */
+		/** Sources-landing fix (2026-09-24): whether {@link #sourceRowCount} is a REAL profiled value (the catalog rarely profiles a sample-file source's row count) - false means {@link #sourceRowCount} is just the unset default 0 and must not be shown as "0 rows"; see {@link TableRowCount}. */
 		public boolean sourceRowCountKnown;
 		/** Every known source column name of this table, position order - from {@code LandingColumn.sourceColumn} (task: a real column picker for the source key instead of free text). Empty for a table whose columns are not readable for some reason; the key editor falls back to a free-text field in that case. */
 		public final List<String> columnNames = new ArrayList<String>();
@@ -479,7 +479,7 @@ public final class WizardSnapshot
 		public String lastLoadAt = "";
 		public String message = "";
 		/**
-		 * Deduced-scan lot (2026-09-24, read-recipe-contract.md sec 1): {@code Asset.scanOrigin}/{@code
+		 * Deduced-scan lot (2026-09-24): {@code Asset.scanOrigin}/{@code
 		 * scanState}/{@code scanConfidence}/{@code scanRationale}, read live off the asset of {@code LandingTable.catalogAsset}
 		 * ({@code CatalogReader.scanInfo}, itself guarded: the fields may not exist yet on an older catalog).
 		 * {@link #scanOrigin} empty or {@code "OFFICIAL"} = a normally-scanned table, never blocks anything;
@@ -532,8 +532,8 @@ public final class WizardSnapshot
 		 * proposal that concerns this entity or one of its attributes/mappings - read once for the whole
 		 * project ({@code ProposalReviews.lines}, the SAME reader the Proposal review screen itself uses, never
 		 * a second one) and grouped here by {@code WizardData} so step 4 can decide them in place instead of
-		 * pointing at that other screen (the product owner, 2026-09-23: "l'acces aux reviews devrait se faire dans
-		 * l'ecran, sans avoir a le quitter").
+		 * pointing at that other screen (2026-09-23: the reviews are reached in the screen, without
+		 * leaving it).
 		 */
 		public final List<ProposalLineInfo> proposalLines = new ArrayList<ProposalLineInfo>();
 		/**
@@ -546,7 +546,7 @@ public final class WizardSnapshot
 		 */
 		public final List<FeedInfo> feeds = new ArrayList<FeedInfo>();
 		/**
-		 * Staging-still-to-decide lot (2026-09-27, project ret): every {@code CapabilitySuggestion} of nature
+		 * Staging-still-to-decide lot (2026-09-27): every {@code CapabilitySuggestion} of nature
 		 * {@code EXTERNAL_SERVICE} of this entity, whatever its status. Kept apart from {@link #proposalLines}
 		 * on purpose: those lines render in the entity cards with plain Accept/Reject, while a service
 		 * suggestion is advice about a connector a person may not be able to run yet - step 4's "decisions
@@ -656,12 +656,12 @@ public final class WizardSnapshot
 	{
 		public final ReviewLine line;
 		/**
-		 * {@code QualityRule.severity} lot (2026-09-23, coordinator finding on project Personnes): the row's
+		 * {@code QualityRule.severity} lot (2026-09-23): the row's
 		 * CURRENT severity ({@code WARN}/{@code REJECT}/{@code MODEL_CONSTRAINT}) - {@code QUALITY} lines
 		 * only, empty for every other nature. {@code ReviewLine} folds severity into its own proposition text
 		 * only; this is the raw value the wizard's severity control pre-selects, read directly off the
-		 * {@code QualityRule} row - the product owner: "les regles de validation ne devraient pas s'appliquer au
-		 * staging pour ne pas laisser arriver en master des donnees erronees?" - REJECT is the mechanism that
+		 * {@code QualityRule} row - validation rules also apply to staging, so that erroneous data does not
+		 * reach master - REJECT is the mechanism that
 		 * actually stops a row at transfer time (StagingLoader/MasterLoader), so a person must be able to set
 		 * it from where the rule is reviewed, not only read it.
 		 */
@@ -687,7 +687,7 @@ public final class WizardSnapshot
 		/** {@code true} exactly for a {@code SCRIPT_CONSTRAINT} line whose {@code CapabilitySuggestion.zone} is {@code STAGING} - the wizard draws the transfer-policy control only then (a {@code MASTER}-zone constraint has nothing to enforce at transfer, see {@code ebx.MasterLoader}'s own Javadoc); distinct from {@link #transferPolicy} being blank, which can also mean "STAGING but unenforced". */
 		public boolean capabilityStaging = false;
 		/**
-		 * apply-visibility lot (2026-09-23, coordinator finding on project Personnes): {@code CapabilitySuggestion
+		 * apply-visibility lot (2026-09-23): {@code CapabilitySuggestion
 		 * .zone} ({@code STAGING}/{@code MASTER}) - {@code SCRIPT_CONSTRAINT} lines only, empty otherwise. Drives
 		 * both {@link #capabilityStaging} and {@code WizardRules#capabilityApplyGate} (which zone's model must
 		 * exist before Apply can be attempted).
@@ -697,8 +697,7 @@ public final class WizardSnapshot
 		 * apply-visibility lot: {@code CapabilitySuggestion.applyMessage} - non-empty exactly when the LAST apply
 		 * attempt (on an {@code ACCEPTED}, not-yet-{@code APPLIED} row) failed, or (on an {@code APPLIED} row) a
 		 * best-effort step after the apply itself (explanation/measurement) fell short - never rendered before
-		 * this lot ("Pourquoi le bouton Apply des script constraints ne s'enleve jamais ?": id 10-14, zone
-		 * MASTER, stuck ACCEPTED because the master model does not exist yet - the reason was there all along,
+		 * this lot (a row stuck ACCEPTED because the master model does not exist yet: the reason was there all along,
 		 * on the row, just never shown). {@code SCRIPT_CONSTRAINT} lines only, empty otherwise.
 		 */
 		public String applyMessage = "";
@@ -742,7 +741,7 @@ public final class WizardSnapshot
 		public final String entityId;
 		public final java.util.Set<String> natures;
 		/**
-		 * Threshold-left-out lot (2026-09-23, coordinator finding on project Personnes): a person who
+		 * Threshold-left-out lot (2026-09-23): a person who
 		 * genuinely wants to sweep everything of a block, sub-threshold rows included, ticks a checkbox next
 		 * to the card's own buttons rather than raising the shared threshold input (which would also loosen
 		 * the page-wide buttons and every other entity's card). Always {@code false} for the two page-wide
@@ -793,7 +792,7 @@ public final class WizardSnapshot
 		public String rationale = "";
 		public String status = "PROPOSED";
 		/**
-		 * Bulk-mapping-cascade lot (2026-09-23, coordinator finding on project Personnes): every
+		 * Bulk-mapping-cascade lot (2026-09-23): every
 		 * {@code AttributeMapping} row of this attribute - {@code ProjectWizardUserService.bulkStaging} needs
 		 * the real rows (not just a count) to decide each one still {@code PROPOSED} in the same bulk sweep
 		 * {@code ReviewRules}/{@code MappingFollowRule} already promise ("entities first, then their
@@ -808,7 +807,7 @@ public final class WizardSnapshot
 		 * {@code ReviewRules.attributeMappingWarning}'s own text (same rule, same wording as the review
 		 * screen - not re-derived), or empty: this attribute is {@code ACCEPTED}/{@code APPLIED} but every
 		 * mapping that could feed it is {@code REJECTED} - a real field with an accepted decision behind it
-		 * and no data path into it (coordinator finding, project Personnes, 2026-09-23: a bulk reject/re-accept
+		 * and no data path into it (finding, 2026-09-23: a bulk reject/re-accept
 		 * cycle can leave every business attribute exactly in this state although each one reads "Accepted").
 		 */
 		public String mappingWarning = "";
@@ -844,8 +843,7 @@ public final class WizardSnapshot
 		 * Long-passes-visible lot (2026-09-23): the latest {@code MATCHING_RUN} {@code PipelineStep} of this
 		 * entity ({@code scope} = the entity name - {@code MATCHING_RUN} is per-entity, unlike every step in
 		 * {@link WizardSnapshot#projectSteps}), null when it has never run. Read so step 6 can show "running
-		 * since N min" instead of nothing while a run is still in progress (coordinator finding, project
-		 * Personnes: a long-running pass with no visible progress read as "did nothing").
+		 * since N min" instead of nothing while a run is still in progress (a long-running pass with no visible progress read as "did nothing").
 		 */
 		public PipelineStepInfo runStep;
 	}

@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * The pure decisions behind the landing -&gt; staging transfer's incremental mode (PLAN.md, "Workflow de
- * transfert" / the product owner's 2026-09-23 brief, "the landing -&gt; staging transfer INCREMENTAL"): which landing
+ * transfert" / 2026-09-23 brief, "the landing -&gt; staging transfer INCREMENTAL"): which landing
  * rows a run of scope {@code new} even reads ({@link #landingPredicate}), and whether one already-read row's
  * transformed content actually needs to be (re)written to its staging row ({@link #shouldWrite}). No EBX
  * class here - {@code ebx.StagingLoader} is the only caller that reads the live schema/data and hands the
@@ -37,8 +37,8 @@ public final class IncrementalTransfer
 	 * defensive fallback, never actually expected once every landing row has gone through the {@code ALWAYS}
 	 * rule at least once - a null/empty {@code _status} (a row landed before this change, or the technical
 	 * field left unset for any other reason). {@code osd:is-null}, not {@code ./_status=''}: EBX stores an
-	 * empty string as null (CLAUDE.md sec 9, "An XPath predicate `./field=''` never matches a record whose
-	 * field is empty"), so only the null check actually reaches a blank status. Verified live, 2026-09-23,
+	 * empty string as null (an XPath predicate `./field=''` never matches a record whose
+	 * field is empty), so only the null check actually reaches a blank status. Verified live, 2026-09-23,
 	 * against {@code Companies_Landing/ERP//root/SUPPLIER} via the {@code data-access} MCP server's {@code
 	 * get_xpath_syntax}/{@code count_records_by_xpath}: the predicate executes with no error (0 matches on
 	 * that table today - every row there is already {@code STAGED} from before this change).
@@ -115,14 +115,12 @@ public final class IncrementalTransfer
 	}
 
 	/**
-	 * 2026-09-23 bug fix, found live (coordinator, workflow instance 564, project {@code Companies}): a
+	 * 2026-09-23 bug fix, found live (workflow instance 564, project {@code Companies}): a
 	 * landing table fed into MORE THAN ONE staging entity (e.g. {@code Companies}' ERP {@code SUPPLIER}
 	 * table feeding both the {@code Supplier} entity AND, through a canonical/member relationship, {@code
 	 * Company}) must not have its rows marked {@code STAGED} by the FIRST entity's feed that touches
 	 * them - every LATER entity's feed reading the SAME landing table under scope {@code new} (predicate
-	 * {@code ./_status='NEW'}) would then find nothing left to read. Measured live: {@code Supplier} read
-	 * 55/unchanged 55, {@code Account} read 52/unchanged 52, {@code Contact} read 89/unchanged 89 - each
-	 * correct - but {@code Company} (fed by the SAME {@code SUPPLIER}/{@code ACCOUNT} landing tables as
+	 * {@code ./_status='NEW'}) would then find nothing left to read. Each entity's feed read its own rows correctly, but {@code Company} (fed by the SAME {@code SUPPLIER}/{@code ACCOUNT} landing tables as
 	 * {@code Supplier}/{@code Account}) read 0, where a scope-{@code all} run on the same data reads 107
 	 * (55 + 52). {@code ebx.StagingLoader} no longer writes a landing row's status back per batch, per
 	 * feed - every feed's decision for every row it touched is accumulated for the WHOLE run (across every

@@ -16,7 +16,7 @@ import com.orchestranetworks.service.Session;
 
 /**
  * Point lookup of ONE Match and Merge GROUP's own confirmed matches and pending suspects, through the
- * add-on's public Java API - facts measured live 2026-09-22 (instance 6.3.0-dev, add-on MAME 6.3.0-DEV),
+ * add-on's public Java API - facts read with
  * `javap` against `ebx-addons.jar` (the same server project `ebx.MameMatchingApi`/`ebx.MameRecordState`
  * already compile against - no classpath change needed here either):
  * <pre>
@@ -45,8 +45,7 @@ import com.orchestranetworks.service.Session;
  * `rejectSuspects`) are documented, not called - see {@code docs/RECORD-LINEAGE.md} "Confirming a
  * suspect" for the call sequence a later lot would use.
  * <p>
- * <b>Same {@code LinkageError} seam as the sibling {@code ebx.MameRecordState}</b> (read in full before
- * writing this class, per the task brief): only {@link AddonMameGroups} references {@code
+ * <b>Same {@code LinkageError} seam as the sibling {@code ebx.MameRecordState}</b>: only {@link AddonMameGroups} references {@code
  * com.orchestranetworks.addon.mame.*} types; {@link Holder#resolve} constructs it eagerly (forcing
  * classloading right there, not on the first real lookup) and falls back to a no-op implementation -
  * every group {@link Result#addonPresent} false - on {@link LinkageError}, so a server without {@code
@@ -58,8 +57,8 @@ import com.orchestranetworks.service.Session;
  * <b>Bounded, never a full scan of a possibly-huge group</b>: {@link #CAP} (50) records read per list
  * (matched and suspects each capped independently), with a {@code truncated} flag on {@link Result} set
  * the moment one more item than the cap is seen - the group could genuinely be larger (a real data-quality
- * cluster), but this screen only ever needs a representative sample, matching the task brief's own "cap at
- * 50 records each with a truncated flag".
+ * cluster), but this screen only ever needs a representative sample: a cap at
+ * 50 records each with a truncated flag.
  * <p>
  * <b>Every failure degrades to a {@link Result} field, never an exception reaching {@code
  * ebx.RecordLineageReader}</b>: {@code NotFoundException} (the add-on's own checked exception for "no such

@@ -149,7 +149,7 @@ public final class MatchingPolicyTranslatorTest
 			"NOT_MATCHED".equals(root.path("falseNode").path("name").asText()) && root.path("falseNode").path("function").isNull());
 	}
 
-	/** CLAUDE.md sec 8: mode alone never gates auto-merge - only the leaf name does. autoMerge=false (the schema default) must force every outcome to SUSPECTED. */
+	/** Match and Merge: mode alone never gates auto-merge - only the leaf name does. autoMerge=false (the schema default) must force every outcome to SUSPECTED. */
 	private static void autoMergeFalse_exactTierForcedToSuspected()
 	{
 		final MatchPlanRules.EntityInfo entity = new MatchPlanRules.EntityInfo("LegalEntity",
@@ -190,8 +190,8 @@ public final class MatchingPolicyTranslatorTest
 	}
 
 	/**
-	 * Coordinator follow-up, 2026-09-22 (after `feature/lineage-suspect-decision`'s own "decide on a suspect"
-	 * lot): measured live the SAME day that a policy this factory writes carried `"useForManualMerge":false`
+	 * Follow-up, 2026-09-22 (after `feature/lineage-suspect-decision`'s own "decide on a suspect"
+	 * lot): the SAME day a policy this factory writes carried `"useForManualMerge":false`
 	 * on `/root/Company` - which makes `MergeOperations.mergeGroup` (the call the Record lineage screen's own
 	 * accept action makes) refuse on every instance, since that call is documented to require a policy with
 	 * `Used for manual merge` set to true (`.../service/merge/MergeOperations.html`, quoted in
@@ -213,7 +213,7 @@ public final class MatchingPolicyTranslatorTest
 		final MatchPlanRules.EntityInfo entity = new MatchPlanRules.EntityInfo("Company", Collections.singletonList(new MatchPlanRules.AttributeInfo("siren", "STRING", null, "SIREN")));
 		final JsonNode requirements = MatchingPolicyTranslatorTest.parse(MatchPlanRules.propose(Collections.singletonList(entity)).get(0).requirementsJson);
 		final ObjectNode mergePolicy = MatchingPolicyTranslator.buildMergePolicy("Company", requirements, Collections.<String> emptyList(), Collections.<String> emptyList());
-		MatchingPolicyTranslatorTest.check("no relatedTables key at all (CLAUDE.md sec 8: generate_merge_policy adds them itself)", !mergePolicy.has("relatedTables"));
+		MatchingPolicyTranslatorTest.check("no relatedTables key at all (generate_merge_policy adds them itself)", !mergePolicy.has("relatedTables"));
 	}
 
 	/** The gap this lot fixes (class Javadoc "the gap"): every technical field gets an explicit rule, never left to the trusted-source/longest default. */
@@ -368,7 +368,7 @@ public final class MatchingPolicyTranslatorTest
 			"most frequent".equals(MatchingPolicyTranslatorTest.survivorChain(mergePolicy, "/city").get(0).path("function").asText()));
 	}
 
-	/** Task brief's own contract: technical survivors ALWAYS win over an LLM rule on the same field - the business rule is silently dropped, never a second rule for the same path. */
+	/** Contract: technical survivors ALWAYS win over an LLM rule on the same field - the business rule is silently dropped, never a second rule for the same path. */
 	private static void mergePolicy_businessSurvivorRuleDroppedWhenCollidesWithTechnical()
 	{
 		final ObjectNode requirements = MatchingPolicyTranslatorTest.requirementsWithOneSurvivorshipField("sourceSystem", "longest", null);
@@ -426,7 +426,7 @@ public final class MatchingPolicyTranslatorTest
 			"max".equals(MatchingPolicyTranslatorTest.survivorChain(mergePolicy, "/_receivedAt").get(0).path("function").asText()));
 	}
 
-	/** Task brief's own precedence: a *Valid field's longest-only rule wins over an LLM business rule proposed for the SAME field - the business rule is silently dropped, exactly like a collision with a technical field. */
+	/** Precedence: a *Valid field's longest-only rule wins over an LLM business rule proposed for the SAME field - the business rule is silently dropped, exactly like a collision with a technical field. */
 	private static void mergePolicy_validValueSurvivorWinsOverBusinessRuleOnSameField()
 	{
 		final ObjectNode requirements = MatchingPolicyTranslatorTest.requirementsWithOneSurvivorshipField("vatNoValid", "most frequent", null);
@@ -1030,7 +1030,7 @@ public final class MatchingPolicyTranslatorTest
 		final DecisionTreePlan.Node n2 = new DecisionTreePlan.Node("N2", DecisionTreePlan.FUNCTION_ALL_FIELDS);
 		final DecisionTreePlan.FieldRef n2Country = new DecisionTreePlan.FieldRef("country", "ebx-addon-mame@exact");
 		n2Country.oneNull = "DO_NOTHING";
-		// lot R14 (2026-09-28, CLAUDE.md &sect;15 "single-field ALL_FIELDS null exemption too broad"): this fixture
+		// lot R14 (2026-09-28, "single-field ALL_FIELDS null exemption too broad"): this fixture
 		// is a single-field ALL_FIELDS node whose onTrue is SUSPECTED - exactly the shape
 		// IDENTITY_COUNT_FIELD_ONE_NULL_MUST_NOT_MATCH now refuses DO_NOTHING on, unless marked referenceRole. This
 		// test is about the TRANSLATOR keeping per-node null handling separate (not about that counting rule), so
@@ -1174,7 +1174,7 @@ public final class MatchingPolicyTranslatorTest
 	 * SUSPECTED (autoMerge=false) no longer collides with anything: {@code SUSPECTED != NOT_MATCHED}, so the node
 	 * survives the collapse pass untouched. {@link MatchingPolicyTranslator} itself knows nothing about REFERENCE
 	 * roles or confirmation nodes - this test uses the same generic field names as the rest of this file (a plain
-	 * two-level identity/confirmation SHAPE, not a role-specific one), matching the coordinator's own note that the
+	 * two-level identity/confirmation SHAPE, not a role-specific one): the
 	 * fix is generic, not confirmation-node-specific.
 	 */
 	private static void collapse_confirmationNodeShapeNotCollapsed_onFalseIsNotMatched()

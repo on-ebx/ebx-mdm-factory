@@ -19,7 +19,7 @@ import java.util.List;
  * unsent burst, the target never needs to hear about it at all.</li>
  * <li>{@code MODIFY} (record already known to be live) then {@code MODIFY} stays {@code MODIFY}.</li>
  * <li>{@code MODIFY} then {@code DELETE} nets to {@code DELETE}.</li>
- * <li>{@code RETIRE} is terminal (a merge or an unmerge-delete, CLAUDE.md sec 8): once it appears, it wins
+ * <li>{@code RETIRE} is terminal (a merge or an unmerge-delete): once it appears, it wins
  * over everything that came before it in the same burst.</li>
  * <li>{@code DELETE} followed by another change (a key reused after a hard delete - not expected in normal
  * operation, since a real EBX record delete removes the row a later create would reuse) restarts the state
@@ -58,7 +58,7 @@ public final class EventCoalescer
 	public static final String NONE = "NONE";
 
 	/**
-	 * Round 6 (2026-09-26, task brief - DistribTest live incident, rows 6/7): the representative event's own
+	 * Round 6 (2026-09-26, DistribTest live incident, rows 6/7): the representative event's own
 	 * eventual fate, as {@code ebx.DistributionDispatcher} learns it after actually attempting the send - what
 	 * {@link #supersededMessage} needs to decide the history line (if any) for every id folded into that
 	 * representative, whether by {@link #coalesce}'s same-pass netting or by {@link #idsSupersededBySend}'s
@@ -163,7 +163,7 @@ public final class EventCoalescer
 	}
 
 	/**
-	 * Round 5 (2026-09-26, task brief item 2, DistribTest live incident): {@link #coalesce} only nets events
+	 * Round 5 (2026-09-26, DistribTest live incident): {@link #coalesce} only nets events
 	 * gathered into the SAME drain-pass group - it never sees a row the dispatcher excluded from that pass
 	 * because it is still in retry backoff ({@code nextAttemptAt} in the future). Live symptom: outbox row 4
 	 * (attempt 7, backed off ~30 minutes) and row 5 (a fresh event for the same record) were both PENDING; row
@@ -221,11 +221,11 @@ public final class EventCoalescer
 	}
 
 	/**
-	 * Round 6 (2026-09-26, task brief): the ONE rule that decides the SKIPPED history message (if any) for an
+	 * Round 6 (2026-09-26): the ONE rule that decides the SKIPPED history message (if any) for an
 	 * id folded away into {@code pRepresentativeId} - the id of the event actually attempted, whether by
 	 * {@link #coalesce}'s own same-pass netting ({@code idsToSkip()}) or by {@link #idsSupersededBySend}'s
 	 * cross-pass check. Both call sites in {@code ebx.DistributionDispatcher} go through this single method
-	 * (task brief: "prefer one code path for both cases"), so the wording and the retry-safety rule below can
+	 * (one code path for both cases), so the wording and the retry-safety rule below can
 	 * never drift apart between them.
 	 * <p>
 	 * This is also the fix for the round-6 bug itself: the previous code deleted a folded id's outbox row

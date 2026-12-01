@@ -12,7 +12,7 @@ import com.orchestranetworks.workflow.WorkflowEngine;
  * ({@code tools/workflow/MdmFactoryAgentEscalation.json}) per run that left decisions to review. Its user task is offered to the agent's OWNER PROFILE by
  * {@code workflow.AgentEscalationUserTask} (the profile is a value of the data context, which a static model cannot name); when the task is accepted or
  * rejected, {@code workflow.AgentDecisionTaskBean} decides the run's {@code AgentProposal} lines. Launched through {@link WorkflowLaunches} (the workflow
- * engine's class loader around {@code launchProcess}, CLAUDE.md &sect;10). Public API only.
+ * engine's class loader around {@code launchProcess}). Public API only.
  */
 public final class AgentEscalations
 {

@@ -12,10 +12,10 @@ import com.on.ebx.factory.lineage.RecordLineagePage.ProjectOption;
 /**
  * JUnit-free, like {@code RecordLineagePageTest}: exercises the CONTRACT between {@link RecordLineagePage#render}
  * (the plain HTML) and {@link AbstractRecordLineageUserService#pageJs} (the delegate script that fills the
- * hidden fields and clicks the one real submit button, CLAUDE.md &sect;9) - without any EBX type, since
+ * hidden fields and clicks the one real submit button) - without any EBX type, since
  * {@code pageJs()} is a static method returning a plain {@code String} and {@code render} is pure. {@code
  * pageJs} moved from {@code RecordLineageUserService} into the shared {@code AbstractRecordLineageUserService}
- * (coordinator review, 2026-09-22, "Record lineage" record-level action lot, merged after this test was
+ * (2026-09-22, "Record lineage" record-level action lot, merged after this test was
  * written) - package-private, so this test (same package) still reaches it directly.
  * <p>
  * <b>What this guards against (fix/lineage-load-button, 2026-09-22)</b>: the Load button

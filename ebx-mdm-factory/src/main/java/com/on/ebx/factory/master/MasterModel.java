@@ -22,7 +22,7 @@ import com.on.ebx.factory.staging.TechnicalKeyRule;
  * already produces for staging - but keyed, filled and constrained differently, because a master table holds
  * both source records AND golden records the Match and Merge add-on creates, in the same table
  * (`docs/MASTER-ZONE.md` §1: {@code RecordMetadata.functionalId}/{@code goldenId} both target the business
- * table itself; confirmed live on the real {@code Companies} table, §1.2/§2.1).
+ * table itself, §1.2/§2.1).
  * <p>
  * <b>Which entities are promoted</b>: an entity this class is HANDED (already ACCEPTED-or-{@code APPLIED},
  * and already staged - {@link #build} takes exactly the staging-eligible entities, the same input shape
@@ -32,17 +32,17 @@ import com.on.ebx.factory.staging.TechnicalKeyRule;
  * {@code Account} - they stay staging-only, still the natural place to inspect "what did the ERP/CRM side
  * originally say" (`docs/MASTER-ZONE.md` §2.4). This is computed here from {@link EntityInfo#memberEntities}
  * alone, unconditionally - not from {@code StagingEntity.targetTable} (a field this generator never reads or
- * writes; §2.4's own recommendation to use it was not followed literally, because the coordinator's brief for
+ * writes; §2.4's own recommendation to use it was not followed literally, because the brief for
  * this class states the membership rule directly in terms of {@code memberEntities}).
  * <p>
  * <b>Primary key: a plain auto-increment {@code id}, never {@code sourceSystem}+{@code sourceId}.</b> A
  * golden record the add-on creates by merging several source records has no single source system of its own;
  * the real {@code Companies} table's own key ({@code Identification/Id}, {@code type: "int"},
  * {@code autoIncrement: true}, sole primary key) is the add-on's own expectation for a table it manages -
- * read live, 2026-09-20, {@code describe_table} on {@code Companies}/{@code Companies}#/root/Companies:
+ * {@code describe_table} on {@code Companies}/{@code Companies}#/root/Companies:
  * <i>{@code {"name":"Id","type":"int","autoIncrement":true,...}}</i>, {@code primaryKeyFields: ["Identification/Id"]}.
  * {@code build_data_model}'s own tree does NOT lower {@code autoIncrement} (its own description lists it under
- * "NOT built from the tree - use apply_data_model_patch"; confirmed live the same day: {@code data_model_schema}'s
+ * "NOT built from the tree - use apply_data_model_patch": {@code data_model_schema}'s
  * {@code settableFacets} carries {@code autoIncrementStart}/{@code autoIncrementStep} as ordinary
  * {@code set_element_property} tokens, nothing else) - so {@code id} is declared as a plain {@code int} field
  * in {@link Result#tree}'s {@code primaryKey} array (build_data_model sets {@code minOccurs=1} on a
@@ -60,24 +60,22 @@ import com.on.ebx.factory.staging.TechnicalKeyRule;
  * already). <b>No {@code uniqueConstraints} facet is emitted for the pair</b>, even though
  * {@code data_model_schema}'s {@code settableFacets} documents the token as available on a table
  * ({@code "comma-separated field names forming the tuple; ADDITIVE ... TABLES ONLY"}, read live 2026-09-20):
- * its null-tolerance (whether several rows that are BOTH empty - every golden the add-on creates - would
- * collide on it) could only be confirmed by a real write, forbidden in this lot's read-only session (CLAUDE.md
- * §8/§13: verify before trusting, do not guess). Left unset on purpose; uniqueness of a SOURCE row is instead
+ * several rows that are BOTH empty - every golden the add-on creates - could collide on it. Left unset on purpose; uniqueness of a SOURCE row is instead
  * enforced the same way {@code StagingLoader} already enforces staging's own primary key: by
  * {@code ebx.MasterLoader} looking the record up through {@code Xref} before deciding insert vs. update,
- * never by scanning the table or trusting a DB-level constraint that was never verified.
+ * never by scanning the table or relying on a DB-level constraint.
  * <p>
  * <b>Business attributes: same types/lengths as staging, but NEVER mandatory.</b> A promoted attribute's own
  * {@code maxLength} is preserved (a {@code set_element_property} op, exactly like {@link StagingModel}'s),
  * but {@code mandatory} is never lowered here, regardless of what the staging attribute itself carries -
  * `docs/MASTER-ZONE.md`'s own study (§3.1) and this class's brief agree on why: a golden record the add-on
  * auto-creates by merging several source rows may end up with no value at all for a field only SOME of its
- * contributing sources ever filled in, and EBX's mandatory constraint is BLOCKING at save time (the knowledge
- * base's own "blocking vs. non-blocking" rule, CLAUDE.md §2) - a mandatory business field would then refuse
+ * contributing sources ever filled in, and EBX's mandatory constraint is BLOCKING at save time (the
+ * "blocking vs. non-blocking" rule) - a mandatory business field would then refuse
  * the very merge the add-on exists to perform. The only fields this class ever needs to be non-nullable are
  * the primary key ({@code id}, {@code minOccurs=1} from being listed in {@code primaryKey}) and whatever the
  * add-on's OWN activation later adds to its OWN metadata table ({@code RecordMetadata.functionalId}/
- * {@code autoCreated}, both mandatory there - read live, 2026-09-20, {@code describe_table} on
+ * {@code autoCreated}, both mandatory there - {@code describe_table} on
  * {@code Companies_Companies_MDS}/root/RecordMetadata, dataspace and dataset both named {@code Companies} on
  * that project) - neither of which this class builds; that happens inside {@code activate_matching} itself, a
  * later lot (`docs/MASTER-ZONE.md` lot 4), never called here. <b>That example name is not the general rule</b>:
@@ -114,7 +112,7 @@ import com.on.ebx.factory.staging.TechnicalKeyRule;
  * ({@link MasterFieldNameRule}, 2026-09-23, `docs/MASTER-ZONE.md` &sect;13): the table's own {@code id} primary
  * key, the {@code sourceSystem}/{@code sourceId} pass-throughs and {@code _loadId}/{@code _receivedAt} are
  * compared case-insensitively against every accepted business attribute - a Salesforce {@code Id} attribute
- * (the live case, project {@code ScratchMatch}) becomes the master field {@code Id_src}, the
+ * becomes the master field {@code Id_src}, the
  * {@link FieldInfo} keeps both names so the transfer plan and loader follow, and a {@link Result#notes} line
  * says so. Without it, {@code build_data_model}'s dry run refuses the whole model
  * ({@code SubTypeAlreadyExistsException ... AspectKey[id]}) and {@code master/generate} answers 409.
@@ -264,7 +262,7 @@ public final class MasterModel
 		 * ({@code stoppedOnError: true}) and leaving every LATER op (ops 15-27, the rest of the Company table's own
 		 * facets, autoIncrement included) unapplied - `docs/MASTER-ZONE.md` &sect;10. {@code set_element_property}'s
 		 * allowed-property list is FIELD-level only; a table's default label has its own dedicated operation,
-		 * {@code set_default_label} (verified live the same day, {@code list_operations(name="set_default_label")}:
+		 * {@code set_default_label} ({@code list_operations(name="set_default_label")}:
 		 * category {@code element}, behavior {@code ADDITIVE_RETRYABLE}, args {@code element_path} (the table's
 		 * {@code /root/<Table>} path) + {@code label} (the template) - runs through {@code execute_operation}, not
 		 * {@code apply_data_model_patch}. So this map carries plain data (table path -&gt; label template) for
@@ -320,7 +318,7 @@ public final class MasterModel
 		 * that needs to know "does an attribute referencing {@code pReferenceEntity} reach a real master
 		 * entity, and which one" (a child-entity check, a foreign key, anything) must call this rather than
 		 * re-deriving it from {@link #builtEntities}/{@code StagingEntity.memberEntities} a second time (found
-		 * the hard way, coordinator review 2026-09-21: {@code ebx.MatchPlanLlmSuggester}'s own copy of this
+		 * the hard way, review 2026-09-21: {@code ebx.MatchPlanLlmSuggester}'s own copy of this
 		 * rule only ever checked "is {@code pReferenceEntity} directly promoted", so a reference to a MEMBER
 		 * entity - e.g. {@code Contact.accountId -> Account}, where {@code Account} is a member of the
 		 * canonical {@code Company} - resolved to nothing, and {@code Contact} was wrongly offered as an
@@ -353,8 +351,8 @@ public final class MasterModel
 		 * #orderParentsBeforeChildren} already excludes it from the dependency graph for the same reason.
 		 * <p>
 		 * Used by {@code ebx.MatchingConfigurator}/{@code master.RelatedTableAlignment} to decide which of a
-		 * merge policy's own {@code relatedTables[]} entries (the add-on's own inverse-FK auto-additions,
-		 * CLAUDE.md &sect;8) is aligned to {@code RelatedTableAlignment.WANTED} on a merge - never used to add or remove an entry,
+		 * merge policy's own {@code relatedTables[]} entries (the add-on's own inverse-FK auto-additions)
+		 * is aligned to {@code RelatedTableAlignment.WANTED} on a merge - never used to add or remove an entry,
 		 * only to pick which ALREADY-PRESENT one qualifies.
 		 */
 		public Set<String> childTablePaths(final String pEntityName)
@@ -467,7 +465,7 @@ public final class MasterModel
 		// this list (ebx.MatchPlanSuggester/ebx.MatchPlanLlmSuggester building their own entity lists in this same
 		// order, ebx.MatchingConfigurator.configure/run iterating `masterModel.builtEntities` directly) now needs that
 		// guarantee, since a child's own MatchPlan proposal/configuration/run may want its parent's to exist first.
-		// This was previously "safe by luck" on the one real demo project (Company happened to be read before
+		// This was previously "safe by luck" (Company happened to be read before
 		// Contact) - fixed here, once, for every caller, rather than in each of them separately.
 		final List<String> ordered = MasterModel.orderParentsBeforeChildren(builtEntities, foreignKeys);
 
@@ -583,7 +581,7 @@ public final class MasterModel
 		// the Ref field below), exactly as StagingModel.buildTable itself never renames a plain field. A BUSINESS
 		// attribute's field name goes through MasterFieldNameRule instead (2026-09-23, docs/MASTER-ZONE.md §13):
 		// unchanged unless it collides, case-insensitively, with one of the fields this table carries on its own
-		// (id, sourceSystem, sourceId, _loadId, _receivedAt) - the live case was a Salesforce "Id" attribute
+		// (id, sourceSystem, sourceId, _loadId, _receivedAt) - e.g. a Salesforce "Id" attribute
 		// against the id primary key declared a few lines above, which EBX refused at build_data_model's dry run
 		// (SubTypeAlreadyExistsException ... AspectKey[id]); such an attribute is promoted as "<name>_src" and the
 		// FieldInfo below carries both names, so ebx.MasterTransferPlan/ebx.MasterLoader follow the rename with no

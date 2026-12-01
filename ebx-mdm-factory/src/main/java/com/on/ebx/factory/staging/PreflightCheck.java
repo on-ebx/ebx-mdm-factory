@@ -12,7 +12,7 @@ import com.on.ebx.factory.quality.Detectors;
 /**
  * Staging preflight lot H1 (2026-10-17): replays ONE accepted link on the landing values the way the loader runs it, BEFORE any row is written, and says what the build would do
  * to those rows. The verifications of lots D and E ({@link TransformVerifier}, {@link StepChainCheck}) run when a proposal is made; a link a person accepted or edited afterwards,
- * or landing data that changed since, was never checked again (measured on TiersB2CRetestLanding: one accepted {@code isodate()} link on a {@code dd/MM/yyyy} column cost 140 refused rows).
+ * or landing data that changed since, was never checked again (an accepted {@code isodate()} link on a {@code dd/MM/yyyy} column refuses rows at the load).
  * <p>
  * <b>The replay</b> is the loader's: the ACCEPTED cleaning steps in position order ({@link CleaningSteps#applyPipeline}), then the mapping's chain through the injected {@link
  * TransformVerifier.Evaluator} (in production {@code Transformations.apply} of the Connectors engine, the code the load runs), then the checks EBX makes at the write: a typed
@@ -234,8 +234,8 @@ public final class PreflightCheck
 
 	/**
 	 * Lot M7 (2026-10-18): the finding of an ACCEPTED entity that no accepted mapping feeds - a WARNING ({@link PreflightFinding#NO_FEED}), never blocking: the
-	 * build goes on, its table stays empty, the load says so on the row. Measured on E2EMASTER20261017235630 ({@code ContactEmail}: accepted in bulk with four
-	 * attributes and no mapping, the preflight reported nothing, the load wrote 0 rows without a word). Pure.
+	 * build goes on, its table stays empty, the load says so on the row. For example an entity accepted in bulk with four
+	 * attributes and no mapping: the load wrote 0 rows without a word. Pure.
 	 */
 	public static PreflightFinding noFeed(final String pEntityName)
 	{
@@ -316,8 +316,8 @@ public final class PreflightCheck
 	}
 
 	/**
-	 * Lot M15 (2026-10-18): the warnings "{@code Client.mobile}: fed by ECOM and LOYALTY, not by STORES although {@code STORES.TELEPHONE} is filled (234 of 234)". Measured
-	 * on E2EMASTER20261018090711: the language-model pass mapped the phone column of the STORES source only to a superseded per-source entity; {@code Client.mobile} stayed
+	 * Lot M15 (2026-10-18): the warnings "{@code Client.mobile}: fed by ECOM and LOYALTY, not by STORES although {@code STORES.TELEPHONE} is filled (234 of 234)". Example:
+	 * the language-model pass mapped the phone column of the STORES source only to a superseded per-source entity; {@code Client.mobile} stayed
 	 * empty for all 234 STORES rows, no check said so. The rule is structural, no name is read: an attribute whose every link, in at least one source, reads phone-like
 	 * values (the measured profile) is "fed by" those sources; a source that feeds the same entity without feeding that attribute and holds a FILLED, UNMAPPED column
 	 * of phone-like values leaves it out. One warning per (attribute, column). Pure.
@@ -361,9 +361,8 @@ public final class PreflightCheck
 	}
 
 	/**
-	 * B2B test (2026-10-23): for every attribute fed by at least two replayed links, the values a link gives it that do not have the identifier shape the OTHER links give it
-	 * in at least {@link NormalisationProfile#DOMINANT_PERCENT} % of their values - a warning per link ({@link PreflightFinding#SHAPE_OUTLIERS}). Measured on the B2B test:
-	 * SAP's tax number column gave {@code Organisation.siren} 25 VAT numbers among 150 values while Salesforce and the website gave nine digits only. Values that are not
+	 * 2026-10-23: for every attribute fed by at least two replayed links, the values a link gives it that do not have the identifier shape the OTHER links give it
+	 * in at least {@link NormalisationProfile#DOMINANT_PERCENT} % of their values - a warning per link ({@link PreflightFinding#SHAPE_OUTLIERS}). For example, SAP's tax number column gave {@code Organisation.siren} VAT numbers while Salesforce and the website gave nine digits only. Values that are not
 	 * identifier-like (a name, a phone, a date) give no shape to compare: an attribute of such values is never reported. Shapes and counts only. Pure.
 	 */
 	public static List<PreflightFinding> shapeOutliers(final List<PreflightFinding> pFindings)

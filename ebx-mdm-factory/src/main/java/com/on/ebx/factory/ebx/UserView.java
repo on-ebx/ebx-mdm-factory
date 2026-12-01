@@ -21,7 +21,7 @@ import com.orchestranetworks.service.Session;
 import com.orchestranetworks.service.SessionPermissions;
 
 /**
- * What ONE user may see of the data a screen reads (2026-10-14, the product owner: "EBX permissions are respected in every case"; grid in
+ * What ONE user may see of the data a screen reads (2026-10-14, rule: "EBX permissions are respected in every case"; grid in
  * {@code explorer-designer/PERMISSIONS.md}, second pass in {@code docs/PERMISSIONS.md}). Public Javadoc APIs only: {@link SessionPermissions} and
  * {@link Request#setSession}.
  * <p>

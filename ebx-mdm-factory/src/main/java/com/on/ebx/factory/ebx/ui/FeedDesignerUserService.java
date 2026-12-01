@@ -71,7 +71,7 @@ import com.orchestranetworks.userservice.UserServiceValidateContext;
  * TransferFeed} row id, always a ROOT feed - {@link com.on.ebx.factory.core.FeedDesignerLink} is the
  * only place that builds this service's URL, and it only ever does so for a root feed), resolved ONCE
  * per page load exactly like {@link ProjectWizardUserService#urlProjectChecked} resolves its own
- * {@code project} parameter (CLAUDE.md &sect;9: {@code setupObjectContext} runs again on every
+ * {@code project} parameter ({@code setupObjectContext} runs again on every
  * postback, where the query string may or may not still be present).
  * <p>
  * The page shows every feed of the tree rooted at that id (the root plus every descendant, walked
@@ -92,7 +92,7 @@ import com.orchestranetworks.userservice.UserServiceValidateContext;
  * <b>Staging-proposal "designer" lot (docs/STAGING-PROPOSAL.md, docs/FEED-DESIGNER.md):</b> the right
  * (target) tree now carries a rule/check badge per field ({@link #guardsByTarget}, {@code ebx.GuardReader}),
  * a "worth a second look" flag on a flagged rule ({@link #attentionByTarget}, {@code staging.AttentionRules}
- * - computed over THIS FEED's own mappings only, per the task brief), and a green-dashed "suggested fix"
+ * - computed over THIS FEED's own mappings only), and a green-dashed "suggested fix"
  * link per {@code AttributeMapping.alternativeTo} row ({@link #suggestionsOf}). Clicking a target field now
  * opens a field inspector (name/type/status/source links on the left, "Rules and checks on &lt;field&gt;" on
  * the right - {@code feed-designer.js}); a guard's accept/reject/severity and a suggestion's apply/keep are
@@ -114,7 +114,7 @@ public final class FeedDesignerUserService implements UserService<TableViewEntit
 	private static final String DECIDE_ACTION_PARAM = "mdfdDecideAction";
 	private static final String DECIDE_SEVERITY_PARAM = "mdfdDecideSeverity";
 	// "add a target field" lot (docs/FEED-DESIGNER.md): a THIRD hidden one-shot submit, same family as
-	// DECIDE_SUBMIT_ID above (CLAUDE.md sec 9 "Posting a user service's own inputs") - never folded into
+	// DECIDE_SUBMIT_ID above ("Posting a user service's own inputs") - never folded into
 	// onSave/onDecide, so a stray postback of one never touches the other two's own params.
 	private static final String ADD_FIELD_SUBMIT_ID = "mdfdAddFieldSubmit";
 	private static final String ADD_FIELD_ENTITY_PARAM = "mdfdNewFieldEntity";
@@ -280,7 +280,7 @@ public final class FeedDesignerUserService implements UserService<TableViewEntit
 		}, failureNotice));
 		save.setId("mdfdSave");
 		// staging-proposal "designer" lot: a SECOND hidden submit button for guard/suggestion decisions
-		// (accept/reject/severity), posted independently of the link-editing Save above - CLAUDE.md sec 9
+		// (accept/reject/severity), posted independently of the link-editing Save above -
 		// "Posting a user service's own inputs", same one-shot mechanism docs/MAPPING-MATRIX.md sec 4 already
 		// uses (mdmmSubmit there). Hidden by feed-designer.css (never shown as a visible button); clicked only
 		// by feed-designer.js itself, after filling the mdfdDecide* hidden fields written().
@@ -591,7 +591,7 @@ public final class FeedDesignerUserService implements UserService<TableViewEntit
 	 * ReviewLine#QUALITY}/{@link ReviewLine#SCRIPT_CONSTRAINT}/{@link ReviewLine#EXTERNAL_SERVICE}/{@link
 	 * ReviewLine#SCRIPT_DERIVATION}) or a suggested-fix mapping ({@link ReviewLine#MAPPING} - accepting one
 	 * with {@code alternativeTo} set cascades to reject the mapping it replaces, {@code
-	 * ebx.ProposalReviews#decide}'s own extension, "lot run" per the task brief - relied on here, never
+	 * ebx.ProposalReviews#decide}'s own extension - relied on here, never
 	 * re-implemented), or set a guard's severity/transfer policy ({@code ebx.GuardWrites#setSeverity}).
 	 * <p>
 	 * Never folded into {@link #onSave}: this button posts {@link #DECIDE_NATURE_PARAM}/{@link
@@ -600,13 +600,13 @@ public final class FeedDesignerUserService implements UserService<TableViewEntit
 	 * hidden inputs are always present), but only the fields the CLICKED submit button's own handler reads
 	 * are acted on.
 	 * <p>
-	 * <b>Never loses a pending link edit silently</b> (task brief): {@code feed-designer.js} keeps the page's
+	 * <b>Never loses a pending link edit silently</b>: {@code feed-designer.js} keeps the page's
 	 * own dirty flag in {@link #DIRTY_PARAM} (synced alongside {@link #RULES_PARAM}/{@link #PIPELINES_PARAM}
 	 * on every change) and refuses client-side to even submit a guard decision while dirty (with a message
 	 * telling the reviewer to save first) - checked AGAIN here, fail-closed, in case a hand-crafted request
 	 * bypassed that client-side guard: a dirty postback is refused outright, nothing decided, nothing
-	 * overwritten. This is the one deliberate choice among the two the task brief allows ("warn and keep them
-	 * ... or refuse the decision") - refusing was chosen because this class has no way to re-apply the
+	 * overwritten. This is the one deliberate choice among the two possible (warn and keep them,
+	 * or refuse the decision) - refusing was chosen because this class has no way to re-apply the
 	 * poster's in-page edits onto the freshly re-read model {@link #write} builds after this postback: silently
 	 * "keeping" them without persisting them would show them once more only to lose them on the NEXT postback,
 	 * which is worse than an explicit refusal.
@@ -1008,7 +1008,7 @@ public final class FeedDesignerUserService implements UserService<TableViewEntit
 	 * exact same non-empty/length/pattern test the field's own XSD facet enforces (tools/build_xsd.py:
 	 * {@code maxLen=80, pattern='[A-Za-z][A-Za-z0-9_]*'}), checked again here so a malformed name is refused
 	 * with a clear message BEFORE the write, rather than left to a generic blocking-constraint failure at
-	 * {@code doCreateOccurrence} time (CLAUDE.md sec 2: a blocking constraint failure is a bare, unhelpful
+	 * {@code doCreateOccurrence} time (EBX: a blocking constraint failure is a bare, unhelpful
 	 * {@code 500}-style message with no field-specific text). Package-visible only for {@link
 	 * FeedDesignerUserServiceTest} - this class' one other pure decision, alongside {@link
 	 * #isEligibleTargetStatus}.
@@ -1231,7 +1231,7 @@ public final class FeedDesignerUserService implements UserService<TableViewEntit
 	}
 
 	/**
-	 * Mode-switch (task brief delta 5): the project CODE a {@code StagingEntity} belongs to, via {@code
+	 * Mode-switch (delta 5): the project CODE a {@code StagingEntity} belongs to, via {@code
 	 * StagingEntity.project} - {@code Project.code} - the same value {@code core.MappingMatrixLink#url} and
 	 * {@code ebx.GuardReader#read} both key by (never the EBX row id). {@code null} when either lookup fails
 	 * (a dangling/malformed row - never a crash, just no guards/no Matrix link for that tree).
@@ -1277,7 +1277,7 @@ public final class FeedDesignerUserService implements UserService<TableViewEntit
 		f.put("origin", FeedDesignerUserService.textOf(pFeedRow, FactoryPaths.TransferFeed.ORIGIN));
 		f.put("status", status);
 		f.put("editable", !"REJECTED".equals(status));
-		// mode-switch (task brief delta 5): empty when the project code could not be resolved - feed-designer.js
+		// mode-switch (delta 5): empty when the project code could not be resolved - feed-designer.js
 		// then simply omits the Matrix link rather than rendering a broken one.
 		f.put("matrixUrl", pProjectCode == null ? "" : MappingMatrixLink.url(pDataspaceKey, pDatasetName, pProjectCode, entityId));
 
@@ -1358,7 +1358,7 @@ public final class FeedDesignerUserService implements UserService<TableViewEntit
 			columnLabelById.put(column.getOccurrencePrimaryKey().format(), FeedDesignerUserService.textOf(column, FactoryPaths.LandingColumn.FIELD_NAME));
 		}
 		// staging-proposal "designer" lot, delta 3: "worth a second look" flags, computed over THIS FEED's own
-		// mappings only (task brief: "for the feed's mappings") - never the whole entity, unlike
+		// mappings only - never the whole entity, unlike
 		// staging.AttentionRules.DUPLICATE_FIELD's own entity-wide definition elsewhere. A cross-feed duplicate
 		// (two DIFFERENT feeds each feeding the same attribute) is out of scope here on purpose.
 		final Map<String, AttentionRules.Flag> attentionByTarget = this.attentionFlagsByTarget(pFeedRow, entityId, feedId);

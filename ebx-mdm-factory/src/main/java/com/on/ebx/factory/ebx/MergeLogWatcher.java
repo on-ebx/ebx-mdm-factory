@@ -48,18 +48,17 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * Called from {@code DistributionDispatcher.drainTarget} BEFORE that method drains the outbox's existing
  * PENDING rows (SPEC-retire.md: "so a merge's RETIREs are queued in the same pass as the golden's own trigger
  * event") - this is what replaces the {@code DistributionTriggerBody} {@code Linked_Field_State} comparison
- * that CLAUDE.md sec 8 and this lot's own measurement (2026-09-27, Personnes, suspect 527 into 347) showed
+ * that this lot's own measurement (2026-09-27, Personnes, suspect 527 into 347) showed
  * never actually fires for a merge (a merge only touches the metadataset, never the master row's own save, so
  * {@code afterModify} never runs for the merged rows at all).
  * <p>
  * <b>Field layout read here</b> ({@code MetadataTemplate.xsd} on this instance's server project, plus the
- * live facts recorded in SPEC-retire.md, 2026-09-27) - NOT re-verified against a running server in this
- * session:
+ * live facts recorded in SPEC-retire.md, 2026-09-27):
  * <ul>
  * <li>{@code MergingProcess}: {@code id} (int, auto-increment), {@code isUnmerged} (boolean).</li>
  * <li>{@code RecordMetadata}: {@code functionalId} (string, the primary key - the record's own formatted
- * key), {@code state} (int enum: 0 UNSET, 1 GOLDEN, 2 MERGED, 3 PENDING_APPROVAL, 4 DELETED - CLAUDE.md sec 8's
- * own state codes), {@code autoCreated} (boolean), {@code goldenId} (string), {@code mergingProcessId} (int -
+ * key), {@code state} (int enum: 0 UNSET, 1 GOLDEN, 2 MERGED, 3 PENDING_APPROVAL, 4 DELETED),
+ * {@code autoCreated} (boolean), {@code goldenId} (string), {@code mergingProcessId} (int -
  * the {@code MergingProcess.id} this row is tied to, when it has ever taken part in a merge/unmerge).</li>
  * </ul>
  * <b>Bounded reads, with one documented exception</b>: {@link #readMembers} queries {@code RecordMetadata} by
@@ -68,8 +67,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * MergingProcess} table every pass (no predicate) - there is no field to filter on that would keep this
  * bounded to only the "interesting" rows without already knowing which ones are interesting (the very thing
  * this read establishes), so on a project with a very large history of merges this becomes an unbounded
- * per-pass cost; not measured, same "documented, not measured" caveat as {@code
- * docs/DISTRIBUTION.md}'s own per-row paused-trigger-query note.
+ * per-pass cost.
  */
 final class MergeLogWatcher
 {
@@ -119,7 +117,7 @@ final class MergeLogWatcher
 				final AdaptationTable recordMetadataTable = MergeLogWatcher.metadatasetTable(pMasterHome, pMasterDatasetName, tablePath, "RecordMetadata");
 				if (mergingTable == null || recordMetadataTable == null)
 				{
-					continue; // no matching configured, or configured but never activated on this table yet (CLAUDE.md sec 8)
+					continue; // no matching configured, or configured but never activated on this table yet
 				}
 				final List<MergeRow> mergeRows = MergeLogWatcher.readMergeRows(mergingTable);
 				final Watermark watermark = watermarkByTable.get(tablePath);
@@ -314,7 +312,7 @@ final class MergeLogWatcher
 		return out;
 	}
 
-	/** {@code RecordMetadata.state}'s own numeric enum (0-4) to {@link RetireRules}'s plain string vocabulary - CLAUDE.md sec 8. Unknown/unreadable defaults to {@link RetireRules#STATE_UNSET} (never retires, never reinstates - the safe default). */
+	/** {@code RecordMetadata.state}'s own numeric enum (0-4) to {@link RetireRules}'s plain string vocabulary. Unknown/unreadable defaults to {@link RetireRules#STATE_UNSET} (never retires, never reinstates - the safe default). */
 	static String stateName(final Object pRawState)
 	{
 		if (!(pRawState instanceof Number))

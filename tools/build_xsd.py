@@ -124,7 +124,7 @@ MAPPING_STEP_KIND = [
     # Added 2026-09-21 (quality.CleaningSteps.stripAccents): removes combining diacritical marks (Normalizer
     # NFD) plus a small fixed table for the Latin letters NFD does not decompose (ß, Æ/æ, Œ/œ, Ø/ø, Đ/đ, Ł/ł,
     # Þ/þ) - never a transliteration of a non-Latin script, and never a case change (composes with UPPER).
-    # 2026-09-22 (product-owner decision): never for a DISPLAYED attribute any more (rewrites the stored value
+    # 2026-09-22 (decision): never for a DISPLAYED attribute any more (rewrites the stored value
     # - see StagingAttribute.derivation FOLD_KEY below, which is what a matching need must use instead). Still
     # legitimate for a CODE/IDENTIFIER a person or the language model chooses explicitly.
     ('STRIP_ACCENTS', 'Strip accents', 'Retirer les accents'),
@@ -136,14 +136,14 @@ MAPPING_STEP_KIND = [
     # rest in lower case - the common case proposed when one source writes a field in capitals and the others do not.
     ('TITLE_CASE', 'Title case', 'Première lettre de chaque mot en majuscule'),
 ]
-# StagingAttribute.derivation (2026-09-22, product-owner decision - PLAN.md): a derived attribute is computed
+# StagingAttribute.derivation (2026-09-22, decision - PLAN.md): a derived attribute is computed
 # by the loader itself (quality.CleaningSteps.foldKey), never fed by an AttributeMapping - see
 # StagingAttribute.derivedFrom/derivation below and quality/CrossSystemFold.java.
 # VALID_VALUE (quality-informed survivorship lot, f734b05, docs/MATCHING.md sec 22/23): the source value UNCHANGED
 # when it passes every accepted validity rule of its source attribute, null otherwise - written by
 # ebx.QualitySuggester, computed by staging.DerivedFieldRule; see quality/ValidValueDerivation.java. The XSD
 # enumeration had been left at FOLD_KEY alone by that commit: EBX stores an out-of-enumeration value silently
-# (CLAUDE.md sec 2), so every *Valid row read as invalid in the validation report with no error anywhere.
+# (EBX static enumerations are non-blocking), so every *Valid row read as invalid in the validation report with no error anywhere.
 # SCRIPT (script-backed-derivation lot, 2026-09-23, docs/SCRIPT-DERIVATION.md): the sibling that is NOT
 # written by the loader - EBX itself keeps it up to date, as a stored field fed by two table triggers (lot T1, 2026-10-04; CapabilitySuggestion
 # nature SCRIPT_DERIVATION below carries the library/function/binding). See quality/ScriptDerivation.java.
@@ -189,8 +189,8 @@ CAPABILITY_ZONE = [('STAGING', 'Staging', 'Staging'), ('MASTER', 'MDM', 'MDM')]
 # A script constraint's severity if attached - never REJECT-equivalent decided by the model alone; WARN by
 # default (staging), ERROR only where a wrong value must block (typically the master zone). SCRIPT_CONSTRAINT
 # only - never given a default value: an EXTERNAL_SERVICE row must never read WARN by a schema default it
-# never asked for (service-choice lot, 2026-09-21 coordinator review: "severity WARN is stored on the three
-# service rows, where it means nothing").
+# never asked for (service-choice lot, 2026-09-21: severity WARN stored on the three service rows meant
+# nothing).
 CAPABILITY_SEVERITY = [('WARN', 'Warn, keep the record', 'Avertir, garder l\'enregistrement'),
                         ('ERROR', 'Block the record', "Bloquer l'enregistrement")]
 # quality-script-rule lot (2026-09-23): whether a SCRIPT_CONSTRAINT applied to zone STAGING also gates the
@@ -238,7 +238,7 @@ DISTRIBUTION_TARGET_STATE = [('DRAFT', 'Draft', 'Brouillon'), ('WAITING', 'Waiti
                               ('ARMED', 'Armed', 'Armé'), ('PAUSED', 'Paused', 'En pause'), ('DISABLED', 'Disabled', 'Désactivé')]
 # DistributionEvent.change - CREATE/MODIFY/DELETE mirror the table trigger that wrote the row; RETIRE is a
 # merge or an unmerge-then-delete outcome (a survivor id replaces the source, or a golden was DELETED by an
-# unmerge - CLAUDE.md sec 8, "An Unmerge leaves the auto-created golden as a PHYSICAL row..., state DELETED").
+# unmerge - an Unmerge leaves the auto-created golden as a PHYSICAL row, state DELETED).
 DISTRIBUTION_EVENT_CHANGE = [('CREATE', 'Create', 'Création'), ('MODIFY', 'Modify', 'Modification'),
                               ('DELETE', 'Delete', 'Suppression'), ('RETIRE', 'Retire (merged or unmerge-deleted)', 'Retrait (fusionné ou supprimé par annulation)')]
 DISTRIBUTION_EVENT_STATUS = [('PENDING', 'Pending', 'En attente'), ('SENT', 'Sent', 'Envoyé'),
@@ -511,7 +511,7 @@ TABLES = [
     ], label='${./label}', desc_en='One MDM build: its sources, its three zones and everything generated for it.',
        desc_fr='Un chantier MDM : ses sources, ses trois zones et tout ce qui a été généré pour lui.',
        # Cockpit and Proposal review belong here, on the factory's own Project table, not on the master
-       # tables (the product owner's decision, 2026-09-22 16:40 - see PLAN.md "Decisions prises" and
+       # tables (decided 2026-09-22 16:40 - see PLAN.md "Decisions prises" and
        # docs/PROJECT-TOOLBARS.md): they are things done BEFORE the master table is generated. Toolbar
        # bodies are MdmFactory_toolbars.xml, next to this XSD.
        toolbars={'tabularViewTop': 'FactoryProjectTableTop', 'tabularViewRow': 'FactoryProjectRow', 'recordTop': 'FactoryProjectRecordTop'}),
@@ -754,7 +754,7 @@ TABLES = [
           desc_fr="La LandingRelation dont cette référence a été déduite ; vide quand une personne ou le modèle a posé la référence directement. Une vraie clé étrangère, pas du texte : l'écran de "
                   "revue la lit pour exiger que cette relation soit aussi acceptée, au lieu de deviner d'après le texte de la justification."),
         F('targetPath', en='Master field', fr='Champ MDM', maxLen=255, desc_en='Path of the field in the master table, relative to the record.', desc_fr="Chemin du champ dans la table MDM, relatif à l'enregistrement."),
-        # 2026-09-22 (product-owner decision, PLAN.md): a derived attribute is a technical, computed sibling of
+        # 2026-09-22 (decision, PLAN.md): a derived attribute is a technical, computed sibling of
         # another attribute of the SAME entity - never fed by an AttributeMapping, never cleaned/quality-checked
         # on its own (ebx.StagingLoader computes it straight from the source attribute's own staging value).
         # Empty for an ordinary attribute; the two fields are set together or not at all.
@@ -1100,9 +1100,9 @@ TABLES = [
                   "toujours la même contrainte déclarée en place (EBX : un script ne se renomme pas, et redéclarer le même nom le remplace). Vide pour SCRIPT_DERIVATION - un script functionField n'a pas de nom propre."),
         F('constraintScope', en='Constraint scope', fr='Portée de la contrainte', enum=CAPABILITY_CONSTRAINT_SCOPE,
           desc_en='SCRIPT_CONSTRAINT only. NODE: the binding names exactly one accepted attribute, declared as a ConstraintOnNode on that field. TABLE: zero or several attributes, declared as a '
-                  'ConstraintOnTable (setDependencyToLocalNode would be dishonest otherwise - CLAUDE.md). Blank for SCRIPT_DERIVATION - no scope concept for a functionField.',
+                  'ConstraintOnTable (setDependencyToLocalNode would be dishonest otherwise). Blank for SCRIPT_DERIVATION - no scope concept for a functionField.',
           desc_fr="SCRIPT_CONSTRAINT seulement. NODE : le rattachement ne nomme qu'un seul attribut accepté, déclaré en ConstraintOnNode sur ce champ. TABLE : zéro ou plusieurs attributs, "
-                  "déclaré en ConstraintOnTable (setDependencyToLocalNode serait autrement malhonnête - CLAUDE.md). Vide pour SCRIPT_DERIVATION - pas de notion de portée pour un functionField."),
+                  "déclaré en ConstraintOnTable (setDependencyToLocalNode serait autrement malhonnête). Vide pour SCRIPT_DERIVATION - pas de notion de portée pour un functionField."),
         F('appliedModel', en='Applied to model', fr='Modèle d\'application', maxLen=80,
           desc_en='data-model MCP name of the staging or master model the constraint/function was declared on, e.g. <Project>_Staging. SCRIPT_DERIVATION is always the STAGING model.',
           desc_fr="Nom (serveur MCP data-model) du modèle de staging ou MDM sur lequel la contrainte/fonction a été déclarée, ex. <Projet>_Staging. SCRIPT_DERIVATION est toujours le modèle de staging."),
@@ -1120,7 +1120,7 @@ TABLES = [
           desc_fr="Le source EBX Script réellement rédigé et publié (gabarit déterministe, ou - SCRIPT_CONSTRAINT seulement - réponse validée du modèle de langage) - conservé pour qu'une "
                   "personne puisse lire exactement ce qui s'exécute sans ouvrir ebx-scripting. Les corps SCRIPT_DERIVATION sont toujours le gabarit déterministe (capability.DerivationBodyBuilder) - jamais rédigés par le modèle."),
         F('explanation', 'text', en='Explanation', fr='Explication', maxLen=2000,
-          desc_en='Plain-language description of what the applied constraint/function does, for a reviewer who will never read the script source (product owner, 2026-09-21).',
+          desc_en='Plain-language description of what the applied constraint/function does, for a reviewer who will never read the script source.',
           desc_fr="Description en langage clair de ce que fait la contrainte/fonction appliquée, pour un relecteur qui ne lira jamais le source du script (demande du commanditaire, 2026-09-21)."),
         F('recordsChecked', 'long', en='Records checked', fr='Enregistrements contrôlés', desc_en='SCRIPT_CONSTRAINT only: rows of the target table read by the measured-effect pass, at measuredAt.',
           desc_fr="SCRIPT_CONSTRAINT seulement : lignes de la table cible lues par la passe de mesure d'effet, à la date measuredAt."),
@@ -1198,8 +1198,7 @@ TABLES = [
             # sources+landing redesign, lot LANDING (2026-09-24): the one-click "Prepare the landing" run
             # (ebx.LandingRun) - one parent step per project. STAGING_PROPOSAL (the sibling one-click run of
             # step 4, staging-proposal-run lot) was never added to this enum either - a static enumeration is
-            # non-blocking in EBX (an out-of-enumeration value is silently accepted and stored, CLAUDE.md
-            # section 2), so this entry is added for the dropdown label alone, not because a run would break
+            # non-blocking in EBX (an out-of-enumeration value is silently accepted and stored), so this entry is added for the dropdown label alone, not because a run would break
             # without it.
             ('LANDING_RUN', 'Landing: one-click run', 'Landing : lancement en un clic'),
             ('LANDING_MODEL', 'Landing: data model', 'Landing : modèle de données'), ('LANDING_DATASET', 'Landing: dataspace and dataset', 'Landing : dataspace et dataset'),
@@ -1366,21 +1365,19 @@ TABLES = [
     # tuple every writer already had in hand (ebx.StagingLoader.writeXref/ebx.MasterLoader.writeXref), and the
     # exact tuple every staging-side reader already looked up by (ebx.MasterLoader.lookupXrefMasterKey,
     # master.ParentKeys.resolve) - turning what used to be a full-table predicate scan into an indexed PK
-    # lookup (`AdaptationTable.lookupAdaptationByPrimaryKey`, CLAUDE.md sec 9 - never build a composite key as
+    # lookup (`AdaptationTable.lookupAdaptationByPrimaryKey` - never build a composite key as
     # a string, always `computePrimaryKey(Object[])`/`PrimaryKey.format()`). `id` is dropped entirely: nothing
     # in this module ever referenced `FactoryPaths.Xref.ID` for anything but identity, which the natural key
     # now provides. A MASTER-side lookup (by masterTable/masterKey, e.g. ebx.GoldenKeyRefresher.refreshScoped,
     # ebx.RecordLineageReader.resolveSource/selfHealGoldenKeys) still cannot use this key directly - see
     # ebx.XrefByMasterRecord, which DERIVES the same natural key from the master record's own
     # sourceSystem/sourceId instead of scanning. **A declared `<index>` was considered and rejected**: verified
-    # live by the coordinator (javap on the RC instance's own ebx-lib.jar, `CfTableFunction.setIndex` - the
+    # (javap on an EBX 6.3 ebx-lib.jar, `CfTableFunction.setIndex` - the
     # bean behind `osd:table` - only sets a deprecated-marker boolean and DISCARDS the value) that `<index>` is
     # a silent no-op on EBX 6.3, so the primary key is the ONLY indexed access path this schema can offer.
     T('Xref', 'Cross-references', 'Références croisées', ['project', 'stagingTable', 'stagingKey'], [
         F('project', en='Project', fr='Projet', fk='/root/Project', min=1),
-        # masterTable/masterKey are NOT mandatory (checked live, 2026-09-20: a plain build_data_model dry run
-        # confirmed EBX blocks an empty mandatory field at save time - the knowledge base's own "blocking vs
-        # non-blocking constraint" rule): StagingLoader writes one Xref row per staged row, at STAGING_LOAD
+        # masterTable/masterKey are NOT mandatory (EBX blocks an empty mandatory field at save time): StagingLoader writes one Xref row per staged row, at STAGING_LOAD
         # time, when no master record exists yet - only the master-load lot (a later lot) fills these in.
         F('masterTable', en='Master table', fr='Table MDM', maxLen=255),
         F('masterKey', en='Master record', fr='Enregistrement MDM', maxLen=255),
@@ -1448,7 +1445,7 @@ TABLES = [
     ], label='${./sourceSystem}:${./sourceId}', desc_en='One landing row a transfer refused to write, with every reason - the landing row itself is only marked REJECTED, the detail lives here.',
        desc_fr="Une ligne du landing qu'un transfert a refusé d'écrire, avec tous les motifs - la ligne du landing est seulement marquée REJECTED, le détail vit ici."),
 
-    # Explorer favorites (2026-09-23, the product owner: "to be consistent" with ebx-connectors' own connector explorer) -
+    # Explorer favorites (2026-09-23, consistent with ebx-connectors' own connector explorer) -
     # same shape as that module's own Favorite table (ebx.Favorites' own Javadoc explains the design): no
     # foreign key on targetKey - one table could serve more than one kind of favorite one day, and a deleted
     # target only ever leaves a dangling shortcut (ebx.Favorites.pruneDangling), never a broken reference.
@@ -1519,21 +1516,21 @@ TABLES = [
         F('project', en='Project', fr='Projet', fk='/root/Project', min=1),
         F('target', en='Target', fr='Cible', fk='/root/DistributionTarget', min=1),
         F('tablePath', en='Master table', fr='Table MDM', maxLen=255, min=1),
-        F('recordKey', en='Record key', fr='Clé de l\'enregistrement', maxLen=255, min=1, desc_en='Formatted primary key of the master record; never split by hand (CLAUDE.md sec 9).', desc_fr="Clé primaire formatée de l'enregistrement MDM ; ne jamais découper à la main (CLAUDE.md sec 9)."),
+        F('recordKey', en='Record key', fr='Clé de l\'enregistrement', maxLen=255, min=1, desc_en='Formatted primary key of the master record; never split by hand.', desc_fr="Clé primaire formatée de l'enregistrement MDM ; ne jamais découper à la main."),
         F('change', en='Change', fr='Changement', min=1, enum=DISTRIBUTION_EVENT_CHANGE),
         F('status', en='Status', fr='Statut', min=1, default='PENDING', enum=DISTRIBUTION_EVENT_STATUS),
         F('attempts', 'int', en='Attempts', fr='Tentatives', default='0'),
         F('createdAt', 'dateTime', en='Created', fr='Créé le'),
         F('sentAt', 'dateTime', en='Sent', fr='Envoyé le'),
         F('message', 'text', en='Message', fr='Message', maxLen=2000),
-        # coordinator review fix (2026-09-24, item 3): the record this one was folded into by a merge - the
-        # trigger reads it off Linked_Field_State/GoldenId (CLAUDE.md sec 8) and ebx.DistributionDispatcher
+        # review fix (2026-09-24, item 3): the record this one was folded into by a merge - the
+        # trigger reads it off Linked_Field_State/GoldenId and ebx.DistributionDispatcher
         # sends it as the retire notice's own survivor reference (distribution.RetireRules). Empty for every
         # other change and for a RETIRE with no known survivor (an unmerge-deleted golden).
         F('survivorKey', en='Survivor record', fr='Enregistrement survivant', maxLen=255,
           desc_en='change=RETIRE only: the golden record this one was merged into. Empty for an unmerge-deleted golden (no survivor) or for any other change.',
           desc_fr="change=RETIRE uniquement : le golden record dans lequel celui-ci a été fusionné. Vide pour un golden supprimé par annulation de fusion (aucun survivant) ou pour tout autre changement."),
-        # coordinator review fix (2026-09-24, item 4): when to retry a FAILED event automatically -
+        # review fix (2026-09-24, item 4): when to retry a FAILED event automatically -
         # distribution.RetryBackoff computes it, ebx.DistributionDispatcher reads it before re-attempting.
         # Empty/past: due now. A FAILED event past RetryBackoff.MAX_ATTEMPTS keeps this empty for good - it
         # only leaves FAILED via a person's manual replay (rest.FactoryResource).
@@ -1543,7 +1540,7 @@ TABLES = [
         # "retire notices from the merge log" (SPEC-retire.md): written ONLY by distribution.MergeLogWatch/
         # ebx.MergeLogWatcher - a RETIRE/CREATE decided from a master-table trigger (an ordinary CREATE/MODIFY/
         # DELETE/legacy Linked_Field_State comparison) never sets either field. reason distinguishes the two
-        # merge-log situations (CLAUDE.md sec 8); mergeId is the MergingProcess.id the decision came from, so
+        # merge-log situations; mergeId is the MergingProcess.id the decision came from, so
         # the history line can read "merged into 692 - merge 1".
         F('reason', en='Reason', fr='Motif', maxLen=40, enum=[('MERGE', 'Merge', 'Fusion'), ('UNMERGE', 'Unmerge', 'Annulation de fusion')],
           desc_en='Set only by the merge-log watch: MERGE (this record lost a match/merge) or UNMERGE (a merge was undone - the golden retires, or a member is reinstated). Empty for every event a table trigger wrote directly.',
@@ -1722,7 +1719,7 @@ def render():
 
 
 # <xsd base name>_toolbars.xml, next to the XSD - the module-file convention for a MODULE (not DMA)
-# model's toolbars (CLAUDE.md sec 6 "A DMA model's toolbars..."). EBX resolves a <tabularViewTop>/
+# model's toolbars. EBX resolves a <tabularViewTop>/
 # <tabularViewRow>/<recordTop> reference by NAME at render time and stays completely silent on a
 # mismatch in either direction (no toolbar shown, no error, no compile/publish failure) - so this is
 # the one automated guard against that trap. Always read from THIS repository's own checked-in copy,

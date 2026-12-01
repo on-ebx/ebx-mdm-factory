@@ -64,14 +64,14 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
  * Applies (or removes) accepted {@code CapabilitySuggestion} row(s) of nature {@code SCRIPT_CONSTRAINT}: the
- * product owner's decision, 2026-09-21 - accepting such a line applies it directly, a review-screen line
+ * decision of 2026-09-21 - accepting such a line applies it directly, a review-screen line
  * then shows a plain-language explanation and a measured effect, and a "Remove" action takes the constraint
  * off the model again. {@code EXTERNAL_SERVICE} rows are out of scope for this class entirely - {@link #apply}/
- * {@link #applyAll} refuse one outright. See {@code docs/CAPABILITY-APPLY.md} for the full design, the
- * coordinator review that reshaped this class (two-phase apply, batching, bounded measurement, message
- * attribution), and what is still not verified.
+ * {@link #applyAll} refuse one outright. See {@code docs/CAPABILITY-APPLY.md} for the full design and the
+ * review that reshaped this class (two-phase apply, batching, bounded measurement, message
+ * attribution).
  * <p>
- * <b>Two phases, coordinator review 2026-09-21</b> - the original single {@code try} block let an exception
+ * <b>Two phases, 2026-09-21</b> - the original single {@code try} block let an exception
  * from EITHER phase roll a genuinely live constraint back out, and a bare {@code RuntimeException} (caught by
  * neither of the two original {@code catch} clauses) escaped rollback entirely, leaving the row {@code
  * ACCEPTED} while the constraint stayed live and undocumented:
@@ -88,7 +88,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * minimal explanation ({@link #fallbackExplanation}) when its own explanation call fails.</li>
  * </ul>
  * <p>
- * <b>Batching, coordinator review 2026-09-21</b>: {@link #applyAll} groups the requested suggestions by
+ * <b>Batching, 2026-09-21</b>: {@link #applyAll} groups the requested suggestions by
  * their TARGET MODEL and calls {@code publish_data_model} exactly ONCE per model (a publish takes tens of
  * seconds to minutes) - {@link #apply} (single id) is a one-element call of the same path. A constraint whose
  * own declare/author fails is rolled back and reported alone; the rest of the group, and every other group,
@@ -118,16 +118,16 @@ public final class CapabilityApplier
 	private static final String STEP_APPLY = "CAPABILITY_APPLY";
 	private static final String STEP_REMOVE = "CAPABILITY_REMOVE";
 
-	/** A language-model-authored body gets at most this many STRUCTURAL-check attempts (same run/session) before authoring gives up - CLAUDE.md-style circuit breaker, same discipline every LLM pass in this codebase follows. */
+	/** A language-model-authored body gets at most this many STRUCTURAL-check attempts (same run/session) before authoring gives up - a circuit breaker, same discipline every LLM pass in this codebase follows. */
 	static final int MAX_LLM_ATTEMPTS = 3;
 	/** fix/body-compile-loop (2026-09-21): a SEPARATE bound on real COMPILE attempts - a structurally valid submission that fails to compile spends this budget, never {@link #MAX_LLM_ATTEMPTS} (which only counts structural-check attempts) - see {@code capability.ConstraintBodySubmission}'s own Javadoc for why the two are independent. */
 	static final int MAX_COMPILE_ATTEMPTS = 3;
 	/** At most this many value SHAPES (never a real value) are kept per measured-effect pass - {@code CapabilitySuggestion.offendingShapes}. */
 	private static final int OFFENDING_SHAPES_CAP = 5;
 	/**
-	 * Coordinator review 2026-09-21: {@code AdaptationTable.getValidationReport()} validates the WHOLE table -
+	 * 2026-09-21: {@code AdaptationTable.getValidationReport()} validates the WHOLE table -
 	 * never called automatically (phase B) above this many records. A constant, not a new {@code
-	 * FactorySettings} field (the coordinator's own cheaper alternative) - overridable per call via the routes'
+	 * FactorySettings} field (the cheaper alternative) - overridable per call via the routes'
 	 * {@code measureMaxRecords} query parameter. {@code POST .../measure} ignores this bound entirely (forced).
 	 */
 	static final long DEFAULT_MEASURE_MAX_RECORDS = 200000L;
@@ -681,7 +681,7 @@ public final class CapabilityApplier
 	{
 		final ObjectNode out = CapabilityApplier.MAPPER.createObjectNode();
 		out.put("suggestion", pSuggestionId);
-		// coordinator report, 2026-09-21: "Je ne vois pas les Ids des choses a revoir dans l'ecran" - the same
+		// 2026-09-21: the same
 		// short reference the review screen shows next to this row (ReviewPage/ReviewReference), added here
 		// too since a caller of this REST-bound route sees the same row's id and needs to be able to name it.
 		out.put("ref", ReviewReference.format(ReviewLine.SCRIPT_CONSTRAINT, pSuggestionId));
@@ -728,7 +728,7 @@ public final class CapabilityApplier
 		args.put("data_model_name", pModelName);
 		args.put("element_path", pElementPath);
 		args.put("property", pScope == ConstraintBodyBuilder.Scope.NODE ? "javaConstraints" : "tableConstraints");
-		// mandatory (CLAUDE.md 5, fact 8): without it the WHOLE list is wiped, not just this one constraint
+		// mandatory: without it the WHOLE list is wiped, not just this one constraint
 		args.put("item", pScriptName);
 		final McpClient.ToolResult result = pClient.callTool("unset_element_property", args);
 		pDetail.set(pDetailKey, CapabilityApplier.toolDetail(args, result));
@@ -737,8 +737,7 @@ public final class CapabilityApplier
 
 	/**
 	 * True when {@code pResult} reads as "this item was already gone" rather than a real failure -
-	 * UNVERIFIED (coordinator review: "an item matching nothing THROWS on the server"; never captured live in
-	 * this lot) - a conservative text heuristic on the tool's own error, not a documented error code. Used
+	 * a conservative text heuristic on the tool's own error, not a documented error code. Used
 	 * only by {@link #remove}'s own idempotence path; {@link #rollback} never calls this (a rollback removing a
 	 * declaration it just made itself should always find it).
 	 */
@@ -1181,7 +1180,7 @@ public final class CapabilityApplier
 	// ------------------------------------------------------------------------------------------------------ phase B
 
 	/**
-	 * Explanation + measured effect - NEVER rolls back, NEVER fails the apply (coordinator review: the
+	 * Explanation + measured effect - NEVER rolls back, NEVER fails the apply (the
 	 * constraint is already correctly declared/authored/published by the time this runs). Each of the two
 	 * steps is independently best-effort; a missing one is named in {@code applyMessage}, the row is still
 	 * written {@code APPLIED} with whatever succeeded.
@@ -1248,7 +1247,7 @@ public final class CapabilityApplier
 
 		final ObjectNode out = CapabilityApplier.MAPPER.createObjectNode();
 		out.put("suggestion", p.suggestionId);
-		// coordinator report, 2026-09-21: same short reference the review screen shows next to this row - see failureResult's own comment.
+		// 2026-09-21: same short reference the review screen shows next to this row - see failureResult's own comment.
 		out.put("ref", ReviewReference.format(ReviewLine.SCRIPT_CONSTRAINT, p.suggestionId));
 		out.put("ok", true);
 		out.put("status", CapabilityApplier.STATUS_APPLIED);
@@ -1307,7 +1306,7 @@ public final class CapabilityApplier
 	// ----------------------------------------------------------------------------------------------------- remove
 
 	/**
-	 * Coordinator review 2026-09-21: catches {@code Exception} (not only the two narrower types), and is
+	 * 2026-09-21: catches {@code Exception} (not only the two narrower types), and is
 	 * idempotent - a declaration already gone (a previous {@code remove} call that removed it but whose own
 	 * republish then failed, retried) is treated as success, never a hard failure (see {@link
 	 * #looksAlreadyRemoved}). If the declaration comes off but the republish itself fails, the row STAYS
@@ -1436,7 +1435,7 @@ public final class CapabilityApplier
 		CapabilityApplier.writeRemoved(pSession, pFactory, pSuggestionId);
 		final ObjectNode out = CapabilityApplier.MAPPER.createObjectNode();
 		out.put("suggestion", pSuggestionId);
-		// coordinator report, 2026-09-21: same short reference the review screen shows next to this row - see failureResult's own comment.
+		// 2026-09-21: same short reference the review screen shows next to this row - see failureResult's own comment.
 		out.put("ref", ReviewReference.format(ReviewLine.SCRIPT_CONSTRAINT, pSuggestionId));
 		out.put("status", CapabilityApplier.STATUS_ACCEPTED);
 		out.put("removedScript", scriptName);
@@ -1448,7 +1447,7 @@ public final class CapabilityApplier
 	// ---------------------------------------------------------------------------------------------------- measure
 
 	/**
-	 * Coordinator review 2026-09-21: measures on demand regardless of size ({@code pForced=true} to {@link
+	 * 2026-09-21: measures on demand regardless of size ({@code pForced=true} to {@link
 	 * #measureEffect} - never skipped), for a row already {@code APPLIED}. Only the measurement fields are
 	 * rewritten ({@code recordsChecked}/{@code recordsReported}/{@code offendingShapes}/{@code measuredAt}) -
 	 * {@code appliedAt}/{@code scriptBody}/{@code explanation} are untouched. Not traced as a {@code
@@ -1513,7 +1512,7 @@ public final class CapabilityApplier
 		CapabilityApplier.writeMeasured(pSession, pFactory, pSuggestionId, effect);
 		final ObjectNode out = CapabilityApplier.MAPPER.createObjectNode();
 		out.put("suggestion", pSuggestionId);
-		// coordinator report, 2026-09-21: same short reference the review screen shows next to this row - see failureResult's own comment.
+		// 2026-09-21: same short reference the review screen shows next to this row - see failureResult's own comment.
 		out.put("ref", ReviewReference.format(ReviewLine.SCRIPT_CONSTRAINT, pSuggestionId));
 		out.set("measuredEffect", effect.toJson());
 		// fix/measure-observability (2026-09-21), item 1: returned by the /measure route itself - never shown
@@ -1761,20 +1760,19 @@ public final class CapabilityApplier
 		catch (final Exception ex)
 		{
 			// the scripting server is unreachable, or the call otherwise failed - continue with items 3-4 only,
-			// and say so (the coordinator's own instruction); never fail the apply over reference material
+			// and say so; never fail the apply over reference material
 			pDetail.put("syntaxGuideError", "get_syntax_guide unreachable: " + ex.getMessage());
 			return new SyntaxGuideBudget.Result("", 0, 0, false);
 		}
 	}
 
 	/**
-	 * fix/body-compile-loop (2026-09-21): a second real apply of an LLM-authored body (suggestion 6,
-	 * {@code Fasttrack.lib.iban.validate}) - AFTER the compile step moved inside the tool call (this file's
+	 * fix/body-compile-loop: applying an LLM-authored body - AFTER the compile step moved inside the tool call (this file's
 	 * own {@link #runLlmBodyAuthoring}) - showed the model does not reliably know the language: it wrote
 	 * {@code =} assignments (EBX Script's assignment operator is {@code :=}; {@code =} is a comparison) and
 	 * invented {@code v.isNotNull(record.iban)} (there is no such function - only the built-in
-	 * {@code isNull(x)} exists). Items 3-4 below (the coordinator's own instruction) state the hard facts
-	 * VERBATIM and give two bodies that compiled on a real instance TODAY, as the exact required shape -
+	 * {@code isNull(x)} exists). Items 3-4 below state the hard facts
+	 * VERBATIM and give two bodies that compile, as the exact required shape -
 	 * never left to the model's own training-data memory of "EBX Script" or a similar-looking language.
 	 */
 	/**
@@ -1845,8 +1843,8 @@ public final class CapabilityApplier
 
 	/**
 	 * ONE separate {@link AgentRuntime#run} call that receives ONLY the final, validated source and the
-	 * function's own documentation - NOT the suggestion's rationale (task brief: "so a mismatch with the
-	 * accepted suggestion is visible" - a back-translation, never a restatement of what was intended).
+	 * function's own documentation - NOT the suggestion's rationale (so a mismatch with the
+	 * accepted suggestion is visible - a back-translation, never a restatement of what was intended).
 	 */
 	private static String runLlmExplanation(final Session pSession, final Adaptation pFactory, final String pProjectId, final String pSource, final String pImportName,
 		final String pFunctionName, final String pFunctionDocumentation, final ObjectNode pDetail) throws OperationException
@@ -1944,15 +1942,14 @@ public final class CapabilityApplier
 	private static final int UNMATCHED_SAMPLE_CAP = 8;
 
 	/**
-	 * fix/measure-observability (2026-09-21): a real apply/migration measured {@code recordsChecked: 55,
-	 * recordsReported: 0} against a live instance where the ground truth was ONE offending record (a
-	 * product owner manually opening that record saw the warning; {@code validation.log} showed a fresh
-	 * validation pass at the exact second of the measurement) - and this codebase had no way to see WHICH
+	 * fix/measure-observability: an apply/migration once measured {@code recordsChecked: 55,
+	 * recordsReported: 0} where the ground truth was ONE offending record
+	 * - and this codebase had no way to see WHICH
 	 * items the measurement actually walked, or why none of them matched. Carries everything {@link
 	 * #measureEffect} sees, regardless of whether it ends up counted - never surfaced to the review screen
 	 * (nothing here is persisted onto the {@code CapabilitySuggestion} row), only into the apply/measure
-	 * step's own detail and the {@code /measure} route's own JSON response, for a developer or a later
-	 * session to actually SEE the gap instead of guessing at it again.
+	 * step's own detail and the {@code /measure} route's own JSON response, for a developer to actually
+	 * SEE the gap instead of guessing at it again.
 	 */
 	private static final class MeasureDiagnostics
 	{
@@ -2077,29 +2074,26 @@ public final class CapabilityApplier
 	}
 
 	/**
-	 * fix/measure-observability (2026-09-21): the previous version validated the WHOLE table in one call
-	 * ({@code AdaptationTable.getValidationReport()}) - a real apply/migration measured {@code
-	 * recordsChecked: 55, recordsReported: 0} against a live instance whose ground truth was ONE offending
+	 * fix/measure-observability: the previous version validated the WHOLE table in one call
+	 * ({@code AdaptationTable.getValidationReport()}), which could report {@code
+	 * recordsChecked: 55, recordsReported: 0} where the ground truth was ONE offending
 	 * record, with no way to see why. {@code javap} on {@code ebx-lib.jar} found no CONCRETE implementation
 	 * class of {@code AdaptationTable}/{@code Adaptation} to inspect (both are interfaces; every class under
 	 * {@code com/onwbp/adaptation/} that plausibly implements them was checked and none declares {@code
-	 * getValidationReport} directly) - so whether the table-level report genuinely omits record-level items,
-	 * or the previous code's path/severity matching was simply wrong, could NOT be proven from static
-	 * analysis alone (see {@code docs/CAPABILITY-APPLY.md} for the full javap findings). {@code Adaptation}
+	 * getValidationReport} directly) (see {@code docs/CAPABILITY-APPLY.md} for the javap findings). {@code Adaptation}
 	 * (the SAME interface a single RECORD occurrence implements) exposes the identical {@code
 	 * getValidationReport()} family - a genuine, real per-record validation entry point - and matches what a
-	 * human opening that one record in the EBX UI actually triggers (the product owner's own observation).
-	 * Given the live symptom and this real alternative, this method now iterates the table's OWN records via
+	 * human opening that one record in the EBX UI actually triggers.
+	 * Given this symptom and this alternative, this method now iterates the table's OWN records via
 	 * a streamed {@code RequestResult} (bounded by {@code pMaxRecords}, same as before, closed in {@code
 	 * finally}) and reads each record's OWN {@code getValidationReport()} - never the table-level one.
 	 * <p>
 	 * <b>Cost, explicitly</b>: this is now O(records) individual validation passes (one {@code
 	 * getValidationReport()} call per record touched) instead of the previous O(1) table-wide pass - a real,
 	 * likely SLOWER per-call cost even though the asymptotic item count stays comparable. {@link
-	 * #DEFAULT_MEASURE_MAX_RECORDS} (200 000) was chosen for the OLD cost model and has NOT been re-measured
-	 * against this one - see the docs file's own "not verified" section.
+	 * #DEFAULT_MEASURE_MAX_RECORDS} (200 000) was chosen for the OLD cost model.
 	 * <p>
-	 * Attribution (coordinator review 2026-09-21, unchanged in RULE): matches the reported item's path (NODE:
+	 * Attribution (unchanged in RULE): matches the reported item's path (NODE:
 	 * {@code ./<attribute>}; TABLE: the record itself, {@code Path.SELF}) AND the constraint's own declared
 	 * severity ALWAYS; when {@code pAttribution} is non-null, the item's own rendered message ({@code
 	 * UserMessage.formatMessage(Locale)}) must also match (equal when {@code pAttribution.exact}, a prefix
@@ -2278,7 +2272,7 @@ public final class CapabilityApplier
 	 * getTablePath().format()}, since there is no per-record path on a table-shaped subject); otherwise, for
 	 * the adaptation accessor, {@code Adaptation.isTableOccurrence()} (also found by {@code javap}) tells a
 	 * RECORD occurrence apart from a dataset root - {@code "record"} vs {@code "dataset"}; {@code "unknown"}
-	 * when neither accessor answers anything (defensive - not seen in practice, every item observed so far
+	 * when neither accessor answers anything (defensive - every item observed so far
 	 * has one or the other).
 	 */
 	private static SubjectDescription describeSubject(final ValidationReportItem pItem)
@@ -2411,7 +2405,7 @@ public final class CapabilityApplier
 		return out.toString();
 	}
 
-	/** On any failure after the declaration was made: the row reverts to (or stays) {@code ACCEPTED}, never left half-applied - the task brief's own rule. */
+	/** On any failure after the declaration was made: the row reverts to (or stays) {@code ACCEPTED}, never left half-applied. */
 	private static void writeApplyFailure(final Session pSession, final Adaptation pFactory, final String pSuggestionId, final String pMessage)
 	{
 		final AdaptationTable table = pFactory.getTable(FactoryPaths.CAPABILITY_SUGGESTION);

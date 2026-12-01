@@ -6,7 +6,7 @@ import java.util.Map;
 /**
  * JUnit-free, like the rest of this module's tests: run the main, a failure throws. Pins {@link
  * MatchPlanTreeLayout}'s coordinates against the VALIDATED mockup
- * (`docs/mockups/review-match-plan-binary-tree.html`, the product owner: "C'est parfait") node by node - every
+ * (`docs/mockups/review-match-plan-binary-tree.html`) node by node - every
  * {@code cx}/{@code y} below is read directly off that file's own SVG (see its `<rect>` elements), so a
  * regression here is a regression against the approved drawing, not merely against this test's own guess.
  * <p>

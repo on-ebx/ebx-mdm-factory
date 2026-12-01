@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# RC test of the agent framework (lot A) and source drift (lot B): see tools/e2e/agents_drift_rc.py (header).
-# Usage:   EBX_URL=http://localhost:8080 EBX_USER=<administrator> EBX_PASSWORD=<password> tools/e2e/agents_drift_rc.sh [--only agents|drift] [--project CODE [--cleanup]] [--keep] [--decide-by-route] [--report FILE]
-#          tools/e2e/agents_drift_rc.sh --dry-run    # prints the plan; sends nothing
+# Live test of the agent framework (lot A) and source drift (lot B): see tools/e2e/agents_drift_live.py (header) and docs/LIVE-ACCEPTANCE.md.
+# Usage:   EBX_URL=http://localhost:8080 EBX_USER=<administrator> EBX_PASSWORD=<password> tools/e2e/agents_drift_live.sh [--only agents|drift] [--project CODE [--cleanup]] [--keep] [--decide-by-route] [--report FILE]
+#          tools/e2e/agents_drift_live.sh --dry-run    # prints the plan; sends nothing
 # Credentials come only from the environment and are never printed. The test WRITES (a scratch project, its dataspaces and models, agent and drift rows): test instance only.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -21,4 +21,4 @@ if [[ "$mode_offline" -eq 0 ]]; then
 	done
 fi
 export PYTHONDONTWRITEBYTECODE=1
-exec python3 "$here/agents_drift_rc.py" "$@"
+exec python3 "$here/agents_drift_live.py" "$@"

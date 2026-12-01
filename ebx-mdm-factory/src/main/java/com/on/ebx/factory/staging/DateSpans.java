@@ -14,7 +14,7 @@ import com.on.ebx.factory.quality.Detectors;
  * Lot F2b (2026-10-19, staging proposal): the SPAN of a date column - the earliest and the latest month its values fall in, and how many rows fall in the last 24 months - measured
  * on the distinct values the shape profiler already reads (no second read), and the comparison of the spans of the columns that feed ONE date attribute.
  * <p>
- * <b>Why</b> (run 8 of 2026-10-19, project E2EMASTER20261019203130): {@code Personne.birthDate} was fed from the two sources' real birth dates AND from the ticket table's purchase date
+ * <b>Why</b> (2026-10-19): {@code Personne.birthDate} was fed from the two sources' real birth dates AND from the ticket table's purchase date
  * (2026-01..2026-10): 234 purchase dates in a birth-date attribute. The inventory gave a date column's FORMAT but not its SPAN, and nothing compared the sources feeding one attribute.
  * <p>
  * <b>Facts only.</b> Nothing here says that a column "is" a birth date or a purchase date, or which source is wrong: the spans are counted, and when the spans of the columns feeding one

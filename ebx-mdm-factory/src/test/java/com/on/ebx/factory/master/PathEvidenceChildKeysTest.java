@@ -18,10 +18,10 @@ import com.on.ebx.agent.LocalTool;
 import com.on.ebx.factory.matching.KeyFacts;
 
 /**
- * JUnit-free: run the main, a failure throws. Lot M14 ({@code docs/MATCHING.md} &sect;67), replayed on the 10th live run of the B2C master scenario (2026-10-18, Factory 1.2.0-285):
- * the tree of MatchPlan 81 (project {@code E2EMASTER20261018090711}, {@code AgentRun} 562, step 6, entity {@code Client}) produced 1190 suspect pairs of which 679 were two store tickets
- * of one area sharing only a first or a last name; the simulate-first plan of the same run (project {@code E2EMASTER20261018091200}, {@code AgentRun} 573, step 8, entity
- * {@code Personne}) must still pass. Two rules: child evidence never carries a path alone; a SUSPECTED/MATCH leaf is never the {@code onFalse} of a similarity node unless an own-identity
+ * JUnit-free: run the main, a failure throws. Lot M14 ({@code docs/MATCHING.md} &sect;67), from the B2C master scenario:
+ * the tree of a plan for entity {@code Client} produced 1190 suspect pairs of which 679 were two store tickets
+ * of one area sharing only a first or a last name; the simulate-first plan for entity
+ * {@code Personne} must still pass. Two rules: child evidence never carries a path alone; a SUSPECTED/MATCH leaf is never the {@code onFalse} of a similarity node unless an own-identity
  * key already holds on the path.
  */
 public final class PathEvidenceChildKeysTest
@@ -95,7 +95,7 @@ public final class PathEvidenceChildKeysTest
 	}
 
 	/**
-	 * The person entity of the 10th run (the names of the stored plans) with the facts of the scenario (the 534 records reduced to their keys, as lot M13's tests use them) and the
+	 * The person entity (the names of the stored plans) with the facts of the scenario (the 534 records reduced to their keys, as lot M13's tests use them) and the
 	 * child entity {@code Adresse}: its street (183 distinct among 300 rows) and its full address.
 	 */
 	private static MatchPlanLlmPass.EntityInfo person(final String pName, final String pFullAddressField, final KeyFacts pFacts)
@@ -230,7 +230,7 @@ public final class PathEvidenceChildKeysTest
 	}
 
 	/**
-	 * The simulate-first plan of the same run (project {@code E2EMASTER20261018091200}, entity {@code Personne}, 27 nodes): every path holds an own key (R1 emailKey, R3 mobileE164, R9 the
+	 * The simulate-first plan (entity {@code Personne}, 27 nodes): every path holds an own key (R1 emailKey, R3 mobileE164, R9 the
 	 * name key) and its only {@code SUSPECTED} leaf hanging on an {@code onFalse} edge (R6.onFalse, under R1's e-mail key) is the legitimate "key equal, secondary comparison differs".
 	 */
 	static void theSimulateFirstPlanOfTheSameRunStillPasses()

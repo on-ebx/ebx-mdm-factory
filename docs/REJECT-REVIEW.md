@@ -39,10 +39,10 @@ Reading, filtering and exporting need VIEW (the service's permission rule and th
 need STEWARD, asked again by `ebx.RejectReview` whoever calls it; the write runs with all privileges after that check, like the
 other bookkeeping writes of the factory (the table itself stays DESIGN-write in the table view).
 
-## Decision for the owner
+## Open decision
 
 Whether acknowledged rejects should instead stay out of the retention (kept as long as the project) was not decided: today they
-age out with the resolved ones, as the brief asked.
+age out with the resolved ones.
 
 ## Coded reasons, groups and causes (2026-10-17)
 

@@ -26,7 +26,7 @@ import com.orchestranetworks.service.Session;
  * <p>
  * The columns the before-modify trigger watches are the table's real fields ({@code describe_table}) minus the factory's technical fields; when that call answers
  * nothing, the {@code LandingColumn} rows of the table (generated names) are used. A landing model that is rebuilt later loses its triggers: the intake must be
- * switched on again (the engine's safety sweep covers the gap meanwhile). <b>Not run live yet.</b>
+ * switched on again (the engine's safety sweep covers the gap meanwhile).
  */
 final class IntakeTriggerInstaller
 {

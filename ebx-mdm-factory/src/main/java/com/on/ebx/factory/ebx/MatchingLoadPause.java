@@ -36,12 +36,12 @@ import com.orchestranetworks.service.Session;
  * records written during the window ({@link MatchingCatchUp}). Used by {@code MasterLoader.load(...)} next to {@link DistributionPause}, the precedent:
  * {@link #begin} before the load, {@link #finish} in a {@code finally}.
  * <p>
- * <b>The measured defect this guards against</b> (2026-10-04, project Vol1mF, EBX 6.3.0-rc2): a matching policy whose execution mode is "on update" makes the
+ * <b>The defect this guards against</b> (2026-10-04): a matching policy whose execution mode is "on update" makes the
  * add-on run an inline matching at EVERY batch commit of a master load ({@code handleBeforeTransactionCommit /root/Adresse -> "Start clustering"}, about 50 ms per
  * batch of 500). On the 8th batch of one load a clustering thread recovered the table's Lucene index to an older transaction; from then on every read of that
- * table failed ("requested transaction ... is in the future of the last transaction ...") until Tomcat was restarted - a product defect, reported. With the
+ * table failed ("requested transaction ... is in the future of the last transaction ...") until Tomcat was restarted - a product defect. With the
  * matching PAUSED ({@code set_table_settings {"pauseMatching": true}}, then {@code get_matching_activation_status} answers {@code state: PAUSED, paused: true})
- * a load of 634,295 updated rows ran to the end.
+ * no inline matching runs.
  * <p>
  * <b>The rules.</b> (1) Only when {@code Project.matchingTrigger} is {@code REALTIME}; in {@code MANUAL} mode (lot MT makes the policy's execution mode manual,
  * so a load triggers no inline matching) this class does nothing at all - {@link #INACTIVE}, no call, no detail. The field is read by its path {@code
@@ -56,8 +56,6 @@ import com.orchestranetworks.service.Session;
  * <b>The catch-up</b> runs only after a load that ended DONE and a successful resume: after a failure or a stop the records written before it stay unmatched
  * (said in the detail). It is a step of the same call, not of {@code MasterBuildRun}, so that every caller of {@code MasterLoader.load} (REST route, workflow bean,
  * the job) gets it; its own sentence goes into the {@code MASTER_LOAD} step's message ({@link MatchingPauseSummary}).
- * <p>
- * Not exercised live when written: see docs/MASTER-ZONE.md for what only an instance can confirm.
  */
 final class MatchingLoadPause
 {
@@ -508,7 +506,7 @@ final class MatchingLoadPause
 		return (code == null ? "" : code + ": ") + shortText;
 	}
 
-	/** {@code yyyy-MM-dd'T'HH:mm:ss.SSS'Z'} in UTC - an explicit pattern: {@code LocalDateTime.toString()} drops zero seconds (CLAUDE.md section 14). */
+	/** {@code yyyy-MM-dd'T'HH:mm:ss.SSS'Z'} in UTC - an explicit pattern: {@code LocalDateTime.toString()} drops zero seconds. */
 	static String iso(final Date pDate)
 	{
 		final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");

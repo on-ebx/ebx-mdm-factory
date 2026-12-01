@@ -142,7 +142,7 @@ public final class RunProgress
 	/** Staging-live lot: called after every change, so the job persists the grid at once and the page's poll sees it. */
 	private Runnable onChange;
 	/**
-	 * Progress-throttle fix (2026-09-27, measured live on RET's master copy): the listener is called at most once
+	 * Progress-throttle fix (2026-09-27): the listener is called at most once
 	 * per this many milliseconds for a routine change (an activity line, a batch's counters, a journal note); a
 	 * transition (a stage or a cell starting or ending) always goes through at once, and the next call always
 	 * carries the whole state, so nothing is lost. 0 = every change (the default, and what tests use).
@@ -170,8 +170,8 @@ public final class RunProgress
 	/**
 	 * Same, but a routine change reaches {@code pListener} at most once per {@code pMinIntervalMs}; a
 	 * transition always does at once (see {@link #minIntervalMs}). A job writing its progress to the factory
-	 * dataset on every batch competes with the page reading and writing the same dataset: live on RET's master
-	 * copy, 24 progress writes in 15 s, while the wizard's own postback came back only after the copy.
+	 * dataset on every batch competes with the page reading and writing the same dataset: the wizard's own postback
+	 * could come back only after the copy.
 	 */
 	public void onChange(final Runnable pListener, final long pMinIntervalMs)
 	{

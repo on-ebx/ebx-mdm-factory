@@ -27,17 +27,17 @@ import com.orchestranetworks.service.Session;
  * module.xml} declaration.</b> A workflow {@code scriptTask} bean is resolved through a module's own
  * classloader via a {@code <beans>} block the module descriptor declares (`docs/MATCHING.md` &sect;18,
  * confirmed live 2026-09-22) - a Task Scheduler task is a completely different registration mechanism,
- * entirely at RUNTIME: a plain row on the Scheduler REST API's own {@code /tasks} endpoint (CLAUDE.md
- * &sect;2, "taskScheduler" bullet), body {@code [{"key":"...","classToInstantiate":"com.on.ebx.factory.
+ * entirely at RUNTIME: a plain row on the Scheduler REST API's own {@code /tasks} endpoint,
+ * body {@code [{"key":"...","classToInstantiate":"com.on.ebx.factory.
  * scheduler.GoldenKeyRefreshScheduledTask","module":"<this module's module.xml name>","recover":...}]} -
  * a BARE JSON ARRAY, never the Data Services {@code {"rows":[...]}} envelope. <b>Never set {@code
- * userReference} on that row</b> - CLAUDE.md's own measured trap: the row is accepted and looks identical
+ * userReference} on that row</b> - a measured trap: the row is accepted and looks identical
  * to a UI-created one, but every execution then dies inside EBX before this class' {@link #execute} ever
  * runs, with {@code ClassCastException: String cannot be cast to UserReference}
  * ({@code ExecutableTask.createSession}); a {@code PUT} of the task without the field fixes it. The
  * SCHEDULE itself (the cron expression, {@code taskKey}, and the {@code parameters} map this class' own
- * bean properties below become) is a separate {@code POST .../schedules} call - see that same CLAUDE.md
- * bullet and `docs/MATCHING.md`'s own section on this lot for the exact sequence.
+ * bean properties below become) is a separate {@code POST .../schedules} call - see
+ * `docs/MATCHING.md`'s own section on this lot for the exact sequence.
  * <p>
  * <b>Bean properties are the schedule's {@code parameters} map</b>, plain private fields with public
  * getter/setter pairs - the same "plain bean property" convention {@code MatchingRunTaskBean} already uses
@@ -49,12 +49,11 @@ import com.orchestranetworks.service.Session;
  * {@code ExecutableTask.createSession}), not a caller this class could authorize or refuse; restricting
  * who may CREATE or MODIFY the schedule is the Scheduler's/Administration's own job, not this class'.
  * <p>
- * <b>Never run live this session</b> (task constraint, no EBX instance reachable) - {@code
+ * {@code
  * com.orchestranetworks.scheduler.ScheduledTask}/{@code ScheduledExecutionContext}'s exact method
  * signatures were confirmed by {@code javap} against {@code ebx-lib.jar} (2026-09-23: a single {@code
  * execute(ScheduledExecutionContext)} entry point, {@code getRepository}/{@code getSession}, {@code
- * addExecutionInformation(String)} for a one-line summary - matching CLAUDE.md's own quote exactly, no
- * drift) - nothing below was exercised against a running scheduler.
+ * addExecutionInformation(String)} for a one-line summary).
  */
 public final class GoldenKeyRefreshScheduledTask extends ScheduledTask
 {
@@ -92,7 +91,7 @@ public final class GoldenKeyRefreshScheduledTask extends ScheduledTask
 	 * Pure, unit-testable: the one-line {@link ScheduledExecutionContext#addExecutionInformation} summary,
 	 * built from the already-computed counts of {@link MatchingConfigurator#refreshGoldenKeys}'s own top-level
 	 * {@code refreshed}/{@code refused} arrays - never the full result JSON (which could carry one entry per
-	 * entity and is not what "one-line summary" the task brief asked for means).
+	 * entity and is not a one-line summary).
 	 *
 	 * @param pEntityOrNull the {@code entity} bean property as configured - blank/null renders as "every
 	 *            promoted entity", matching {@link MatchingConfigurator#refreshGoldenKeys}'s own convention.

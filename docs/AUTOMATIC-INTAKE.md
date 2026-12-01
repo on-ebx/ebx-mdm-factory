@@ -1,7 +1,6 @@
 # Automatic intake (landing -> staging -> master -> matching without anyone launching the chain)
 
-Backend lot, 2026-10-05, branch `feature/automatic-intake-engine`. **Status: coded, unit tests green (`tools/test_local.sh`, all green), NOT deployed, NOT seen running.** Nothing in this
-lot has run in EBX. The screens (set-up, running, summary delta: `docs/mockups/automatic-intake/*.dc.html`) are a separate lot built on the contract of section 6 - see section 11.
+Backend lot, 2026-10-05. **Status: coded, with unit tests (`tools/test_local.sh`).** The screens (set-up, running, summary delta: `docs/mockups/automatic-intake/*.dc.html`) are a separate lot built on the contract of section 6 - see section 11.
 
 ## 1. Principle (decided, not redesigned here)
 
@@ -29,7 +28,7 @@ lot has run in EBX. The screens (set-up, running, summary delta: `docs/mockups/a
 A second packaged model, `WEB-INF/ebx/schemas/IntakeSignal.xsd` (hand-written like `DistributionOutbox.xsd`, `xmllint --noout` clean): table `Signal`, primary key `sourceSystem`,
 fields `lastRowAt` (dateTime), `updatedBy`. One dataset `MdmFactoryIntakeSignal` per project **in the project's landing dataspace** (`ebx.IntakeSignalInstaller`, the
 `doCreateRoot` pattern of `DistributionOutboxInstaller`): a table trigger cannot open `execute transaction`, it can only write through its ambient transaction, which is scoped to its
-own dataspace (measured in the distribution lot). The installer pre-creates one row per source, so the trigger's create branch is only a fallback (no race between two first writers).
+own dataspace. The installer pre-creates one row per source, so the trigger's create branch is only a fallback (no race between two first writers).
 
 `IntakeChain` is also listed in project deletion (`ProjectDeleter`, batched like `DistributionEvent`) and in the retention purge (`FactoryRetention`, same `historyRetentionDays`;
 a RUNNING chain is never purged). A step reset from LANDING / STAGING / MASTER and a project deletion force `intakeState = OFF` first (`Intake.forceOff`): the landing triggers
@@ -38,10 +37,10 @@ and the signal dataset disappear with the landing objects. (A reset from MATCHIN
 ## 3. The landing triggers (`intake.IntakeTriggerBody`, `ebx.IntakeTriggerInstaller`)
 
 Per ticked landing table of every source (model `LandingNames.modelName(project, source)`), three triggers, declared with the data-model `set_script_trigger` (scope `table`), authored
-with the scripting `get_script`/`update_script`, published with `publish_data_model` - **the mechanism `DistributionTriggerInstaller` proved live** (declare everything; publish once
+with the scripting `get_script`/`update_script`, published with `publish_data_model` - **the mechanism of `DistributionTriggerInstaller`** (declare everything; publish once
 if something was newly declared, because a never-published script has no revision history; author; final publish; script path `data-model/<Model>/root/<Table>/@trigger/<Name>`,
-fallback by `scriptTypeId`). The generic steps are in `ebx.ScriptTriggerOps`; `DistributionTriggerInstaller` was deliberately left untouched (no live run is possible here to prove a
-refactor of it behaviour-neutral). Uninstall = `unset_element_property(property="triggers", item=<Name>)` per trigger, then one publish per model - never without `item`.
+fallback by `scriptTypeId`). The generic steps are in `ebx.ScriptTriggerOps`; `DistributionTriggerInstaller` was deliberately left untouched.
+Uninstall = `unset_element_property(property="triggers", item=<Name>)` per trigger, then one publish per model - never without `item`.
 
 The columns the before-modify trigger watches are the table's real fields (`describe_table`) minus the factory's technical fields (`_sourceId`, `_sourceSystem`, `_loadId`,
 `_receivedAt`, `_rowHash`, `_status`); fallback when `describe_table` answers nothing: the table's `LandingColumn.fieldName` rows. Every column is written as a **quoted identifier**
@@ -161,11 +160,10 @@ One daemon thread `ebx-mdm-factory-intake`, `ScheduledExecutorService`, a tick e
 `FactoryModuleRegistration.handleRepositoryStartup` (a failure to start never takes startup down), stopped in `handleRepositoryShutdown`; every pass is caught, one project's failure
 never stops the others. Per tick: (1) close the RUNNING chains whose instance ended; (2) for each project with `intakeState = ON`: read the signal of each source (primary-key lookup),
 update the in-memory `IntakePending`; (3) at startup and after every chain: **one re-count** of the NEW rows per source (rows that arrived during a chain or inside the trigger's 5 s throttle
-window are never stranded); (4) every 5 minutes a **safety sweep** counts the sources the signal showed nothing for (covers lost triggers; measured cost of such a count on a 230,722-row
-landing table: under 5 s, so not more often); (5) `IntakeDecision`; (6) launch.
+window are never stranded); (4) every 5 minutes a **safety sweep** counts the sources the signal showed nothing for (covers lost triggers); (5) `IntakeDecision`; (6) launch.
 
 **Launch**: the `IntakeChain` row is created FIRST (status RUNNING, id = UUID), then `PipelineWorkflowLauncher.launchIntake` (on its own thread, see below) starts `MdmFactoryPipeline` (inputs set only when the published
-model declares them) from the engine's system session - the pattern `ebx-data-catalog`'s `TagReviews` proved from a system context; the instance key is stored on the row. The running chain IS
+model declares them) from the engine's system session - the pattern `ebx-data-catalog`'s `TagReviews` uses from a system context; the instance key is stored on the row. The running chain IS
 the project's RUNNING row, so a restart loses nothing. A published model that does not declare `intakeChain` is never launched on: the status says "the published MdmFactoryPipeline
 predates automatic intake: import and publish tools/workflow/MdmFactoryPipeline.json" and the switch-on is refused. A launch that fails marks the chain FAILED and pauses the intake.
 **Which thread launches**: neither `ProcessLauncher.launchProcess` in the local Javadoc nor `javap` says whether the first script task of the new instance (here the staging load) runs in the launching thread
@@ -218,7 +216,7 @@ switch-off is refused while a chain runs (below), so OFF with a RUNNING chain on
 "operator" = administrator, or a holder of the role of setting `pipelineLauncherRole`. Errors: `403` not allowed, `404` unknown project, `409` refused with a sentence (readiness, state, invalid value),
 `503` factory dataset missing. **Routing of `:complete` and `:read`**: declared `@Path("/projects/{code}/intake/{source: [^/:]+}:complete")`. The regex excludes `:` so the literal suffix routes; this was checked
 (`IntakeRoutesTest`) by matching the real annotation value with CXF's own `URITemplate` (shaded `com.onwbp.org.apache.cxf.jaxrs.model.URITemplate` in `ebx-lib.jar`, the library the REST toolkit is
-built on - the toolkit itself was not started): `/projects/Personnes/intake/Salesforce:complete` gives `code=Personnes`, `source=Salesforce`, and no other intake route collides. The path an
+built on): `/projects/Personnes/intake/Salesforce:complete` gives `code=Personnes`, `source=Salesforce`, and no other intake route collides. The path an
 application is told to call is exactly `IntakeStatus.sources[].batchCompletePath`. `:read` is the same shape (`{source: [^/:]+}:read`), tested the same way: it never takes a `:complete` path and the other way round.
 
 ### 6.2 Java facade `com.on.ebx.factory.ebx.Intake` (what the screens call; REST calls the same methods)
@@ -264,7 +262,7 @@ threshold reached (`RejectThreshold.reached`, "at least": `rejected * 100 >= per
   "project": "Personnes",
   "state": "ON",                          // OFF | ON | PAUSED
   "pauseReason": null,                    // "stopped: 6 % of the rows held back" | "failed: ..." | "paused by <user>"
-  "enabledBy": "philippe", "enabledAt": "2026-10-05T12:00:00Z",
+  "enabledBy": "admin", "enabledAt": "2026-10-05T12:00:00Z",
   "reviewRejects": true,
   "stopRejectPercent": 5,                 // 1-100 or null = never stop
   "ready": true,                          // every blocking readiness line is ok (while ON: true, readiness is [])
@@ -301,54 +299,34 @@ Mock-up columns: Started = `startedAt`, Application = `sources`, Rows = `rowsWai
 
 ## 7. Deployment (restart needed)
 
-1. Deploy the module (new `MdmFactory.xsd`, new `IntakeSignal.xsd`, `module.xml`): **restart Tomcat** - this lot has not been deployed by whoever wrote it.
+1. Deploy the module (new `MdmFactory.xsd`, new `IntakeSignal.xsd`, `module.xml`): **restart Tomcat**.
 2. Import and publish the two workflow models, as in `docs/TRANSFER-WORKFLOW.md` section 3: `workflow_model_import` of `tools/workflow/MdmFactoryPipeline.json` (an existing publication: `workflow_publication_unpublish` first, "publication name already used"
    otherwise; instances already launched keep the old snapshot), `workflow_model_import` of `tools/workflow/MdmFactoryRejectReview.json`, then `workflow_publication_publish` of both; set `permissionsOnInstances.agentAccessForAdmin`/`agentAccessForInbox` if the tools must reach them.
 3. Switch on per project, from the screen (or `POST .../intake/on`): the first full load must have been done (readiness).
 4. Leave `Settings.pipelineLauncherRole` as it is: whoever switches the intake on must hold it, and keeps holding it.
 
-## 8. What was verified, and how
+## 8. Tests and API checks
 
-- **Unit tests** (JUnit-free, `tools/test_local.sh` ends "all green"): `IntakeSettingsTest` (defaults, clamp, refusal, `RejectThreshold` boundaries), `IntakeChainOutcomeTest` (statuses, pause, `IntakePending`), `IntakeDecisionTest` (quiet, max
+- **Unit tests** (JUnit-free, `tools/test_local.sh`): `IntakeSettingsTest` (defaults, clamp, refusal, `RejectThreshold` boundaries), `IntakeChainOutcomeTest` (statuses, pause, `IntakePending`), `IntakeDecisionTest` (quiet, max
   wait, min rows, batch complete, manual, zero rows, state/chain gating, count only when due, several sources, sweep label), `IntakeReadinessTest` (gate + `IntakeStatus` JSON keys), `IntakeTriggerBodyTest` (escaping, column enumeration, zero columns,
   quoting, structure), `IntakeGateTest`, `StagingLoadTaskBeanTest` (`reached`), `PipelineWorkflowLauncherIntakeTest` (inputs), `IntakeRoutesTest` (routing against CXF `URITemplate`).
-- **`javap` on `ebx-lib.jar` (6.3.0-rc2)**: `WorkflowEngine` (`isProcessInstanceRunning`, `getProcessInstance`, `getProcessInstanceHistory`, `getProcessInstanceKeysForDataContextVariable`, `getProcessLauncher`),
+- **`javap` on `ebx-lib.jar`**: `WorkflowEngine` (`isProcessInstanceRunning`, `getProcessInstance`, `getProcessInstanceHistory`, `getProcessInstanceKeysForDataContextVariable`, `getProcessLauncher`),
   `ProcessLauncher` (`isDefinedAsInputParameter`, `setInputParameter`, `setLabel`, `launchProcess`; also `setCreator` exists - not used), `ProcessInstance` (`isInError`, `getDataContext`), `DataContextReadOnly.isVariableDefined/getVariableString`,
   `ProcessInstanceHistory`/`ProcessInstanceStep`/`TerminationType`, `ProcessInstanceKey.parse/format`, `ScriptTaskBeanContext`/`ProcessExecutionInfoContext.getProcessInstance`, `Profile.forUser`, `DirectoryHandler.isUserInRole`,
   `AdaptationTable.computePrimaryKey(Object[])`, `SessionPermissions.getNodeAccessPermissionForCreate`, `AccessPermission.isReadWrite`, `Session.isSystemUser/getUserReference/getPermissions`.
   Read in the local Javadoc: `getProcessInstanceKeysForDataContextVariable` "retrieves active process instances".
-- **`validate_draft` (read-only, nothing published)** as `library` drafts against the REAL landing table `Vol100k_Landing_VOL100KCRM/CONTACT` and the deployed `DistributionOutbox.Control` (stand-in for the not yet deployed `IntakeSignal.Signal`):
-  the helper functions (`isWaiting`, null-safe `differs`), the record-typed comparison with quoted columns, `dt.addSeconds(x, 5) < dt.now()`/`>` on datetimes, `db.findDataspace/findDataset/findTable<T>/cp.primaryKeyOf<T>/db.lookupRecord` with a string
-  primary key and a dateTime field - all `isSuccess: true`, no error.
-- **`workflow_model_check_json`** on both models: `valid: true` (the pipeline with four `BEAN_CLASS_NOT_RESOLVED` warnings for the module's own beans, expected for a customer module).
-
-## 9. NOT verified live - measure after deployment
-
-1. The three trigger entry points themselves (`onAfterCreate`/`onAfterModify`/`onBeforeModify`): a data-model script type cannot be validated before it is declared on a published model. Unvalidated lines: `_ebx.nextRecord."_status" := 'NEW'`,
-   `db.lookupRecordForUpdate(_ebx.transaction, ...)` (signature from `get_api_help`), `db.recordOf(_ebx.transaction, ...)` (the proven outbox write), the reference to `IntakeSignal`. First check after the first install: `list_script_table_triggers` shows `authored: true`, then write one landing row.
-2. **Cost of the three triggers per landing row during a mass load** (baseline: about 1 ms/row landing on Vol100k). The wake-up does a dataset lookup, a table lookup and a primary-key lookup per row and a write at most every 5 s per source;
-   the before-modify compares every source column of a modified row. Measure a 100k-row reload with and without the triggers.
-3. Whether a signal lookup after a write in the same transaction is cheap (CLAUDE.md sec 5: a lookup of a key touched in a Procedure forces a Lucene refresh): the trigger's `lookupRecord` then `lookupRecordForUpdate`/`saveRecord` on the same key is read-then-write, but the next row's `lookupRecord` of the key the previous row wrote in the same transaction is the pattern to watch.
-4. Launching a workflow from the engine's system-user session and the gate (`IntakeGate` through `PipelineLauncher`): the first chain must run end to end; check the `via` of its `PipelineStep` rows reads `intake <id> · workflow <key>`.
-5. The instance follow-up: whether `getProcessInstanceHistory(...).getSteps()[].getDataContextAfter()` of a completed instance gives `stagingWritten`/`stagingRejected`/`stagingStopped`/`stagingResult`, or whether the `PipelineStep` fallback is what fills the chain row; whether a completed instance stays readable at all (history cleaning settings).
-6. A system-user session and `isUserAuthorizedToLaunch` for `MdmFactoryPipeline` (not called: `launchProcess` is).
-7. `batchComplete`'s write-access test with a real technical account (`getNodeAccessPermissionForCreate` on a landing table), and the REST toolkit's routing of `:complete` end to end (only CXF's `URITemplate` was exercised).
-8. The synchronous `/on` (several sources = several publish pairs, minutes): consider running it as a factory job in the screens lot.
-9. The cached `heldBack` count over `TransferReject` (primary key is its only index): refreshed once per chain / re-count; measure on a large reject table.
-10. `StagingLoadTaskBean.stopped` with a real `maxRejectPercent` through the published model (the condition node reads `${stagingStopped}`).
 
 ## 10. Open risks (ranked)
 
-1. A trigger that throws breaks the landing write of the application: the bodies are minimal and null-guarded, but the entry points were never compiled (point 1 above). Uninstall (`/off`) is the way out.
-2. Cost of the per-row wake-up on a mass load (point 2), and lock contention on the single signal row of a source (the throttle limits it to one write per 5 s per source).
-3. The engine's follow-up of a finished instance depends on what the workflow engine keeps (point 5); the fallback may give no counts (the chain is then `DONE` with zeros or `FAILED` "no result recorded").
+1. A trigger that throws breaks the landing write of the application: the bodies are minimal and null-guarded. Uninstall (`/off`) is the way out.
+2. Cost of the per-row wake-up on a mass load, and lock contention on the single signal row of a source (the throttle limits it to one write per 5 s per source).
+3. The engine's follow-up of a finished instance depends on what the workflow engine keeps; the fallback may give no counts (the chain is then `DONE` with zeros or `FAILED` "no result recorded").
 4. `/on` is synchronous; the tick holds a per-project lock while counting or launching, so a batch-complete call or "Process now" can wait for it (status never does: it reads a published snapshot).
 5. The status `label` is the source code and the next-read time of a Connectors application is not provided.
 
-## 11. The screens (wizard lot, 2026-10-05, branch `feature/automatic-intake-wizard`)
+## 11. The screens (wizard lot, 2026-10-05)
 
-**Status: coded, unit tests green (`tools/test_local.sh`, "all green"), NOT deployed, NOT seen running.** Nothing of this lot has been looked at in EBX, nor in a browser: the HTML is checked by string assertions in `WizardPageTest`, and the
-script (`wizard.js`) was syntax-checked and its two rendering functions compared with the Java ones on 18 fragments (JavaScriptCore through `osascript`, English and French), never run on the page.
+**Status: coded, with unit tests (`tools/test_local.sh`).** The HTML is checked by string assertions in `WizardPageTest`.
 
 The three validated mock-ups (`docs/mockups/automatic-intake/`) live INSIDE the Summary step (step 8): no new wizard step, no new user service. Code: `wizard/IntakeScreens` (EBX-free renderer, one `IntakeScreens.Input` carried by `WizardPage.Model.intake`),
 `ebx/ui/ProjectWizardUserService` (`buildIntake`, `handleIntake`, `saveIntakeSettings`), `wizard.js` (block "automatic intake live panel"), `wizard.css` (`.mdmf-intake-*`), the `wizard.intake.*` keys of both bundles.

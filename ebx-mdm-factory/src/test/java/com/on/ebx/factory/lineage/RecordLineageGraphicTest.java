@@ -109,7 +109,7 @@ public final class RecordLineageGraphicTest
 
 	// ------------------------------------------------------------------------- single-source rule (2026-09-22)
 
-	/** Exactly one contributing source: {@code singleSource} is true and {@code singleSourceNote} names the system, its staging table and key - coordinator review, 2026-09-22, live record Company 183 (BPCE, ERP only). */
+	/** Exactly one contributing source: {@code singleSource} is true and {@code singleSourceNote} names the system, its staging table and key. */
 	private static void oneSource_singleSourceFlagAndNote()
 	{
 		final List<SourceChain> sources = RecordLineage.listOf(RecordLineageGraphicTest.chain("1", true, "ERP", new Date(0L)));
@@ -123,7 +123,7 @@ public final class RecordLineageGraphicTest
 		RecordLineageGraphicTest.check("the note names the staging key", note.contains("ERP|SRC-1"));
 	}
 
-	/** The one contributing source is itself restricted: {@code singleSource} still reports true, but no note is fabricated - there is nothing non-sensitive left to name (no staging table/key, CLAUDE.md's own redaction discipline). */
+	/** The one contributing source is itself restricted: {@code singleSource} still reports true, but no note is fabricated - there is nothing non-sensitive left to name (no staging table/key, the redaction discipline). */
 	private static void oneRestrictedSource_singleSourceFlagButNoNote()
 	{
 		final SourceChain restricted = new SourceChain("1", true, "CRM", true, "SHOULD-NOT-LEAK", "Companies_Landing", "ACCOUNT", "SHOULD-NOT-LEAK", "L1", "STAGED",
@@ -189,7 +189,7 @@ public final class RecordLineageGraphicTest
 		RecordLineageGraphicTest.check("record count on the ring equals the source count", graphic.get("merge").get("recordCount").asInt() == 4);
 	}
 
-	/** Above 8 contributing sources: the first 8 (by reception date) are marked visible, the rest are still present in `sources` for the "N more" reveal to use (task brief: "many sources ... above 8 ... show the first 8 ... and a 'N more sources' control that reveals the rest - all are already in the bounded read model"). */
+	/** Above 8 contributing sources: the first 8 (by reception date) are marked visible, the rest are still present in `sources` for the "N more" reveal to use (above 8 sources, the first 8 are shown and an 'N more sources' control reveals the rest - all are already in the bounded read model). */
 	private static void nineSources_visibleCappedAtEight()
 	{
 		final List<SourceChain> sources = new ArrayList<SourceChain>();
@@ -314,7 +314,7 @@ public final class RecordLineageGraphicTest
 
 		RecordLineageGraphicTest.check("english open label", "Open in EBX".equals(english.get("labels").get("open").asText()));
 		RecordLineageGraphicTest.check("french open label", "Ouvrir dans EBX".equals(french.get("labels").get("open").asText()));
-		// the id chip's own tooltip (task brief, 2026-09-22) - a SHARED message key ("lineage.id.tooltip",
+		// the id chip's own tooltip (2026-09-22) - a SHARED message key ("lineage.id.tooltip",
 		// not under the "lineage.graphic." prefix every other label above uses), so worth its own explicit
 		// check rather than only the generic "no raw key leaks" loop below.
 		RecordLineageGraphicTest.check("english id tooltip label", "EBX record id".equals(english.get("labels").get("idTooltip").asText()));
@@ -325,7 +325,7 @@ public final class RecordLineageGraphicTest
 		}
 	}
 
-	/** Looking up the golden record DIRECTLY (masterKey equals the golden entry's own key) must never show the "merged into another record" wording - a real fixture bug found in this task's own preview harness, coordinator review 2026-09-22: that combination (golden:true alongside state MERGED) is not something the real read side produces (state describes the record actually looked up, and MameRecordState.read of the golden itself reports GOLDEN, not MERGED), but is worth locking in as a test rather than trusting that invariant to hold by convention alone. */
+	/** Looking up the golden record DIRECTLY (masterKey equals the golden entry's own key) must never show the "merged into another record" wording - a real fixture bug found 2026-09-22: that combination (golden:true alongside state MERGED) is not something the real read side produces (state describes the record actually looked up, and MameRecordState.read of the golden itself reports GOLDEN, not MERGED), but is worth locking in as a test rather than trusting that invariant to hold by convention alone. */
 	private static void goldenRecordLookedUpDirectly_neverShowsMergedWording()
 	{
 		final List<SourceChain> sources = RecordLineage.listOf(RecordLineageGraphicTest.chain("1", true, "ERP", new Date(0L)));
@@ -345,7 +345,7 @@ public final class RecordLineageGraphicTest
 			new Date(0L), "Company", pSourceSystem + "|SRC-" + pMasterKey, null, null, pOrder);
 	}
 
-	/** The coordinator's own explicit first four colours, assigned in the project's declared order (ProjectSource.trustRank -> SourceChain#sourceOrder), regardless of what order the sources happen to appear in the JSON. */
+	/** The explicit first four colours, assigned in the project's declared order (ProjectSource.trustRank -> SourceChain#sourceOrder), regardless of what order the sources happen to appear in the JSON. */
 	private static void colorAssignment_usesProjectSourceOrderWhenPresent()
 	{
 		// declared order SAP(0), ERP(1), CRM(2), Salesforce(3) - deliberately NOT alphabetical and NOT the
@@ -367,7 +367,7 @@ public final class RecordLineageGraphicTest
 		RecordLineageGraphicTest.check("position 3 (Salesforce) is rose", "#b4236c".equals(colorBySystem.get("Salesforce")));
 	}
 
-	/** No declared order at all: falls back to alphabetical by system name (task brief's own instruction), never a hash. */
+	/** No declared order at all: falls back to alphabetical by system name, never a hash. */
 	private static void colorAssignment_fallsBackAlphabeticallyWithoutOrder()
 	{
 		final List<SourceChain> sources = Arrays.asList(RecordLineageGraphicTest.chain("1", true, "SAP", new Date(0L)),
@@ -445,7 +445,7 @@ public final class RecordLineageGraphicTest
 		RecordLineageGraphicTest.check("no rule for a merely deduced retained cell", graphicWithoutRule.get("fields").get(0).get("survivorshipRule") == null);
 	}
 
-	/** The master record's own NAME (coordinator review, 2026-09-22) passes through verbatim when the reader supplied one, and is simply absent (the client falls back to the key) when it did not - never fabricated. */
+	/** The master record's own NAME (2026-09-22) passes through verbatim when the reader supplied one, and is simply absent (the client falls back to the key) when it did not - never fabricated. */
 	private static void masterLabelPassesThroughWhenPresent_absentOtherwise()
 	{
 		final ObjectNode withLabel = RecordLineage.assemble(new RecordLineage.Input("Companies", "Company", "/root/Company", "1",
@@ -460,7 +460,7 @@ public final class RecordLineageGraphicTest
 		RecordLineageGraphicTest.check("no label fabricated when the reader supplied none", graphicWithoutLabel.get("masterLabel") == null);
 	}
 
-	/** `formatInstant` is pure: fixed Locale/ZoneId in, the SAME formatted text out, every time - the exact combination the coordinator asked to test (2026-09-22). */
+	/** `formatInstant` is pure: fixed Locale/ZoneId in, the SAME formatted text out, every time (2026-09-22). */
 	private static void formatInstant_fixedLocaleAndZone_englishAndFrench()
 	{
 		final String iso = "2026-09-21T21:14:00Z";
@@ -483,7 +483,7 @@ public final class RecordLineageGraphicTest
 			"not-a-date".equals(RecordLineageGraphic.formatInstant("not-a-date", Locale.ENGLISH, ZoneId.of("UTC"))));
 	}
 
-	/** The landing card's own third line (coordinator review, 2026-09-22: "reçue le 21/09 - 21 h 14", the mockup's own line) needs a formatted, not raw, display string alongside the raw ISO instant (kept for anything that still wants to sort/compare it). */
+	/** The landing card's own third line (2026-09-22: "reçue le 21/09 - 21 h 14", the mockup's own line) needs a formatted, not raw, display string alongside the raw ISO instant (kept for anything that still wants to sort/compare it). */
 	private static void sourceCarriesFormattedReceivedAtDisplay()
 	{
 		final List<SourceChain> sources = RecordLineage.listOf(RecordLineageGraphicTest.chain("1", true, "ERP", new java.util.Date(0L)));
@@ -495,7 +495,7 @@ public final class RecordLineageGraphicTest
 			source.hasNonNull("receivedAtDisplay") && !source.get("receivedAtDisplay").asText().equals(source.get("receivedAt").asText()));
 	}
 
-	/** Past the palette's own 12 entries, a lane's assigned style switches to "dashed" (coordinator review, 2026-09-22) - checked here through the real assignment path (sourceOrder-driven), not just SourceColorPaletteTest's own direct palette test. */
+	/** Past the palette's own 12 entries, a lane's assigned style switches to "dashed" (2026-09-22) - checked here through the real assignment path (sourceOrder-driven), not just SourceColorPaletteTest's own direct palette test. */
 	private static void styleIsDashedPastThePaletteSize()
 	{
 		final List<SourceChain> sources = new ArrayList<SourceChain>();
@@ -527,7 +527,7 @@ public final class RecordLineageGraphicTest
 		RecordLineageGraphicTest.check("the 13th lane reuses position 0's colour", firstColor.equals(thirteenthColor));
 	}
 
-	/** A pending suspect (task brief, 2026-09-22: "the PARCOURS must draw a lane for each SUSPECT record too") lands in its OWN `suspectLanes` array, marked `kind:"suspect"`, never mixed into `sources[]`/`visibleSourceCount` (that budget is for confirmed contributors only). */
+	/** A pending suspect (2026-09-22: the journey draws a lane for each SUSPECT record too) lands in its OWN `suspectLanes` array, marked `kind:"suspect"`, never mixed into `sources[]`/`visibleSourceCount` (that budget is for confirmed contributors only). */
 	private static void suspectLane_presentWithKindSuspectAndDashedStyle()
 	{
 		final List<SourceChain> sources = RecordLineage.listOf(RecordLineageGraphicTest.chain("1", true, "ERP", new Date(0L)));
@@ -560,7 +560,7 @@ public final class RecordLineageGraphicTest
 	}
 
 	/**
-	 * Fix, 2026-09-22 (task brief item D): a suspect lane's own {@code cleaningStepKinds}
+	 * Fix, 2026-09-22 (item D): a suspect lane's own {@code cleaningStepKinds}
 	 * ({@code SourceChain#cleaningStepKinds} - the entity's accepted mapping steps for the suspect's OWN
 	 * source system, computed by {@code ebx.RecordLineageReader} since a suspect has no field CONTRIBUTIONS
 	 * yet to derive them from) is used verbatim by {@link RecordLineageGraphic#buildSource}, in PLACE of the
@@ -632,7 +632,7 @@ public final class RecordLineageGraphicTest
 	}
 
 	/**
-	 * Single-source rule (task brief, 2026-09-22): a value differing from golden - whether by case only or by
+	 * Single-source rule (2026-09-22): a value differing from golden - whether by case only or by
 	 * a genuine edit - is TRANSFORMED, never DIFF/EQUIVALENT, when there is exactly one contributing source
 	 * (nothing else could possibly have supplied the golden value).
 	 */
@@ -662,7 +662,7 @@ public final class RecordLineageGraphicTest
 			"EQ".equals(exactGraphic.get("fields").get(0).get("contributions").get(0).get("state").asText()));
 	}
 
-	/** With at most one contributing source, `composition.differentCount` is always 0 - nothing can genuinely "differ" against a golden with a single supplier (task brief, 2026-09-22), even for a field whose one contribution differs from the golden text (TRANSFORMED, not a disagreement). */
+	/** With at most one contributing source, `composition.differentCount` is always 0 - nothing can genuinely "differ" against a golden with a single supplier (2026-09-22), even for a field whose one contribution differs from the golden text (TRANSFORMED, not a disagreement). */
 	private static void composition_singleSource_differentCountAlwaysZero()
 	{
 		final List<SourceChain> sources = RecordLineage.listOf(RecordLineageGraphicTest.chain("1", true, "ERP", new Date(0L)));

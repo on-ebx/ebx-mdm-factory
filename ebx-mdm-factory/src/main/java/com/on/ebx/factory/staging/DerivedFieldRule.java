@@ -15,14 +15,14 @@ import com.on.ebx.factory.quality.ValidValueDerivation;
  * ebx.StagingLoader.planRow} as its own pure seam, the same discipline every other pure/EBX split in this
  * codebase follows (that method is only testable through EBX otherwise). Pure: no EBX class.
  * <p>
- * <b>Two derivations, one call site.</b> {@code FOLD_KEY} (product-owner decision, 2026-09-22 - PLAN.md, "la
- * valeur stockee garde ses accents et sa casse"): {@link CleaningSteps#foldKey} of the source field, for
+ * <b>Two derivations, one call site.</b> {@code FOLD_KEY} (decision, 2026-09-22 - PLAN.md: the
+ * stored value keeps its accents and its case): {@link CleaningSteps#foldKey} of the source field, for
  * matching. {@code VALID_VALUE} (lot 1, 2026-09-23, {@code docs/MATCHING.md} &sect;23 - {@code
  * quality.ValidValueDerivation}'s own Javadoc for the full story): the source field's OWN value, unchanged,
  * when it passes every one of {@link Field#validityRules}, or {@code null} otherwise - a field a plain
  * {@code longest} merge-survivor rule can then use to always prefer a valid contributing value over an
  * invalid (or missing) one, without the add-on ever evaluating the rule itself (its merge-function vocabulary
- * has no conditional/predicate function - CLAUDE.md &sect;7). Both kinds are computed by the SAME {@link
+ * has no conditional/predicate function). Both kinds are computed by the SAME {@link
  * #apply} call, AFTER every ordinary (mapping-driven) field, never instead of one: a derived field itself has
  * NO {@code AttributeMapping}, no cleaning pipeline and no {@code QualityRule} row of its own on the master
  * table, and is never iterated by the ordinary per-mapping loop.

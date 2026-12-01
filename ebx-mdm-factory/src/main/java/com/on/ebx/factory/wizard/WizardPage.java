@@ -65,15 +65,15 @@ public final class WizardPage
 		public int currentStep = WizardRules.STEP_PROJECT;
 		/** The EBX administrator: what stays with the administrator (step reset, the arming override). */
 		public boolean administrator;
-		/** Audit F-02: the session holds the MDM Factory right DESIGN (administrators included). */
+		/** the session holds the MDM Factory right DESIGN (administrators included). */
 		public boolean designer;
 		/**
-		 * Audit F-02: the session's widest Factory right, null for none. {@link #render} disables every action button this right
+		 * the session's widest Factory right, null for none. {@link #render} disables every action button this right
 		 * does not cover ({@code core.FactoryRights#wizardAction}); null renders as before F-02 (every button enabled, the
 		 * server refuses each click anyway) - a model built by a test without a session.
 		 */
 		public com.on.ebx.factory.core.FactoryRight right;
-		/** Audit F-02: DESIGN, or the pipeline launcher role of the factory settings - the launch and intake actions ({@code FactoryRights#pipelineOperatorMay}). */
+		/** DESIGN, or the pipeline launcher role of the factory settings - the launch and intake actions ({@code FactoryRights#pipelineOperatorMay}). */
 		public boolean pipelineOperator;
 
 		/** Lot C1-B (CENTRALISATION, see {@link AccelPages}): the need typed, the packs and options ticked, the model's suggestion and its reason, a running accelerator job. */
@@ -87,9 +87,9 @@ public final class WizardPage
 		public String notice;
 		/** {@code "ok"} or {@code "warn"}. */
 		public String noticeKind = "ok";
-		/** Audit F-40: the user guide served by the module, in the person's language; empty = no Help link (a test fixture). */
+		/** the user guide served by the module, in the person's language; empty = no Help link (a test fixture). */
 		public String helpUrl = "";
-		/** Audit F-43: the project's last finished background tasks, newest first ({@link RecentTasks}); empty = no list. */
+		/** the project's last finished background tasks, newest first ({@link RecentTasks}); empty = no list. */
 		public final List<RecentTasks.Task> recentTasks = new ArrayList<RecentTasks.Task>();
 		/**
 		 * UX lot D (2026-10-14): how the latest landing run, configuration and matching run that ended with an outcome ended, keyed by {@link PartialFailures#LANDING}
@@ -97,9 +97,9 @@ public final class WizardPage
 		 * buttons read. Not the last ten tasks of {@link #recentTasks}: a partial failure stays unresolved however many tasks came after it.
 		 */
 		public final java.util.Map<String, PartialFailures.Last> lastOutcomes = new java.util.LinkedHashMap<String, PartialFailures.Last>();
-		/** Audit F-43: the time of the rendering - the Recent tasks list opens by itself when its newest task has just ended. */
+		/** the time of the rendering - the Recent tasks list opens by itself when its newest task has just ended. */
 		public java.util.Date now = new java.util.Date();
-		/** Audit F-39: the engine's raw text behind {@link #notice}, shown in a "details" fold under it; null = no fold. */
+		/** the engine's raw text behind {@link #notice}, shown in a "details" fold under it; null = no fold. */
 		public String noticeDetail;
 		public final List<WizardRules.Problem> problems = new ArrayList<WizardRules.Problem>();
 
@@ -117,7 +117,7 @@ public final class WizardPage
 		// here is transient, rebuilt on every round trip by ProjectWizardUserService from
 		// ebx.SourceOnboarder, never persisted (same rule as pickedCatalogSourceId/Schemas above).
 		/**
-		 * Coordinator review (2026-09-23): whether the panel is expanded - {@code connections()} is a live
+		 * Review (2026-09-23): whether the panel is expanded - {@code connections()} is a live
 		 * {@code connectors_list} MCP round trip, so it must never be called on every render (every wizard
 		 * postback would then pay for it, even a plain SAVE_PROJECT click). The panel's title is a real action
 		 * ({@code SOURCE_ONBOARD_OPEN}) when this is false; when true, the body (combobox, checklist) renders -
@@ -143,15 +143,15 @@ public final class WizardPage
 		public String onboardExistingCode = "";
 
 		// sample-files lot (2026-09-23): the "Sources from sample files" panel, above the "Create a catalog
-		// source" one - a person drops export files and gets a working source in one gesture (task brief's own
-		// decision). Unlike the guided panel above, this one needs no server data to OPEN (the drop zone and its
+		// source" one - a person drops export files and gets a working source in one gesture.
+		// Unlike the guided panel above, this one needs no server data to OPEN (the drop zone and its
 		// table are pure client-side markup), so it is a plain data-mdmf-toggle, never a real action - only
 		// SOURCE_FILES_IMPORT round-trips. These fields are transient, rebuilt by ProjectWizardUserService from
 		// ebx.SampleSourceImporter on every SOURCE_FILES_IMPORT postback, empty/null otherwise (same convention
 		// as previewTableId/previewRows below).
 		/** {@code SampleFileRules.ReportRow} per file of the last {@code SOURCE_FILES_IMPORT} submit - empty until one has run, which also means the panel renders collapsed (see {@link #renderSampleFilesPanel}). */
 		public final List<SampleFileRules.ReportRow> sampleFilesReport = new ArrayList<SampleFileRules.ReportRow>();
-		/** Set when {@code mdmfSampleFiles} posted empty or unparsable although the action was {@code SOURCE_FILES_IMPORT} - task brief's own "server guard". Null otherwise. */
+		/** Set when {@code mdmfSampleFiles} posted empty or unparsable although the action was {@code SOURCE_FILES_IMPORT} - the "server guard". Null otherwise. */
 		public String sampleFilesError;
 
 		// step 3: the landing action gates of whichever source the last action targeted (or the first source, by default)
@@ -200,7 +200,7 @@ public final class WizardPage
 		public String landingKeyChangeTableId = "";
 		/** Set once {@code LANDING_KEY_CHANGE} actually ran this response - success or refusal message, same convention as {@link #landingKeyAppliedMessage}. */
 		public String landingKeyChangeMessage;
-		/** Coordinator follow-up (2026-09-24, docs/mockups/sources-landing/LandingComposite.dc.html): the "Why isn't one column enough?" fold under the done view's summary, for a table whose key has 2+ columns - {@code LANDING_KEY_COMPOSITE_DETAIL} fetches a fresh {@code KeyStudy.study(..., false)} (evidence/sample only, never the language model) for exactly ONE table, kept on the instance like {@link #landingKeyChooser}. */
+		/** Follow-up (2026-09-24, docs/mockups/sources-landing/LandingComposite.dc.html): the "Why isn't one column enough?" fold under the done view's summary, for a table whose key has 2+ columns - {@code LANDING_KEY_COMPOSITE_DETAIL} fetches a fresh {@code KeyStudy.study(..., false)} (evidence/sample only, never the language model) for exactly ONE table, kept on the instance like {@link #landingKeyChooser}. */
 		public String landingCompositeDetailTableId = "";
 		public KeyStudyReport landingCompositeDetail;
 
@@ -260,7 +260,7 @@ public final class WizardPage
 		public Map<String, com.on.ebx.factory.rejects.RejectCauses> stagingRejectCauses;
 		/** The same causes for the whole project, null when not read. */
 		public com.on.ebx.factory.rejects.RejectCauses stagingRejectCausesAll;
-		/** {@code ebx.ui.FactoryLinks#cockpitUrl} - "where rejects are reviewed today" (task brief), opens the Cockpit's own reject list. Empty when the project has no id yet. */
+		/** {@code ebx.ui.FactoryLinks#cockpitUrl} - "where rejects are reviewed today", opens the Cockpit's own reject list. Empty when the project has no id yet. */
 		public String stagingRejectsUrl = "";
 		/** Staging preflight lot H1 (2026-10-17): the last check before the build ({@code ebx.StagingPreflight#last}) while no build has run since it; null when none. Shown at the top of step 4. */
 		public com.on.ebx.factory.staging.PreflightReport stagingPreflight;
@@ -283,12 +283,11 @@ public final class WizardPage
 
 		// sources-landing lot SOURCES (2026-09-24): SourcesRun's own status, read fresh on every render - see
 		// ebx.SourcesRun's own Javadoc. One card per application currently queued/being prepared (NOT only the
-		// one the person happens to have picked in the interactive combobox) - task brief: "one application
-		// card per application in progress (not only the currently picked connection)".
+		// one the person happens to have picked in the interactive combobox).
 		public boolean sourcesRunRunning;
 		public boolean sourcesRunStale;
 		/**
-		 * Wave 11 (audit F-48): at least one application card has no facts yet, or older ones, that a background read is fetching - the root carries {@code
+		 * Wave 11: at least one application card has no facts yet, or older ones, that a background read is fetching - the root carries {@code
 		 * data-mdmf-sources-checking} and {@code wizard.js} re-renders the page a few times until they have come. A card without any ({@link SourcesRunCard#pipeline}
 		 * null) says "checking" instead of a pipeline.
 		 */
@@ -335,7 +334,7 @@ public final class WizardPage
 		/** Set once a confirm/leave-out/rename action just ran this response - a short confirmation line, same convention as {@link #landingKeyAppliedMessage}. */
 		public String deducedScanMessage;
 
-		/** One deduced-scan pipeline card: the {@code ProjectSource} id (this lot's own queue key, see {@code ebx.DeducedScanRun}'s Javadoc), its display name, and the live {@link DeducedScanProgress.Entry}. */
+		/** One deduced-scan pipeline card: the {@code ProjectSource} id (the queue key, see {@code ebx.DeducedScanRun}'s Javadoc), its display name, and the live {@link DeducedScanProgress.Entry}. */
 		public static final class DeducedScanCard
 		{
 			public final String projectSourceId;
@@ -406,18 +405,17 @@ public final class WizardPage
 		// matchLines/matchSimulationResults above; a plan with no entry here (matching never activated for that
 		// entity, or the plan is not yet ACCEPTED/APPLIED) simply renders no results block.
 		public final Map<String, MatchResultsView.Input> matchResults = new HashMap<String, MatchResultsView.Input>();
-		/** What the last postback left selected - re-injected into the hidden fields so a decision's own repaint keeps the same tab/pair open (task item 7). */
+		/** What the last postback left selected - re-injected into the hidden fields so a decision's own repaint keeps the same tab/pair open. */
 		public String matchResultsSelectedTab = "";
 		public String matchResultsSelectedPairId = "";
 
 		// step-reset lot (2026-09-23): "Clean this step and the following ones" on steps 3-6 (Landing/Staging/
-		// Master/Matching) - the product owner: "Pouvoir nettoyer cette etape en cas d'erreur serait interessant. Sachant
-		// que nettoyer une etape doit egalement nettoyer les suivantes." Set only after STEP_RESET_PLAN (or a
+		// Master/Matching) - cleaning a step after an error also cleans the steps after it. Set only after STEP_RESET_PLAN (or a
 		// STEP_RESET_CONFIRM that failed and re-shows its own plan) - null means no confirmation panel is open on
 		// any step. Rebuilt from ebx.StepResetter's JSON by ProjectWizardUserService, never persisted, same
 		// transient-instance-state convention as previewRows/keyStudy above.
 		public StepResetView stepReset;
-		/** Volume-operations lot 8b (2026-09-28, task 3): true while a {@code StepResetRun} job is queued/running for this project - fed into {@link #renderJobsBanner}'s own {@code active} computation, same role as {@link #stagingLoadRunRunning}. */
+		/** Volume-operations lot 8b (2026-09-28): true while a {@code StepResetRun} job is queued/running for this project - fed into {@link #renderJobsBanner}'s own {@code active} computation, same role as {@link #stagingLoadRunRunning}. */
 		public boolean stepResetRunRunning;
 
 		// wizard-summary lot (2026-09-24): step 7's own computed data - see WizardSummaryData's own Javadoc.
@@ -437,7 +435,7 @@ public final class WizardPage
 		// distribution-wizard lot (2026-09-24, step 7 "Distribution", boards Main/Modes/DataProduct.dc.html): see
 		// DistributionModel's own Javadoc. Built by ProjectWizardUserService#buildDistribution, same "only when
 		// this step is the one being shown, or on the very first render" rule buildSummary already established
-		// (fix/wizard-live-wave1 bug 7) - every other step's postback pays nothing extra for it. Null exactly
+		// (wizard wave 1 bug 7) - every other step's postback pays nothing extra for it. Null exactly
 		// when that method never ran (a WizardPageTest fixture indifferent to step 7 leaves it null - renderStep7
 		// then shows the wizard.step7dist.empty notice, never a stale table).
 		public DistributionModel distribution;
@@ -456,19 +454,19 @@ public final class WizardPage
 		 */
 		public boolean summaryDeferred;
 		/**
-		 * Wave 11 (audit F-42): write only the step shown ({@link #currentStep}) in full and a placeholder for each other step ({@link WizardPage#render}). Set by
+		 * Wave 11: write only the step shown ({@link #currentStep}) in full and a placeholder for each other step ({@link WizardPage#render}). Set by
 		 * {@code ProjectWizardUserService#model} (off with {@code -Debx.factory.wizard.allSteps=true}); false here, so a renderer test that looks at a step
 		 * other than the current one keeps seeing it, exactly as before.
 		 */
 		public boolean currentStepOnly;
 		/**
-		 * Wave 11 (audit F-42), step 4: the business objects a person opened while the cards are folded ({@link WizardPage#ENTITY_FOLD_THRESHOLD}), by entity id, and
+		 * Wave 11, step 4: the business objects a person opened while the cards are folded ({@link WizardPage#ENTITY_FOLD_THRESHOLD}), by entity id, and
 		 * the filter they typed - plain state of {@code ProjectWizardUserService}, kept across postbacks and never persisted. After "Unfold all" ({@link #stagingOpenAll})
 		 * every card is open except the ids in {@link #stagingClosedEntities}.
 		 */
 		public final java.util.Set<String> stagingOpenEntities = new java.util.LinkedHashSet<String>();
 		public final java.util.Set<String> stagingClosedEntities = new java.util.LinkedHashSet<String>();
-		/** Wave 11 (audit F-42): the groups of step 4's "decisions left" card a person opened past {@link WizardPage#STILL_GROUP_LIMIT} items ({@code fields}, {@code rules}, {@code checks}, {@code toApply}, {@code links}). */
+		/** Wave 11: the groups of step 4's "decisions left" card a person opened past {@link WizardPage#STILL_GROUP_LIMIT} items ({@code fields}, {@code rules}, {@code checks}, {@code toApply}, {@code links}). */
 		public final java.util.Set<String> stillOpenGroups = new java.util.LinkedHashSet<String>();
 		public boolean stagingOpenAll;
 		public String stagingFilter = "";
@@ -516,7 +514,7 @@ public final class WizardPage
 		public String resultMessage;
 		public boolean resultOk;
 		/**
-		 * Volume-operations lot 8b (2026-09-28, task 3): set right after {@code STEP_RESET_CONFIRM} enqueues the
+		 * Volume-operations lot 8b (2026-09-28): set right after {@code STEP_RESET_CONFIRM} enqueues the
 		 * cleanup as a {@code StepResetRun} job - the panel shows a "running in the background" notice instead
 		 * of the confirm form (mutually exclusive with {@link #done}: the jobs banner's own {@code JOBS_POLL}
 		 * re-render is what eventually flips this to {@link #done}, never this rendering itself).
@@ -549,12 +547,12 @@ public final class WizardPage
 		public boolean includeCrosswalk;
 		public boolean includePending;
 		public boolean armedViaOverride;
-		/** Round 5 (2026-09-26, task brief item 1): the {@code connectors_sync} run id of the batch that actually armed this
+		/** Round 5 (2026-09-26): the {@code connectors_sync} run id of the batch that actually armed this
 		 * target - blank when the target was armed via the admin override instead. This, not {@code state == ARMED} alone,
 		 * is what the 7b checklist's "First full send done" line ticks on. */
 		public String firstFullSendRunId = "";
 		public String connectorsMappingIds = "";
-		/** Round 6 (task brief item C): raw {@code "tablePath=destination"} pairs (distribution.TargetMappingList) - only meaningful when the target's connector supports a per-table destination (Kafka). */
+		/** Round 6: raw {@code "tablePath=destination"} pairs (distribution.TargetMappingList) - only meaningful when the target's connector supports a per-table destination (Kafka). */
 		public String tableDestinations = "";
 		/**
 		 * "Retire notices from the merge log" (SPEC-retire.md, UI lot): {@code NOTICE} (default) / {@code
@@ -603,17 +601,17 @@ public final class WizardPage
 	{
 		public String connector = "";
 		public String label = "";
-		/** {@code connectors_describe}'s own connector {@code type} (e.g. {@code kafka}) - round 6 (task brief item C): only a {@code kafka} connector offers the per-table "Table -&gt; topic" rows below. */
+		/** {@code connectors_describe}'s own connector {@code type} (e.g. {@code kafka}) - round 6: only a {@code kafka} connector offers the per-table "Table -&gt; topic" rows below. */
 		public String type = "";
 		public boolean hasWriteOperation;
 		public final List<String> writeOperations = new ArrayList<String>();
-		/** Task brief item 4: a connector-level destination (Kafka's own {@code topic} property) - blank for an ordinary EBX/dataset-targeted connector. */
+		/** A connector-level destination (Kafka's own {@code topic} property) - blank for an ordinary EBX/dataset-targeted connector. */
 		public String topic = "";
 		/** The connector's own {@code key.field} property (Kafka: the field used as the message key) - blank when the connector has none. */
 		public String keyField = "";
 	}
 
-	/** Round 6 (task brief item C): one of the project's master tables, for the per-table "Table -&gt; topic" rows of 7b. */
+	/** Round 6: one of the project's master tables, for the per-table "Table -&gt; topic" rows of 7b. */
 	public static final class MasterTableRow
 	{
 		public String tablePath = "";
@@ -626,7 +624,7 @@ public final class WizardPage
 		public boolean landingLoadedFromEverySource;
 		public boolean masterBuilt;
 		public boolean firstMatchingRunFinished;
-		/** Distribution round 4 (task brief item 3): true when the project has no matching plan at all - see {@code DistributionArmingGate.Readiness#noMatchingPlanned}'s own Javadoc. */
+		/** Distribution round 4: true when the project has no matching plan at all - see {@code DistributionArmingGate.Readiness#noMatchingPlanned}'s own Javadoc. */
 		public boolean noMatchingPlanned;
 		public String landingDetail = "";
 		public String masterDetail = "";
@@ -656,9 +654,9 @@ public final class WizardPage
 		public boolean child;
 		public boolean ebxTable = true;
 		public String publishedName = "";
-		/** Coordinator review (2026-09-24): the host master entity's own label, for a child row's "Nested in &lt;PARENT&gt;" select option - empty for a non-child row. */
+		/** Review (2026-09-24): the host master entity's own label, for a child row's "Nested in &lt;PARENT&gt;" select option - empty for a non-child row. */
 		public String parentLabel = "";
-		/** Coordinator review (2026-09-24): a catalogue asset added via "+ Add assets from the catalogue" this session - the board's own "added" tag (never set for a default master/crosswalk row). */
+		/** Review (2026-09-24): a catalogue asset added via "+ Add assets from the catalogue" this session - the board's own "added" tag (never set for a default master/crosswalk row). */
 		public boolean added;
 	}
 
@@ -666,10 +664,10 @@ public final class WizardPage
 	public static final class DataProductModel
 	{
 		public boolean catalogInstalled;
-		/** Audit F-02 (catalog reads): the person's catalog right hides some of the catalog's assets offered here. */
+		/** catalog reads: the person's catalog right hides some of the catalog's assets offered here. */
 		public boolean catalogRestricted;
 		public boolean snowflakePresent;
-		/** Audit F-2-101: true once a person ran "Test the connection"; the probe never runs from a display, so {@link #snowflakeReachable} means nothing before. */
+		/** true once a person ran "Test the connection"; the probe never runs from a display, so {@link #snowflakeReachable} means nothing before. */
 		public boolean snowflakeTested;
 		public boolean snowflakeReachable;
 		public String snowflakeDetail = "";
@@ -726,7 +724,7 @@ public final class WizardPage
 		public final java.util.Set<String> otherProjectConnectors = new java.util.LinkedHashSet<String>();
 		public final List<DistributionTargetRow> targets = new ArrayList<DistributionTargetRow>();
 		public final List<DistributionConnectionRow> connections = new ArrayList<DistributionConnectionRow>();
-		/** Round 6 (task brief item C): the project's own master tables, for the per-table "Table -&gt; topic" rows of 7b. */
+		/** Round 6: the project's own master tables, for the per-table "Table -&gt; topic" rows of 7b. */
 		public final List<MasterTableRow> masterTables = new ArrayList<MasterTableRow>();
 		public DistributionReadinessRow readiness = new DistributionReadinessRow();
 		public DataProductModel product = new DataProductModel();
@@ -735,14 +733,14 @@ public final class WizardPage
 		/** The target being set up (a copy for a known id, a blank default for {@code "NEW"}) - null only when {@link #openTargetId} is empty. */
 		public DistributionTargetRow openTarget;
 		public boolean productPanelOpen;
-		/** Audit F-2-101: the connections come from a per-person cache. Reading = a background read is queued or running; Read = at least one read succeeded; the age is that read's. */
+		/** the connections come from a per-person cache. Reading = a background read is queued or running; Read = at least one read succeeded; the age is that read's. */
 		public boolean connectionsReading;
 		public boolean connectionsRead;
 		public long connectionsAgeSeconds;
 		public String connectionsError = "";
 		public String notice;
 		public String error;
-		/** Task brief item 4: every field name of the project's master table(s), union across every built entity - used only to warn when a Kafka-style connection's own {@code key.field} does not name a real master field. */
+		/** Every field name of the project's master table(s), union across every built entity - used only to warn when a Kafka-style connection's own {@code key.field} does not name a real master field. */
 		public final java.util.Set<String> masterFieldNames = new java.util.LinkedHashSet<String>();
 	}
 
@@ -762,7 +760,7 @@ public final class WizardPage
 			// deduced-scan lot (2026-09-24): same polling pattern, read by wizard.js's own DEDUCED_SCAN_POLL block.
 			.append(pModel.deducedScanRunning ? " data-mdmf-deduced-scan-running=\"true\"" : "")
 			.append(pModel.landingRunRunning ? " data-mdmf-landing-running=\"true\"" : "")
-			// live bug fix (coordinator, 2026-09-24, bug 3): data-mdmf-landing-running alone (above) also keeps
+			// bug fix (2026-09-24, bug 3): data-mdmf-landing-running alone (above) also keeps
 			// being "true" for as long as the run is PAUSED on a WAITING table (see LandingRun's own "the parent
 			// step stays RUNNING through a WAITING pause" note) - it decides which of the three step-3 screens
 			// renders, never whether wizard.js should actually resubmit the form. A separate, narrower attribute
@@ -790,7 +788,7 @@ public final class WizardPage
 			WizardPage.renderNoticeDetail(out, pModel.noticeDetail, locale);
 			out.append("</div>");
 		}
-		// audit F-43: how the project's last tasks ended - read from FactoryJob, so from any tab, after a restart, the next day
+		// how the project's last tasks ended - read from FactoryJob, so from any tab, after a restart, the next day
 		if (pModel.projectExists())
 		{
 			out.append(RecentTasks.render(pModel.recentTasks, locale, pModel.now, null, WizardPage.styleOf(pModel), pModel.currentStep));
@@ -799,7 +797,7 @@ public final class WizardPage
 		out.append("<div class=\"mdmf-wiz\" id=\"mdmfWizRoot\">");
 		WizardPage.renderTopbar(out, pModel, locale);
 		out.append("<div class=\"mdmf-wiz-main\">");
-		// wave 11 (audit F-42): only the step shown is written in full; every other step is a small placeholder that wizard.js replaces by a STEP_VIEW round trip
+		// Wave 11: only the step shown is written in full; every other step is a small placeholder that wizard.js replaces by a STEP_VIEW round trip
 		// the moment the step is opened (the mechanism steps 6, 7 and 8 already used for their heavy parts) - see Model#currentStepOnly
 		for (final int step : WizardRules.steps(pModel.snapshot))
 		{
@@ -855,7 +853,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Wave 11 (audit F-42): the panel of a step that is not the one shown, when {@link Model#currentStepOnly} is on - its title and one line, in a section
+	 * Wave 11: the panel of a step that is not the one shown, when {@link Model#currentStepOnly} is on - its title and one line, in a section
 	 * {@code wizard.js} finds like any other ({@code .mdmf-wiz-panel[data-step]}). {@code data-mdmf-deferred-step} is what {@code loadDeferredStep} reacts to when
 	 * the person opens the step (Back/Next, the rail, a "go to step" link): it posts {@code STEP_VIEW} and the server answers with that step in full.
 	 * The button is the way in when the automatic load did not fire.
@@ -874,7 +872,7 @@ public final class WizardPage
 			.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step.deferred.load", stepName))).append("</button></div></section>");
 	}
 
-	/** Audit F-39: the engine's raw text under a localized notice, folded ({@code wizard.css} {@code .mdmf-notice-details}). */
+	/** the engine's raw text under a localized notice, folded ({@code wizard.css} {@code .mdmf-notice-details}). */
 	static void renderNoticeDetail(final StringBuilder pOut, final String pDetail, final Locale pLocale)
 	{
 		if (pDetail == null || pDetail.trim().isEmpty())
@@ -888,7 +886,7 @@ public final class WizardPage
 	private static final java.util.regex.Pattern ACTION_ELEMENT = java.util.regex.Pattern.compile("<(button|input|select|a)\\b([^>]*?)\\sdata-mdmf-action=\"([A-Z0-9_]*)\"([^>]*)>");
 
 	/**
-	 * Audit F-02: the read-only wizard. Every element carrying a {@code data-mdmf-action} that {@code pGranted} does not cover
+	 * the read-only wizard. Every element carrying a {@code data-mdmf-action} that {@code pGranted} does not cover
 	 * ({@code core.FactoryRights#wizardAction}) is rendered disabled, with {@code data-mdmf-denied="true"} (wizard.js ignores its
 	 * clicks) and a title naming the right it needs; a notice says the page is read only when DESIGN is not held. The server
 	 * refuses each action anyway ({@code ProjectWizardUserService#handle}): this only avoids offering what the user cannot do.
@@ -947,7 +945,7 @@ public final class WizardPage
 			// matching-live lot (2026-09-27): a matching action of a few seconds may end before the first poll - the
 			// page must still re-render once to show its per-entity results
 			|| pModel.matchingActivity != null && pModel.matchingActivity.isLive()
-			// volume-operations lot 8b (2026-09-28, task 3): a step-reset job, same role as the run flags above
+			// volume-operations lot 8b (2026-09-28): a step-reset job, same role as the run flags above
 			|| pModel.stepResetRunRunning || pModel.accelJobRunning;
 		pOut.append("<div class=\"mdmf-jobs\" id=\"mdmfJobs\" role=\"status\" aria-live=\"polite\" style=\"display:none\" data-mdmf-jobs-url=\"")
 			.append(WizardPage.esc(WizardPage.JOBS_REST + "projects/" + WizardPage.urlSegment(pModel.snapshot.project.code) + "/jobs?lang=" + WizardPage.esc(pModel.locale == null ? "en" : pModel.locale.getLanguage())))
@@ -1018,7 +1016,7 @@ public final class WizardPage
 			// convention as mdmfSchemas/mdmfIncludeBelowThreshold above. Default "true" so a form submitted
 			// without ever touching the checkboxes (the common case) still includes both passes.
 			.append(WizardPage.hidden("mdmfProposalIncludeQuality", "true")).append(WizardPage.hidden("mdmfProposalIncludeCapability", "true"))
-			// live bug fix (coordinator, 2026-09-24, bug 1): wizard.js's syncAlways() copies the "use the
+			// bug fix (2026-09-24, bug 1): wizard.js's syncAlways() copies the "use the
 			// language model" checkbox's checked state into a hidden field named "mdmfLandingRunUseLlm" right
 			// before LANDING_RUN_START submits (same convention as the two lines above) - but no such hidden
 			// field was ever rendered, so byId("mdmfLandingRunUseLlm") found nothing and the checked state never
@@ -1046,7 +1044,7 @@ public final class WizardPage
 			// without wizard.js's help (unlike every other id above, which only ever needs to reach the server on
 			// the click of a button that ALSO names it via data-mdmf-id).
 			.append(WizardPage.hidden("mdmfDistSendScope", ""))
-			// live bug fix (2026-09-25, DistribTest, task brief item 4): synced by wizard.js from an unconfigured
+			// bug fix (2026-09-25): synced by wizard.js from an unconfigured
 			// connection's own "Set up" button (data-mdmf-connector) right before submit, same "always blank on
 			// render" convention as mdmfDistSendScope above - read only when DISTRIBUTION_TARGET_OPEN opens a NEW
 			// target, to preselect that connector on the freshly-opened setup panel.
@@ -1055,7 +1053,7 @@ public final class WizardPage
 			// data-mdmf-carry-rules (a field's Accept on step 4's "decisions left" card) - synced by wizard.js,
 			// always blank on render like every field above.
 			.append(WizardPage.hidden("mdmfCarryRules", ""))
-			// wave 11 (audit F-42): the step 4 filter box's text, copied by wizard.js from the input named by the button (data-mdmf-filter-input) right before STAGING_FILTER
+			// Wave 11: the step 4 filter box's text, copied by wizard.js from the input named by the button (data-mdmf-filter-input) right before STAGING_FILTER
 			.append(WizardPage.hidden("mdmfStagingFilter", ""));
 	}
 
@@ -1110,7 +1108,7 @@ public final class WizardPage
 		pOut.append("<div class=\"mdmf-wiz-topbar\"><div class=\"mdmf-wiz-topbar-left\">");
 		pOut.append("<div class=\"mdmf-wiz-eyebrow\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.wiz.eyebrow",
 			projectCode != null ? projectCode : WizardMessages.get(pLocale, "wizard.wiz.noProject")))).append("</div>");
-		// fix/wizard-live-wave1 (2026-09-24, live bug item 3): the number and the step name are their own spans
+		// wizard wave 1 (2026-09-24, bug item 3): the number and the step name are their own spans
 		// (mdmf-wiz-stepline-n/-name) INSIDE the otherwise-normal, fully localized sentence, so wizard.js's
 		// purely client-side GOTO_STEP switch can update just those two small pieces of text when the rail
 		// changes - never re-parsing or rebuilding the localized sentence itself, which would break for a
@@ -1122,7 +1120,7 @@ public final class WizardPage
 			"<span class=\"mdmf-wiz-stepline-n\">" + WizardRules.positionOf(WizardPage.styleOf(pModel), pModel.currentStep) + "</span>",
 			String.valueOf(WizardRules.steps(WizardPage.styleOf(pModel)).length),
 			"<span class=\"mdmf-wiz-stepline-name\">" + WizardPage.esc(stepName) + "</span>"));
-		// audit F-40: the user guide, opened in a new tab at the section of the step shown (wizard.js moves the anchor with the step)
+		// the user guide, opened in a new tab at the section of the step shown (wizard.js moves the anchor with the step)
 		if (pModel.helpUrl != null && !pModel.helpUrl.isEmpty())
 		{
 			pOut.append(" <a class=\"mdmf-wiz-help\" href=\"").append(WizardPage.esc(pModel.helpUrl + "#step-" + pModel.currentStep)).append("\" data-mdmf-help-base=\"")
@@ -1148,7 +1146,7 @@ public final class WizardPage
 			// (WizardRules.StepState.completed), whatever step is open - a step can be both current and done, and
 			// wizard.js only ever moves the "current" class around, never "done"
 			final String cls = (current ? "current " : "") + (state.completed ? "done " : "") + (!state.reachable ? "blocked " : "");
-			// live bug fix (2026-09-25, DistribTest): steps 7/8 (Distribution/Summary) build their own model
+			// bug fix (2026-09-25): steps 7/8 (Distribution/Summary) build their own model
 			// only "when this step is the one being shown" (model()'s own comment on buildDistribution/
 			// buildSummary) - every other step's rail entry stays the plain client-side GOTO_STEP switch (no
 			// round trip needed, their data is always computed fresh in model()), but these two must actually
@@ -1161,7 +1159,7 @@ public final class WizardPage
 			// [data-mdmf-goto-step] listener (registered first) has already updated the hidden mdmfStep field
 			// by the time it fires, same combo-button technique WizardPage#renderOpenPoints already uses.
 			final String stepAction = step == WizardRules.STEP_DISTRIBUTION || step == WizardRules.STEP_SUMMARY ? "STEP_VIEW" : "GOTO_STEP";
-			// UX lot U4 (2026-10-13, RAPPORT 2.2 point 5): a step not open yet explains itself twice - on hover (the title, now on the <li>: its disabled button takes
+			// UX lot U4 (2026-10-13): a step not open yet explains itself twice - on hover (the title, now on the <li>: its disabled button takes
 			// no pointer events, wizard.css) and as a one-line note under the rail when it is clicked (wizard.js railNote reads data-mdmf-blocked-note). A click on a
 			// disabled button used to do nothing at all.
 			final String railNote = WizardRules.railBlockedNote(state);
@@ -1205,7 +1203,7 @@ public final class WizardPage
 	// ------------------------------------------------------------------------------------------- shared page grammar
 
 	/**
-	 * ROUND 1 of the wizard-visual-pass lot (2026-09-24, coordinator split): the shared building blocks
+	 * ROUND 1 of the wizard-visual-pass lot (2026-09-24, split): the shared building blocks
 	 * every step's body is being rewritten on top of, one round at a time - this round does steps 1 and 7
 	 * in full and swaps every other step's head; later rounds (other agents) reuse these same helpers for
 	 * steps 2-6's bodies. Documented in {@code docs/WIZARD-VISUAL.md}. Names and shapes:
@@ -1318,7 +1316,7 @@ public final class WizardPage
 	/**
 	 * ROUND 1 of the wizard-visual-pass lot (2026-09-24): rebuilt to match board {@code Main.dc.html}
 	 * exactly - the existing style picker ({@link #renderImplementationStyles}) is kept verbatim inside
-	 * it, per the coordinator's instruction; only the page grammar around it changed (shared helpers,
+	 * it; only the page grammar around it changed (shared helpers,
 	 * &sect; "shared page grammar" above). The section itself is no longer one single {@code mdmf-panel}
 	 * card - the page head sits directly on the page background, and each block below (fields, style
 	 * picker, target model, primary action) is its own card, same as the board.
@@ -1331,7 +1329,7 @@ public final class WizardPage
 		final boolean exists = pModel.projectExists();
 		WizardPage.render2ColStart(pOut);
 
-		// UX lot U4 (2026-10-13, RAPPORT 2.2): the label comes first and the code is proposed from it as the person types (wizard.js, WizardRules#projectCodeFromLabel
+		// UX lot U4 (2026-10-13): the label comes first and the code is proposed from it as the person types (wizard.js, WizardRules#projectCodeFromLabel
 		// mirrored), still editable until the project exists. The primary button must be visible without scrolling: two real style cards (compact), the three
 		// "coming later" ones folded, the two options nobody has to touch under "Advanced" with their defaults in one sentence below the button.
 		pOut.append("<div class=\"mdmf-panel\"><div class=\"mdmf-grid-2\">");
@@ -1530,7 +1528,7 @@ public final class WizardPage
 			.append(disabled ? " disabled=\"disabled\"" : "").append("/>");
 		if (!pStyle.selectable && !(pProjectSaved && pSelected))
 		{
-			// 1.4.2 (F3-114): not on the card of the style a SAVED project already has - an existing Centralisation project is not "coming soon", it is the project's own style
+			// 1.4.2: not on the card of the style a SAVED project already has - an existing Centralisation project is not "coming soon", it is the project's own style
 			// "Coming soon" for a style that is built but held back (Centralisation, 2026-11-10), "Coming later" for one not built at all
 			pOut.append("<span class=\"mdmf-choice-card-chip mdmf-chip mdmf-chip-target\">")
 				.append(WizardPage.esc(WizardMessages.get(pLocale, pStyle.comingSoon ? "wizard.comingSoon" : "wizard.notYet"))).append("</span>");
@@ -1539,8 +1537,8 @@ public final class WizardPage
 		pOut.append("<span class=\"mdmf-choice-card-title\">").append(WizardPage.esc(label));
 		if (pStyle == WizardRules.defaultStyle())
 		{
-			// "make Consolidation the default explicit... mark it visually as the usual case" (product owner,
-			// 2026-09-21) - next to the title, never instead of the selection check
+			// "make Consolidation the default explicit... mark it visually as the usual case" (2026-09-21)
+			// - next to the title, never instead of the selection check
 			pOut.append(" <span class=\"mdmf-chip mdmf-chip-accent mdmf-style-card-common\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.style.mostCommon")))
 				.append("</span>");
 		}
@@ -1573,7 +1571,7 @@ public final class WizardPage
 		pOut.append("<label id=\"mdmfModeLabel\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.field.mode"))).append("</label>");
 		pOut.append("<div class=\"mdmf-mode-cards\" role=\"radiogroup\" aria-labelledby=\"mdmfModeLabel\">");
 		WizardPage.renderModeCard(pOut, pLocale, "GREENFIELD", "wizard.field.mode.greenfield", true, mode);
-		// audit F-40: the target-exists mode is not built - no card for it (it used to show disabled, "coming"); WizardRules still refuses a
+		// the target-exists mode is not built - no card for it (it used to show disabled, "coming"); WizardRules still refuses a
 		// forged post. A project that already carries the mode (only by a forged or old write) keeps showing its own card, disabled.
 		if ("TARGET_EXISTS".equals(mode))
 		{
@@ -1684,7 +1682,7 @@ public final class WizardPage
 	// --------------------------------------------------------------------------------------------------- step 2: sources
 
 	/**
-	 * Visual pass (2026-09-24, coordinator: "matches docs/mockups/sources-landing/*.dc.html in layout and
+	 * Visual pass (2026-09-24: "matches docs/mockups/sources-landing/*.dc.html in layout and
 	 * hierarchy") - main column ({@link #renderStep2Main}) + right sidebar ({@link #renderStep2Sidebar}), same
 	 * structure as {@code Main.dc.html}/{@code SourcesAdding.dc.html}/{@code SourcesReview.dc.html}: a big
 	 * dashed drop zone as the first way in (start state only - {@link #renderSampleFilesPanel(StringBuilder,
@@ -1712,7 +1710,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Audit F-02 (catalog reads): the catalog content of this page is read as the person, and their catalog right hides some
+	 * catalog reads: the catalog content of this page is read as the person, and their catalog right hides some
 	 * of it - said once at the top of the step, so an empty list or a source shown by its id never reads as "nothing found".
 	 */
 	static void renderCatalogRestricted(final StringBuilder pOut, final Model pModel, final Locale pLocale)
@@ -1736,7 +1734,7 @@ public final class WizardPage
 		// ready, so the review cards are the main content and a still-blocked one is a footnote), never BOTH -
 		// an earlier version rendered every queued card in full AND repeated the not-ready ones as stuck rows
 		// right below, which duplicated "SalesforceSample - still scanning" on screen for no reason (caught in
-		// this lot's own visual check, docs/SOURCES-LANDING-SOURCES.md).
+		// a visual check, docs/SOURCES-LANDING-SOURCES.md).
 		if (pModel.snapshot.sources.isEmpty())
 		{
 			WizardPage.renderApplicationProgressCards(pOut, pModel, pLocale);
@@ -1758,7 +1756,7 @@ public final class WizardPage
 		{
 			return;
 		}
-		// UX lot U2 (2026-10-13): ONE way in - a single "Add an application" list merging the connections and the catalog's sources (measured live: two
+		// UX lot U2 (2026-10-13): ONE way in - a single "Add an application" list merging the connections and the catalog's sources (two
 		// panels listed the same systems, the usable one looked like the unusable ones). The sample files, the catalog form and the step-by-step live
 		// system panel are the secondary way, folded below.
 		if (pStartState)
@@ -1769,7 +1767,7 @@ public final class WizardPage
 		else
 		{
 			// SourcesAdding.dc.html's own "Drop more files here... or pick from the catalog" slim row - the SAME controls, collapsed behind one
-			// disclosure instead of gone entirely (task brief: "you can come back and add an application at any time").
+			// disclosure instead of gone entirely (you can come back and add an application at any time).
 			// fix lot (2026-09-26, defect 12): kept open across the postback whenever the person opened it or a panel inside it is mid-flow
 			// (WizardRules.addMoreApplicationsOpen) - a plain <details> with no explicit "open" collapses on every re-render otherwise, since this
 			// whole page is rebuilt from scratch on every round trip.
@@ -1906,7 +1904,7 @@ public final class WizardPage
 			pOut.append("</div>");
 			return;
 		}
-		// visual pass round 3 (coordinator): "What each stage does"/"Only the stuck ones need you" belong to
+		// visual pass round 3: "What each stage does"/"Only the stuck ones need you" belong to
 		// the ADDING state only (SourcesAdding.dc.html) - once any application is ready (the Review cards are
 		// showing), the sidebar is trust order + glossary alone (SourcesReview.dc.html), even if another
 		// application is still being prepared/stuck alongside the ready ones. Gated on snapshot.sources, not
@@ -1953,7 +1951,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Visual pass follow-up (2026-09-24, coordinator: "proper singular/plural through the message bundle") -
+	 * Visual pass follow-up (2026-09-24: "proper singular/plural through the message bundle") -
 	 * {@code pUnitKey + ".one"}/{@code ".many"} give the noun's two forms (e.g. {@code
 	 * wizard.unit.application.one=application}, {@code .many=applications}); no {@code {0,choice,...}} pattern
 	 * is used anywhere else in this bundle, so this follows the same "two keys, picked in Java" convention
@@ -1967,10 +1965,10 @@ public final class WizardPage
 	/**
 	 * Sources-landing lot SOURCES (2026-09-24): ONE CARD PER APPLICATION currently queued into {@code
 	 * ebx.SourcesRun} ({@link Model#sourcesRunCards}) - not only the connection the person happens to have
-	 * picked in the interactive onboarding combobox (task brief: "not only the currently picked connection").
+	 * picked in the interactive onboarding combobox.
 	 * Each card is its own {@link ApplicationStages} pipeline card (Connection -&gt; Catalog -&gt; Scan -&gt;
 	 * Ready) plus the run's own coarse state as a small badge. The sample-file and catalog-pick ways in stay
-	 * synchronous (task brief ss2 for catalog-pick; sample files are now QUEUED too as of this lot, so a
+	 * synchronous (catalog-pick does; sample files are now QUEUED too as of this lot, so a
 	 * just-dropped file's connector id shows up here as soon as the next render happens) and have nothing
 	 * extra to show beyond their own report panel. A stage is given the CSS state class {@code
 	 * mdmf-stage-<state>} in lower case ({@code done}/{@code running}/{@code waiting}/{@code needs-person}) so
@@ -1993,7 +1991,7 @@ public final class WizardPage
 	 * Visual pass: the 4-circle pipeline joined by lines (SourcesAdding.dc.html), one {@code
 	 * mdmf-src2-pipe-stage} per {@link ApplicationStages.Stage} - a filled green check circle when {@code
 	 * DONE}, a spinning-style ring when {@code RUNNING}, a dashed empty circle when {@code WAITING}, and
-	 * ORANGE ONLY for {@code NEEDS_PERSON} (task brief's own repeated rule). The line segment between two
+	 * ORANGE ONLY for {@code NEEDS_PERSON}. The line segment between two
 	 * circles is green once the stage it LEADS INTO is done, grey otherwise - same "how far did we get"
 	 * reading as the mockup's own alternating green/grey line color.
 	 */
@@ -2008,7 +2006,7 @@ public final class WizardPage
 			.append("</span></div>");
 		if (pCard.pipeline == null)
 		{
-			// wave 11 (audit F-48): no facts read yet - a background read is on its way, the page asks again by itself
+			// Wave 11: no facts read yet - a background read is on its way, the page asks again by itself
 			pOut.append("<div class=\"mdmf-src2-app-footer\"><div class=\"mdmf-src2-app-footer-text\"><span class=\"mdmf-hint\">")
 				.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.sources.checking"))).append("</span> <button type=\"button\" class=\"mdmf-btn mdmf-btn-sm\" data-mdmf-action=\"SOURCES_RUN_POLL\">")
 				.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.review.checkAgain"))).append("</button>");
@@ -2031,7 +2029,7 @@ public final class WizardPage
 				blockedStage = stage;
 			}
 			final String stateClass = stage.state.name().toLowerCase(Locale.ENGLISH).replace('_', '-');
-			// visual pass follow-up (2026-09-24, coordinator): the pipeline sub-text is a SHORT fixed phrase
+			// visual pass follow-up (2026-09-24): the pipeline sub-text is a SHORT fixed phrase
 			// per stage/state (wizard.step2.stageShort.<key>.<state>, mockup wording) - the verbose live
 			// diagnosis message (stage.messageKey/args, e.g. "The catalog created the scan flows (mapping
 			// 240)") moves to a title="" tooltip instead of being shown inline.
@@ -2087,7 +2085,7 @@ public final class WizardPage
 	/**
 	 * Deduced-scan lot (2026-09-24, board 2d "Sources - a system without an official scan"): one pipeline card
 	 * per {@link Model#deducedScanCards} entry - SAME visual component as {@link #renderOneApplicationProgressCard}
-	 * (task brief: "match their layout"), five nodes instead of four: a static "Connection" node (always done -
+	 * (same layout), five nodes instead of four: a static "Connection" node (always done -
 	 * the {@code ProjectSource} already exists by the time a deduced scan can even be queued), then the four
 	 * real {@link DeducedScanProgress} stages (How to list / Read a sample / Measure / Name and key).
 	 */
@@ -2263,7 +2261,7 @@ public final class WizardPage
 	private static void renderOneDeducedScanConfirmCard(final StringBuilder pOut, final Locale pLocale, final Model.DeducedScanPendingGroup pGroup,
 		final com.on.ebx.factory.ebx.DeducedScanCatalog.PendingAsset pAsset)
 	{
-		// audit D-07: the asset is named by its natural key (source:qualifiedName - quotes, spaces, dots, colons, slashes...).
+		// the asset is named by its natural key (source:qualifiedName - quotes, spaces, dots, colons, slashes...).
 		// The key travels only in escaped attribute VALUES (data-mdmf-id -> the hidden mdmfId field), which round-trip; an
 		// element id is a [A-Za-z0-9_] token derived from it (CatalogKeys.domToken), never the key itself.
 		final String assetKey = pAsset.key == null ? "" : pAsset.key;
@@ -2373,12 +2371,12 @@ public final class WizardPage
 		pOut.append("<div class=\"mdmf-src2-app-head\"><span class=\"mdmf-src2-dot ").append(WizardPage.dotClass(pSource.id)).append("\"></span><b>")
 			.append(WizardPage.esc(WizardPage.displayName(pSource))).append("</b><span class=\"mdmf-chip mdmf-chip-target\">")
 			.append(WizardPage.esc(WizardMessages.get(pLocale, "sample-file".equals(pSource.platform) ? "wizard.review.kind.sampleFile" : "wizard.review.kind.connection")))
-			// visual pass follow-up (2026-09-24, coordinator): the mockup's own "ready" chip, not the raw
+			// visual pass follow-up (2026-09-24): the mockup's own "ready" chip, not the raw
 			// ProjectSource.status (SELECTED/GENERATED/LOADED) - every source on THIS card is, by definition,
 			// already a real application of the project (it exists in snapshot.sources at all), which is what
 			// "ready" means on the Review screen regardless of how far its own landing has since progressed.
 			.append("</span><span class=\"mdmf-chip mdmf-chip-real\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.review.chip.ready"))).append("</span>");
-		// live fix (2026-09-24): Remove used to disappear once a source left SELECTED/untouched - a card with
+		// fix (2026-09-24): Remove used to disappear once a source left SELECTED/untouched - a card with
 		// a generated or loaded landing had no Remove at all, inconsistent card to card. It is now on EVERY
 		// card, with a confirmation (data-mdmf-confirm, read generically by wizard.js); the actual guard
 		// stays server-side in WizardData.removeSource (a source whose landing was already generated answers
@@ -2413,7 +2411,7 @@ public final class WizardPage
 	 * UX lot U2 (2026-10-13): the header button of a card that asks the source again. An application whose tables were found from the data
 	 * (no catalog scan exists for its connection - what {@code DEDUCED_SCAN_START} reads) keeps that path: "Find its tables" while it has none,
 	 * "Scan again" once it has. Every other application with a connection gets {@code SOURCE_RESCAN}: the catalog scan of the connection and
-	 * the plan, one background job - the catalog-scanned card had no such button (measured live: no way out of an empty Salesforce card).
+	 * the plan, one background job - the catalog-scanned card had no such button (no way out of an empty Salesforce card).
 	 * Designers only (the job needs that right): disabled with its reason for the others.
 	 */
 	private static void renderCardScanButton(final StringBuilder pOut, final Model pModel, final Locale pLocale, final WizardSnapshot.SourceInfo pSource)
@@ -2455,7 +2453,7 @@ public final class WizardPage
 	/**
 	 * UX lot U2 (2026-10-13): why an application shows no table, in the user's words, and the one button that unblocks it. Three states
 	 * ({@link SourceTableList#noTableState}): the catalog holds tables with columns (press "Find its tables"), it holds objects but no
-	 * column was read (the cause measured live on Salesforce: an object declared by OpenLineage events, never scanned - "Scan again"), or
+	 * column was read (the cause: an object declared by OpenLineage events, never scanned - "Scan again"), or
 	 * it holds nothing. The per-object reasons come from the catalog itself ({@link WizardSnapshot.SourceInfo#unplannedAssets}); the same words end the job's message.
 	 */
 	private static void renderNoTableBody(final StringBuilder pOut, final Model pModel, final Locale pLocale, final WizardSnapshot.SourceInfo pSource)
@@ -2485,7 +2483,7 @@ public final class WizardPage
 			return;
 		}
 		final SourceTableList.NoTableState state = SourceTableList.noTableState(pSource.unplannedAssets);
-		// live fix (2026-09-24, project A / PERSONNES_SAP_SAMPLE): "no table yet" used to read the same whether the landing plan had
+		// fix (2026-09-24): "no table yet" used to read the same whether the landing plan had
 		// never run, or had run once and was since RESET - only the wording differs; nothing is written here.
 		if (LandingTableHint.wasReset(pSource.pipelineSteps) && state == SourceTableList.NoTableState.READY_TO_PLAN)
 		{
@@ -2572,7 +2570,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * One table row (task brief item 2): the "in scope?" tick ({@code LandingTable.selected}, posted by {@code TABLES_KEEP} - UX lot U2, 2026-10-13: a
+	 * One table row: the "in scope?" tick ({@code LandingTable.selected}, posted by {@code TABLES_KEEP} - UX lot U2, 2026-10-13: a
 	 * tick no longer posts by itself), the table name/size, and its key - "declared by the source" (chips, column
 	 * order, {@code mdmf-key-chip}/{@code mdmf-key-plus} - same markup lot LANDING's own step 3 uses) when
 	 * {@link WizardSnapshot.TableInfo#declaredKeyColumns} is non-empty, else "key found at the landing" naming
@@ -2581,14 +2579,14 @@ public final class WizardPage
 	private static void renderReviewTableRow(final StringBuilder pOut, final Locale pLocale, final WizardSnapshot.SourceInfo pSource, final WizardSnapshot.TableInfo pTable)
 	{
 		pOut.append("<div class=\"mdmf-src2-table-row\">");
-		// visual pass follow-up (2026-09-24, coordinator): a real checkbox (label = table name), not a button labeled "Included"/"Excluded".
+		// visual pass follow-up (2026-09-24): a real checkbox (label = table name), not a button labeled "Included"/"Excluded".
 		// UX lot U2: no data-mdmf-action any more - the box is read by wizard.js when "Keep these tables" / "Continue" is pressed (data-mdmf-tick-id)
 		final String checkboxId = "mdmfTableSel-" + pTable.id;
 		final boolean frozen = !"PROPOSED".equals(pTable.status);
 		pOut.append("<input type=\"checkbox\" class=\"mdmf-tick\" id=\"").append(WizardPage.esc(checkboxId)).append("\"").append(pTable.selected ? " checked=\"checked\"" : "")
 			.append(frozen ? " disabled=\"disabled\" title=\"" + WizardPage.esc(WizardMessages.get(pLocale, "wizard.src2.tables.frozen")) + "\"" : "")
 			.append(" data-mdmf-tick-id=\"").append(WizardPage.esc(pTable.id)).append("\"/>");
-		// live fix (2026-09-24, project A / PERSONNES_SALESFORCE): "18 columns, 0 rows" for a table that had
+		// fix (2026-09-24): "18 columns, 0 rows" for a table that had
 		// really loaded 180 - LandingTable.sourceRowCount (the catalog's own profile) is unset for these
 		// sample-file sources; lastLoadRows (the landing's own last load) carried the real count all along.
 		// See wizard.TableRowCount's own Javadoc for the measurement.
@@ -2606,7 +2604,7 @@ public final class WizardPage
 			// deduced-scan table whose Column.primaryKey is the language model's own proposal, confirmed by a
 			// person. Same origin signal (Asset.scanOrigin), same distinction, applied here too.
 			// UX lot U2 (2026-10-13): and "confirmed by a person" said neither who nor when - and the catalog is shared by every project, so a table
-			// confirmed in ANOTHER project arrived "confirmed" here (measured: DemoCRM). Now "confirmed by <user> on <date>", or "confirmed earlier".
+			// confirmed in ANOTHER project arrived "confirmed" here. Now "confirmed by <user> on <date>", or "confirmed earlier".
 			pOut.append("<div class=\"mdmf-src2-table-key\">").append(WizardPage.esc(WizardPage.keyLabel(pLocale, pTable))).append("<span>");
 			WizardPage.renderKeyChips(pOut, pTable.declaredKeyColumns);
 			pOut.append("</span></div>");
@@ -2614,13 +2612,13 @@ public final class WizardPage
 		else
 		{
 			// visual pass follow-up: "no key yet" dropped - a table with no key at all still reads "key found
-			// at the landing" (the coordinator's own wording), chips just omitted when keyColumns is empty too.
-			// visual pass round 3 (coordinator): the colon-carrying text is only correct when chips actually
+			// at the landing", chips just omitted when keyColumns is empty too.
+			// visual pass round 3: the colon-carrying text is only correct when chips actually
 			// follow - a stray "Key found at the landing:" with nothing after it when there is no key at all
 			// is its own separate, colon-free wording.
-			// live fix (2026-09-24): a landing-assigned key (any origin: RULE/LLM/USER/SOURCE) now reads
+			// fix (2026-09-24): a landing-assigned key (any origin: RULE/LLM/USER/SOURCE) now reads
 			// "Key:" plus BOTH the column chips AND an origin chip (renderKeyChips' own 4-arg overload,
-			// already used by step 3 - task brief item 5) - it used to read "Key found at the landing:" with
+			// already used by step 3) - it used to read "Key found at the landing:" with
 			// no origin shown at all, the only piece of this line that was actually wrong.
 			final boolean hasLandingKey = !pTable.keyColumns.isEmpty();
 			pOut.append("<div class=\"mdmf-src2-table-key\">")
@@ -2666,7 +2664,7 @@ public final class WizardPage
 		return pText.substring(0, end);
 	}
 
-	/** One chip per column, "+" between them, column order - {@code mdmf-key-chip}/{@code mdmf-key-plus}, the SAME class names lot LANDING's own step 3 key chooser uses (task brief item 2: "keep them"), so both lots render a composite key identically wherever it shows up. */
+	/** One chip per column, "+" between them, column order - {@code mdmf-key-chip}/{@code mdmf-key-plus}, the SAME class names lot LANDING's own step 3 key chooser uses, so both lots render a composite key identically wherever it shows up. */
 	private static void renderKeyChips(final StringBuilder pOut, final List<String> pColumns)
 	{
 		// merge of lots SOURCES + LANDING (2026-09-24): one key markup for the whole wizard - the step-3
@@ -2710,7 +2708,7 @@ public final class WizardPage
 
 	/**
 	 * A one-line row per application queued into {@code ebx.SourcesRun} whose pipeline is NOT {@code ready}
-	 * (task brief item 2: "not part of the landing until it is ready") - See (scrolls to its progress card
+	 * (not part of the landing until it is ready) - See (scrolls to its progress card
 	 * above, same anchor id convention wizard.js's scroll-anchor lot already uses) and Remove ({@code
 	 * SOURCES_RUN_REMOVE}). No-op (renders nothing) when every queued application is already ready or there is
 	 * none queued at all.
@@ -2745,7 +2743,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * "When two applications disagree" (task brief item 2): {@link WizardSnapshot.SourceInfo#trustRank} order
+	 * "When two applications disagree": {@link WizardSnapshot.SourceInfo#trustRank} order
 	 * (lower = more trusted, ascending), with up/down buttons ({@code SOURCE_TRUST_UP}/{@code
 	 * SOURCE_TRUST_DOWN}) - see {@code WizardData#reorderSourceTrust}'s own Javadoc for the "rewrite as 1..n"
 	 * write. Plus the step's own glossary block. Renders nothing when there are fewer than two applications
@@ -2810,10 +2808,10 @@ public final class WizardPage
 	}
 
 	/**
-	 * "Continue to the landing" (task brief item 2), with the counts actually known: applications (ready
+	 * "Continue to the landing", with the counts actually known: applications (ready
 	 * ones, {@code snapshot.sources.size()}), tables (summed over every source), and rows FROM THE CATALOG
 	 * ({@code TableInfo#sourceRowCount}, summed) only when at least one table carries a non-zero value -
-	 * omitted entirely otherwise (task brief: "omit a number you do not have"), since 0 would misleadingly
+	 * omitted entirely otherwise, since 0 would misleadingly
 	 * read as "zero rows" rather than "unknown". Renders nothing when there is no ready application yet - the
 	 * button would have nowhere useful to send anyone.
 	 */
@@ -2839,7 +2837,7 @@ public final class WizardPage
 		{
 			for (final WizardSnapshot.TableInfo table : source.tables)
 			{
-				// fix/wizard-live-wave1 (2026-09-24, live bug: "3 applications, 19 tables" while only 4 tables
+				// wizard wave 1 (2026-09-24, "3 applications, 19 tables" while only 4 tables
 				// were ticked): only a SELECTED table is actually going to the landing - an unselected one
 				// (still listed, just not chosen) must not inflate this count or its row total.
 				if (!table.selected)
@@ -2847,7 +2845,7 @@ public final class WizardPage
 					continue;
 				}
 				tableCount++;
-				// live fix (2026-09-24): same fallback as the per-table line (TableRowCount) - a table only
+				// fix (2026-09-24): same fallback as the per-table line (TableRowCount) - a table only
 				// known through its landing's own last load used to be silently left out of this sum too.
 				final TableRowCount tableRowCount = TableRowCount.of(table.sourceRowCountKnown, table.sourceRowCount, table.lastLoadRows);
 				if (tableRowCount.known)
@@ -2857,7 +2855,7 @@ public final class WizardPage
 				}
 			}
 		}
-		// visual pass follow-up (2026-09-24, coordinator): proper singular/plural through the bundle
+		// visual pass follow-up (2026-09-24): proper singular/plural through the bundle
 		// (WizardPage.countText), not a single {0} application(s)-style pattern.
 		String countsText = WizardPage.countText(pLocale, pModel.snapshot.sources.size(), "wizard.unit.application") + ", "
 			+ WizardPage.countText(pLocale, tableCount, "wizard.unit.table");
@@ -2948,8 +2946,8 @@ public final class WizardPage
 
 	/**
 	 * The catalog-source picker of the "add an application" form: a searchable combobox (source-combobox lot,
-	 * 2026-09-23 - the product owner, on the live wizard with two dozen catalog sources: "le composant de choix de la
-	 * source est moche et ne propose pas de recherche"). One text input with {@code role="combobox"} filters a
+	 * 2026-09-23 - on the live wizard with two dozen catalog sources, the source chooser was hard to read and
+	 * had no search). One text input with {@code role="combobox"} filters a
 	 * listbox of every catalog source on what is typed (name, platform, connector and id - the {@code
 	 * data-search} attribute, lower-cased server-side so the script never re-derives it); each option shows the
 	 * name, a platform chip and the connector, so the twenty-odd {@code (OTHER)} rows of the flat select are
@@ -3009,7 +3007,7 @@ public final class WizardPage
 	/** {@code ebx-connectors}' own Connector table - a plain literal path (not this module's own dataset, so {@code FactoryLinks}' dataspace/dataset-key lookup does not apply here). Rewritten client-side from {@code ui/advanced/data/} to {@code ui/custom/<perspectiveKey>/data/} - same script as {@code ProjectExplorerUserService}, appended by {@code ProjectWizardUserService.script} (source-onboarding lot, 2026-09-23). */
 	private static final String CONNECTORS_TABLE_URL = "/ebx-ui/ui/advanced/data/BConnectors/Connectors/root/Connector";
 
-	// visual pass round 3 (coordinator): "no emoji anywhere" - inline stroke SVGs, the SAME line-art the
+	// visual pass round 3: "no emoji anywhere" - inline stroke SVGs, the SAME line-art the
 	// mockups themselves use for these exact three icons (docs/mockups/sources-landing/Main.dc.html), never
 	// a Unicode glyph. currentColor picks up each icon's own wrapping .mdmf-src2-*-icon span color.
 	private static final String ICON_UPLOAD = "<svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" "
@@ -3023,7 +3021,7 @@ public final class WizardPage
 		+ "<path d=\"M12 18v4\"></path></svg>";
 
 	/**
-	 * Coordinator review (2026-09-23): {@code .../root/Connector/<id>} is not a documented {@code ebx-ui}
+	 * Review (2026-09-23): {@code .../root/Connector/<id>} is not a documented {@code ebx-ui}
 	 * record route - {@code .../root/Connector?predicate=<./id='id' percent-encoded>} is the documented
 	 * filtered-table pattern {@code ebx.RecordLineageReader#openUrl} already uses. The quoting/escaping is
 	 * duplicated here rather than importing {@code CatalogReader} (this class stays EBX-free) - same rule
@@ -3052,8 +3050,8 @@ public final class WizardPage
 	}
 
 	/**
-	 * The "Create a catalog source" panel (source-onboarding lot, 2026-09-23; task brief, revised after
-	 * coordinator review the same day: {@code connections()} is a live {@code connectors_list} MCP round
+	 * The "Create a catalog source" panel (source-onboarding lot, 2026-09-23, revised after
+	 * review the same day: {@code connections()} is a live {@code connectors_list} MCP round
 	 * trip, so it must never fire on a plain render - the panel's own title is a real action
 	 * ({@code SOURCE_ONBOARD_OPEN}) when {@link Model#onboardOpen} is false, and the ENTIRE body (combobox,
 	 * checklist) is absent from the markup, not merely hidden, until that action has actually run). Once
@@ -3063,7 +3061,7 @@ public final class WizardPage
 	 */
 	private static void renderSourceOnboardingPanel(final StringBuilder pOut, final Model pModel, final Locale pLocale)
 	{
-		// visual pass follow-up (2026-09-24, coordinator): "Connect a live system" - mockup title/lead/icon,
+		// visual pass follow-up (2026-09-24): "Connect a live system" - mockup title/lead/icon,
 		// the connection combobox shown OPEN in the card (no separate "Create a catalog source" button to
 		// click first) plus the "+ New connection" link. The lazy-load gate behind SOURCE_ONBOARD_OPEN stays
 		// (onboardConnections is only populated by that action/SOURCE_ONBOARD_REFRESH - loading the live
@@ -3151,7 +3149,7 @@ public final class WizardPage
 	 * The checklist itself: one row per {@code SourceOnboarding.Step}, icon by state, its message; then the ONE
 	 * next-action control the current {@code Diagnosis.nextAction} calls for, plus the always-available
 	 * Refresh button. {@code CATALOG_APPLY}/{@code SCAN_RUN} render disabled with the admin-only reason when
-	 * {@code !pModel.administrator} (task brief) - the diagnosis text itself stays visible to everyone.
+	 * {@code !pModel.administrator} - the diagnosis text itself stays visible to everyone.
 	 */
 	private static void renderOnboardChecklist(final StringBuilder pOut, final Model pModel, final Locale pLocale)
 	{
@@ -3166,7 +3164,7 @@ public final class WizardPage
 		pOut.append("<div class=\"mdmf-actions\">");
 		WizardPage.renderOnboardNextAction(pOut, pModel, pLocale);
 		// sample-files lot (2026-09-23): "Do everything" next to the write button, whenever there IS one to
-		// chain past (task brief) - never shown for OPEN_CONNECTION/PICK/NONE, where there is nothing left this
+		// chain past - never shown for OPEN_CONNECTION/PICK/NONE, where there is nothing left this
 		// button could usefully chain.
 		if (pModel.onboardDiagnosis.nextAction == SourceOnboarding.Action.CATALOG_APPLY || pModel.onboardDiagnosis.nextAction == SourceOnboarding.Action.SCAN_RUN)
 		{
@@ -3180,8 +3178,8 @@ public final class WizardPage
 	/**
 	 * sample-files lot (2026-09-23): the six-step {@code <ol>} itself, factored out of
 	 * {@link #renderOnboardChecklist} so {@link #renderSampleFilesPanel} can render the EXACT same markup for
-	 * each file's own {@code SourceOnboarding.Diagnosis} in its report, without duplicating it (task brief:
-	 * "the same checklist markup as the onboarding panel"). {@code pScanMessage} is null for a report row - the
+	 * each file's own {@code SourceOnboarding.Diagnosis} in its report, without duplicating it.
+	 * {@code pScanMessage} is null for a report row - the
 	 * per-file import does not carry a separate scan-outcome string through to this rendering layer, only the
 	 * diagnosis itself (a reasonable trim: the scan step's own message key already says whether it found data).
 	 */
@@ -3192,11 +3190,11 @@ public final class WizardPage
 		{
 			pOut.append("<li class=\"mdmf-onboard-step mdmf-onboard-step-").append(step.state.name().toLowerCase(Locale.ROOT)).append("\">");
 			pOut.append("<span class=\"mdmf-onboard-icon\" aria-hidden=\"true\">").append(WizardPage.onboardStepIcon(step.state)).append("</span> ");
-			// coordinator review (2026-09-23): every row (WAITING included) now leads with its own short step
+			// review (2026-09-23): every row (WAITING included) now leads with its own short step
 			// name, so three "Waiting on a previous step" rows in a row still show WHICH steps those are - the
 			// key is derivable from Step.key alone (wizard.onboard.step.<key>.name), never emitted by
 			// SourceOnboarding itself (that class stays a pure state machine, no new message key surface).
-			// mdmf-onboard-name (coordinator review, 2026-09-23, static-render fix): .mdmf-onboard-step is a flex
+			// mdmf-onboard-name (review, 2026-09-23, static-render fix): .mdmf-onboard-step is a flex
 			// row, and without its own class the <b> was just another squeezed flex item - "Source du catalogue"
 			// wrapped over three lines while the message text claimed the width. wizard.css keeps it nowrap and
 			// intrinsic width (flex:0 0 auto).
@@ -3209,9 +3207,9 @@ public final class WizardPage
 				.append(" - </b>");
 			// mdmf-onboard-text: fix lot (2026-09-25) - flex-basis:100% (wizard.css) means this ALWAYS wraps to
 			// its own full-width line under the name, on every card width, never just "the remaining space
-			// beside a wide label" (which, at the live 176px content width the coordinator measured, left the
+			// beside a wide label" (which, at a 176px content width, left the
 			// message only ~21px wide - one/two letters per line). A predictable two-line row beats a row whose
-			// single-line layout only works above some untested width threshold.
+			// single-line layout only works above some width threshold.
 			pOut.append("<span class=\"mdmf-onboard-text\"><span>").append(WizardPage.esc(WizardMessages.get(pLocale, step.messageKey, step.args))).append("</span>");
 			if ("scan".equals(step.key) && pScanMessage != null)
 			{
@@ -3273,7 +3271,7 @@ public final class WizardPage
 			return;
 		}
 		// PICK
-		// UX lot U2 (2026-10-13): a system that is already an application of this project is not offered as a new one (measured live: "Use this
+		// UX lot U2 (2026-10-13): a system that is already an application of this project is not offered as a new one ("Use this
 		// source" showed the add form again and a duplicate could be created) - the panel says so and offers its tables instead
 		if (!pModel.onboardExistingSourceId.isEmpty())
 		{
@@ -3301,8 +3299,8 @@ public final class WizardPage
 	}
 
 	/**
-	 * sample-files lot (2026-09-23): "Sources from sample files" - the product owner's decision the same day ("Le
-	 * fichier ne doit etre qu'un echantillon qui sert a la configuration"). A drop zone (pure client-side markup
+	 * sample-files lot (2026-09-23): "Sources from sample files" - decided the same day: the file is only a
+	 * sample used for the configuration. A drop zone (pure client-side markup
 	 * - {@code wizard.js} reads every dropped/browsed file with {@code FileReader}, computes its own connection
 	 * id/application code client-side with a ported copy of {@link SampleFileRules}, and lists it in a table),
 	 * one hidden textarea ({@code mdmfSampleFiles}) the script fills with the JSON array right before submit,
@@ -3317,7 +3315,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Visual pass (2026-09-24, coordinator: "a big dashed drop zone as the first way in"): {@code pBig} = true
+	 * Visual pass (2026-09-24: "a big dashed drop zone as the first way in"): {@code pBig} = true
 	 * renders the SAME dropzone controls (every id/data-mdmf-* attribute wizard.js depends on is untouched)
 	 * inside the {@code mdmf-src2-dropzone} card, ALWAYS open, with a plain icon+heading instead of the
 	 * collapsible toggle button - the start screen's own prominent first way in (Main.dc.html). {@code false}
@@ -3376,8 +3374,7 @@ public final class WizardPage
 		// pattern - its own contract) - same technique as the combobox's data-mdmf-nomatch, never a second i18n
 		// plumbing path for JS. Every {0}/{1} placeholder is filled by wizard.js with a plain string replace,
 		// against its own ported copy of SampleFileRules.RAW_BYTES_CAP (documented there) - never re-derived
-		// from a server round trip, the same "client validates before ever submitting" split the task brief
-		// itself describes for this panel.
+		// from a server round trip (the client validates before ever submitting).
 		pOut.append("<div id=\"mdmfSampleErrors\" class=\"mdmf-notice mdmf-notice-warn\" hidden=\"hidden\"").append(" data-mdmf-msg-ext=\"")
 			.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step2.sampleFiles.error.extension"))).append("\" data-mdmf-msg-size=\"")
 			.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step2.sampleFiles.error.size"))).append("\" data-mdmf-msg-total=\"")
@@ -3385,7 +3382,7 @@ public final class WizardPage
 			.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step2.sampleFiles.error.duplicate"))).append("\"></div>");
 
 		pOut.append(WizardPage.hiddenTextarea("mdmfSampleFiles"));
-		// visual pass follow-up (2026-09-24, coordinator): "Create the sources from these files" appears only
+		// visual pass follow-up (2026-09-24): "Create the sources from these files" appears only
 		// once files are dropped - hidden by default (the sample table starts empty on every render, dropped
 		// files are never persisted server-side between postbacks), wizard.js un-hides it next to the table
 		// itself as soon as a row is added, hides it again once the last row is removed.
@@ -3446,10 +3443,10 @@ public final class WizardPage
 	}
 
 	/**
-	 * Live fix (2026-09-24, project A): the Review card's title, and the trust-order list's own name, used
-	 * to show {@code ProjectSource.sourceSystem} raw - measured live on project A: {@code
-	 * PERSONNES_SALESFORCE}/{@code PERSONNES_SAP_SAMPLE}, an all-caps auto-suggested application CODE
-	 * (legitimate, within the 40-char/pattern limit - see docs/SOURCES-LANDING-SOURCES.md "Live fixes" for
+	 * Fix (2026-09-24): the Review card's title, and the trust-order list's own name, used
+	 * to show {@code ProjectSource.sourceSystem} raw - for instance {@code
+	 * PERSONNES_SALESFORCE}, an all-caps auto-suggested application CODE
+	 * (legitimate, within the 40-char/pattern limit - see docs/SOURCES-LANDING-SOURCES.md "Fixes" for
 	 * what the code field genuinely holds), never meant to double as the readable name. Prefers the catalog
 	 * source's own label (already falls back to the catalog id when the catalog has no real label, or the
 	 * source was never linked to one), then the connector's own label (when there is no catalog link at
@@ -3545,7 +3542,7 @@ public final class WizardPage
 	 * logic in {@code wizard.js}) was judged out of scope for this lot's remaining time.
 	 */
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live bug item 6, measured live on project Personnes): whether step 3
+	 * wizard wave 1 (2026-09-24, bug item 6): whether step 3
 	 * should show the "done" view - previously {@code Model.landingRunExists} alone (a {@code LandingRun}
 	 * record from the one-click flow), which reads false, and shows the plain intro again, for a landing that
 	 * was loaded BEFORE that one-click run existed (or loaded some other way - a re-run after a step reset,
@@ -3559,7 +3556,7 @@ public final class WizardPage
 	 * correctly whichever way this method decides to show it.
 	 */
 	/**
-	 * <b>Bug fixed live 2026-09-24 (project Vague1):</b> this used to be true as soon as a SINGLE ticked table
+	 * <b>Bug fixed 2026-09-24:</b> this used to be true as soon as a SINGLE ticked table
 	 * was {@code LOADED} ({@code landingRunExists}, or "any table loaded") - so a run that loaded 2 of 6 ticked
 	 * tables (the other 4 still {@code WAITING}/not yet reached) already showed the "done" panel, which then
 	 * summed EVERY selected table's {@code lastLoadRows} regardless of whether it was actually loaded ("6 tables
@@ -3595,7 +3592,7 @@ public final class WizardPage
 			WizardPage.renderLandingRunForm(pOut, pModel, pLocale, true);
 			WizardPage.renderWalkReviewLink(pOut, pLocale);
 		}
-		// bug fixed live 2026-09-24 (project Vague1, bug 3): a run that is no longer RUNNING but left some
+		// bug fixed 2026-09-24 (bug 3): a run that is no longer RUNNING but left some
 		// ticked table short of LOADED (closed with a table still WAITING, or reopened after a partial load
 		// some other way) must not fall back to the plain "start" intro, which would hide the grid/per-table
 		// progress a person still needs to see and act on - reuse the SAME running grid view (LandingRunProgress
@@ -3614,13 +3611,13 @@ public final class WizardPage
 					.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step3.run.done.continue"))).append("</button>").append(landingWarning).append("</div>");
 			}
 			// a closed run that left a table unloaded needs a way out other than "Clean": without this button the
-			// page showed the old grid and nothing to start a new run with (project ret, 2026-09-27)
+			// page showed the old grid and nothing to start a new run with (2026-09-27)
 			WizardPage.renderLandingRunForm(pOut, pModel, pLocale, true);
 			WizardPage.renderWalkReviewLink(pOut, pLocale);
 		}
 		else
 		{
-			// coordinator follow-up (2026-09-24): a local two-column layout (main + sidebar), scoped to this
+			// follow-up (2026-09-24): a local two-column layout (main + sidebar), scoped to this
 			// intro screen only - never the shared wizard shell (.mdmf-wiz-main), per the common brief's
 			// "only step-3 methods" - plus the mockup's own flow picture (application table -> key -> landing
 			// table) in front of the four numbered cards.
@@ -3642,7 +3639,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Coordinator follow-up (2026-09-24, Landing.dc.html's top row): one row per selected table - the
+	 * Follow-up (2026-09-24, Landing.dc.html's top row): one row per selected table - the
 	 * application table card, an arrow carrying its key (chips) or a "key to find" warning chip, then the
 	 * landing table card with the four technical columns every landing table always gets.
 	 */
@@ -3692,7 +3689,7 @@ public final class WizardPage
 		}
 	}
 
-	/** One numbered card of the intro's "what the factory does" row - visual parity pass (coordinator, 2026-09-24, Landing.dc.html's four cards) over the plain bullet list this replaced. */
+	/** One numbered card of the intro's "what the factory does" row - visual parity pass (2026-09-24, Landing.dc.html's four cards) over the plain bullet list this replaced. */
 	private static void renderLandingIntroCard(final StringBuilder pOut, final Locale pLocale, final String pNumber, final String pMessageKey)
 	{
 		pOut.append("<div class=\"mdmf-landing-card\"><span class=\"mdmf-landing-card-n\">").append(pNumber).append("</span><p>")
@@ -3702,7 +3699,7 @@ public final class WizardPage
 	private static void renderLandingRunForm(final StringBuilder pOut, final Model pModel, final Locale pLocale, final boolean pRunAgain)
 	{
 		final WizardRules.ActionGates gates = WizardRules.actionGates(pModel.snapshot, pModel.designer);
-		// visual parity pass (coordinator, 2026-09-24): the primary run - never "run again" - sits in the same
+		// visual parity pass (2026-09-24): the primary run - never "run again" - sits in the same
 		// accent-tinted "big button" card the mockup gives its main call to action (Landing.dc.html); a re-run
 		// stays the smaller, muted treatment it already had.
 		pOut.append("<div class=\"mdmf-panel").append(pRunAgain ? " mdmf-panel-muted" : " mdmf-landing-cta").append("\"><div class=\"mdmf-actions\">");
@@ -4007,7 +4004,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Coordinator follow-up (2026-09-24, docs/mockups/sources-landing/LandingReview.dc.html): the REAL key
+	 * Follow-up (2026-09-24, docs/mockups/sources-landing/LandingReview.dc.html): the REAL key
 	 * chooser - candidate cards (single columns that look unique on the sample), a "Several columns together"
 	 * builder, and the sample table with the current choice highlighted, all recomputed LIVE in the browser
 	 * ({@code wizard.js}) as a person clicks a candidate or checks/unchecks a composite column - no round trip
@@ -4114,7 +4111,7 @@ public final class WizardPage
 		pOut.append(" data-mdmf-i18n-unique-together-of=\"").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step3.run.chooser.uniqueTogetherOf"))).append('"');
 		pOut.append(" data-mdmf-i18n-not-a-key=\"").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step3.run.chooser.notAKey"))).append('"');
 		pOut.append(" data-mdmf-i18n-never-empty=\"").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step3.run.chooser.neverEmpty"))).append('"');
-		// coordinator follow-up round 2 (2026-09-24): singular/plural through the message bundle, not JS -
+		// follow-up round 2 (2026-09-24): singular/plural through the message bundle, not JS -
 		// wizard.js picks emptyOnRow (count==1) or emptyOnRows (count>1) itself, same rowsUniqueComplete-based
 		// counting rule renderUniquenessChips uses server-side (KeyEvidence.Combination#rowsUniqueComplete).
 		pOut.append(" data-mdmf-i18n-empty-on-row=\"").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step3.run.chooser.emptyOnRow"))).append('"');
@@ -4127,7 +4124,7 @@ public final class WizardPage
 	private static void renderCandidateCard(final StringBuilder pOut, final Locale pLocale, final KeyStudyReport pReport, final String pColumnName,
 		final boolean pPrimary)
 	{
-		// coordinator follow-up (2026-09-24, round 3 exactness fix): computed the SAME way as the composite
+		// follow-up (2026-09-24, round 3 exactness fix): computed the SAME way as the composite
 		// builder/fold (KeyEvidence.combination over this one column, KeyEvidence.Combination#rowsUniqueComplete)
 		// rather than KeyEvidence.Column's own "distinct non-empty values" convention - the two used to disagree
 		// on an empty row (see Combination#rowsUniqueComplete's own Javadoc for the exact contradiction this fixes).
@@ -4166,7 +4163,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Coordinator follow-up (2026-09-24, LandingComposite.dc.html "How a row is recognised"): with
+	 * Follow-up (2026-09-24, LandingComposite.dc.html "How a row is recognised"): with
 	 * {@code pKeyColumns} (2+ columns), an extra {@code _sourceId} column is appended, computed per row with
 	 * {@link com.on.ebx.factory.landing.LandingFlow#sourceIdPreview} over that row's OWN values for those
 	 * columns (in {@code pKeyColumns}' order, the table's own key order) - display only, mirrors the SQL
@@ -4226,7 +4223,7 @@ public final class WizardPage
 				loadedRows += table.lastLoadRows;
 			}
 		}
-		// coordinator follow-up round 3 (2026-09-24): two independently pluralized sentences (a table count
+		// follow-up round 3 (2026-09-24): two independently pluralized sentences (a table count
 		// and a row count), never one template with two "(s)" - see WizardPage#plural's own Javadoc.
 		pOut.append("<div class=\"mdmf-panel\"><h3 class=\"mdmf-subtitle\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step3.run.done.title")))
 			.append("</h3><p class=\"mdmf-lead\">")
@@ -4234,7 +4231,7 @@ public final class WizardPage
 			.append(' ')
 			.append(WizardPage.esc(WizardPage.plural(pLocale, loadedRows, "wizard.step3.run.done.rowsLoadedTotal.one", "wizard.step3.run.done.rowsLoadedTotal.other")))
 			.append("</p>");
-		// coordinator follow-up (2026-09-24, LandingReview.dc.html "Landing so far"): the per-table list - key
+		// follow-up (2026-09-24, LandingReview.dc.html "Landing so far"): the per-table list - key
 		// chips + origin, rows loaded, a Preview link (the SAME TABLE_PREVIEW action/panel the Advanced table
 		// already uses) - straight from the snapshot, no round trip.
 		for (final WizardSnapshot.SourceInfo source : pModel.snapshot.sources)
@@ -4247,7 +4244,7 @@ public final class WizardPage
 				}
 				pOut.append("<div class=\"mdmf-landing-done-row\"><div><b>").append(WizardPage.esc(table.tableName)).append("</b> <span class=\"mdmf-hint\">")
 					.append(WizardPage.esc(source.sourceSystem)).append("</span><br/>");
-				// UX lot U5 (2026-10-13, RAPPORT 2.6): "proposed by the language model during a deduced scan, confirmed by a person" is step 2's
+				// UX lot U5 (2026-10-13): "proposed by the language model during a deduced scan, confirmed by a person" is step 2's
 				// sentence now: who confirmed it and when when the catalog knows, else "confirmed earlier" (keyLabel, the same one as the Sources cards).
 				final boolean confirmedKey = "DEDUCED".equals(table.keyOrigin) && "DEDUCED".equals(table.scanOrigin) && !WizardPage.keyColumnList(table.keyColumns).isEmpty();
 				WizardPage.renderKeyChips(pOut, pLocale, table.keyColumns, confirmedKey ? "" : table.keyOrigin);
@@ -4278,7 +4275,7 @@ public final class WizardPage
 		}
 		pOut.append("</div>");
 
-		// coordinator follow-up (2026-09-24): the purple "Continue to the staging" call to action - the
+		// follow-up (2026-09-24): the purple "Continue to the staging" call to action - the
 		// wizard's own client-side step switch (data-mdmf-goto-step, wizard.js), no round trip.
 		// step-gating lot (2026-09-24): this used to render as soon as ANY selected table was loaded
 		// (landingRunDone), not once EVERY ticked table was (WizardRules.stepStates' now-stricter Staging
@@ -4297,7 +4294,7 @@ public final class WizardPage
 		}
 		pOut.append("</div>");
 
-		// coordinator follow-up (2026-09-24, LandingComposite.dc.html): a fold per table whose key has 2+
+		// follow-up (2026-09-24, LandingComposite.dc.html): a fold per table whose key has 2+
 		// columns - chips/origin come straight from WizardSnapshot.TableInfo (already known, no round trip);
 		// the "why one column is not enough" bars need a fresh sample, so they only render once
 		// LANDING_KEY_COMPOSITE_DETAIL has fetched one for THIS table (see Model#landingCompositeDetail).
@@ -4315,7 +4312,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Coordinator follow-up (2026-09-24): the ONE place a key's columns are drawn as chips (never as raw
+	 * Follow-up (2026-09-24): the ONE place a key's columns are drawn as chips (never as raw
 	 * "col1+col2" text) - a key is ALWAYS its columns, in table order, joined by "+", one chip per column,
 	 * plus an optional origin chip. Used by the applications strip, the Advanced table, the running grid's
 	 * {@code KEY} column and the done view's per-table list, so all four read identically.
@@ -4348,12 +4345,12 @@ public final class WizardPage
 	}
 
 	/**
-	 * A 20px state circle before the grid's state text (coordinator follow-up, 2026-09-24: the plain
+	 * A 20px state circle before the grid's state text (follow-up, 2026-09-24: the plain
 	 * background-tinted cell alone read as clipped/overlapping text) - a small glyph per {@link
 	 * LandingRunProgress} state, never overlapping the text since it is a real inline-block, not an
 	 * absolutely-positioned pseudo-element.
 	 * <p>
-	 * {@code pPassiveWait} (coordinator follow-up round 3, 2026-09-24): a {@link LandingRunProgress#FLOW}/
+	 * {@code pPassiveWait} (follow-up round 3, 2026-09-24): a {@link LandingRunProgress#FLOW}/
 	 * {@link LandingRunProgress#LOAD} cell {@link LandingRunProgress#WAITING} on its key gets the SAME dashed,
 	 * muted circle as {@link LandingRunProgress#SKIPPED} (a dash, not an alert "!") - it is not asking this
 	 * cell's own table to act, unlike the {@link LandingRunProgress#KEY} column's own {@code WAITING} (the
@@ -4372,7 +4369,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Coordinator follow-up round 3 (2026-09-24): "make the builder and the cards count the same way" with an
+	 * Follow-up round 3 (2026-09-24): "make the builder and the cards count the same way" with an
 	 * EXACT definition, not an approximation - both now read {@link KeyEvidence.Combination#rowsUniqueComplete}
 	 * directly (even a single-column candidate is a one-column combination), mirrored by {@code wizard.js}'s
 	 * own recompute. Replaces this method's own earlier approximation (subtracting a guessed bucket count from
@@ -4457,7 +4454,7 @@ public final class WizardPage
 		{
 			final KeyStudyReport report = pModel.landingCompositeDetail;
 			pOut.append("<h4 class=\"mdmf-subtitle\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step3.run.composite.why"))).append("</h4>");
-			// coordinator follow-up (2026-09-24): bars (distinct/rows width), not text lines - LandingComposite.dc.html -
+			// follow-up (2026-09-24): bars (distinct/rows width), not text lines - LandingComposite.dc.html -
 			// and the SAME KeyEvidence.combination + Combination#rowsUniqueComplete the candidate cards/live
 			// builder use, so a column's own bar here reads exactly like its candidate card would.
 			pOut.append("<div class=\"mdmf-composite-bars\">");
@@ -4470,7 +4467,7 @@ public final class WizardPage
 			pOut.append("</div>");
 			if (!report.sampleRows.isEmpty())
 			{
-				// coordinator follow-up (2026-09-24): the computed _sourceId column, same escaping rule as the SQL
+				// follow-up (2026-09-24): the computed _sourceId column, same escaping rule as the SQL
 				// path (LandingFlow#sourceIdPreview) - display only, never a real _sourceId.
 				WizardPage.renderSampleTableHighlighted(pOut, report.sampleColumns, report.sampleRows, keyColumns);
 			}
@@ -4620,7 +4617,7 @@ public final class WizardPage
 		}
 		else
 		{
-			// coordinator follow-up (2026-09-24): chips, not raw "col1,col2" text - see renderKeyChips.
+			// follow-up (2026-09-24): chips, not raw "col1,col2" text - see renderKeyChips.
 			WizardPage.renderKeyChips(pOut, pLocale, pTable.keyColumns, pTable.keyOrigin);
 			// sources+landing redesign, lot LANDING (2026-09-24): "Change the key..." on an already-loaded table -
 			// ebx.LandingKeyChange (composite-key lot). First click (LANDING_KEY_CHANGE_PICK) opens the same
@@ -4749,8 +4746,8 @@ public final class WizardPage
 	 * #renderLandingTableRow} uses for a {@code PROPOSED} table's own key picker, wrapped so {@code
 	 * wizard.js}'s existing {@code data-mdmf-key-input} collection (walks up to the closest {@code <td>})
 	 * still works: this whole panel renders INSIDE the row's key {@code <td>}, never a separate {@code <tr>}.
-	 * The button's own label states the consequence (data loss + reload) - the confirmation IS the click,
-	 * per the task brief's "confirm with the person before" (no separate modal was built for this lot).
+	 * The button's own label states the consequence (data loss + reload) - the confirmation IS the click;
+	 * there is no separate modal.
 	 */
 	private static void renderLandingKeyChangePicker(final StringBuilder pOut, final Model pModel, final Locale pLocale, final WizardSnapshot.SourceInfo pSource,
 		final WizardSnapshot.TableInfo pTable)
@@ -4784,8 +4781,7 @@ public final class WizardPage
 
 	/**
 	 * The live sample fetched by {@code TABLE_PREVIEW} ({@link com.on.ebx.factory.ebx.LandingPreview}), one
-	 * extra {@code <tr>} spanning the landing table's 7 columns, right under the table's own row - task
-	 * brief: "under that table's row", "behind a small toggle button" (the toggle here is client-side only,
+	 * extra {@code <tr>} spanning the landing table's 7 columns, right under the table's own row, behind a small toggle button (the toggle here is client-side only,
 	 * {@code data-mdmf-toggle} - see {@code wizard.js} - since the data is already in the DOM once fetched;
 	 * fetching again is a fresh {@code TABLE_PREVIEW} round trip via the row's own "Preview" button).
 	 */
@@ -5018,8 +5014,8 @@ public final class WizardPage
 			// long-passes-visible lot (2026-09-23): a RUNNING step names how long it has been running, so a
 			// person who navigates away and back sees a still-genuinely-in-progress pass for what it is instead
 			// of reading "Running" (unchanged for seconds or for many minutes) as "probably did nothing"
-			// (the product owner, project Personnes: clicked "Suggest script constraints", saw no result after the page
-			// re-rendered, concluded it proposed nothing - it was still running, 4 minutes in).
+			// (after a click on "Suggest script constraints", a page re-rendered with no result
+			// read as "it proposed nothing" - it was still running, 4 minutes in).
 			final String runningSince = "RUNNING".equals(step.status) ? WizardPage.runningSinceText(pLocale, step) : null;
 			if (runningSince != null)
 			{
@@ -5042,8 +5038,8 @@ public final class WizardPage
 	 * Long-passes-visible lot (2026-09-23): null unless {@code pStep} is genuinely {@code RUNNING} with a known
 	 * {@code startedAtMillis} - a person who navigates away and back must see a still-genuinely-in-progress
 	 * pass for what it is instead of reading a bare "Running" (unchanged for seconds or for many minutes) as
-	 * "probably did nothing" (the product owner, project Personnes: clicked "Suggest script constraints", saw nothing
-	 * after the page re-rendered, concluded it proposed nothing - it was still running, 4 minutes in). Shared
+	 * "probably did nothing" (after a click on "Suggest script constraints", a page
+	 * re-rendered with nothing read as "it proposed nothing" - it was still running, 4 minutes in). Shared
 	 * by {@link #renderTrack} (project-level steps) and {@link #renderMatchPlan} (the per-entity MATCHING_RUN
 	 * step, not part of any track).
 	 */
@@ -5075,7 +5071,7 @@ public final class WizardPage
 		final WizardRules.ActionGates gates = WizardRules.actionGates(pModel.snapshot, pModel.designer);
 		WizardPage.render2ColStart(pOut);
 
-		// UX lot U4 (2026-10-13, RAPPORT 2.7 / 2.9 / 3.4): ONE primary button, decided by WizardRules#step4Primary - Propose, then Review N points, then Build and
+		// UX lot U4 (2026-10-13): ONE primary button, decided by WizardRules#step4Primary - Propose, then Review N points, then Build and
 		// load, then Continue to the master - in the primary block right under the intro; every block whose moment has not come is simply not written (the build
 		// block with its two excuses, the Apply buttons before the staging exists), and the block says what comes next. staging-proposal-run lot (2026-09-24): the
 		// pre-existing per-entity cards and separate suggest buttons (STAGING_SUGGEST/STAGING_SUGGEST_LLM/quality/capability) stay under the "Advanced"
@@ -5139,7 +5135,7 @@ public final class WizardPage
 				.append(WizardPage.thresholdSuffix(pModel.stagingBulkThreshold)).append("</button>");
 			if (gates.reopenMappings.enabled)
 			{
-				// bulk-mapping-cascade lot (2026-09-23, coordinator finding): only shown once there is something
+				// bulk-mapping-cascade lot (2026-09-23, finding): only shown once there is something
 				// to reopen (see WizardRules.ActionGates#reopenMappings) - an explicit, visible action rather than
 				// a silent part of the ordinary bulk-accept, see WizardData.reopenOrphanedMappings' own Javadoc
 				// for why.
@@ -5147,7 +5143,7 @@ public final class WizardPage
 					.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step4.reopenMappings"))).append("</button>");
 			}
 			pOut.append("</div>");
-			// wave 11 (audit F-42): beyond ENTITY_FOLD_THRESHOLD business objects (or while a filter is set) a card is written in full only when it is open
+			// Wave 11: beyond ENTITY_FOLD_THRESHOLD business objects (or while a filter is set) a card is written in full only when it is open
 			final int visibleEntities = WizardPage.visibleEntityCount(pModel);
 			final boolean folding = WizardPage.entityFolding(pModel, visibleEntities);
 			if (folding)
@@ -5156,8 +5152,8 @@ public final class WizardPage
 			}
 			for (final WizardSnapshot.StagingEntityInfo entity : pModel.snapshot.stagingEntities)
 			{
-				// staging-focus lot (2026-09-23, the product owner on project A: "il faut simplifier l'ecran ... les
-				// entites superseded ... ne doivent pas apparaitre"): a rule entity the language-model pass
+				// staging-focus lot (2026-09-23: a simpler screen, superseded entities not shown):
+				// a rule entity the language-model pass
 				// absorbed into a canonical one is a technical bookkeeping detail (StagingLlmSuggester
 				// .supersedeMembers), not part of the structure a reviewer is validating here - skip its card
 				// entirely, not just gray it out. It stays in the snapshot and fully visible on the Proposal
@@ -5197,7 +5193,7 @@ public final class WizardPage
 	private static void renderStep4SideColumn(final StringBuilder pOut, final Model pModel, final Locale pLocale)
 	{
 		// UX lot U3 (2026-10-13): one row per nature from Step4Counts - the same numbers as the "Proposal ready for review" block and its waiting line
-		// (they used to be three different tallies, the block's never updated after a decision; fix/wizard-live-wave1 and the 2026-09-27 polish
+		// (they used to be three different tallies, the block's never updated after a decision; wizard wave 1 and the 2026-09-27 polish
 		// had already split accepted from proposed here: that split is now the rule everywhere)
 		final Step4Counts counts = Step4Counts.of(pModel.snapshot);
 		final boolean stillCard = StillToDecide.of(pModel.snapshot).total() > 0;
@@ -5262,7 +5258,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Staging-still-to-decide lot (2026-09-27, validated mockup artboard "Main"; measured live on project ret):
+	 * Staging-still-to-decide lot (2026-09-27, validated mockup artboard "Main"):
 	 * the "N decisions left" card (G) - every item {@link StillToDecide} finds still {@code PROPOSED} under the
 	 * accepted business objects, grouped by nature, each with its decision controls in place, right above the
 	 * "Fill the shared structure" button. Not rendered at all when nothing is left (a card saying "0 left" is
@@ -5279,7 +5275,7 @@ public final class WizardPage
 		{
 			return;
 		}
-		// UX lot U4 (2026-10-13, RAPPORT 2.9): an accepted derivation can only be applied once the staging model exists (its constraint targets it): before that
+		// UX lot U4 (2026-10-13): an accepted derivation can only be applied once the staging model exists (its constraint targets it): before that
 		// the card says "will be applied after the first build" instead of offering buttons that answer "Generate the staging zone first" in a banner out of sight
 		final boolean stagingExists = WizardRules.stagingExists(pModel.snapshot);
 		// staging-screens lot (2026-10-17): the title counts what a decision is needed for; the optional look-up suggestions are listed below but never counted there
@@ -5388,7 +5384,7 @@ public final class WizardPage
 		pOut.append("</div>");
 	}
 
-	/** Wave 11 (audit F-42): a group of the "decisions left" card writes at most this many items until a person asks for the others ({@code STAGING_STILL_MORE}). */
+	/** Wave 11: a group of the "decisions left" card writes at most this many items until a person asks for the others ({@code STAGING_STILL_MORE}). */
 	public static final int STILL_GROUP_LIMIT = 25;
 
 	/** How many items of a group of {@code pSize} are written: all of them when the group is small or was opened, else {@link #STILL_GROUP_LIMIT}. */
@@ -6175,7 +6171,7 @@ public final class WizardPage
 		}
 		if (pModel.stagingLoadRunExists)
 		{
-			// volume-guards lot (2026-09-28, task item 2): unchecked by default (StagingLoadRun#start's own default is scope "new") - a plain checkbox, posted with the
+			// volume-guards lot (2026-09-28): unchecked by default (StagingLoadRun#start's own default is scope "new") - a plain checkbox, posted with the
 			// shared wizard form like mdmfDistScopeAll/mdmfDistApproval, no wizard.js sync needed (one project-wide checkbox, not one per row).
 			pOut.append("<div class=\"mdmf-field\"><label class=\"mdmf-hint\"><input type=\"checkbox\" name=\"mdmfStagingScopeAll\" value=\"true\"/> ")
 				.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step4.build.scopeAll"))).append("</label></div>");
@@ -6273,7 +6269,7 @@ public final class WizardPage
 	 * summary (real counts {@code ebx.AnomalyLlmSuggester} measured, not a number recomputed here) rather than
 	 * a fabricated figure - see that stage's {@code summary} below.
 	 * <p>
-	 * <b>Live bug fix (2026-09-25, PersVol2 volume test):</b> field links/quality rules/checks used to come
+	 * <b>Bug fix (2026-09-25):</b> field links/quality rules/checks used to come
 	 * from {@link WizardSnapshot#proposedCounts} (PROPOSED-only, {@link #renderWaitingForReviewHeader}'s own
 	 * count) - this "Proposal ready for review" panel stays visible long after everything has been reviewed
 	 * and loaded (publication is purely additive, nothing here ever hides it), so once every mapping/quality
@@ -6304,7 +6300,7 @@ public final class WizardPage
 		pOut.append("</div>");
 	}
 
-	/** Quality suggestion (rule + language model) and script-constraint suggestion, right after the entity cards - task item A: "place it where its prerequisites are met". {@code capabilities/suggest-llm} only needs ACCEPTED-or-APPLIED entities (not a generated staging model), so it lives here rather than in step 5. */
+	/** Quality suggestion (rule + language model) and script-constraint suggestion, right after the entity cards - placed where its prerequisites are met. {@code capabilities/suggest-llm} only needs ACCEPTED-or-APPLIED entities (not a generated staging model), so it lives here rather than in step 5. */
 	private static void renderQualityAndCapabilityBlock(final StringBuilder pOut, final Model pModel, final WizardRules.ActionGates pGates, final Locale pLocale)
 	{
 		pOut.append("<div class=\"mdmf-panel mdmf-panel-muted\"><h3 class=\"mdmf-subtitle\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step4.quality.title")))
@@ -6340,7 +6336,7 @@ public final class WizardPage
 		}
 		// long-passes-visible lot (2026-09-23): both LLM passes' own project-level step, so a RUNNING one stays
 		// visible ("running for N min") across a navigate-away-and-back, not only right after the click that
-		// started it (the product owner, project Personnes: concluded "Suggest script constraints" proposed nothing
+		// started it ("Suggest script constraints" read as having proposed nothing
 		// after the page re-rendered mid-run, with nothing on it saying a pass was still going).
 		final List<WizardSnapshot.PipelineStepInfo> llmSteps = WizardPage.filterSteps(pModel.snapshot.projectSteps, "QUALITY_SUGGEST_LLM", "CAPABILITY_SUGGEST_LLM");
 		if (!llmSteps.isEmpty())
@@ -6351,9 +6347,9 @@ public final class WizardPage
 	}
 
 	/**
-	 * Inline-reviews lot (2026-09-23): the old pointer-to-Proposal-review block is gone - the product owner: "l'acces
-	 * aux reviews devrait se faire dans l'ecran, sans avoir a le quitter". What is left of it is the one-line
-	 * header the task brief asked to keep ("N proposal(s) waiting for review: ..."), right above the entity
+	 * Inline-reviews lot (2026-09-23): the old pointer-to-Proposal-review block is gone - the
+	 * reviews are reached in the screen, without leaving it. What is left of it is the one-line
+	 * header kept ("N proposal(s) waiting for review: ..."), right above the entity
 	 * cards, whose own {@link WizardSnapshot.StagingEntityInfo#proposalLines} now render every one of these
 	 * rows in place, decidable - see {@link #renderProposalLines}. {@code MATCH} is deliberately left out of
 	 * this header: those proposals belong to step 6, not step 4.
@@ -6383,7 +6379,7 @@ public final class WizardPage
 		}
 		pOut.append("<p class=\"mdmf-hint mdmf-step4-waiting\">").append(WizardPage.esc(WizardPage.plural(pLocale, total, "wizard.step4.waiting.title.one", "wizard.step4.waiting.title.other")))
 			.append(": ").append(WizardPage.esc(WizardPage.join(WizardPage.countParts(pCounts, pLocale, true))));
-		// live bug fix (2026-09-25, PersVol2 volume test): cleaning steps used to be named here with no control anywhere near it to decide them -
+		// bug fix (2026-09-25): cleaning steps used to be named here with no control anywhere near it to decide them -
 		// a small inline button right here, scoped to cleaning steps only (ProjectWizardUserService#bulkStaging already sweeps MAPPING_STEP).
 		if (pCounts.cleaningSteps.waiting > 0)
 		{
@@ -6425,7 +6421,7 @@ public final class WizardPage
 	 * threshold-value} span so wizard.js can keep every occurrence of it on the page in step with the shared
 	 * threshold number input as a person types, without a round trip. Appended to every bulk-accept/reject
 	 * button label (page-wide, entity-card, quality-card) so "all" never again reads as an unqualified
-	 * promise - see this lot's own Javadoc on {@link ProjectWizardUserService#bulkStaging} for why.
+	 * promise - see the Javadoc on {@link ProjectWizardUserService#bulkStaging} for why.
 	 */
 	private static String thresholdSuffix(final int pThreshold)
 	{
@@ -6433,7 +6429,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test): steps 4 and 6 both used to say the fixed sentence "Only
+	 * Bug fix (2026-09-25): steps 4 and 6 both used to say the fixed sentence "Only
 	 * metadata leaves this instance ... never row values" regardless of the project's own {@code
 	 * ebx.LlmDataPolicy} level - stale since 2026-09-24, when the staging LLM pass started sending value
 	 * SHAPES of text columns (never a real value) whenever the policy allows it, and the matching pass may
@@ -6510,9 +6506,8 @@ public final class WizardPage
 		{
 			pOut.append("<p class=\"mdmf-capability-effect\">").append(WizardPage.esc(line.measuredEffect)).append("</p>");
 		}
-		// apply-visibility lot (2026-09-23, coordinator finding, project Personnes): applyMessage is now ALWAYS
-		// visible (never only folded into the collapsed rationale) - "Pourquoi le bouton Apply des script
-		// constraints ne s'enleve jamais ?" started with the reason sitting on the row, unseen.
+		// apply-visibility lot (2026-09-23, finding): applyMessage is now ALWAYS
+		// visible (never only folded into the collapsed rationale) - the reason used to sit on the row, unseen.
 		String applyBlockedReasonKey = null;
 		// script-backed-derivation lot (2026-09-23): the applyMessage/appliedInfo display is generic to any
 		// apply-lot-backed CapabilitySuggestion line - extended to SCRIPT_DERIVATION alongside SCRIPT_CONSTRAINT
@@ -6553,9 +6548,9 @@ public final class WizardPage
 	}
 
 	/**
-	 * {@code QualityRule.severity} lot (2026-09-23, coordinator finding on project Personnes): a small
+	 * {@code QualityRule.severity} lot (2026-09-23): a small
 	 * WARN/REJECT/MODEL_CONSTRAINT control, wizard-only (the Proposal review screen is deliberately
-	 * untouched) - the product owner: REJECT is the mechanism that actually stops a bad row at transfer time, so a
+	 * untouched) - REJECT is the mechanism that actually stops a bad row at transfer time, so a
 	 * person reviewing the rule must be able to set it from here. {@link WizardSnapshot.ProposalLineInfo
 	 * #qualityEvidence} (the same figures {@code ReviewLine.rationale} already folds in, surfaced again right
 	 * next to the control) lets a person see what a REJECT would throw away before choosing it. Refused
@@ -6586,9 +6581,8 @@ public final class WizardPage
 	}
 
 	/**
-	 * quality-script-rule lot (2026-09-23, the product owner on project Personnes: "les regles de validation scriptees
-	 * ne devraient pas s'appliquer egalement au staging, pour ne pas laisser arriver en master des donnees
-	 * erronees ?"): the sibling of {@link #renderQualitySeverity} for a {@code SCRIPT_CONSTRAINT} line of zone
+	 * quality-script-rule lot (2026-09-23: scripted validation rules
+	 * also apply to staging, so that erroneous data does not reach master): the sibling of {@link #renderQualitySeverity} for a {@code SCRIPT_CONSTRAINT} line of zone
 	 * {@code STAGING} - a blank/WARN/REJECT control over {@code CapabilitySuggestion.transferPolicy}, wizard-
 	 * only, same convention. Unlike the quality-severity control, NEVER disabled once the constraint is {@code
 	 * APPLIED}: {@code transferPolicy} is read live by {@code ebx.MasterLoader} at every transfer, never baked
@@ -7057,7 +7051,7 @@ public final class WizardPage
 		pOut.append("</tbody></table></div>");
 	}
 
-	// ------------------------------------------------------------------------- step 4: folded business objects (wave 11, audit F-42)
+	// ------------------------------------------------------------------------- step 4: folded business objects (wave 11)
 
 	/** More business objects than this and step 4 writes a card in full only for the open ones (the others are one line and a "Show" button). */
 	public static final int ENTITY_FOLD_THRESHOLD = 3;
@@ -7266,8 +7260,8 @@ public final class WizardPage
 				.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step4.fold.close"))).append("</button>");
 		}
 		pOut.append("</header>");
-		// block-accept lot (2026-09-23): the product owner, "il faut pouvoir accepter tous les elements d'un bloc, pas
-		// tous ceux de la page" - the SAME bulk logic as the page-wide buttons (ProjectWizardUserService
+		// block-accept lot (2026-09-23): accept every element of one block, not every element of
+		// the page - the SAME bulk logic as the page-wide buttons (ProjectWizardUserService
 		// .bulkStaging, now entity-filtered through a WizardSnapshot.BulkFilter), reusing the one global
 		// threshold input. Never shown when nothing in this entity's own card is even eligible to decide -
 		// WizardRules.hasDecidableProposals/hasDecidableQualityProposals are the pure rules. One "include below
@@ -7293,8 +7287,8 @@ public final class WizardPage
 					.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step4.entity.bulkReject"))).append(' ').append(WizardPage.thresholdSuffix(pModel.stagingBulkThreshold))
 					.append("</button>");
 			}
-			// quality-block-bulk lot (2026-09-23): the product owner, "j'aurais aime un accept/reject all au niveau des
-			// revues liees a la qualite" - the same sweep, restricted to this entity's MAPPING_STEP/QUALITY
+			// quality-block-bulk lot (2026-09-23): an accept/reject all for the quality-related
+			// reviews - the same sweep, restricted to this entity's MAPPING_STEP/QUALITY
 			// proposal lines only (never attributes/mappings/SCRIPT_CONSTRAINT).
 			if (anyQualityDecidable)
 			{
@@ -7317,7 +7311,7 @@ public final class WizardPage
 		{
 			// a member of a canonical entity that a person already decided on (ACCEPTED or REJECTED, so not
 			// SUPERSEDED above) still says which canonical it belongs to and what that means: kept in staging
-			// only, never promoted to master (MasterModel's membership rule) - the product owner, project Personnes,
+			// only, never promoted to master (MasterModel's membership rule) -
 			// 2026-09-23: three equal-looking cards for one target, nothing on the members' own cards said so
 			pOut.append("<p class=\"mdmf-hint\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step4.entity.memberOf", pEntity.supersededBy))).append("</p>");
 		}
@@ -7413,7 +7407,7 @@ public final class WizardPage
 		}
 		// feed-designer lot (2026-09-23): a root feed only (designerUrl is empty on a child - see its own
 		// Javadoc); target="_top" so the graphical designer opens as a whole page, never inside a modal
-		// iframe (CLAUDE.md sec 9) - same technique as ProjectExplorerPage's own Wizard/Cockpit links.
+		// iframe - same technique as ProjectExplorerPage's own Wizard/Cockpit links.
 		if (!pFeed.designerUrl.isEmpty())
 		{
 			pOut.append(" <a class=\"mdmf-btn mdmf-btn-sm mdmf-feed-designer-link\" href=\"").append(WizardPage.esc(pFeed.designerUrl)).append("\" target=\"_top\">")
@@ -7538,7 +7532,7 @@ public final class WizardPage
 			pOut.append("<details class=\"mdmf-rationale\"><summary>").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.rationale.show"))).append("</summary><p>")
 				.append(WizardPage.esc(pAttribute.rationale)).append("</p></details>");
 		}
-		// bulk-mapping-cascade lot (2026-09-23, coordinator finding): every attribute now shows how many
+		// bulk-mapping-cascade lot (2026-09-23, finding): every attribute now shows how many
 		// mappings actually feed it, and the same warning ReviewRules.attributeMappingWarning already gives the
 		// review screen when the count is zero - never a technical key or a derived (FOLD_KEY) attribute, which
 		// have no mapping of their own by design (WizardData only ever writes a non-empty mappingWarning for the
@@ -7576,7 +7570,7 @@ public final class WizardPage
 	/**
 	 * Pipeline-buttons lot (2026-09-23): "Transfers" (step 5) becomes "Master" - generate and load the
 	 * GREENFIELD master zone. {@code master/generate}'s {@code overwriteTarget} flag is deliberately never
-	 * exposed here (task A: "expose the flag only if trivial") - it only matters for the recovery path of a
+	 * exposed here - it only matters for the recovery path of a
 	 * master zone generated with the wrong entity set, which is a {@code master/reset}-then-regenerate flow,
 	 * out of this lot's scope.
 	 */
@@ -7599,7 +7593,7 @@ public final class WizardPage
 		{
 			WizardPage.renderMasterLive(pOut, pModel, pLocale);
 		}
-		// live bug fix (2026-09-25, DistribTest, task brief item 6): "built" must be judged on the MASTER_LOAD
+		// bug fix (2026-09-25): "built" must be judged on the MASTER_LOAD
 		// step (the same evidence stepStates' own Transfers.completed already uses), never on the grid's row
 		// count - MasterBuildGridReader.build plans one row per ACCEPTED/APPLIED staging entity BEFORE any
 		// build even runs (dashes in every cell), so a project with an accepted entity but no build yet already
@@ -7656,7 +7650,7 @@ public final class WizardPage
 	 */
 	private static void renderStep5SideColumn(final StringBuilder pOut, final Model pModel, final Locale pLocale)
 	{
-		// live bug fix (2026-09-25, task brief item 6): same MASTER_LOAD-based signal as renderStep5's own
+		// bug fix (2026-09-25): same MASTER_LOAD-based signal as renderStep5's own
 		// "which view" decision above, never the grid's row count (see that call site's own comment).
 		final boolean built = pModel.stepStates[WizardRules.STEP_TRANSFERS].completed;
 		if (built)
@@ -7688,7 +7682,7 @@ public final class WizardPage
 				pOut.append("<div style=\"display:flex;justify-content:space-between\"><span>").append(WizardPage.esc(row.label)).append("</span><b style=\"color:var(--ink)\">")
 					.append(WizardPage.esc(inStaging.primaryText)).append("</b></div>");
 			}
-			// fix/wizard-live-wave1 (2026-09-24, live bug item 9): the card used to render its eyebrow with no
+			// wizard wave 1 (2026-09-24, bug item 9): the card used to render its eyebrow with no
 			// body at all when the staging was not loaded yet (every row skipped above) - a one-line hint
 			// instead of a silently empty card.
 			if (!anyRow)
@@ -7788,7 +7782,7 @@ public final class WizardPage
 		final WizardRules.ActionGates gates = WizardRules.actionGates(pModel.snapshot, pModel.designer);
 		WizardPage.render2ColStart(pOut);
 
-		// UX lot U1 (2026-10-13, RAPPORT 2.11/3.1/3.4): ONE primary button, "Propose the matching plans". It runs the rules and - when a language-model
+		// UX lot U1 (2026-10-13): ONE primary button, "Propose the matching plans". It runs the rules and - when a language-model
 		// connector is configured and an accepted object got no plan from them - the model, in the same job (SuggestRulesRun#MATCHING_HANDLER, the chain step 4's
 		// "Propose the staging" already has). "Refine with the language model" stays under "Advanced" for a re-run. Once plans or gaps exist the whole block
 		// folds under "Propose the plans again" (still reachable, never removed).
@@ -7915,7 +7909,7 @@ public final class WizardPage
 		// board's purple "Run matching" call-to-action. Configure stays its own visible action next to it (see
 		// docs/WIZARD-VISUAL.md ROUND 2: it flips the add-on's activation, which Run's own gate depends on).
 		// UX lot C2 (2026-10-14): while a Configure job is queued or running, Run is disabled with its reason - "Run" clicked 6 s after "Configure" answered
-		// "1 entity run, 2 not applied" and the results showed one object of three (UxCrmSf2)
+		// "1 entity run, 2 not applied" and the results showed one object of three
 		final int configuring = WizardPage.step6ConfiguringCount(pModel);
 		final boolean runEnabled = gates.runMatching.enabled && configuring == 0;
 		WizardPage.renderPrimaryActionBlockOpen(pOut);
@@ -7946,8 +7940,8 @@ public final class WizardPage
 			.append("</button>");
 		pOut.append("</span>");
 		final List<WizardSnapshot.PipelineStepInfo> steps = WizardPage.filterSteps(pModel.snapshot.projectSteps, "MATCHING_SUGGEST_LLM");
-		// bug fixed live 2026-09-24 (project Vague1, bug 7b): this PipelineStep track is a permanent record of
-		// every past run ("1 matching plan(s) written...", AgentRun 46 in the live case) - it never gets cleared
+		// bug fixed 2026-09-24 (bug 7b): this PipelineStep track is a permanent record of
+		// every past run ("1 matching plan(s) written...", e.g. an agent run) - it never gets cleared
 		// or updated when the plan(s) it refers to are later deleted (a project reset wipes every MatchPlan, not
 		// the PipelineStep history that documented creating them), so it kept showing a run's summary for plans
 		// that no longer exist. Only show it when the project actually still has at least one matching plan.
@@ -7964,7 +7958,7 @@ public final class WizardPage
 		// is ACCEPTED or APPLIED (a PROPOSED/REJECTED/SUPERSEDED plan has nothing running yet to show results
 		// for) and for which ebx.ui.ProjectWizardUserService actually built one (model.matchResults) - see that
 		// class' own Javadoc for why a plan can legitimately have no entry (matching not yet activated).
-		// Deliberately BELOW every plan card and the run buttons above (task brief: those stay untouched).
+		// Deliberately BELOW every plan card and the run buttons above (those stay untouched).
 		// id="mdmf-step6-results": always present (even with nothing inside) so the side column's "Next: results"
 		// link always resolves, whether or not any plan has produced results yet.
 		pOut.append("<div id=\"mdmf-step6-results\">");
@@ -8106,7 +8100,7 @@ public final class WizardPage
 		"wizard.step6.live.title.RUN.live", "wizard.step6.live.title.CONFIGURE.live", "wizard.step6.live.title.RUN.QUEUED", "wizard.step6.live.title.CONFIGURE.QUEUED", "wizard.step6.live.details" };
 
 	/**
-	 * Matching-live lot (2026-09-27, asked by the product owner on project ret): the last matching action - "Run matching" or
+	 * Matching-live lot (2026-09-27): the last matching action - "Run matching" or
 	 * "Configure" - right under their buttons, from the click to after the end. Before, a run of a few seconds
 	 * left only a green "started" line and the jobs banner at the top of the page while the page re-opened on the
 	 * button: nothing where the person looks. Queued, then one line per entity (in line / running with its timer
@@ -8186,7 +8180,7 @@ public final class WizardPage
 		}
 		final boolean withCounts = !live && com.on.ebx.factory.matching.MatchingActivity.RUN.equals(activity.kind);
 		// UX lot C2: a finished run lists every accepted plan it left out ("not applied": accepted, never configured) as its own row instead of ignoring it -
-		// "1 entity run, 2 not applied" showed a table with one row (UxCrmSf2). It has no step, hence no entity of the activity.
+		// "1 entity run, 2 not applied" showed a table with one row. It has no step, hence no entity of the activity.
 		final Set<String> notConfigured = new HashSet<String>();
 		if (withCounts)
 		{
@@ -8388,8 +8382,8 @@ public final class WizardPage
 	 * One {@code MatchPlan} line: entity, status, confidence, requirements in plain words, all three actions
 	 * decidable in place - Accept, "No matching for this entity" (mandatory confirmation) and "Propose
 	 * another" (comment box), the latter two through {@link #renderMatchInlinePanels}, ported from {@code
-	 * ReviewPage} (inline-reviews lot, 2026-09-23: the product owner, "l'acces aux reviews devrait se faire dans
-	 * l'ecran, sans avoir a le quitter" - this used to point at Proposal review for these two instead).
+	 * ReviewPage} (inline-reviews lot, 2026-09-23: the reviews are reached in the screen, without
+	 * leaving it - this used to point at Proposal review for these two instead).
 	 */
 	private static void renderMatchPlan(final StringBuilder pOut, final Locale pLocale, final WizardSnapshot.MatchPlanInfo pPlan, final Model pModel,
 		final boolean pFoldVolumeNotes)
@@ -8650,7 +8644,7 @@ public final class WizardPage
 		{
 			pOut.append("<div class=\"mdmf-notice mdmf-notice-ok\">").append(WizardPage.esc(d.notice)).append("</div>");
 		}
-		// UX lot U5 (2026-10-13, RAPPORT 2.12): "Distribution is optional" used to sit under a 24-row list; it is the first thing to read.
+		// UX lot U5 (2026-10-13): "Distribution is optional" used to sit under a 24-row list; it is the first thing to read.
 		pOut.append("<div class=\"mdmf-notice mdmf-notice-target\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step7dist.skip.hint"))).append("</div>");
 		WizardPage.render2ColStart(pOut);
 		if (!d.masterMainEntity.isEmpty() && (d.masterMainGolden > 0 || d.masterMainRows > 0))
@@ -8691,7 +8685,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, DistribTest, task brief item 4): the board (7a, {@code DistributionMain.dc.html})
+	 * Bug fix (2026-09-25): the board (7a, {@code DistributionMain.dc.html})
 	 * lists the candidate CONNECTIONS themselves, not just already-saved targets - a connection with a write
 	 * operation offers "Set up" straight from its own row, one without is greyed "No write operation", and an
 	 * existing target for a connection shows on THAT connection's own row (state/mode chips), not in a second,
@@ -8699,7 +8693,7 @@ public final class WizardPage
 	 * the generic "+ Add a connection" button (which stays, for the rare case discovery missed a connection).
 	 */
 	/**
-	 * Live bug fix (2026-09-25, DistribTest, task brief item 2): 114 connections listed alphabetically buried
+	 * Bug fix (2026-09-25): 114 connections listed alphabetically buried
 	 * the few write-capable ones among a long run of "No write operation" rows. Write-capable connections now
 	 * come first (an existing target's own connection first among those, since it is the one someone is most
 	 * likely here to check on), and every connection without a write operation is folded under one closed-by-
@@ -8709,7 +8703,7 @@ public final class WizardPage
 	 */
 	private static void renderDistributionTargetList(final StringBuilder pOut, final Model pModel, final Locale pLocale, final DistributionModel pD)
 	{
-		// UX lot U5 (2026-10-13, RAPPORT 2.12 / img 51b): the flat list of every write-capable connection becomes three sections
+		// UX lot U5 (2026-10-13): the flat list of every write-capable connection becomes three sections
 		// (DistributionConnectionGroups): likely targets, the sources of this project (sendable, flagged), the other connections (test, demo, H2,
 		// sample: folded), then the folded count of the connections without a write operation.
 		final java.util.Set<String> targetConnectors = new java.util.HashSet<String>();
@@ -8732,7 +8726,7 @@ public final class WizardPage
 			.append("</span>");
 		pOut.append("<button type=\"button\" class=\"mdmf-btn mdmf-btn-sm\" data-mdmf-action=\"DISTRIBUTION_TARGET_OPEN\" data-mdmf-id=\"NEW\">")
 			.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step7dist.targets.add"))).append("</button></div>");
-		// audit F-2-101: the connections are read in the background and kept per person - say which state this is, and offer the explicit refresh
+		// the connections are read in the background and kept per person - say which state this is, and offer the explicit refresh
 		pOut.append("<p class=\"mdmf-hint\" data-mdmf-connections-state=\"").append(pD.connectionsReading ? "reading" : pD.connectionsRead ? "read" : "empty").append("\">");
 		if (pD.connectionsReading)
 		{
@@ -8926,14 +8920,14 @@ public final class WizardPage
 		}
 		pOut.append("</select></label>");
 		WizardPage.renderDistributionOperationField(pOut, pLocale, pD, t);
-		// task brief item 4: a connector-level destination (Kafka's own topic/key.field) - read-only, no
+		// a connector-level destination (Kafka's own topic/key.field) - read-only, no
 		// picker (this module never changes Connectors); a warning when key.field is not a real master field.
 		WizardPage.renderDistributionDestinationHint(pOut, pLocale, pD, t);
-		// round 6 (task brief item C): one editable "Table -> topic" row per master table, only for a connector
+		// round 6: one editable "Table -> topic" row per master table, only for a connector
 		// that actually reads a per-table destination (Kafka) - see ebx.DistributionConfigurator's own Javadoc.
 		WizardPage.renderDistributionTableDestinations(pOut, pModel, pLocale, pD, t);
 
-		// live bug fix (2026-09-25, DistribTest, task brief item 3): raw radio buttons far from their labels ->
+		// bug fix (2026-09-25): raw radio buttons far from their labels ->
 		// the same option-card pattern renderModeCard already uses for the project mode picker (.mdmf-choice-card/
 		// .mdmf-mode-card, board DistributionModes.dc.html: a title + a one-line explanation per card).
 		pOut.append("<div class=\"mdmf-field\"><label id=\"mdmfDistModeLabel\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step7dist.setup.mode")))
@@ -8949,7 +8943,7 @@ public final class WizardPage
 			pOut.append("<label class=\"mdmf-field\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step7dist.setup.cron")))
 				.append("<input type=\"text\" name=\"mdmfDistCron\" value=\"").append(WizardPage.esc(t.cron)).append("\" placeholder=\"0 0 2 * * ?\"/></label>");
 		}
-		// live bug fix (2026-09-25, task brief item 3): checkboxes ran together on one line - a plain <label>
+		// bug fix (2026-09-25): checkboxes ran together on one line - a plain <label>
 		// is inline by default, so several in a row flow side by side with no wrap. Each now sits in its own
 		// .mdmf-field block (the same block-level wrapper every other field on this panel already uses), one per
 		// line, matching the board.
@@ -9066,7 +9060,7 @@ public final class WizardPage
 
 	/**
 	 * "Retire notices from the merge log" (SPEC-retire.md, UI lot) - board {@code RetireHistory.dc.html}: the
-	 * target's own recent sends, one row per {@link EventRow}. Wording per that board and the task brief:
+	 * target's own recent sends, one row per {@link EventRow}. Wording per that board:
 	 * a RETIRE with a survivor reads "merged into &lt;survivor&gt; - merge &lt;id&gt;"; a RETIRE with no
 	 * survivor whose reason is UNMERGE (the merge-log watch's own convention - see {@code
 	 * distribution.MergeLogWatch}) reads "golden deleted by an undone merge - no replacing id"; a CREATE
@@ -9146,14 +9140,13 @@ public final class WizardPage
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, DistribTest, task brief item 4): the write operation is now a {@code <select>}
+	 * Bug fix (2026-09-25): the write operation is now a {@code <select>}
 	 * of the CHOSEN connection's own {@code writeOperations} (the connections route already returns them -
 	 * {@code ebx.DistributionConnections}), pre-selected when there is exactly one - never a free-text input a
 	 * person could mistype against an operation the connector does not actually expose. Falls back to the old
 	 * free-text input only when the target's connector is not found among the candidate connections, or that
 	 * connection reports no write operation at all (an edge case - a target saved before this fix, or a
-	 * connector whose operations could not be read - see {@code DistributionConnections}' own "not verified
-	 * live" note): a blank select would otherwise be worse than a text box the operator can still fill by hand.
+	 * connector whose operations could not be read): a blank select would otherwise be worse than a text box the operator can still fill by hand.
 	 * <b>Deviation from the board</b> (documented in {@code docs/WIZARD-DISTRIBUTION.md}'s own "Deviations"):
 	 * changing the connector {@code <select>} above does not live-refresh this one without a page reload/Save,
 	 * same "no live JS, fields round-trip on Save" simplification already accepted for the mode radios.
@@ -9192,7 +9185,7 @@ public final class WizardPage
 		pOut.append("</select></label>");
 	}
 
-	/** Live bug fix (2026-09-25, task brief item 3): the same {@code .mdmf-choice-card mdmf-mode-card} pattern {@link #renderModeCard} already uses for the project mode picker - a title plus a one-line explanation, the radio itself visually hidden (still reachable/checked by assistive tech - {@code .mdmf-choice-card input[type=radio]}'s own CSS). */
+	/** Bug fix (2026-09-25): the same {@code .mdmf-choice-card mdmf-mode-card} pattern {@link #renderModeCard} already uses for the project mode picker - a title plus a one-line explanation, the radio itself visually hidden (still reachable/checked by assistive tech - {@code .mdmf-choice-card input[type=radio]}'s own CSS). */
 	private static void renderDistributionModeOption(final StringBuilder pOut, final Locale pLocale, final DistributionTargetRow pTarget, final String pMode)
 	{
 		final boolean selected = pMode.equals(pTarget.mode);
@@ -9204,7 +9197,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Live addition (2026-09-25, task brief item 4): a Kafka-style connector destination is its OWN property
+	 * Live addition (2026-09-25): a Kafka-style connector destination is its OWN property
 	 * ({@code topic}/{@code key.field}), never chosen through this mapping - this module never changes
 	 * Connectors, so 7b only ever shows what the connector already declares, read-only, plus a warning when
 	 * {@code key.field} does not name a real field of the project's master table(s) ({@link
@@ -9221,7 +9214,7 @@ public final class WizardPage
 				break;
 			}
 		}
-		// round 6 (task brief item C): a kafka connector now shows the PER-TABLE rows instead (renderDistributionTableDestinations) -
+		// round 6: a kafka connector now shows the PER-TABLE rows instead (renderDistributionTableDestinations) -
 		// this single connector-level line would otherwise be redundant/misleading for exactly the connectors that fixed the live bug.
 		if (connection == null || connection.topic.isEmpty() || "kafka".equalsIgnoreCase(connection.type))
 		{
@@ -9238,7 +9231,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Round 6 (2026-09-26, task brief item C, Personnes live incident): one editable "Table -&gt; topic" row per
+	 * Round 6 (2026-09-26, incident): one editable "Table -&gt; topic" row per
 	 * master table, replacing the single connector-level "Sends to" line as the actual send destination for a
 	 * connector that reads one per call (Kafka's own {@code publish} mapping inputs {@code topic}/{@code key} -
 	 * read-only reference {@code KafkaConnector#publish}). Renders nothing at all for a connector that does not
@@ -9252,7 +9245,7 @@ public final class WizardPage
 	 * TableDestinationDefaults#proposeDestination} - a proposal only, never written back until the row is
 	 * actually saved (same "never re-applied once stored" rule {@link TableDestinationDefaults} documents).
 	 * <p>
-	 * Topic creation is explicitly NOT this module's job (task brief): the note under the rows says so plainly
+	 * Topic creation is explicitly NOT this module's job: the note under the rows says so plainly
 	 * rather than implying a topic picker this module does not build.
 	 */
 	private static void renderDistributionTableDestinations(final StringBuilder pOut, final Model pModel, final Locale pLocale, final DistributionModel pD,
@@ -9306,7 +9299,7 @@ public final class WizardPage
 		pOut.append("<button type=\"button\" class=\"mdmf-btn\" data-mdmf-action=\"DISTRIBUTION_TARGET_INSTALL_TRIGGERS\" data-mdmf-id=\"")
 			.append(WizardPage.esc(pTarget.id)).append("\">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step7dist.setup.installTriggers")))
 			.append("</button>");
-		// task brief item 4: connectors_describe is a config-level check only (it never opens a real network
+		// connectors_describe is a config-level check only (it never opens a real network
 		// connection to the target) - see DistributionConnections#testConnection's own Javadoc for what it does
 		// and does not catch.
 		pOut.append("<button type=\"button\" class=\"mdmf-btn\" data-mdmf-action=\"DISTRIBUTION_TARGET_TEST_CONNECTION\" data-mdmf-id=\"")
@@ -9329,7 +9322,7 @@ public final class WizardPage
 				WizardPage.renderArmingChecklistItem(pOut, pLocale, r.firstMatchingRunFinished, "wizard.step7dist.arming.matching");
 			}
 			final boolean armed = "ARMED".equals(pTarget.state);
-			// Round 5 (2026-09-26, task brief item 1, DistribTest live incident): a target armed through the
+			// Round 5 (2026-09-26): a target armed through the
 			// admin override never ran a first full send, so the line must not tick just because state==ARMED.
 			// Tick only when a real first-full-send batch actually ran (firstFullSendRunId set); an override
 			// gets its own distinct (amber) state, never the plain green tick nor the plain grey "waiting".
@@ -9412,7 +9405,7 @@ public final class WizardPage
 				.append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step7dist.product.open"))).append("</button></div>");
 			if (p.snowflakePresent)
 			{
-				// audit F-2-101: reachability is only known after an explicit test (the probe wakes the customer's warehouse), never at display
+				// reachability is only known after an explicit test (the probe wakes the customer's warehouse), never at display
 				pOut.append("<p class=\"mdmf-hint\">")
 					.append(WizardPage.esc(WizardMessages.get(pLocale, !p.snowflakeTested ? "wizard.step7dist.product.snowflakeUntested"
 						: p.snowflakeReachable ? "wizard.step7dist.product.snowflakeReachable" : "wizard.step7dist.product.snowflakeUnreachable")))
@@ -9448,7 +9441,7 @@ public final class WizardPage
 			}
 			pOut.append("</td><td>").append(WizardPage.esc(row.from)).append("</td><td>").append(row.rowCount).append("</td><td class=\"mono\">")
 				.append(WizardPage.esc(row.publishedName)).append("</td><td>");
-			// coordinator review (2026-09-24): the per-child "Own table / Nested in <PARENT>" select - only a
+			// review (2026-09-24): the per-child "Own table / Nested in <PARENT>" select - only a
 			// child candidate can be nested (ProductPlan.plan's own "not a child table" refusal otherwise), so a
 			// non-child row simply has no such control, matching the board (only Address carries it).
 			if (row.child)
@@ -9535,7 +9528,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Coordinator review (2026-09-24, board {@code DistributionDataProduct.dc.html}): "+ Add assets from the
+	 * Review (2026-09-24, board {@code DistributionDataProduct.dc.html}): "+ Add assets from the
 	 * catalogue" - the same searchable combobox widget every other combo on this page uses ({@code combo.js},
 	 * {@code window.mdmfInitCombo} - see {@code renderCatalogSourceCombo}'s own Javadoc for the shared markup
 	 * contract), listing {@link DataProductModel#addableAssets} (catalogue candidates not yet added - {@code
@@ -9576,7 +9569,7 @@ public final class WizardPage
 	/**
 	 * ROUND 1 of the wizard-visual-pass lot (2026-09-24): rebuilt to match board {@code Summary.dc.html} -
 	 * no separate page head above the verdict card (the board has none; the verdict banner itself is the
-	 * head, "per its verdict" per the coordinator's instruction), a two-column layout (verdict + journey +
+	 * head, "per its verdict"), a two-column layout (verdict + journey +
 	 * zone cards + open points + go-to-production in the main column, completeness + last full run in the
 	 * side column). The empty state (no project data computed yet) is the one case that still shows a
 	 * plain {@link #renderPageHead} - there is no verdict to stand in for it.
@@ -9833,7 +9826,7 @@ public final class WizardPage
 				.append("<span class=\"mdmf-open-text\"><b>").append(WizardPage.esc(point.title)).append("</b><span>").append(WizardPage.esc(point.detail)).append("</span></span>");
 			if (point.gotoStep > 0 && !point.targetId.isEmpty())
 			{
-				// coordinator review (2026-09-24): "Run it" on a "target not armed" open point must both switch to
+				// review (2026-09-24): "Run it" on a "target not armed" open point must both switch to
 				// step 7 AND open that one target's setup panel, in one click. GOTO_STEP alone is purely
 				// client-side (wizard.js never posts for it); DISTRIBUTION_TARGET_OPEN alone is a real submit but
 				// leaves whatever step was already showing untouched. Composing BOTH attributes on the SAME
@@ -9913,7 +9906,7 @@ public final class WizardPage
 		{
 			pOut.append("<span class=\"mdmf-hint\">").append(WizardPage.esc(WizardMessages.get(pLocale, in.pipelineReason))).append("</span>");
 		}
-		// audit F-40: "Schedule..." used to be a dead "#" link; it opens the user guide's scheduling section until the screen schedules itself
+		// "Schedule..." used to be a dead "#" link; it opens the user guide's scheduling section until the screen schedules itself
 		if (in != null && !in.scheduleHref.isEmpty())
 		{
 			pOut.append("<a class=\"mdmf-btn mdmf-btn-sm\" href=\"").append(WizardPage.esc(in.scheduleHref)).append("\" target=\"").append(in.scheduleAvailable ? "_top" : "_blank")
@@ -9928,7 +9921,7 @@ public final class WizardPage
 		IntakeScreens.renderCardBlock(pOut, pModel, pLocale);
 		pOut.append("</div>");
 
-		// coordinator review (2026-09-24, board SummaryDistribution.dc.html): the "Distribute" card - one line
+		// review (2026-09-24, board SummaryDistribution.dc.html): the "Distribute" card - one line
 		// per distribution target (mode + state chip, localized off the SAME wizard.step7dist.mode.*/state.*
 		// keys the step 7 target cards already use, never a second wording) plus the data product's own line
 		// when one was created for this project - see WizardSummaryData.Input#distributionTargets' own Javadoc
@@ -9937,7 +9930,7 @@ public final class WizardPage
 			.append("</span>");
 		if (in != null && in.distributionTargets.isEmpty() && !in.distributionProductExists && in.distributionProductRestricted)
 		{
-			// audit F-34: no target, and a product the person's catalog right may hide - never "no data product yet", which may be untrue
+			// no target, and a product the person's catalog right may hide - never "no data product yet", which may be untrue
 			pOut.append("<p>").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step7.prod.distribute.noTarget"))).append("</p>");
 		}
 		else if (in == null || in.distributionTargets.isEmpty() && !in.distributionProductExists)
@@ -9981,7 +9974,7 @@ public final class WizardPage
 		pOut.append("<button type=\"button\" class=\"mdmf-btn mdmf-btn-sm\" data-mdmf-action=\"DELIVERY_CHECK\"")
 			.append(in != null && in.canCheckDelivery ? "" : " disabled=\"disabled\"").append(">").append(WizardPage.esc(WizardMessages.get(pLocale, "wizard.step7.prod.deliver.check")))
 			.append("</button>");
-		// audit F-40: the runbook link was a dead "#"; it opens the user guide's delivery section
+		// the runbook link was a dead "#"; it opens the user guide's delivery section
 		if (in != null && !in.deliveryDocHref.isEmpty())
 		{
 			pOut.append("<a class=\"mdmf-btn mdmf-btn-sm\" href=\"").append(WizardPage.esc(in.deliveryDocHref)).append("\" target=\"_blank\" rel=\"noopener\">")
@@ -10063,7 +10056,7 @@ public final class WizardPage
 				.append("</div></div>");
 			return;
 		}
-		// volume-operations lot 8b (2026-09-28, task 3): the cleanup now runs as a background job - no form, no
+		// volume-operations lot 8b (2026-09-28): the cleanup now runs as a background job - no form, no
 		// self-poll of its own, the generic jobs banner (renderJobsBanner, data-mdmf-jobs-active driven by
 		// pModel.stepResetRunRunning below) re-renders the whole page once it ends, landing on the done/refusal
 		// branch above via ProjectWizardUserService's own JOBS_POLL handling.
@@ -10161,8 +10154,8 @@ public final class WizardPage
 	 * for a {@code MATCH} "No matching for this entity", a toggle opening its own confirm/comment panel),
 	 * "Propose another" (a {@code MATCH}-only toggle opening its own comment panel), apply/measure again/
 	 * re-apply/remove ({@code SCRIPT_CONSTRAINT} only) - exactly {@code ReviewPage.renderRow}'s own action
-	 * block and {@link #renderMatchInlinePanels}, reused rather than reinvented (task brief: "reuse the Review
-	 * screen's own handling, do not reinvent") so the wizard and the Proposal review screen can never drift on
+	 * block and {@link #renderMatchInlinePanels}, reused rather than reinvented so the wizard
+	 * and the Proposal review screen can never drift on
 	 * which button a given status/nature offers. {@code pStale}/{@code pStaleReason} are only ever meaningful
 	 * for an {@code APPLIED SCRIPT_CONSTRAINT} line ({@code capability.ConstraintStaleness}, read once by
 	 * {@code ProposalReviews.lines} and carried on the {@link ReviewLine} itself - never recomputed here).
@@ -10177,8 +10170,7 @@ public final class WizardPage
 	 * Apply-visibility lot (2026-09-23): {@code pApplyBlockedReasonKey}, non-null only for a {@code
 	 * SCRIPT_CONSTRAINT} line whose zone's model is not generated yet ({@code WizardRules
 	 * #capabilityApplyGate}) - Apply/Re-apply are then shown as a disabled-looking hint naming why instead of a
-	 * live button that would only fail the exact same way every time ("Pourquoi le bouton Apply des script
-	 * constraints ne s'enleve jamais ?"). Every other caller keeps using the 7-argument overload above, which
+	 * live button that would only fail the exact same way every time. Every other caller keeps using the 7-argument overload above, which
 	 * passes null - never blocked.
 	 */
 	private static void renderDecideActions(final StringBuilder pOut, final Locale pLocale, final String pNature, final String pId, final String pStatus,
@@ -10192,8 +10184,8 @@ public final class WizardPage
 				.append(WizardPage.esc(ReviewMessages.get(pLocale, "review.capability.stale"))).append("</span>");
 		}
 		// exactly the actions this status still allows - shared with the review screen (DecisionActions) so the
-		// two screens cannot drift; product owner, 2026-09-21, live screenshot: "the Accepted tag seems to be
-		// set, but I can still Accept them" (every non-APPLIED row used to draw both buttons regardless of status)
+		// two screens cannot drift; review, 2026-09-21: the Accepted tag seemed to be
+		// set while Accept was still offered (every non-APPLIED row used to draw both buttons regardless of status)
 		final DecisionActions.Actions actions = DecisionActions.forStatus(pStatus, pNature, pStale);
 		if (actions.accept)
 		{
@@ -10264,7 +10256,7 @@ public final class WizardPage
 	 * data-mdmf-requires-checkbox} contract {@code wizard.js} now also implements - see that file) - both
 	 * hidden until their own toggle button (rendered above, in {@link #renderDecideActions}) reveals them, so
 	 * a reviewer never has to leave the wizard for "No matching for this entity" or "Propose another"
-	 * (the product owner, 2026-09-23: "l'acces aux reviews devrait se faire dans l'ecran, sans avoir a le quitter").
+	 * (2026-09-23: the reviews are reached in the screen, without leaving it).
 	 */
 	private static void renderMatchInlinePanels(final StringBuilder pOut, final Locale pLocale, final String pNature, final String pId,
 		final DecisionActions.Actions pActions)
@@ -10380,7 +10372,7 @@ public final class WizardPage
 	}
 
 	/**
-	 * Coordinator follow-up round 3 (2026-09-24): "singular/plural via the bundle (one key per form)" - the
+	 * Follow-up round 3 (2026-09-24): "singular/plural via the bundle (one key per form)" - the
 	 * ONE place a step-3 count picks between an {@code .one} and an {@code .other} message key, English rule
 	 * (singular only at exactly 1, plural everywhere else including 0) - matches every existing {@code
 	 * emptyOnRow}/{@code emptyOnRows} pair's own convention, just factored out instead of repeated inline.

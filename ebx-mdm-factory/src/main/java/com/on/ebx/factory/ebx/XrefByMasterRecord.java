@@ -19,11 +19,11 @@ import com.orchestranetworks.schema.Path;
  * primary key is exactly {@code (sourceSystem, sourceId)} ({@code ebx.StagingLoader}/{@code
  * ebx.MasterLoader.planRow}). So {@code stagingTable.computePrimaryKey(new Object[]{sourceSystem,
  * sourceId}).format()} reconstructs the EXACT {@code stagingKey} value {@code Xref.STAGING_KEY} was written
- * with, and the natural key can be computed and looked up directly - CLAUDE.md &sect;9, never split/build a
+ * with, and the natural key can be computed and looked up directly - never split/build a
  * composite key as a string, always {@code computePrimaryKey(Object[])}/{@code PrimaryKey.format()}.
  * <p>
- * <b>A declared {@code <index>} was considered and rejected</b> (coordinator, 2026-09-28, verified live by
- * {@code javap} on the RC instance's own {@code ebx-lib.jar}: {@code CfTableFunction.setIndex} - the bean
+ * <b>A declared {@code <index>} was considered and rejected</b> (2026-09-28, verified by
+ * {@code javap} on {@code ebx-lib.jar}: {@code CfTableFunction.setIndex} - the bean
  * behind {@code osd:table} - only sets a deprecated-marker boolean and DISCARDS the value, so {@code
  * <index name="...">...</index>} is a silent no-op on EBX 6.3). The primary key is the ONLY indexed access
  * path this schema can offer - this class exists so a master-side caller reaches it too.

@@ -5,7 +5,7 @@ import java.util.Locale;
 
 /**
  * The PURE decision behind a record's own display title, wherever the lineage screen would otherwise show a
- * bare primary key (coordinator review, 2026-09-22, "fact 1": the golden card title and page heading on
+ * bare primary key (review, 2026-09-22, "fact 1": the golden card title and page heading on
  * master record {@code Company} key 183 both showed "183" - the record's own EBX label was blank because the
  * generated master model carries no {@code osd:table/defaultLabel}, so {@code Adaptation.getLabel(Session)}
  * echoes the formatted key back). No EBX class anywhere in this file - unit-tested without an EBX runtime,

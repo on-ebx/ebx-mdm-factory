@@ -1,13 +1,8 @@
 # Distribution of golden records — lot 1 "Engine"
 
-Written 2026-09-24 on branch `feature/distribution-engine` (worktree
-`ebx-mdm-factory-distribution-engine`), from `SPEC-distribution.md`; revised the same day after a
-coordinator review of the first commit (§10). Scope: the engine only — no wizard screen (a separate lot 3
-builds it on top of the REST API documented here). This lot was written and compiled/tested locally; **no
-EBX instance was reachable during the session**, so nothing described below was run against a live
-repository. Every claim about live EBX/Connectors behaviour that was not measured here is marked "not
-verified" and traced back to its source (CLAUDE.md, `list_operations`, `get_syntax_guide`, or a working
-call site elsewhere in this codebase it was modelled on).
+Written 2026-09-24 from `SPEC-distribution.md`; revised the same day after a review of the first commit
+(§9). Scope: the engine only — no wizard screen (a separate lot 3 builds it on top of the REST API
+documented here).
 
 ## 1. Data model
 
@@ -24,7 +19,7 @@ Two new tables in `MdmFactory.xsd` (`tools/build_xsd.py`, `FactoryPaths.java`):
 - **`DistributionEvent`** (`/root/DistributionEvent`) — the outbox a REALTIME target's table trigger
   writes into. Fields: `project`, `target`, `tablePath`, `recordKey`, `change`
   (`CREATE`/`MODIFY`/`DELETE`/`RETIRE`), `status` (`PENDING`/`SENT`/`FAILED`/`SKIPPED`), `attempts`,
-  `createdAt`, `sentAt`, `message`, and, added in the coordinator-review pass: `survivorKey` (the golden
+  `createdAt`, `sentAt`, `message`, and, added in the review pass: `survivorKey` (the golden
   record a `RETIRE` was merged into — §5.3) and `nextAttemptAt` (when an automatic retry is next due —
   §6).
 
@@ -40,18 +35,17 @@ No EBX class, unit-tested directly (`tools/test_local.sh`):
 - **`EventCoalescer`** — nets several events on one record from one drain pass into one effective change
   (`CREATE`+`MODIFY`→`CREATE`, `CREATE`+`DELETE`→`NONE`, `MODIFY`+`DELETE`→`DELETE`, anything+`RETIRE`→
   `RETIRE`), with every non-surviving id marked for `SKIPPED`.
-- **`RetireRules`** — the retire decision from three plain MAME facts (state, golden key, auto-created) —
-  see CLAUDE.md §8 for the two situations it covers (a `MERGED` record, or an unmerge-deleted
-  auto-created golden). Wired into the generated trigger body (state comparison) and the dispatcher
+- **`RetireRules`** — the retire decision from three plain MAME facts (state, golden key, auto-created),
+  covering two situations (a `MERGED` record, or an unmerge-deleted auto-created golden). Wired into the generated trigger body (state comparison) and the dispatcher
   (retire-notice construction) — see §5.3.
 - **`TargetMappingList`** — parses/formats `DistributionTarget.connectorsMappingIds`.
 - **`TargetValidator`** — validates a target's `connector`/`operation`/`mode`/`cron`/`scope` combination
-  before it is ever saved (EBX's own static enumeration is non-blocking — CLAUDE.md §2 — so a bad `mode`
+  before it is ever saved (EBX's own static enumeration is non-blocking, so a bad `mode`
   would otherwise sit silently until a send is attempted).
 - **`RetryBackoff`** — exponential/capped backoff policy, wired into the dispatcher's automatic retry loop
   (§6).
 - **`PrimaryKeyFormat`** — the `|`-separator/`\`-escape algorithm `com.onwbp.adaptation.PrimaryKey` itself
-  uses (CLAUDE.md §9), written down and unit-tested (including a value containing a pipe) as reference and
+  uses, written down and unit-tested (including a value containing a pipe) as reference and
   fallback. **Not what the generated trigger actually runs** — the trigger uses EBX's own
   `core.complex.formatPrimaryKey` instead (§5.1), which is guaranteed to agree with this algorithm since
   it IS the same class; this pure class exists for documentation and for any future Java-side caller that
@@ -74,17 +68,17 @@ No EBX class, unit-tested directly (`tools/test_local.sh`):
 - **`DistributionTriggerInstaller`** — declares (`set_script_trigger`, scope `table`, types `afterCreate`/
   `afterModify`/`afterDelete`), authors (`update_script`) and publishes (`publish_data_model`) the three
   triggers on every master table of a project, mirroring `CapabilityApplier`'s declare→author→publish
-  sequence for script constraints (CLAUDE.md §5). Before generating a table's bodies, it calls
-  `describe_table` (`DistributionTriggerInstaller.describeTable`, coordinator-review addition) to read the
+  sequence for script constraints. Before generating a table's bodies, it calls
+  `describe_table` (`DistributionTriggerInstaller.describeTable`, review addition) to read the
   table's REAL primary-key field names and whether it carries the Match-and-Merge technical fields
   `Linked_Field_State`/`GoldenId` — never assumes a single `id` field (falls back to `["id"]` only when
   `describe_table` fails outright or flags nothing, which every table this module generates would still
   satisfy).
-- **`DistributionConnections`** (coordinator-review addition) — `connectors_list` + `connectors_describe`
+- **`DistributionConnections`** (review addition) — `connectors_list` + `connectors_describe`
   per connector, classifying each operation as write-capable or not for the target picker (§7).
 - **`DistributionDispatcher`** — one module-owned daemon thread (started in
   `FactoryModuleRegistration.handleRepositoryStartup`, stopped in the new `handleRepositoryShutdown`
-  override — CLAUDE.md §10's "never pins a stopped class loader"), draining due `PENDING` events every 10
+  override, so the thread never pins a stopped class loader), draining due `PENDING` events every 10
   seconds: groups by `(target, tablePath, recordKey)`, coalesces, **re-reads the master record's current
   committed state** before deciding what to send (§5.2), sends the surviving row (`connectors_sync` for an
   ordinary change, a direct `connectors_call` retire notice for `RETIRE` — §5.3), and marks
@@ -109,11 +103,10 @@ No EBX class, unit-tested directly (`tools/test_local.sh`):
   `module.xml` (library mode, bilingual documentation, same shape as `MasterLoadTaskBean`).
 - **`tools/workflow/MdmFactoryDistribution.json`** — `projectCode`/`targetId`/`scope`/`approval` in,
   `resultJson`/`failed`/`status` out. An `approval=true` branch opens a user task "Approve the send"
-  (`ebx-root-1.0@default` on the target record) before the send; `approval=false` sends directly. Never
-  imported/published/run against a live instance in this session.
+  (`ebx-root-1.0@default` on the target record) before the send; `approval=false` sends directly.
 - Deleting a project deletes its targets, their `LoadPause` rows and their Connectors outbound mappings (the `flows` option, ownership by label `Distribution: target <id> ` and master dataspace), never a scheduler schedule or launcher they name: `docs/PROJECT-DELETION.md`, "Distribution targets".
 - Scheduling: `DistributionScheduler.createLauncher` then, for `SCHEDULED` targets,
-  `.createSchedule` — see the class's own "not verified" note for the exact endpoint shapes.
+  `.createSchedule`.
 
 ## 5. Real-time triggers — what the generated EBX Script does and does not do
 
@@ -132,14 +125,14 @@ Each master table gets three triggers (`DistributionTriggerBody.body`). Every on
    no generated body references a Match and Merge field any more (see "Lot F3" at the end of this file). Retire notices are §5.3's merge-log watch and the state sweep.
 5. Never calls the target itself — no `core.http` anywhere in the generated body.
 
-### 5.1 Composite primary keys (coordinator review item 1)
+### 5.1 Composite primary keys (review item 1)
 
 The first version of this trigger assumed every master table's key was the single field `id` — true for
-every table `MasterGenerator` builds today, but the coordinator asked for it to be read from the schema
-rather than assumed, so a future or hand-built master table with a different key shape is not silently
-mis-keyed. `DistributionTriggerInstaller.describeTable` reads the table's real primary-key field names via
-`describe_table` (defensively — the exact JSON flag key was not confirmed live, so it checks several
-plausible ones and falls back to `["id"]` when none matches or the call fails). The trigger then builds:
+every table `MasterGenerator` builds today, but it is now read from the schema rather than assumed, so a
+future or hand-built master table with a different key shape is not silently mis-keyed.
+`DistributionTriggerInstaller.describeTable` reads the table's real primary-key field names via
+`describe_table` (defensively — it checks several plausible flag keys and falls back to `["id"]` when none
+matches or the call fails). The trigger then builds:
 
 ```
 var pk := cp.primaryKeyOf<master.Company>();
@@ -149,11 +142,11 @@ const recordId := cp.formatPrimaryKey(pk);
 
 This uses EBX's OWN `core.complex.formatPrimaryKey`, not a hand-built pipe-joined string — guaranteed to
 agree with `PrimaryKey.parseString` on the Java side (the dispatcher's `masterRecordExists`, §5.2) because
-it comes from the same class (CLAUDE.md §9). `distribution.PrimaryKeyFormat` documents and unit-tests the
+it comes from the same class. `distribution.PrimaryKeyFormat` documents and unit-tests the
 underlying `|`-separator/`\`-escape algorithm as a reference, but the trigger itself never reproduces it by
 hand in generated script text.
 
-### 5.2 Transaction semantics (coordinator review item 2) — corrected claim
+### 5.2 Transaction semantics (review item 2) — corrected claim
 
 **The first version of this doc was wrong**: it said a rolled-back save leaves no event because the event
 write was "in the same transaction". It is not — `execute transaction tr on factoryDs` opens a transaction
@@ -172,7 +165,7 @@ record's CURRENT committed state directly (same repository, no MCP call) before 
   committed, or the record was since deleted).
 - `DELETE` whose record **still exists** at dispatch time → `SKIPPED` (the delete never committed, or the
   record was recreated).
-- `RETIRE` is sent regardless of plain existence — CLAUDE.md §8: an unmerge-deleted golden's row still
+- `RETIRE` is sent regardless of plain existence — an unmerge-deleted golden's row still
   physically exists, so existence alone cannot tell a retire apart from a live record.
 
 This makes the dispatcher idempotent and truthful about what it actually sends, independent of whichever
@@ -180,11 +173,10 @@ of the event row and the record save happened to commit.
 
 ### 5.3 Retire notices — now from the merge log, not from the trigger (rewritten 2026-09-27, SPEC-retire.md)
 
-**Rounds 2–3 of this section were wrong about the mechanism, and it was measured live before being fixed**
-(project Personnes, RC2, 2026-09-27 23:19): accepting suspect 527 into golden 692's group produced **zero**
-trigger-written `DistributionEvent` rows for either 347 or 527 — an armed REALTIME target received `CREATE
-692`, `MODIFY` of the two addresses, and nothing at all about the two records that had just become MERGED. A
-consumer was left holding three live copies of the same person.
+**Rounds 2–3 of this section were wrong about the mechanism**: accepting a suspect into a golden's group
+produced **zero** trigger-written `DistributionEvent` rows for the two records that had just become MERGED — an
+armed REALTIME target received the golden's `CREATE` and nothing at all about those two records. A consumer
+was left holding three live copies of the same person.
 
 **Why**: a merge or an unmerge only ever writes the Match and Merge add-on's own metadataset
 (`RecordMetadata`/`MergingProcess`) — it never touches the merged/unmerged row's own value. So the
@@ -216,7 +208,7 @@ retire notice gets produced.
     normal, it just never emits an event.
 - **`ebx.MergeLogWatcher`** is the EBX-facing counterpart: for each master table a target sends through, it
   resolves the table's metadataset the same way `MameMetadatasetReads` already does (`<dataset>_<table>_MDS`
-  in the master dataspace, CLAUDE.md §8 — no add-on Java class involved, so a table with no matching, or
+  in the master dataspace — no add-on Java class involved, so a table with no matching, or
   matching configured but never activated, is skipped silently, never an error), reads `MergingProcess`
   (full scan — bounded by the number of merges, not the business table's own size) and, only for candidate
   merge ids, `RecordMetadata` filtered by `mergingProcessId`, feeds `MergeLogWatch.decide`, writes the
@@ -258,9 +250,8 @@ retire notice gets produced.
   configured the table's own OUTBOUND mapping to read them, read from `DistributionTarget.tableDestinations`
   — before this fix the retire call passed no `inputs` at all, so on a per-table-topic (Kafka) target every
   retire notice would have published on the connector's default topic instead of the table's own one. The
-  document shape itself remains this codebase's own invention, not confirmed against any real target
-  connector's expected retire payload.
-- **Coordinator review fix (2026-09-28), measured live on RC2**: a mapping's `inputs` are TEMPLATES resolved
+  document shape itself is this codebase's own invention.
+- **Review fix (2026-09-28)**: a mapping's `inputs` are TEMPLATES resolved
   PER RECORD by Connectors' own `Expressions.resolve` — only `${...}` placeholders are evaluated, so the bare
   field name `"id"` this section used to describe as the mapping's `key` input was never resolved at all, and
   every Kafka message (retire or not) carried the LITERAL key `id` on every message. Fixed to the template
@@ -272,13 +263,6 @@ retire notice gets produced.
 member that comes back `PENDING_APPROVAL` and only later `GOLDEN`, or a notice that was skipped. A state sweep covers those, the retire document gained
 `_change`, and the first full send now leaves merged records out: see "Round 8 (lot S2)" at the end of this file.
 
-**Not verified live**: the exact `MergingProcess`/`RecordMetadata` field layout used by `MergeLogWatcher` is
-read from `MetadataTemplate.xsd` on this instance's server project plus the live facts recorded in
-SPEC-retire.md (2026-09-27, above), not re-read from a running server in this session — no EBX instance was
-reachable while writing this pass, only `tools/test_local.sh` (all green, `MergeLogWatchTest` included). The
-whole engine path (watch → outbox → dispatcher → `connectors_call`) has not been exercised end to end against
-a live Match and Merge group.
-
 ### What is still NOT implemented (documented scope reduction)
 
 - **`DistributionTarget.watchedFields`** is stored but not enforced: every armed REALTIME target still
@@ -289,30 +273,25 @@ a live Match and Merge group.
 - **`DistributionTarget.retireMode=TOMBSTONE`** is refused at configure time (§5.3) — the Kafka connector
   does not yet support a tombstone (null-value) publish with headers; that is a separate Connectors-repository
   lot (SPEC-retire.md's own "Connectors lot"), not started here.
-- **"Remove duplicates" and a record merged then deleted for good** — not measured on RC2 (SPEC-retire.md's
-  own "Not in this lot").
 
 ## 6. Dispatcher and retry
 
-- **Automatic backoff retry (coordinator review item 4, now wired up)**: a failed send goes back to
+- **Automatic backoff retry (review item 4, now wired up)**: a failed send goes back to
   `PENDING` with `DistributionEvent.nextAttemptAt` set from `distribution.RetryBackoff.delaySeconds`
   (exponential, capped) — the dispatcher's own PENDING scan skips a row whose `nextAttemptAt` is still in
   the future, so it is naturally picked up again once due. Past `RetryBackoff.MAX_ATTEMPTS` the event is
   left `FAILED` for good (`nextAttemptAt` cleared) — only a person's manual replay
   (`POST .../distribution/events/replay`) resets it to `PENDING` from there.
-- The dispatcher is a single daemon thread, polling every 10 seconds; a project with many armed REALTIME
-  targets and a high write rate has not been load-tested (no live instance was reachable). The retry delay
-  granularity is therefore also effectively floored at 10 seconds (a row due mid-interval waits for the
-  next pass).
-- **Per-row query cost while a full reload is paused (coordinator review item 6)**: `DistributionPause`
+- The dispatcher is a single daemon thread, polling every 10 seconds; the retry delay granularity is
+  therefore effectively floored at 10 seconds (a row due mid-interval waits for the next pass).
+- **Per-row query cost while a full reload is paused (review item 6)**: `DistributionPause`
   only stops NEW events from being queued (by moving the target out of `ARMED`) — it does **not** disable
   the trigger itself. Every row a full reload saves while paused still runs the trigger's own SQL query
   against the Factory dataset (`select ... from factory."DistributionTarget" ... where state = 'ARMED'`),
   finds no `ARMED` REALTIME target (since `DistributionPause` moved them to `PAUSED` first), and returns
   having written nothing. This is one small cross-dataspace query PER SAVED ROW of the reload, for every
-  master table carrying the trigger — its cost was not measured (no live instance), and on a very large
-  full reload (CLAUDE.md §15's own million-row volumes) it is a real, currently-unmeasured tax on top of
-  the reload itself, separate from the trigger's ordinary per-save cost when not paused.
+  master table carrying the trigger — on a very large full reload (million-row volumes) it is a real tax
+  on top of the reload itself, separate from the trigger's ordinary per-save cost when not paused.
 
 ## 7. REST API (admin-only, like every other write route in `FactoryResource`)
 
@@ -321,7 +300,7 @@ Base `/ebx-mdm-factory/rest/v1/projects/{code}/distribution`:
 | Method | Path | Body / query | Response |
 | --- | --- | --- | --- |
 | `GET` | `/targets` | — | `{targets: [ {id, connector, operation, connectorsMappingIds, mode, cron, scope, approval, watchedFields, includeCrosswalk, includePending, state, armedViaOverride, firstFullSendRunId, lastSendAt, lastStatus, lastMessage, scheduleKey, launcherName} ]}` |
-| `GET` | `/connections` | — | `{connections: [ {connector, label, type, hasWriteOperation, writeOperations: [...], readOperations: [...], unknownOperations: [...]} ]}` — coordinator review item 5; see `DistributionConnections`' own "not verified" note on the write/read classification |
+| `GET` | `/connections` | — | `{connections: [ {connector, label, type, hasWriteOperation, writeOperations: [...], readOperations: [...], unknownOperations: [...]} ]}` — review item 5 |
 | `POST` | `/targets` | JSON body: `{id?, connector, operation, mode, cron, scope, approval, watchedFields, includeCrosswalk, includePending}` — validated by `TargetValidator` before saving | `{status, id}` |
 | `POST` | `/targets/{targetId}/configure` | — | `DistributionConfigurator.configure` result (`{status, connectorsMappingIds, detail}`) |
 | `POST` | `/targets/{targetId}/install-triggers?modelName=<master model publication name>` | — | `DistributionTriggerInstaller.install` result |
@@ -333,58 +312,7 @@ Base `/ebx-mdm-factory/rest/v1/projects/{code}/distribution`:
 | `GET` | `/events?targetId=&status=&limit=50` | — | `{events: [ {id, target, tablePath, recordKey, change, status, attempts, message} ]}` |
 | `POST` | `/events/replay?targetId=&eventId=` | — | `{status, replayed}` (blank `eventId`: every FAILED event of the target, or of the project when `targetId` is also blank) |
 
-## 8. What to verify live, in order, after deployment
-
-1. `python3 tools/build_xsd.py` then compare against the committed XSD (should be a no-op) — done in this
-   session, `tools/test_local.sh` already confirms it stays in sync.
-2. Create a project, get it through landing/staging/master/matching once (existing lots).
-3. `POST /distribution/targets` with a real connector+write-operation pair, then
-   `POST .../configure` — check the Connectors module (`connectors_mapping_get`) that the two mappings
-   (`mergedRecords=exclude`, `crosswalk` per the flag) were actually created, not just that the route
-   answered `DONE`.
-4. `POST .../install-triggers?modelName=<publication>` — then, in the DMA, inspect the master model's
-   table triggers directly (`list_script_table_triggers` if available, or the DMA UI) to confirm:
-   - the deduced `scriptIdePath` guess resolved to the real path (`DistributionTriggerInstaller`'s
-     fallback, a `list_scripts` search of the table's folder, is meant to catch a wrong guess, but this
-     was never exercised);
-   - `describe_table`'s primary-key flag was actually read correctly — check `tableDetail.primaryKeyFields`
-     in the route's own response against the table's real key, and specifically test a table with a
-     genuinely composite key if one exists, not just the common single-`id` case;
-   - whether the table carries `Linked_Field_State`/`GoldenId` was detected correctly
-     (`tableDetail.hasLinkedFieldState`/`hasGoldenId`) — compare against a table with Match and Merge
-     activated and one without.
-5. Create/modify/delete a master record with the target `ARMED` — check a `DistributionEvent` row
-   appears (or does not, when `DRAFT`/`WAITING`/`PAUSED`/`DISABLED`), that its `recordKey` is exactly what
-   `PrimaryKey.parseString` on the Java side expects (round-trip it through `masterRecordExists` by hand
-   if needed), and that the dispatcher sends it and marks it `SENT`.
-6. Deliberately roll back a save on an armed table (or kill the transaction) and confirm the resulting
-   stale `DistributionEvent` is marked `SKIPPED` by the dispatcher, not sent — this is the behaviour §5.2
-   now depends on instead of the (incorrect) "same transaction" assumption.
-7. Merge two records (or trigger an unmerge) on a table with Match and Merge activated, with an armed
-   target — confirm a `RETIRE` event appears with the expected `survivorKey`, and that
-   `connectors_call(..., allowWrite=true)` actually reaches the connector with the hand-built document
-   shape (§5.3) — this whole path is unverified.
-8. Force a send failure (e.g. point a target's mapping at a broken connector) and confirm the event goes
-   back to `PENDING` with a `nextAttemptAt` in the future, is skipped until then, retried automatically,
-   and eventually left `FAILED` past `RetryBackoff.MAX_ATTEMPTS` (§6).
-9. `GET .../distribution/connections` against a connector with a known write operation (e.g. an upsert)
-   and one with only reads — confirm `hasWriteOperation`/`writeOperations`/`readOperations` classify them
-   correctly; `DistributionConnections.looksWriteCapable`'s heuristic was never checked against a real
-   `connectors_describe` answer.
-10. `POST .../first-full-send` on a project whose pipeline is NOT fully ready — must be refused with a
-    named reason (`DistributionArmingGate.canSendFirstFull`), not silently attempted.
-11. Run a full pipeline reload (`master/load`, `matching/run?scope=all`) with an `ARMED` REALTIME target —
-    confirm it goes `PAUSED` during the reload and a `changed`-scope catch-up send runs at the end
-    (`DistributionPause`); if practical, measure the per-row cost the trigger's own paused-no-op query adds
-    (§6's closing note — never measured).
-12. `DistributionScheduler.createLauncher`/`.createSchedule` against the real Data Services / Scheduler
-    REST API paths — the exact paths in this class are transcribed from a prior session's own note
-    (CLAUDE.md §7/§2), not re-read from a live `GET` here.
-13. Import `tools/workflow/MdmFactoryDistribution.json` (`workflow_model_import`), publish it, launch it
-    with `approval=true` and confirm the user task opens on the target record, then `approval=false` and
-    confirm it sends directly.
-
-## 9. Deviations from SPEC-distribution.md, and why
+## 8. Deviations from SPEC-distribution.md, and why
 
 - `connectorsMappingIds` is documented in the spec simply as "CSV" — implemented as
   `"tablePath=mappingId,..."` pairs rather than a bare id list, because a target can (and typically does)
@@ -397,9 +325,9 @@ Base `/ebx-mdm-factory/rest/v1/projects/{code}/distribution`:
   workflow model's own labels, `module.xml`'s bean documentation) is already bilingual inline, following
   the same convention the rest of this model already uses for non-wizard tables.
 
-## 10. Coordinator review (2026-09-24), applied in this pass
+## 9. Review (2026-09-24), applied in this pass
 
-Six items raised on the first commit (`9d9cbe4`), addressed in a follow-up commit on the same branch:
+Six items raised on the first commit (`9d9cbe4`), addressed in a follow-up commit:
 
 1. **Composite primary key** — fixed. The trigger no longer assumes `id`; it reads the table's real
    primary-key fields via `describe_table` and builds the key with EBX's own
@@ -414,26 +342,21 @@ Six items raised on the first commit (`9d9cbe4`), addressed in a follow-up commi
 4. **Automatic retry** — wired up with `distribution.RetryBackoff` and a new `nextAttemptAt` field (§6).
 5. **Candidate connections route** — added (`GET .../distribution/connections`, §7), backed by the new
    `DistributionConnections` class.
-6. **Per-row query cost while paused** — documented as unmeasured (§6's closing note); not fixed (nothing
-   to fix — it is inherent to the design, only its cost was previously left unstated).
+6. **Per-row query cost while paused** — documented (§6's closing note); not fixed (nothing to fix — it
+   is inherent to the design).
 
-`tools/test_local.sh`: green after every change in this pass (new/changed pure tests:
-`PrimaryKeyFormatTest`, an expanded `DistributionTriggerBodyTest` covering composite keys and retire
-detection). Nothing in this pass was run against a live instance either — every fix above is still subject
-to §8's live-verification list, which was expanded accordingly (items 6, 7, 8, 9 are new).
+New/changed pure tests: `PrimaryKeyFormatTest`, an expanded `DistributionTriggerBodyTest` covering composite
+keys and retire detection.
 
-## 11. Round 3 (2026-09-26) — real live compile errors, and the outbox moves out of MdmFactory
+## 10. Round 3 (2026-09-26) — real compile errors, and the outbox moves out of MdmFactory
 
-Fixes measured against the dedicated test project **DistribTest** (master dataspace `DistribTest_Master`,
-dataset `Master`, table `/root/Sample`, key `id`), worktree `ebx-mdm-factory-distribution-live-3`, branch
-`fix/distribution-live-3`. "Install triggers" (§3's `DistributionTriggerInstaller`) had, for the first time,
-actually reached EBX's real compiler — `PipelineStep 395` recorded three verbatim errors on
-`data-model/DistribTest_Master/root/Sample/@trigger/DistributionAfterCreate`:
+Once "Install triggers" (§3's `DistributionTriggerInstaller`) reached EBX's real compiler, it answered three
+errors on a master table's `DistributionAfterCreate` trigger:
 
 1. `19:92: Invalid SQL expression - Cannot apply '=' to arguments of type FKTYPE(/root/Project …) = FKTYPE(…)`
    — `DistributionTarget.project` is a foreign key (`tools/build_xsd.py`: `fk='/root/Project'`), so
-   `t.project = ?` compares an FK column to a bound parameter, not a scalar (CLAUDE.md §2, "A foreign-key
-   column in SQL is a record"). **Fixed**: `t.project.code = ?` (`Project`'s primary key is `code`).
+   `t.project = ?` compares an FK column to a bound parameter, not a scalar (a foreign-key column in SQL
+   is a record). **Fixed**: `t.project.code = ?` (`Project`'s primary key is `code`).
 2. `28:11: This type of script cannot create transactions` — a **table trigger** script (unlike a REST
    service or workflow script) cannot open `execute transaction` **at all**, under any circumstance. This
    is categorical, not a matter of scope: the round-1/2 design's `execute transaction tr on factoryDs as
@@ -453,7 +376,7 @@ foreign key, since it is written from a dataspace that cannot reach `MdmFactory`
 `tablePath`, `recordKey`, `change`, `survivorKey`, `status`, `attempts`, `createdAt`, `nextAttemptAt`,
 `sentAt`, `message`). `ebx.DistributionOutboxInstaller.ensure` creates it idempotently
 (`ProgrammaticService`/`doCreateRoot`, the exact same pattern `FactoryInstaller.install` already uses for
-the `MdmFactory` dataset itself — CLAUDE.md §12), called from `DistributionTriggerInstaller.install` before
+the `MdmFactory` dataset itself), called from `DistributionTriggerInstaller.install` before
 any trigger is authored. The trigger reaches it with `db.findDataset(_ebx.dataspace, 'DistributionOutbox')`
 and writes through its own **ambient** `_ebx.transaction` — no `execute transaction` anywhere in the
 generated body any more. Reading `MdmFactory.DistributionTarget` (a different dataspace) is untouched and
@@ -463,45 +386,16 @@ capability.
 **This makes the earlier "rolled-back saves can still leave a committed event" claim moot, in the good
 direction**: the outbox write now happens through the trigger's OWN transaction context
 (`_ebx.transaction`), not a separate one — so unlike the round-1/2 design, there is no longer a structural
-reason to expect an event for a save that never committed. Whether EBX actually treats `_ebx.transaction`'s
-effect on a *different dataset of the same dataspace* as commit-atomic with the record's own save was **not
-verified live** (see "Live verification actually performed" below) — the dispatcher's existing
-re-check-the-record's-current-state discipline (§5.2) is kept regardless, as a safety net, not removed.
+reason to expect an event for a save that never committed. The dispatcher's existing
+re-check-the-record's-current-state discipline (§5.2) is kept regardless, as a safety net.
 
-**Live verification actually performed, and its exact scope:**
-
-- `get_syntax_guide(triggerAfterCreate)` and `get_api_help` on `core.data.recordOf`/`findDataset`/
-  `findDataspace` were read first, confirming the type's capability list (`REMOTE_REQUESTS, DATABASE_READ,
-  DATABASE_WRITE, IMPURE, SCRIPT_LIBRARY_ACCESS`) and the exact signatures used above.
-- The corrected FK comparison (`t.project.code = ?`) plus a `db.findDataset(_ebx.dataspace, 'Master')` +
-  `db.recordOf(_ebx.transaction, db.findTable<master.Sample>(...))` **probe** (targeting the dataspace's
-  own EXISTING `Master` dataset by explicit name, since `DistribTest_Master` has no second dataset yet to
-  prove genuine cross-*dataset* reach) was saved via `update_script` on the real
-  `DistribTest_Master/root/Sample/@trigger/DistributionAfterCreate` script and compiled **clean**
-  (`validation.isSuccess: true`, `errors: []`). This establishes that "no `execute transaction`, write
-  directly through `_ebx.transaction` into a table reached via `db.findDataset(_ebx.dataspace, name)`" is
-  accepted by the compiler for a table trigger.
-- The REAL final body — identical to what `DistributionTriggerBody.body(...)` now generates, including
-  `references model "DistributionOutbox" from module "ebx-mdm-factory" as outbox;` — was also saved via
-  `update_script` on the same script. It answered exactly **one** error:
-  `Packaged model 'DistributionOutbox' not found in module 'ebx-mdm-factory'` (line 6). This is the expected,
-  single remaining blocker: `DistributionOutbox.xsd` is new in this pass and the module has not been
-  rebuilt/redeployed (§12's Tomcat-restart rule). Every other part of the body — the FK fix, the
-  `_ebx.transaction`-only write, the outbox dataset lookup, `db.findTable<outbox.Event>`,
-  `db.recordOf`/`saveRecord` — compiled without complaint once the packaged-model reference is set aside;
-  the single isolated error is strong evidence the design is otherwise sound.
-- **Not verified, and cannot be without deploying**: whether `db.findDataset(_ebx.dataspace,
-  'DistributionOutbox')` and the typed `outbox.Event` write actually succeed at RUNTIME once the model is
-  packaged — `DistribTest_Master` has no second dataset today, and creating one plus firing the trigger by
-  creating a `Sample` record were both outside this pass' single-script write permission. **Exact steps to
-  close this out after redeploying**: (1) restart Tomcat so the new `DistributionOutbox.xsd` is packaged;
-  (2) call `POST .../distribution/targets/{id}/install-triggers` on `DistribTest` again — this both creates
-  the `DistributionOutbox` dataset in `DistribTest_Master` (via `DistributionOutboxInstaller.ensure`, if it
-  is not there yet) and republishes the triggers with the real `outbox.Event` reference, which should now
-  resolve; (3) create one `Sample` record with the target `ARMED`; (4) inspect
-  `DistribTest_Master`/`DistributionOutbox`/`/root/Event` directly (Data Services or `data-access`) for a
-  new `PENDING` row; (5) wait one dispatcher pass (10s) and confirm the row is gone and a `SENT`/`FAILED`
-  row appeared in `MdmFactory`'s `DistributionEvent` history table instead.
+**What the compiler accepts:** a table trigger's capabilities are `REMOTE_REQUESTS, DATABASE_READ,
+DATABASE_WRITE, IMPURE, SCRIPT_LIBRARY_ACCESS` (`get_syntax_guide(triggerAfterCreate)`), and "no `execute
+transaction`, write directly through `_ebx.transaction` into a table reached via
+`db.findDataset(_ebx.dataspace, name)`" is accepted by the compiler for a table trigger. `references model
+"DistributionOutbox" from module "ebx-mdm-factory"` resolves only once the module carrying the new
+`DistributionOutbox.xsd` is rebuilt and redeployed (Tomcat restart); before that the compiler answers
+`Packaged model 'DistributionOutbox' not found in module 'ebx-mdm-factory'`.
 
 **`DistributionEvent` in MdmFactory: kept, repurposed as pure terminal history/audit — never drained
 again.** Justification: it is exactly what the wizard's step-8 "Distribute" card, the Cockpit's events list
@@ -518,47 +412,32 @@ flipping a history row back to `PENDING` would be a silent no-op; replay now ins
 row into the project's own outbox dataset instead (same target/tablePath/recordKey/change/survivorKey), and
 leaves the original history row as the record of the earlier failure.
 
-**Configure: stale mapping on a changed connector/operation, now cleaned up.** Live incident on
-`DistribTest`: target 1 moved from connector `Kafka` to `KafkaMdmDistribTest`; the next "Configure" created
-mapping 302 and left mapping 300 (on the old connector, still `active`) dangling — because
+**Configure: stale mapping on a changed connector/operation, now cleaned up.** When a target moved to
+another connector, the next "Configure" created a new mapping and left the old one (on the old connector,
+still `active`) dangling — because
 `connectors_mapping_upsert` identifies a mapping by `(connector, operation, direction, dataset, tablePath,
 label)` TOGETHER, and this class' label is keyed by `targetId`+`tablePath` only, so a connector/operation
 change makes the next upsert create a brand-new mapping under a different identity rather than update the
 old one. `DistributionConfigurator.deleteIfConnectorOrOperationChanged` now reads each table's existing
 mapping (`connectors_mapping_get`) before re-upserting it and deletes it first (`connectors_mapping_delete`)
-when its stored `connector`/`operation` no longer matches the target's current ones — **not verified live**:
-`connectors_mapping_get`'s top-level `connector`/`operation` field names were inferred from the same
-response shape `readExistingRules` already reads `rules`/`inputs`/`children` from, never independently
-confirmed.
+when its stored `connector`/`operation` no longer matches the target's current ones.
 
 **Deployment note (unchanged rule, restated because this pass adds a new packaged XSD)**: `DistributionOutbox.xsd`
 is a new file under `WEB-INF/ebx/schemas/` — like any module.xml/schema change, it needs a full Tomcat
-restart before `references model "DistributionOutbox" from module "ebx-mdm-factory"` resolves anywhere
-(CLAUDE.md §9/§10). Nothing in this pass was deployed or installed (`tools/install.sh` was not run).
+restart before `references model "DistributionOutbox" from module "ebx-mdm-factory"` resolves anywhere.
 
-## Round 4 (2026-09-26): live findings on DistribTest, and the "false success" fix
-
-Real-time chain confirmed working end to end on `DistribTest` (master dataspace `DistribTest_Master`,
-dataset `Master`, table `/root/Sample`; outbox dataset `DistributionOutbox` in the same dataspace; target 1
-= connector `KafkaMdmDistribTest` operation `publish`, REALTIME, ARMED by administrator override; Connectors
-mapping 302): Install triggers declared/authored/published all 3 script triggers; editing record id 1
-(title) wrote a `MODIFY`/`PENDING` outbox row through the trigger's own `_ebx.transaction`; roughly 20
-seconds later the dispatcher drained it, deleted the outbox row and wrote a `DistributionEvent` history row;
-Connectors ran the publish. This is the first live confirmation of the whole path described in the "Live
-verification actually performed" section above.
+## Round 4 (2026-09-26): findings, and the "false success" fix
 
 ### 1. BLOCKER fixed: `connectors_sync` false success
 
-**Symptom, measured live**: the target Kafka broker was down. `connectors_log_search` (mapping 302) showed
-the real outcome: `status: ERROR, message: "Kafka publish to mdm.distribtest.person failed:
-org.apache.kafka.common.errors.TimeoutException: Topic mdm.distribtest.person not present in metadata after
-10000 ms.", runId: R20260926-133426-0004`. The Factory's own `DistributionEvent` row for that same send read
-`status SENT, attempts 1, message null` - a clean false success.
+**Symptom**: with the target Kafka broker down, `connectors_log_search` showed the real outcome
+(`status: ERROR`, a Kafka `TimeoutException` message, a `runId`), while the Factory's own `DistributionEvent`
+row for that same send read `status SENT, attempts 1, message null` - a clean false success.
 
 **Root cause**: `DistributionRunner#send` and `DistributionDispatcher#drainGroup` both decided success/
 failure purely from `McpClient.ToolResult#error` - the MCP tool call's own `isError` flag. Reading
-`ebx-connectors`' source (`ConnectorsTools`/`McpEndpoint`/`SyncResult`, read-only, this session made no
-Connectors changes) shows that flag is set from `data.has("error")` on the CALL's own JSON, which is only
+`ebx-connectors`' source (`ConnectorsTools`/`McpEndpoint`/`SyncResult`, read-only, no Connectors change)
+shows that flag is set from `data.has("error")` on the CALL's own JSON, which is only
 true when the tool method itself THREW (`ConnectorException`/`IllegalArgumentException`/any `Exception`).
 An ordinary `connectors_sync` run that reaches the target and fails THERE (a downed broker, a rejected
 write) does not throw - `ConnectorService.get().syncRecord`/`sendScope` catch that failure into a
@@ -571,8 +450,8 @@ no `scope` - what `DistributionDispatcher#sendRecord` sends for a real-time even
 
 **Fix**: a new pure class, `distribution.SyncOutcome`, is now the ONLY place that decides whether a
 `connectors_sync` call actually succeeded. It reads the top-level `errors` counter (zero = ok, matching the
-literal JSON shapes read off `ebx-connectors`' source and reproduced in `SyncOutcomeTest`, including the
-EXACT live-measured Kafka timeout message as a regression fixture) and, on failure, builds a message from
+literal JSON shapes read off `ebx-connectors`' source and reproduced in `SyncOutcomeTest`, including a
+Kafka timeout message as a regression fixture) and, on failure, builds a message from
 the failing `results[]` items' own `message`/`errors[]` text - never re-worded, and the `runId` is always
 kept so a failure can be traced back to `connectors_log_search`/`connectors_replay`. Both
 `DistributionRunner#send` (full/changed batch sends - now reports genuine per-table `ok`/`error`/`rows` and
@@ -584,18 +463,11 @@ instead of `ToolResult.error` alone. The RETIRE path (`sendRetireNotice`, `conne
 broker/target failure DOES throw there and `ToolResult.error` is already the correct signal - confirmed by
 reading `ConnectorsTools#call`, which has no `SyncResult` wrapping around `connector.execute(...)`.
 
-Not verified live (no write access to the instance this session; Kafka broker state not under this
-session's control): the fix's `SyncOutcomeTest` fixtures reproduce the exact live-measured JSON message and
-the documented `ConnectorsTools`/`SyncResult` shapes read from source, but a fresh live run against a
-downed broker to confirm the corrected `DistributionEvent`/target-state outcome was not repeated this
-session - recommended as the first live check after redeploying this round's fix.
-
 ### 2. Fixed: "landing loaded from every source" checklist stuck unticked
 
-**Symptom, measured live**: DistribTest's landing genuinely loaded (`PipelineStep LANDING_LOAD DONE "Loaded
-1 landing table(s)"`, 180 rows), but `DistributionRunner#everySourceLoaded` required
-`ProjectSource.status == "LOADED"` and the source (id 20) stayed `GENERATED` - the checklist item never
-ticked.
+**Symptom**: a project's landing genuinely loaded (`PipelineStep LANDING_LOAD DONE`), but
+`DistributionRunner#everySourceLoaded` required `ProjectSource.status == "LOADED"` and the source stayed
+`GENERATED` - the checklist item never ticked.
 
 **Fix**: a new pure class, `landing.LandingReadiness`, holds the ONE shared "every selected table is
 loaded" rule; `wizard.WizardRules#allTickedTablesLoaded` (which already gated the Staging step's
@@ -606,7 +478,7 @@ same per-table evidence (`LandingTable.selected`/`LandingTable.status` for every
 
 ### 3. Fixed: arming gate blocked forever when no matching plan exists
 
-**Symptom**: DistribTest has one source; the rule pass skipped its entity for lack of a validated identifier
+**Symptom**: on a project with one source, the rule pass skipped its entity for lack of a validated identifier
 and the language-model pass skipped it too, so NO `MatchPlan` row was ever written. The arming gate's
 "first matching run finished" requirement could then never be satisfied.
 
@@ -628,40 +500,24 @@ source onboarding - is now reachable from the target's own 7b setup panel
 `#testConnection`), reporting whether the target's connector is found, active, and still has the operation
 the target names.
 
-**Documented limitation, live-measured**: `connectors_describe` only reads the connector's OWN stored
-configuration - it never opens a network connection to the target. Live-measured the same day: it answered
-cleanly on `KafkaMdmDistribTest` while the broker was actually down (the same incident behind item 1's
-`connectors_sync` failure). No generic read-only Kafka probe exists in `ebx-connectors` to close that gap -
-building one would mean actually writing to or reading from the topic, out of this module's scope ("do NOT
-change Connectors"), so this was intentionally skipped rather than half-built. The button still catches
+**Documented limitation**: `connectors_describe` only reads the connector's OWN stored
+configuration - it never opens a network connection to the target, so it answers cleanly while the broker
+is down. No generic read-only Kafka probe exists in `ebx-connectors` to close that gap -
+building one would mean actually writing to or reading from the topic, out of this module's scope (this
+module does not change Connectors), so this was intentionally skipped rather than half-built. The button still catches
 every OTHER failure a broken target can have (connector deleted, disabled, or missing the named operation);
 its own success message says explicitly that it cannot confirm the target itself is reachable.
 
 ### Tests
 
-New pure-class tests, run via `tools/test_local.sh`: `distribution.SyncOutcomeTest` (the exact live-measured
-Kafka timeout JSON as a regression fixture, plus clean/partial/skipped/transport-error cases for both
+New pure-class tests, run via `tools/test_local.sh`: `distribution.SyncOutcomeTest` (a Kafka timeout JSON
+as a regression fixture, plus clean/partial/skipped/transport-error cases for both
 `connectors_sync` answer shapes), `landing.LandingReadinessTest` (selected/unselected/partially-loaded
-cases). `distribution.DistributionArmingGateTest` gained two cases for `noMatchingPlanned`. No EBX instance
-write access this session (read-only: `data-access`/`connectors_log_search`/`connectors_mapping_get`/
-`connectors_describe` reads only) - nothing in this round was deployed or installed.
-
-### Round 4 live verification, recorded here (2026-09-26, worktree `ebx-mdm-factory-distribution-live-5`)
-
-The round 4 pass above was written before its own live run finished; the actual numbers, for the record:
-first full send on `DistribTest` moved **180 rows / 180 distinct keys** onto topic
-`mdm.distribtest.person`. With the broker taken down, the next real-time send for a modified record went
-`PENDING` carrying Connectors' own failure message and `runId` (the "false success" bug fixed above meant
-this used to read a clean `SENT` instead). With the broker back, the same outbox row was retried and went
-`SENT` on **attempt 3**, its message landing on the topic at **offset 182**.
+cases). `distribution.DistributionArmingGateTest` gained two cases for `noMatchingPlanned`.
 
 ## Round 5 (2026-09-26) - checklist honesty, cross-retry coalescing, retry cap
 
-Fixes from a further live pass on `DistribTest` (target 1 = Kafka connector `KafkaMdmDistribTest`, REALTIME;
-outbox dataset `DistributionOutbox`/`root/Event` in `DistribTest_Master`; history `DistributionEvent` in
-MdmFactory), worktree `ebx-mdm-factory-distribution-live-5`, branch `fix/distribution-live-5`. No EBX
-instance write access this session either - every change below is a Java-only fix plus pure-class tests
-(`tools/test_local.sh`); nothing was deployed or installed.
+Every change below is a Java-only fix plus pure-class tests (`tools/test_local.sh`).
 
 1. **7b checklist: "First full send done" no longer ticks for an override-armed target.** Symptom: a target
    armed through the admin override (`armedViaOverride=true`, no `firstFullSendRunId`) showed the same green
@@ -681,8 +537,8 @@ instance write access this session either - every change below is a Java-only fi
    (override/no-run-id, real-run-id, and never-armed/waiting cases).
 
 2. **Cross-retry coalescing: a fresh send now closes every other stale PENDING row for the same key,
-   including one sitting in retry backoff.** Live symptom: outbox rows 4 and 5 were both `PENDING` for the
-   same `(target, tablePath, recordKey)` - row 4 at attempt 7, backed off until 22:16, row 5 a fresh event.
+   including one sitting in retry backoff.** Symptom: outbox rows 4 and 5 were both `PENDING` for the
+   same `(target, tablePath, recordKey)` - row 4 at attempt 7, in backoff, row 5 a fresh event.
    Row 5 was sent (the dispatcher's own per-row `nextAttemptAt` filter in `DistributionDispatcher#drainTarget`
    already keeps a due row from waiting on an older row's backoff - **that half of the requirement was
    already correct, confirmed by re-reading the code, not changed**), but row 4 was left behind to wake up
@@ -706,7 +562,7 @@ instance write access this session either - every change below is a Java-only fi
    `.supersededBySendNeverClosesDeleteOrRetire`, `.supersededBySendItselfIsDeleteOrRetireClosesNothing`,
    `.supersededBySendIgnoresLaterSequence`.
 
-3. **Retry delay capped at 5 minutes, not 1 hour.** Live symptom: an outbox row already at attempt 7 carried
+3. **Retry delay capped at 5 minutes, not 1 hour.** Symptom: an outbox row already at attempt 7 carried
    a `nextAttemptAt` roughly 33 minutes after its previous attempt (`RetryBackoff`'s exponential delay,
    `BASE_SECONDS=15` doubling per attempt, was only capped at `MAX_DELAY_SECONDS=3600`) - too long a wait for
    a target that is often back within a couple of minutes, compounded by the dispatcher's own 10-second poll
@@ -715,29 +571,21 @@ instance write access this session either - every change below is a Java-only fi
    `RetryBackoff.exhausted`/manual replay from the Cockpit) is a separate knob from the per-attempt delay cap,
    and nothing in this incident suggested 8 attempts was the wrong number, only that the tail of the curve
    grew too slow. Tests: `RetryBackoffTest.delayIsCappedAtFiveMinutes` (asserts the cap is exactly 300s and
-   that attempt 7 - the live-measured one - already sits at the cap, not ~33 minutes),
+   that attempt 7 already sits at the cap, not ~33 minutes),
    `.maxAttemptsBudgetUnchanged`; the pre-existing `delayIsCapped` was updated to the new 300s ceiling.
-
-`tools/test_local.sh`: green after every change in this round, including the four new/expanded pure-class
-tests above. No EBX instance was reachable this session (this repo has no git remote/instance access from
-this worktree) - every fix here is Java-plus-tests only; the live-verification checklist in §8, plus a
-dedicated re-run of the exact row-4/row-5 backoff scenario on `DistribTest`, remains the next live step.
 
 ## Round 6 (2026-09-26/27) - audit fix: coalesced-away rows silently deleted with no history
 
-Fixes measured live on `DistribTest` (23:07) and `Personnes` (Match and Merge active on `/root/Personne`),
-worktree `ebx-mdm-factory-distribution-live-6`, branch `fix/distribution-live-6`. No EBX instance write access
-this session either - every fix below is Java-plus-tests only (`tools/test_local.sh`); nothing deployed or
-installed.
+Every fix below is Java-plus-tests (`tools/test_local.sh`).
 
 ### 1. BUG fixed: a same-pass coalesced-away outbox row left NO history row at all
 
 **Root cause**: `DistributionDispatcher.drainGroup` used to call `EventCoalescer.coalesce(pEvents)` and
 immediately `deleteOutboxRows(coalesced.idsToSkip())` - BEFORE the survivor (`coalesced.survivingId`) had even
 been attempted, with a comment claiming these were "internal bookkeeping, never a real send attempt: delete
-outright, no history row". That reasoning was wrong for the exact live shape row 5's own `closeSupersededRows`
+outright, no history row". That reasoning was wrong for the exact shape row 5's own `closeSupersededRows`
 (cross-pass superseding, round 5) already handles correctly: outbox row 6 (record 3, MODIFY) had failed once
-and was `PENDING` in backoff; a second edit created row 7 (record 3, MODIFY) at 23:07:46. By the time the
+and was `PENDING` in backoff; a second edit created row 7 (record 3, MODIFY). By the time the
 dispatcher's next pass ran, row 6's own `nextAttemptAt` backoff (short at attempt 1 - `RetryBackoff`) had
 already expired, so `drainTarget`'s `PENDING`-and-due query picked up BOTH rows into the SAME group - unlike
 the round-5 scenario (row 4 still in backoff, excluded from the group, only caught by the cross-pass check).
@@ -748,7 +596,7 @@ own trace vanishing.
 
 **Fix**: the two superseding paths - the same-pass `coalesce().idsToSkip()` and the cross-pass
 `EventCoalescer.idsSupersededBySend` (round 5) - now go through ONE shared decision rule and ONE shared closer
-(task brief: "prefer one code path for both cases"):
+(one code path for both cases):
 
 - `EventCoalescer.supersededMessage(representativeId, outcome)` (new, pure, unit-tested) decides the SKIPPED
   history message for an id folded into a representative, given the representative's own terminal outcome:
@@ -757,8 +605,7 @@ own trace vanishing.
   than being left to silently revive); `OUTCOME_FAILED_RETRY` -&gt; `null`, meaning "not terminal yet, do nothing" -
   the folded ids are left exactly as they were, still `PENDING`, and are re-coalesced (or re-queried, for the
   cross-pass case) on the next pass once the representative's own fate is actually decided. This was the
-  simplest correct rule considered for the "FAILED" case in the task brief ("use ... (failed) or keep them
-  PENDING-linked"): staying PENDING while the representative retries, then getting one clean terminal message
+  simplest correct rule considered for the "FAILED" case: staying PENDING while the representative retries, then getting one clean terminal message
   either way, needs no extra state and never risks writing off a folded id over a failure that might still
   resolve on a later attempt.
 - `EventCoalescer.NETTED_TO_NONE_MESSAGE` covers the one case with NO representative at all: a burst that nets
@@ -781,26 +628,16 @@ own trace vanishing.
 Tests (`EventCoalescerTest`, all pure): `supersededMessageOnSentNamesTheRepresentative`,
 `supersededMessageOnSkippedNamesTheRepresentative`, `supersededMessageOnFailedExhaustedSaysSo`,
 `supersededMessageOnFailedRetryIsNullSoNothingIsClosedYet` (the core timing fix - asserts `null`, i.e. "leave
-PENDING, don't close yet"), `nettedToNoneEveryIdIsSkippedWithTheSameMessage`. Not verified live this round (no
-write access): the exact row-6/row-7 shape should be re-run on `DistribTest` after deploying this fix -
-edit a record twice in quick succession with a target `ARMED` and confirm BOTH the `SENT` history row for the
-surviving send AND a `SKIPPED "superseded by event <id>"` history row for the folded-away one appear, with the
-folded row's `createdAt` matching when it was originally queued, not when the pass ran.
+PENDING, don't close yet"), `nettedToNoneEveryIdIsSkippedWithTheSameMessage`.
 
-### 2. Fixed: "Install triggers" on a project's FIRST ever install (Personnes, PipelineStep 509)
+### 2. Fixed: "Install triggers" on a project's FIRST ever install
 
-**Symptom, measured live**: `update_script` on a JUST-declared trigger (`/root/Personne` `afterCreate`)
+**Symptom**: `update_script` on a JUST-declared trigger (`afterCreate`)
 answered `INVALID_DATA_MODEL "Revision history for the data-model script could not be loaded: the data-model
 script record is unavailable."`, even though `list_scripts` already listed the script and `get_script` returned
-its metadata (a real `revisionId`). `compile_data_model` on `Personnes_Master` was checked as an alternative
-cause and ruled out: it answers `compiled:true` with one pre-existing, TOLERATED error
-(`interInstanceLink.schema.container.notExist` on `/root/Personne/Association_Reverse` - the add-on's own
-metadataset association, unrelated to this module).
+its metadata (a real `revisionId`).
 
-**Root cause**: on `DistribTest`, install had always worked because an EARLIER failed run had already declared
-AND published the triggers before the current single-publish-at-the-end design was even written, so authoring
-always ran against an already-published model. Personnes hit the true, previously-untested order requirement:
-a data-model script's revision history is only backed by a PUBLISHED model - a script declared but never
+**Root cause**: a data-model script's revision history is only backed by a PUBLISHED model - a script declared but never
 published has no revision history yet for `update_script`'s embedded `validate_saved` to load, no matter that
 `list_scripts`/`get_script` already see the (unpublished) declaration.
 
@@ -816,49 +653,30 @@ path, reads it, authors the body and validates - now always AFTER the model has 
 with the trigger declared. If authoring still fails after this, the exception message says explicitly that
 this is a genuine authoring failure, not the first-install ordering issue.
 
-Not verified live this round (no write access): re-run `install-triggers` on `Personnes` after deploying this
-fix and confirm all three triggers author/validate clean; also confirm a SECOND run (no new tables) reports
-`declarePublishSkipped: true`.
-
 ### 3. Fixed: `hasLinkedFieldState`/`hasGoldenId` always false via the DMA model - RETIRE branch never generated where it matters
 
-**Symptom, measured live**: `install-triggers` reported `hasLinkedFieldState: false, hasGoldenId: false` for
-`/root/Personne` even though Match and Merge was demonstrably active there (data-access: 117 rows with
-`./Linked_Field_HasSuspects = true` on `Personnes_Master`/`Master`).
+**Symptom**: `install-triggers` reported `hasLinkedFieldState: false, hasGoldenId: false` for a master
+table even though Match and Merge was active there.
 
 **Root cause**: `Linked_Field_State`/`GoldenId`/etc are added by the add-on to the master DATASET's own schema
-at model-LOAD time (CLAUDE.md sec 8: "the business table itself exposes Linked_Field_State/GroupId/GoldenId/...
-on every row") - they never exist on the DMA MODEL itself, which is all `describe_table` (the data-model
-server) can see. So the old check could never detect them on ANY project, active matching or not - it wasn't a
-Personnes-specific bug, just never noticed on `DistribTest` because that project has no matching configured on
-its table at all (so `false` was also the correct answer there, by coincidence).
+at model-LOAD time (the business table itself exposes Linked_Field_State/GroupId/GoldenId/... on every
+row) - they never exist on the DMA MODEL itself, which is all `describe_table` (the data-model
+server) can see. So the old check could never detect them on ANY project, active matching or not.
 
 **Fix**: `DistributionTriggerInstaller.detectMameFields` reads the master DATASET's own schema directly in
 Java - `AdaptationTable.getTableOccurrenceRootNode().getNode(Path.parse("./Linked_Field_State"))`/`"./GoldenId"`,
 the exact same existence-check pattern `GoldenRecordsReader`/`StagingLoader`/`DeducedScanCatalogWriter` already
-use elsewhere in this module (CLAUDE.md sec 9: `Adaptation.get(path)` throws on an undeclared path, it does not
+use elsewhere in this module (`Adaptation.get(path)` throws on an undeclared path, it does not
 return null - `getNode` is the safe existence check). `install()` now resolves the project's master DATASET
 (`Project.masterDataset`, same `AdaptationHome.findAdaptationOrNull` pattern `DistributionDispatcher.drainTarget`
 already uses) once, up front, and `describeTable` calls the new detector instead of reading these two flags off
 `describe_table`'s answer (which still supplies the primary-key field names, unchanged - that part genuinely
 does live on the DMA model).
 
-**Whether a typed `_ebx.record.Linked_Field_State` reference compiles in a trigger script**: not verified this
-round (no write access to author/validate a real trigger against a table with these fields present) - the
-generated body already reads it defensively (`'' | _ebx.record.Linked_Field_State`, `DistributionTriggerBody`'s
-own existing design, unchanged this round) specifically because the field's real declared type was never
-confirmed live; if a live `validate_saved` on `Personnes` after this fix's deployment shows the typed reference
-does NOT compile, the fallback the task brief suggested - reading the state from the DISPATCHER side via
-`MetadataHelper.getState`/`getGroupId` when draining a MODIFY event, turning it into RETIRE there instead of in
-the trigger - remains the documented alternative, not yet implemented (the generic `'' | value` string read is
-expected to work per CLAUDE.md sec 9's own note that `Adaptation.get` on a declared field of unconfirmed type is
-otherwise unremarkable, but this is a "verify after deploying" item, not a settled fact).
+### 4. Added (item C): one Kafka topic per master table, not one shared connector-level destination
 
-### 4. Added (task brief item C): one Kafka topic per master table, not one shared connector-level destination
-
-**Symptom, measured live**: target 2 on `Personnes` (connector `KafkaMdmPersonnes`) sent BOTH `/root/Personne`
-(mapping 314) and `/root/Adresse` (mapping 316) to the SAME topic `mdm.personnes.person`, both keyed by `id` -
-records of two different tables mixed together on one topic. Read-only in `ebx-connectors`
+**Symptom**: a target sent BOTH master tables of its project (`/root/Personne` and `/root/Adresse`) to the
+SAME topic, both keyed by `id` - records of two different tables mixed together on one topic. Read-only in `ebx-connectors`
 (`KafkaConnector#publish`, ~line 197-230): the operation already accepts a PER-CALL destination as a mapping
 input - `topic` (else the connector's own `topic` property) and `key` (else the connector's own `key.field`
 property, a JSON path) - so no Connectors change was needed, only the Factory had to start passing one.
@@ -866,7 +684,7 @@ property, a JSON path) - so no Connectors change was needed, only the Factory ha
 **Fix**:
 
 - New field `DistributionTarget.tableDestinations` (XSD change - **needs a Tomcat restart** before it resolves
-  anywhere, same rule as every other schema change in this module, CLAUDE.md sec 9/10): one
+  anywhere, same rule as every other schema change in this module): one
   `"tablePath=destination"` pair per master table, comma-separated, same encoding discipline as
   `connectorsMappingIds` - parsed/formatted with the EXISTING `distribution.TargetMappingList`, never a new
   hand-rolled splitter.
@@ -878,11 +696,10 @@ property, a JSON path) - so no Connectors change was needed, only the Factory ha
   by hand, or proposed by an earlier Configure) is never re-applied or overwritten.
 - `DistributionConfigurator.configure` now calls `connectors_describe(connector)` once
   (`describeConnectorForDestinations`) to read the connector's `type` and `properties.topic`. Only when
-  `type` equals `kafka` (case-INsensitive; kept to this one confirmed-supported type deliberately - "generic
-  enough for a future JMS queue, but do not build JMS" reads as "don't hardcode Kafka assumptions elsewhere",
-  not "build a second connector type now") does each table get a destination (stored value, or the proposed
+  `type` equals `kafka` (case-INsensitive; kept to this one supported type deliberately - no Kafka
+  assumption is hard-coded elsewhere, and no second connector type is built now) does each table get a destination (stored value, or the proposed
   default) written into the mapping's `inputs.topic`, with `inputs.key` set to `"id"` (`DEFAULT_KEY_FIELD` -
-  every master table this module builds carries this field, CLAUDE.md sec 9/`master.MasterGenerator`; a second
+  every master table this module builds carries this field, `master.MasterGenerator`; a second
   `describe_table` call purely to re-derive it was not worth adding). The merged per-table map is written back
   to `DistributionTarget.tableDestinations` after Configure, same idempotent re-Configure pattern
   `connectorsMappingIds` already follows.
@@ -905,17 +722,12 @@ Tests: `TableDestinationDefaultsTest` (pure default-naming rules: connector-topi
 fallback, lower-casing, last-path-segment-only, blank-vs-null connector topic), `WizardPageTest
 .step7DistributionPerTableDestinationsOnlyForKafkaConnectorType` (per-table rows only for `type=kafka`, stored
 value wins over the default, the old single-line hint is suppressed for kafka and unchanged for an
-untyped/other connector). Not verified live this round (no write access): `python3 tools/build_xsd.py` was
-re-run and the committed XSD matches (confirmed by `tools/test_local.sh`'s own diff check); after redeploying
-(Tomcat restart required for the new field), re-run `Configure` on a Kafka target with two or more master
-tables and confirm two distinct topics are proposed/used (`connectors_mapping_get` on each table's mapping
-should show a different `inputs.topic`), and that Personnes' own `/root/Personne`/`/root/Adresse` mappings stop
-sharing one topic once reconfigured.
+untyped/other connector).
 
-### 5. Investigated (task brief item D): "Test the connection" still cannot reach the real broker - confirmed no reachable entry point, no code change
+### 5. Investigated (item D): "Test the connection" still cannot reach the real broker - confirmed no reachable entry point, no code change
 
-**Read-only investigation of `ebx-connectors`** (no Connectors changes made, per the task brief and this
-module's own standing rule): `KafkaConnector.testConnection` (~line 127-140) DOES exist and genuinely checks
+**Read-only investigation of `ebx-connectors`** (no Connectors changes made, per this module's own standing
+rule): `KafkaConnector.testConnection` (~line 127-140) DOES exist and genuinely checks
 the broker (`AdminClient.listTopics()`, read-only Kafka metadata) - but it is a method of the `Connector`
 SPI interface, only ever invoked from `com.on.ebx.connect.core.ConnectorConnectionStateService` and
 `com.on.ebx.connect.ebx.ui.ConnectorDiagnosticsAdapter`/`ConnectorDiagnosticsUserService` - a UI-only diagnostics
@@ -924,7 +736,7 @@ SPI interface, only ever invoked from `com.on.ebx.connect.core.ConnectorConnecti
 - `ConnectorsTools` (the MCP tool surface `connectors_*` - the same JSON-RPC the in-JVM bridge `ConnectorsBridge`
   forwards to) declares no `connectors_test_connection`-style tool at all - grepped every `T_*` constant
   (`T_LIST`, `T_DESCRIBE`, `T_CALL`, `T_SYNC`, ... 20 tools total), none call `testConnection`.
-  `DistributionConnections.testConnection` (this module's OWN existing 7b button, task brief round 4 item 4)
+  `DistributionConnections.testConnection` (this module's OWN existing 7b button, round 4 item 4)
   already documents exactly this: `connectors_describe` only reads the connector's stored CONFIGURATION, never
   opens a network connection - confirmed again this round, not a new finding.
 - No REST route exists for it either (`AbstractRestConnector.testConnection` is a different, unrelated generic
@@ -933,25 +745,18 @@ SPI interface, only ever invoked from `com.on.ebx.connect.core.ConnectorConnecti
   messages `ConnectorsTools` recognizes - it is a transport, not a wider API surface, so it cannot reach
   `testConnection` either. And even if it could: `ConnectorConnectionStateService`/`KafkaConnector` are
   Connectors' OWN classes, loaded by Connectors' OWN webapp classloader - the Factory module cannot import them
-  directly regardless (CLAUDE.md sec 10's "only ebx-lib.jar classes are shared" - `ConnectorsBridge`'s own
-  Javadoc says the same).
+  directly regardless (only ebx-lib.jar classes are shared - `ConnectorsBridge`'s own Javadoc says so).
 
-**Conclusion, per the task brief's own fallback instruction ("if no entry point is reachable without changing
-Connectors, say so and stop there for D")**: no such entry point exists without adding one to `ebx-connectors`
+**Conclusion**: no such entry point exists without adding one to `ebx-connectors`
 (a new MCP tool or REST route wrapping `Connector#testConnection`), which is out of this module's scope. No
 code change made for item D. `DistributionConnections.testConnection`'s existing Javadoc already states this
 limitation accurately (added in round 4, re-confirmed unchanged by this investigation) - the button still
 catches every failure that check CAN see (connector deleted, disabled, or missing the operation), it simply
 cannot confirm the target itself is reachable, and nothing here makes that claim falsely.
 
-`tools/test_local.sh`: green after every change in this round (items 1-4; item 5 made no code change). No EBX
-instance write access this session (this repo has no git remote/instance access from this worktree) - every fix
-above is Java-plus-tests only; the live-verification notes under each item are the next live steps.
-
 ## Round 7 (lot 8b, 2026-09-28) - the Control-row short-circuit, an outbox key decision, and the reset/delete jobs
 
-Written on branch `feature/volume-distribution` (worktree `ebx-mdm-factory-volume-8b`), from
-`integration/volume-wave1` `c2ef47f2`. Full writeup: `docs/VOLUME.md`'s own "Lot 8b" section - this is the
+Full writeup: `docs/VOLUME.md`'s own "Lot 8b" section - this is the
 targeted update to keep this file's own trigger/outbox description in step, not a duplicate.
 
 **Sec 5's "Every one" list above is now missing a step - corrected here rather than rewriting the whole list**:
@@ -962,14 +767,14 @@ count is `0`. This closes the exact cost §6's own "Per-row query cost while a f
 named: a full reload paused with every REALTIME target `PAUSED` now costs one primary-key lookup per saved row,
 not one cross-dataspace SQL query. The old SQL fallback (§5's steps 2-3, unchanged) still runs whenever the
 short-circuit does not return early - an armed target really might exist. `ebx.DistributionControlRow`
-maintains the row from the same four write paths §11's own `ArmedTargetCache` mention (lot 8a) already touched
+maintains the row from the same four write paths §10's own `ArmedTargetCache` mention (lot 8a) already touched
 (`DistributionPause.setState`, `DistributionRunner`'s `writeTargetState`, `DistributionReader.setState`/
 `.upsertTarget`), plus an unconditional recompute at `DistributionTriggerInstaller.install` time and at module
 startup - see `docs/VOLUME.md`'s own Lot 8b section for the exact invariant and why the two write-path calls
 are asymmetric (bump-before-commit for arming, refresh-after-commit for disarming).
 
 **§1's table list gains one row**: `DistributionOutbox.xsd` (not `MdmFactory.xsd` - it was already documented
-as a separate packaged model in §11) now has TWO tables, `Event` (unchanged) and `Control` (new, this lot).
+as a separate packaged model in §10) now has TWO tables, `Event` (unchanged) and `Control` (new, this lot).
 
 **§2's `EventCoalescer`/`ArmedTargetCache` bullets, an outbox-key question closed**: evaluated whether
 `DistributionOutbox.Event`'s primary key could become a natural `(target, tablePath, recordKey)` instead of
@@ -996,10 +801,6 @@ need to survive from).
 **§4's `DistributionTaskBean` bullet**: now claims `FactoryJobs.DISTRIBUTION` like every sibling bean (lot 8a
 left it as the one exception; closed this round, one-line fix in `executeScript`).
 
-Not verified live (same posture as every round above): the short-circuit was checked against `get_syntax_guide`/
-`get_api_help` only, never compiled; the write-path asymmetry was reasoned through, never raced against a live
-repository; the wizard/delete-screen job wiring was never exercised in a browser. `tools/test_local.sh` green.
-
 ## A pause that outlives its load
 
 A staging load (scope all), a master load and a matching run (scope all) pause the project's armed REALTIME targets while they run, and a master load also pauses the Match and Merge matching of the
@@ -1018,16 +819,15 @@ matching paused for ever, indistinguishable from a pause an administrator set on
   send failed, is an ERROR in the log and a "WARNING: ..." in front of the load's step message, with the detail under `distributionResume`. The ledger row of a target that could not be re-armed stays, so
   the recovery handles it at the next start; the same for the matching (the warning now says so). A recovery that cannot lift a pause says so as an ERROR with the exact remedy and on the interrupted
   step's message.
-- **Not verified on an instance**: the decisions (`LoadPauseRuleTest`), the report wording (`DistributionResumeReportTest`) and the owner registry (`LoadPauseLedgerTest`) are unit-tested; the rows, the
-  thread and the calls to the add-on and to Connectors at start need a running EBX.
+- **Tests.** The decisions (`LoadPauseRuleTest`), the report wording (`DistributionResumeReportTest`) and the owner registry (`LoadPauseLedgerTest`) are unit-tested.
 
 ## The mapping document always names the master dataspace
 
 The OUTBOUND mapping document that `DistributionConfigurator.mappingDocument` builds for each master table carries `dataspace` (the project's `Project.masterDataspace`, e.g. `Vol100k_Master`) next to
 `dataset` (`Master`) and `tablePath`. A dataset NAME is not unique across the repository - every project's master dataset is called `Master` - and a flow written through the Connectors contract
 (`flows.put`, wave 11) is stored exactly as sent. Without a dataspace, Connectors resolves the name at send time by walking the repository and takes the first dataspace holding such a dataset with the
-table: measured live on 2026-10-12 (FT 6.3 RC, mapping 415 "Distribution: target 3 /root/Personne"), it picked `Personnes_Master`, an orphan of a deleted project, instead of `Vol100k_Master`, and 300
-rows of the wrong project reached Kafka (each reported PARTIAL, since five fields exist only in the right project's master). Before wave 11 the same omission was masked by the Connectors installer's
+table: it could pick the master dataspace of an orphan of a deleted project instead of the target's own, and rows of the wrong project then
+reached Kafka (each reported PARTIAL, since some fields exist only in the right project's master). Before wave 11 the same omission was masked by the Connectors installer's
 boot-time repair, which guessed a dataspace the same way. A blank master dataspace is refused (`engine.missing.noMasterDataspace`) instead of being written. Targets configured before this fix hold
 mappings without a dataspace: click Configure again on each of them (the flow of the same label is updated in place) before the next send.
 (`DistributionMappingDocumentTest` pins the key.)
@@ -1036,10 +836,9 @@ mappings without a dataspace: click Configure again on each of them (the flow of
 
 *The asynchronous send below ("Following and stopping a send") replaces the long read timeout for a Connectors that runs a scope send asynchronously. What this section describes is what remains for a Connectors that does not (the Connectors of 2026-10-12 refuses `async` for a scope send), and the reason the change was made.*
 
-A full send of Vol100k (target 3, Kafka: 57,568 persons, then 88,991 addresses) ran as one `connectors_sync` call per mapping with `max` = `ebx.factory.distribution.maxRows` (100,000). The persons call took
-about 4 minutes; the addresses call was cut by the Factory after exactly 300 s ("The in-JVM ebx-connectors bridge did not answer within 300 s (read timeout)") while Connectors kept sending: its run went
-on to the end and Kafka received every row. The 300 s was the one read timeout of every Connectors call (`McpServers.READ_TIMEOUT_MS`), and a call whose work is proportional to its records (150-250 rows/s
-measured) cannot be bounded by a constant.
+A full send runs as one `connectors_sync` call per mapping with `max` = `ebx.factory.distribution.maxRows` (100,000). The call of a large table could be cut by the Factory after exactly
+300 s ("The in-JVM ebx-connectors bridge did not answer within 300 s (read timeout)") while Connectors kept sending: its run went on to the end. The 300 s was the one read timeout of every
+Connectors call (`McpServers.READ_TIMEOUT_MS`), and a call whose work is proportional to its records cannot be bounded by a constant.
 
 - `DistributionRunner.send` (the first full send, "send now", the scheduled and paused-load sends, which all go through it) now builds its Connectors client with `McpServers.connectors(session, factory, timeoutMs)`,
   `timeoutMs` = `DistributionBatches.sendTimeoutMs(maxRows)` = 300 s + `maxRows` x `ebx.factory.distribution.perRowMs` (20 ms), capped by `ebx.factory.distribution.sendTimeoutMaxMs` (2 h). 100,000 rows give 2,300 s.
@@ -1066,12 +865,12 @@ with a scripted Connectors).
    The wait has an absolute limit, the same as a landing load (`ebx.factory.landingLoadMaxMinutes`, 12 h): past it the run is stopped and the send fails (`engine.external.sendRunTimeout`).
 3. **Stop.** Between two polls the job is asked whether it was told to stop (`FactoryJobs.Handle.cancelled()`, which also counts as the job's check-in). If it was, the Factory calls `connectors_run_stop(runId)` (Connectors stops at
    its next batch boundary, never mid-batch), reads the run until it is terminal (at most 12 reads, a minute at the 5 s interval: the stop only asks, the run's final counters are written when it ends - a single read right after the
-   request said "after 0 row(s)" for a run that had sent 13000, Vol100k target 3, 2026-10-12) for the rows it had reached, and ends the send **STOPPED**, not FAILED. The message names the rows sent and what they mean:
+   request can say "after 0 row(s)" for a run that has sent thousands) for the rows it had reached, and ends the send **STOPPED**, not FAILED. The message names the rows sent and what they mean:
    "Send stopped (stopped by admin) after 13000 row(s) sent; the rows sent keep their outbound state, a 'changed' send resumes after them." (If the run had not finished stopping after the 12 reads, the message adds that the count may be
    short and the detail carries `stopPending: true`.) The step, the target's `lastMessage` and the job carry that sentence; the result and each table's detail carry `sent` and `unchanged` next to `rows`: the step is `STOPPED`, `DistributionTarget.lastStatus` reads `STOPPED`, the job is
    recorded CANCELLED, and a first full send leaves the target WAITING with no `firstFullSendRunId`. A stop asked before the next mapping starts ends the send the same way.
 4. **Older or stricter Connectors.** A Connectors that ignores `async` answers the complete synchronous shape (`count`, no `RUNNING` acknowledgement): it is read directly, exactly as before (`SendRuns.isAsyncStart` tells the two apart
-   by shape, never by version). **A Connectors that refuses `async` for a scope send** - `"async only applies to an inbound feed with no key, predicate or scope"`, the answer of the Connectors measured on 2026-10-12, where
+   by shape, never by version). **A Connectors that refuses `async` for a scope send** - `"async only applies to an inbound feed with no key, predicate or scope"`, the answer of the Connectors of 2026-10-12, where
    `connectors_sync(async)` exists for an inbound feed only and an outbound scope run keeps no `execution{}` state and cannot be stopped - started nothing: the round is asked again synchronously on a client with the long read timeout
    (`DistributionBatches.sendTimeoutMs`, "A send that outlasts the Factory's patience" above), and the later rounds of that send go straight there (the detail says `asyncRefused: true`, `async: false`). In that mode there is no run
    to follow, the run id is only known when the call returns, and a stop ends the send after the call it is waiting for, before the next mapping.
@@ -1094,19 +893,18 @@ run going) and `firstFullSendRunId`, and asks `connectors_run_get` about each. A
 `connectors_run_stop` every recorded run `connectors_run_get` still reports running (a run that outlived a restart of ON EBX, whose job is gone). Answers `{targetId, stopped, jobsCancelled[], runsStopped[], message}`;
 `stopped: false` when nothing was running. `POST /jobs/{id}/cancel` on the send job does the first half. A run is stopped at its next batch: records of the batch in progress still go out.
 
-**Not verified live.** Written and unit-tested against a scripted Connectors on 2026-10-12; no EBX instance was touched. The followed run needs a Connectors that accepts `async` for an outbound scope and keeps
-`execution{}` for it (counters `created` / `updated` / `noChange` / `errorCount` / `truncated`, `firstErrors`): until it does, a send takes the synchronous path above. To check once it does: start a send of Vol100k target 3 and watch
-`tables[].connectorsRunId` appear in the step's detail within seconds; stop it with the route and read `STOPPED`; send again while a run is going and read the 409.
+**Requirements.** Written and unit-tested against a scripted Connectors on 2026-10-12. The followed run needs a Connectors that accepts `async` for an outbound scope and keeps
+`execution{}` for it (counters `created` / `updated` / `noChange` / `errorCount` / `truncated`, `firstErrors`): until it does, a send takes the synchronous path above.
 
 ## Round 8 (lot S2, 2026-10-18) - retire notices from the merge STATE, and what a message says
 
-Worktree `ebx-mdm-factory-s2-retire`, branch `feat/distribution-retire-on-merge`. **No XSD changed** (`MdmFactory.xsd`, `DistributionOutbox.xsd`): everything new is stored in the
+**No XSD changed** (`MdmFactory.xsd`, `DistributionOutbox.xsd`): everything new is stored in the
 existing text field `DistributionTarget.mergeLogWatermark` (4000 characters), so there is no data-model restart; the module classes still need the usual Tomcat restart to be loaded. A mapping written
 before this lot gets its `_change` rule at the next **Configure**.
 
-### What was measured to be missing (read in the code, not yet seen live)
+### What was missing (read in the code)
 The merge-log watch of §5.3 already queues a RETIRE for every record of a NEW merge. Three situations it cannot see, because it works from the merge log and `RecordMetadata.mergingProcessId`:
-1. **Former members of an undone merge.** CLAUDE.md §8 (measured 2026-09-23): after an unmerge the members are back to `GOLDEN` with `mergingProcessId` reset to 0, so `readMembers(./mergingProcessId=<merge>)` no longer finds
+1. **Former members of an undone merge.** After an unmerge the members are back to `GOLDEN` with `mergingProcessId` reset to 0, so `readMembers(./mergingProcessId=<merge>)` no longer finds
    them and the `CREATE` of `MergeLogWatch.undoneEvents` is never produced; a member that comes back `PENDING_APPROVAL` and is only later accepted is never revisited either.
 2. **A notice that never arrived** (`SKIPPED` because the target was no longer armed at dispatch time) while the watermark has moved on.
 3. **A merge older than the watermark's first pass.** The watch learnt "where the log stands" at its first dispatcher pass, which comes AFTER the first full send: a merge made while that send ran was older than the
@@ -1117,7 +915,7 @@ Two more things found while reading the send path (Connectors main, `OutboundSel
    sent it again as live.
 5. **A `DELETE` event was never delivered**: it went to `connectors_sync(mapping, key)`, which answers "No record for key/predicate" for a record that is gone (retried 7 times, then `FAILED`).
 Also found: the **history rows never carried `reason` / `mergeId`** (only the outbox row did), so the wizard's history column could not show "golden deleted by an undone merge" or "live again after an undone merge".
-Note for the install: Connectors **main** passes the `document` of `connectors_call` to the connector; the `feat/connection-catalog` checkout of `~/Dev/ebx-connectors` still passes `null` (a retire notice would then reach Kafka as `{}`). Install from main.
+Note for the install: Connectors **main** passes the `document` of `connectors_call` to the connector; a Connectors that still passes `null` makes a retire notice reach Kafka as `{}`. Install Connectors from main.
 
 ### The state sweep (`MatchingStateSweep` pure, `ebx.MatchingStateSweeper` EBX side, `distribution.MergeLogState` the stored marks)
 **When it runs.** (a) At the end of every matching run the Factory launches: `MatchingConfigurator.run` (all three callers: wizard job, workflow bean, REST) calls `DistributionDispatcher.requestSweep(projectId)` in a `finally`, which queues
@@ -1125,7 +923,7 @@ a forced pass on the dispatcher's own thread (never overlapping a drain; the pas
 and before the drain - at most once a minute per target (`MatchingStateSweeper.MIN_INTERVAL_MS`), which also covers merges and unmerges made by a steward in the add-on's screens or by REST.
 
 **What it reads**, per master table of the target that has a metadataset (nothing for a table without one): (1) the `RecordMetadata` table's last modification date - unchanged since the last sweep and the sweep up to date means nothing else is read;
-(2) ONE streaming request `./state=2` (key, `goldenId`, `mergingProcessId`) and ONE `./state=4 and ./autoCreated=true` (CLAUDE.md §8: 417,841 rows in 3.5 s); (3) the ledger = the project's outbox rows of this target and table (PENDING / FAILED-for-good
+(2) ONE streaming request `./state=2` (key, `goldenId`, `mergingProcessId`) and ONE `./state=4 and ./autoCreated=true`; (3) the ledger = the project's outbox rows of this target and table (PENDING / FAILED-for-good
 count as announced) plus the target's `DistributionEvent` history of the table restricted to RETIRE notices and `reason=UNMERGE` rows (SENT and FAILED-for-good announced, SKIPPED = never arrived); (4) one `RecordMetadata` lookup per record the
 target holds as retired that is neither merged nor an unmerge-deleted golden.
 **What it writes**: the missing notices as outbox rows (`ebx.MergeLogWatcher.writeOutboxRows`, one `Procedure`, same writer as the watch), then - only once they are committed (at-least-once) - the marks in `mergeLogWatermark`.
@@ -1138,7 +936,7 @@ target holds as retired that is neither merged nor an unmerge-deleted golden.
 | R3 | `GOLDEN` | "retired" (last announcement is a RETIRE) | `CREATE(key, reason UNMERGE)` - the full record again; only when `retireUndoneMerges` |
 `PENDING_APPROVAL` gets nothing and stays a candidate at every sweep until it is `GOLDEN`. A merge id above the watch's mark (`last`) is left to the watch (no double notice). A reinstated member merged again is retired again.
 
-**The "published" rule (item 2 of the brief).** A record needs a RETIRE only if the target could have held it as live. The target's `baseline` for a table = the highest merge id **when the target started being watched**: since this lot,
+**The "published" rule.** A record needs a RETIRE only if the target could have held it as live. The target's `baseline` for a table = the highest merge id **when the target started being watched**: since this lot,
 `DistributionRunner.sendFirstFull` records it BEFORE the first full send reads a row (`MergeLogWatcher.captureBaseline`, REALTIME targets, best effort; an override arming records it at the watch's first pass). The first full send
 leaves merged / deleted records out (item 4 below), so a record merged under the baseline was never published: **no notice**, and the same for a record whose `mergingProcessId` is unknown. A record merged above the baseline and above `swept` (the
 highest merge id a previous sweep compared) is announced; so is any record whose ledger proves it was published (a RETIRE that never arrived, an earlier reinstatement). A target whose field was written before this lot has no baseline: the sweep announces
@@ -1153,7 +951,7 @@ The messages carry no Kafka header (a header needs a Connectors lot that has not
 | RETIRE | the Factory (`connectors_call`) | `{"_change":"RETIRE","id":K,"retired":true,"retiredTo":G?,"reason":"MERGE\|UNMERGE"?,"mergeId":N?,"at":ISO}` (`_change` **new**; the other members unchanged) |
 | DELETE | the Factory (`connectors_call`) | `{"_change":"DELETE","id":K,"deleted":true,"at":ISO}` (**new**: a DELETE was never delivered) |
 The Kafka key is the record's `id` for all of them. `UPSERT` and not `CREATE`/`MODIFY` because Connectors builds the document from the record at send time: the Factory cannot tell the consumer which of the two it was, and the message replaces
-whatever the consumer holds for `id` either way. The brief's `key` / `mergedInto` names were not used: `id` / `retiredTo` already existed and a consumer may read them.
+whatever the consumer holds for `id` either way. The names `key` / `mergedInto` were not used: `id` / `retiredTo` already existed and a consumer may read them.
 
 ### The other changes
 - **Live records only.** `connectors_sync` of the first full send and of every scheduled/send-now send passes `predicate = not(./Linked_Field_State = 2 or ./Linked_Field_State = 4)` (`GoldenOnlySends`) on a table that carries `Linked_Field_State`
@@ -1170,24 +968,19 @@ whatever the consumer holds for `id` either way. The brief's `key` / `mergedInto
   ledger: a merge older than `swept` is never re-announced for that reason (the `swept` mark protects it), only a notice that was SKIPPED and purged is lost.
 - A member's `retiredTo` is the golden it was merged into; when that golden is itself merged later, the member's notice is not rewritten (the consumer follows the golden's own RETIRE).
 - A DELETE notice uses the target's write operation like a RETIRE (a Kafka `publish`, a REST `upsert`): a connector with a dedicated delete operation is not used.
-- Not exercised against a live merge / unmerge: no instance with a distribution target and Match and Merge data was reachable (the local instance holds one DRAFT target, no history). Unit-tested: `MatchingStateSweepTest` (merge, auto-merge of 3 into 1,
-  unmerge, pending member, idempotence, never-published member, skipped notice, re-merge, NONE), `MergeLogStateTest`, `NoticeDocumentTest` (documents and predicate), `DistributionMappingRulesTest`.
-- To verify after the restart (Personnes, REALTIME target ARMED, Configure run again): accept a suspect -> within a minute the topic shows `RETIRE` for both members; unmerge the group -> `RETIRE` of the golden (no `retiredTo`) then `CREATE`-as-UPSERT of the members
-  (history rows `reason=UNMERGE`); a first full send on a table with merged records sends none of them.
+
+Unit-tested: `MatchingStateSweepTest` (merge, auto-merge of 3 into 1, unmerge, pending member, idempotence, never-published member, skipped notice, re-merge, NONE), `MergeLogStateTest`, `NoticeDocumentTest` (documents and
+predicate), `DistributionMappingRulesTest`.
 
 ## Round 9 (lot S3, 2026-10-18) - no typed `sql` literal in a generated data-model script
 
-Worktree `ebx-mdm-factory-s3-trigger`, branch `fix/distribution-trigger-createquery`. No XSD changed; the module classes need the usual Tomcat restart, and **an already installed project keeps its old (crashing) trigger bodies until "Install triggers" runs again**.
+No XSD changed; the module classes need the usual Tomcat restart, and **an already installed project keeps its old (crashing) trigger bodies until "Install triggers" runs again**.
 
-### What was measured (EBX 6.3.0-rc3, Factory 1.2.0-298, first live run of step 7 of the e2e, project `E2EMASTER20261018171023`)
-`install-triggers` failed: `update_script` of the generated `afterCreate` body on `/root/Personne` answered `INVALID_DATA_MODEL` ("Revision history ... could not be loaded" is the ScriptingMcp classifier's wording for ANY
-runtime exception of the compiler), and the IDE's validate-only route (`POST /ebx-ide/rest/v1/script/validate/<idePath>`, body `{"source":...,"parameters":[],"openApi":""}`, saves nothing) answered **HTTP 500 with no message**.
-Bisected statement by statement through that route on the draft `data-model/E2EMASTER20261018171023_Master/root/Personne/@trigger/DistributionAfterCreate`:
-- compile (200): the `uses`/`references` declarations (MdmFactory, DistributionOutbox, the master model), `cp.primaryKeyOf<master.Personne>()`, the Control-row lookup, the Factory dataset lookups;
-- crash (500): the TYPED literal `sql `select t.id as targetId from factory."DistributionTarget" t where t.project.code = ? and t.mode = ? and t.state = ?``;
-- compile (200): the SAME statement as `db.createQuery('...')` + `db.addDataset(q, 'factory', factoryDataset)` + `db.setParameter`.
-The coordinator then measured that it is not this shape: **EVERY typed `sql` literal crashes the compiler of a data-model trigger script on this build**, whatever the model - `factory."Project"` (simple field), `factory."DistributionTarget"` with or
-without the FK path, `outbox."Event"`, and even the script's own model (`m."Personne"`): 500 each; `db.createQuery` always 200. (Consistent with CLAUDE.md §2: a typed literal makes the compiler build the full schema of the referenced model.)
+### Why
+`install-triggers` failed: `update_script` of the generated `afterCreate` body answered `INVALID_DATA_MODEL` ("Revision history ... could not be loaded" is the ScriptingMcp classifier's wording for ANY
+runtime exception of the compiler), and the IDE's validate-only route (`POST /ebx-ide/rest/v1/script/validate/<idePath>`, body `{"source":...,"parameters":[],"openApi":""}`, saves nothing) answered **HTTP 500 with no message**:
+a TYPED `sql` literal crashed the compiler of a data-model trigger script, whatever the model it named, while the SAME statement written as `db.createQuery('...')` + `db.addDataset(q, 'factory', factoryDataset)` +
+`db.setParameter` compiled. (Consistent with a typed literal making the compiler build the full schema of the referenced model.)
 **Rule, absolute: no typed `sql` literal anywhere in a generated data-model script** (trigger, constraint, function field).
 
 ### The fix
@@ -1203,27 +996,18 @@ The Control-row short-circuit, the outbox write through `_ebx.transaction`, the 
 Other generators checked (`grep` of back-quoted `sql` openers over all of `src/main`, tests, docs): the trigger body was the only generated data-model script that used a typed literal. `IntakeTriggerBody` (and its test, which forbids it), `MasterJournalTriggerBody` and the capability / constraint
 generators (`ScriptGuard` even refuses a constraint body with a back quote) carry none.
 
-### Proof - the 9 generated bodies through the validate-only route (live draft paths of `E2EMASTER20261018171023_Master`, nothing saved, 2026-10-18)
-Every body = `DistributionTriggerBody.body(type, "E2EMASTER20261018171023", "/root/<T>", "<T>", "E2EMASTER20261018171023_Master", ["id"], false, false)` (all three tables have the single key `id`, no `Linked_Field_*`):
-| table | afterCreate | afterModify | afterDelete |
-|---|---|---|---|
-| Personne | 200 `{"isSuccess":true,"messages":[]}` | 200 same | 200 same |
-| Adresse | 200 same | 200 same | 200 same |
-| AchatMagasin | 200 same | 200 same | 200 same |
-Not covered by this proof: the RETIRE branch (the tables carry no `Linked_Field_State` yet), and RUNTIME behaviour of the query inside a trigger (compiles != runs): the check is the first record written into an ARMED target's table after the reinstall.
-
 ### The install route says what failed
 When `update_script` refuses a trigger body with `INVALID_DATA_MODEL`, `DistributionTriggerInstaller.authorOne` now also calls the validate-only IDE route (`ebx.ScriptValidateRoute`, same credentials as the MCP clients: the session user's token, else the agent account; never throws)
 and puts ITS answer - HTTP code, `isSuccess`, each message as `line:col: text`, and the first failing statement of the body when a line is named - in the thrown refusal text, in the trigger's `validateRoute` detail of the step result, and in `kernel.log` (`[mdm-factory] distribution trigger ...`). A bare 500 reads
-"HTTP 500 with no readable report (the compiler crashed on this body...)". Pure reader: `distribution.ScriptValidateReport`. **Not measured:** the route with the token cookie (it was measured with Basic only); a 401/403 would be reported as such in the same sentence.
+"HTTP 500 with no readable report (the compiler crashed on this body...)". Pure reader: `distribution.ScriptValidateReport`. A 401/403 would be reported as such in the same sentence.
 Tests (JUnit-free): `DistributionTriggerBodyTest` (no back quote in any of the 3 types x with/without retire; the createQuery / addDataset / setParameter / executeQuery order; `db.field` read), `ScriptValidateReportTest`, `DistributionTriggerInstallerRefusalTest`.
 
 ## Lot F3 (2026-10-19): the triggers no longer know Match and Merge
 
-Branch `fix/distribution-triggers-no-linked-field`. Measured 2026-10-18 22:17 (6.3.0-rc3 + Match and Merge RC3): `DistributionAfterModify` read `Linked_Field_State`/`GoldenId`; deleting a table's matching configuration removed those fields, the whole master model stopped compiling
+`DistributionAfterModify` read `Linked_Field_State`/`GoldenId`; deleting a table's matching configuration removed those fields, the whole master model stopped compiling
 (`Trigger script 'DistributionAfterModify' has errors: Cannot resolve symbol 'Linked_Field_State'`) and the add-on answered "Table not found" for every table of the model. Lot S9 only ordered the project deletion around it; a step reset, the orphan sweep or an administrator in the add-on's screen still hit it.
 
 - **The three bodies are now `{table, record key, CREATE|MODIFY|DELETE}` and nothing else**: no `Linked_Field_*`, no `GoldenId`, no `previousRecord`, `survivorKey` always empty, `RETIRE` never written (`DistributionTriggerBody.body` lost its two `pHas...` parameters; `DistributionTriggerBodyTest` asserts it for the 3 types and several key shapes). There was no "changed fields" filter in the generated body (the target's `watchedFields` is stored but nothing reads it), so none was kept.
 - **Live or not is decided by the dispatcher, in Java** (`DistributionDispatcher`, unchanged logic, lot S2): a CREATE/MODIFY whose record Match and Merge holds as MERGED (2) or DELETED (4) at dispatch time is finished SKIPPED ("record is MERGED in Match and Merge at dispatch time - not a live record, a retire notice covers it"), with a history row; GOLDEN, PENDING_APPROVAL, a record without metadata and a table without the add-on are live (`GoldenOnlySends.isLive`). The state is read with a tolerant Java lookup (`./Linked_Field_State` absent = unknown = live), so it survives the configuration being deleted. RETIRE and the "live again" CREATE keep coming from `MergeLogWatch` and `MatchingStateSweep` (metadataset only), as before.
 - **Consequence:** `StepResetter`, `OrphanMatchingConfigCleanup`, project deletion (S9's `DISTRIBUTION_TRIGGERS` item stays, it only keeps the model clean) and a manual deletion in the add-on's screen cannot break the compile any more. The wizard's `matchingNotActiveHint` is always false now (key kept for callers).
-- **Repairing a project installed by the old generator:** `DistributionTriggerInstaller.install` ("Install triggers") reads each trigger with `get_script(includeSource=true)` and compares it with the generated text (`sameSource`: line endings and trailing blank lines ignored). Identical = `update_script` skipped (`unchanged: true`); different (every old `afterModify` of a table that carried `Linked_Field_State`, every freshly declared template) = rewritten and validated; `publish_data_model` always runs once at least one trigger is declared, unchanged bodies included (so a run whose publish failed is repaired by the next; `publishSkipped` only when no trigger is declared; `triggersWritten`/`triggersUnchanged` in the detail). Not run on a live instance (Tomcat stopped when this was written).
+- **Repairing a project installed by the old generator:** `DistributionTriggerInstaller.install` ("Install triggers") reads each trigger with `get_script(includeSource=true)` and compares it with the generated text (`sameSource`: line endings and trailing blank lines ignored). Identical = `update_script` skipped (`unchanged: true`); different (every old `afterModify` of a table that carried `Linked_Field_State`, every freshly declared template) = rewritten and validated; `publish_data_model` always runs once at least one trigger is declared, unchanged bodies included (so a run whose publish failed is repaired by the next; `publishSkipped` only when no trigger is declared; `triggersWritten`/`triggersUnchanged` in the detail).

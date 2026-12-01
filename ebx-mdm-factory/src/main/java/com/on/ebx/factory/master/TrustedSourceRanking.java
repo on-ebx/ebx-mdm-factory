@@ -85,7 +85,7 @@ public final class TrustedSourceRanking
 	/**
 	 * {@code set_trusted_sources}'s own {@code trustedSources} argument object: {@code {"sourceField":
 	 * pSourceFieldPath, "tableTrustedSourceList": [code, ...]}} - index 0 = most trusted. <b>{@code sources} is
-	 * deliberately NOT sent</b> (coordinator hotfix, 2026-09-22 17:40, after a live {@code get_matching_config}
+	 * deliberately NOT sent</b> (hotfix, 2026-09-22 17:40, after a live {@code get_matching_config}
 	 * on {@code /root/Company}): that member is the INSTANCE-WIDE source catalogue, not the table's - the live
 	 * answer listed the PointOfSale project's {@code ERP_AMER}, {@code ERP_APAC}, {@code ERP_EU}, {@code GROUP_ERP},
 	 * {@code MDM}, {@code POS_ENRICH} plus the built-in {@code Data Steward decision} - and the tool's own contract
@@ -150,8 +150,7 @@ public final class TrustedSourceRanking
 	 * trustedSourceList}, ...]}). Omitted entirely when {@code pFieldTrustedSources} is null/empty, so a project
 	 * with no field-level override sends exactly the same payload as before this lot.
 	 * <p>
-	 * <b>"A supplied fieldTrustedSources list deletes any override not present" (task brief's own contract,
-	 * `docs/MATCHING.md` &sect;15) - the caller must always pass the FULL desired list, never a delta.</b> This
+	 * <b>"A supplied fieldTrustedSources list deletes any override not present" (`docs/MATCHING.md` &sect;15) - the caller must always pass the FULL desired list, never a delta.</b> This
 	 * method has no memory of a previous call to violate that with; the caller ({@code
 	 * ebx.MatchingConfigurator#configureOne}/{@code #applySurvivorship}) is the one place this matters, since it is
 	 * the one place that could otherwise be tempted to pass only what changed.

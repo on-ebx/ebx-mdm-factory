@@ -5,7 +5,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * Coordinator finding, 2026-09-21 (review of this lot's own task A fix): an attribute can be {@code ACCEPTED}
+ * Finding, 2026-09-21 (review of this lot's own task A fix): an attribute can be {@code ACCEPTED}
  * (or even feed a {@code MappingStep}/{@code QualityRule} already reviewed) WITHOUT its field actually
  * existing yet on the published staging table - {@code staging/generate} lowers an accepted attribute into a
  * real field, and nothing forces a person to re-run it before running {@code staging/load} again. Both the
@@ -14,8 +14,7 @@ import java.util.Set;
  * ACCEPTED} passes that check exactly like {@code APPLIED}, with no check that the field was ever actually
  * built) and this lot's own {@link NullFillRule} seeding hit the same hazard: {@code ValueContextForUpdate
  * .setValue} on a path the table's schema does not define throws (the same family of failure {@code
- * Adaptation.get} has on an undefined path, `CLAUDE.md` sec 9, "Never build or split a composite primary key
- * as a string" bullet's neighbour - "Adaptation.get(path) throws... no child named 'x' is defined") - so a
+ * Adaptation.get} has on an undefined path - "Adaptation.get(path) throws... no child named 'x' is defined") - so a
  * single such field would fail the WHOLE batch (and, after {@code BatchRetry} isolates it, that one row) on
  * every load, forever, until someone thinks to re-run {@code staging/generate}.
  * <p>

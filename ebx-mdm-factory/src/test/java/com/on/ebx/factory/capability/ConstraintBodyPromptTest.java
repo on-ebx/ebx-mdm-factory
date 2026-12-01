@@ -50,7 +50,7 @@ public final class ConstraintBodyPromptTest
 		ConstraintBodyPromptTest.check("return; leaves a procedure", prompt.contains("'return;' leaves a procedure"));
 	}
 
-	/** Item 3: the four proven header lines, exactly as the coordinator gave them, copy-pasteable. */
+	/** Item 3: the four proven header lines, verbatim, copy-pasteable. */
 	private static void statesTheProvenHeaderLinesVerbatim()
 	{
 		final String prompt = ConstraintBodyPrompt.systemPrompt(null);
@@ -61,7 +61,7 @@ public final class ConstraintBodyPromptTest
 		ConstraintBodyPromptTest.check("never bare 'uses core.message;' - the real captured defect", prompt.contains("never bare 'uses core.message;'"));
 	}
 
-	/** Item 4: both proven example bodies, given verbatim in the coordinator's own message. */
+	/** Item 4: both proven example bodies, given verbatim. */
 	private static void includesBothProvenExampleBodies()
 	{
 		final String prompt = ConstraintBodyPrompt.systemPrompt(null);

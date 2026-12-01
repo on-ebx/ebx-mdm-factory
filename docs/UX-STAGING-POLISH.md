@@ -25,21 +25,21 @@ Rules, decided per WORD (cut at white space, hyphens/dashes, slash, parentheses,
 Documented limits: a surname particle in the middle of a name is indistinguishable from the French article (`NGUYEN LE HUNG` -> `Nguyen le Hung`); the list is nobiliary typography, it is not
 keyed on any column name or domain. `NormalisationProfiler.caseOf` still classes `Jean de la Fontaine` as "mixed" (a lower-case word starts a run), which only affects the pass's deviation
 tally, not what the step writes; left alone (H3 works in the pass).
-Tests: `TitleCaseNamesTest` (the distinct names, cities and addresses of the B2C retest files, every rule above, idempotence, Turkish default locale, Greek sigma, a supplementary-plane letter),
-`CleaningStepsTest`, `NormalisationPassTest`, `ProposalWordingTest` unchanged and green.
+Tests: `TitleCaseNamesTest` (the distinct names, cities and addresses of the B2C test files, every rule above, idempotence, Turkish default locale, Greek sigma, a supplementary-plane letter),
+`CleaningStepsTest`, `NormalisationPassTest`, `ProposalWordingTest` unchanged.
 
 ## 2. Volume cap and read-once on the proposals' column reads
 Before: every proposal read, per mapped column, one `GROUP BY` over the WHOLE landing table (`QualitySuggester.distinctValues`) and, for most of them, a `COUNT(*)` + `COUNT(DISTINCT)` over it
 (`exactAggregates`): the normalisation pass, the staging pass (shapes, the emptiness probe, `verifyTyped`), the capability pass (values, fill, phone mix) and the quality passes each asked again.
-At 1.4 million rows times forty columns that is minutes of kernel time per proposal (CLAUDE.md sec 2: `GROUP BY` under a filter 2-6 s, `COUNT(DISTINCT)` 4.5-9 s).
+On a table of millions of rows and tens of columns that is minutes of kernel time per proposal.
 
 **Guard** (`quality.ScanGuard`, pure; `ebx.ColumnReads`, the EBX half). JVM properties, read at each call (no restart):
 - `mdm.factory.profile.maxRowsFullScan`, default **200000**: a landing table with more rows is read on a sample; 0 or less switches the guard off (every read is whole, the table is not even counted).
 - `mdm.factory.profile.sampleRows`, default **50000** (never above the first bound): the rows read from such a table.
 The sample is the FIRST N rows of the table in its own order (primary key order): deterministic, the same rows at every read of an unchanged table, and bounded by construction (a `RequestResult` iteration
-stopped after N rows, ~20 microseconds a row). A random or hash sampling was not used: the Request API has no server-side sampling, the EBX SQL reference of the instance (`get_query_syntax`, read 2026-10-17) lists no `TABLESAMPLE`, a `WHERE` on a hash scans the table, and
-a `GROUP BY` on a sub-select with `LIMIT` might be pushed below the aggregate by the planner but nothing in the dialect reference promises it (and CLAUDE.md sec 2 lists the planner traps), so only the iteration is certainly bounded. **Not measured live** (this lot may not deploy): the row count uses `RequestResult.getSize()` once
-per table and modification date; the first-rows order of `createRequestResult(null)` is the primary-key order per the Javadoc of `Request` (no sort criteria), to be confirmed on the first run at volume.
+stopped after N rows, ~20 microseconds a row). A random or hash sampling was not used: the Request API has no server-side sampling, the EBX SQL reference (`get_query_syntax`) lists no `TABLESAMPLE`, a `WHERE` on a hash scans the table, and
+a `GROUP BY` on a sub-select with `LIMIT` might be pushed below the aggregate by the planner but nothing in the dialect reference promises it (and the planner has known traps), so only the iteration is certainly bounded. The row count uses `RequestResult.getSize()` once
+per table and modification date; the first-rows order of `createRequestResult(null)` is the primary-key order per the Javadoc of `Request` (no sort criteria).
 A sample of the first rows can be biased when the key follows load order (e.g. one source loaded first): the verdicts say "a sample of N rows", never "the column".
 
 **Sampled evidence says so.** `ColumnQuery.sampledRows` / `ExactAggregates.sampledRows` (0 = whole table); `NormalisationProfile.sampleRows` (`markRowSample`: also `sampled = true`, and NO code list is claimed

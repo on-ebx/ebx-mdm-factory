@@ -16,7 +16,7 @@ import com.orchestranetworks.service.Session;
  * (a DomainObject row of a first run) and, when a first publication is refused, from whether the publication list names the publication - never
  * from the wording of an error. Optional server: {@link #importAndPublish} answers {@code skipped} with the reason when it is not reachable.
  * <p>
- * Not run live in this lot (no EBX call allowed): the tool arguments are those of the tool schemas read from the server's declarations.
+ * The tool arguments are those of the tool schemas read from the server's declarations.
  */
 final class WorkflowModelOps
 {

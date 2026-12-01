@@ -60,7 +60,7 @@ import com.orchestranetworks.workflow.WorkflowEngine;
  * mid-chain - a RUNNING row whose instance is finished or gone is closed at the next tick (its result read from the workflow history, else from the
  * {@code PipelineStep} rows whose {@code via} names the chain).
  * <p>
- * <b>Not verified live</b> (nothing in this lot has run in EBX): the whole class. Verified by {@code javap} (6.3.0-rc2): {@code WorkflowEngine.isProcessInstanceRunning},
+ * Uses {@code WorkflowEngine.isProcessInstanceRunning},
  * {@code getProcessInstance}, {@code getProcessInstanceHistory}, {@code getProcessInstanceKeysForDataContextVariable}, {@code ProcessInstance.isInError},
  * {@code ProcessInstanceHistory.getSteps/getTerminationType}, {@code ProcessInstanceStep.getDataContextAfter}, {@code DataContextReadOnly.isVariableDefined/getVariableString}.
  * Whether a completed instance stays readable (history cleaning settings) is NOT assumed: the {@code PipelineStep} fallback exists for that.

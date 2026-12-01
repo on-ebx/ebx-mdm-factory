@@ -72,8 +72,8 @@ public final class NormalisationPassTest
 	}
 
 	/**
-	 * Lot E (2026-10-17, coordinator addition (c)): capitals never win over a source that writes the field in title case, whatever the row counts -
-	 * turning "Paris" into "PARIS" destroys what the source knew (live: ECOM lastName "Andr\u00e9" became "ANDR\u00c9" because the ticket source had more rows).
+	 * Lot E (2026-10-17, addition (c)): capitals never win over a source that writes the field in title case, whatever the row counts -
+	 * turning "Paris" into "PARIS" destroys what the source knew (ECOM lastName "Andr\u00e9" became "ANDR\u00c9" because the ticket source had more rows).
 	 * With no title / mixed case anywhere, the majority between capitals and lower case still decides: nothing is destroyed by aligning those.
 	 */
 	private static void capitalsWinWhenTheyAreTheMajority()
@@ -254,7 +254,7 @@ public final class NormalisationPassTest
 
 	private static void theWholeB2cFiles() throws Exception
 	{
-		final File dir = new File(System.getProperty("mdmf.b2cDir", "test-landing-b2c-2026-10-17/fichiers"));
+		final File dir = new File(System.getProperty("mdmf.b2cDir", ""));
 		final File loyalty = new File(dir, "Fidelite_Membres.csv");
 		final File tickets = new File(dir, "Magasins_Ventes.csv");
 		if (!loyalty.isFile() || !tickets.isFile())
@@ -278,7 +278,7 @@ public final class NormalisationPassTest
 		check("real: web last names (title case) get none", result.stepsOf("w-last").isEmpty());
 		check("real: tickets last names (capitals) get TITLE_CASE", result.stepsOf("t-last").size() == 1 && CleaningSteps.TITLE_CASE.equals(result.stepsOf("t-last").get(0).kind));
 		check("real: loyalty last names get none", result.stepsOf("l-last").isEmpty());
-		// the ticket source has the most rows in the live project: the title case of the two others is still what is kept
+		// the ticket source has the most rows in the project: the title case of the two others is still what is kept
 		final List<Detectors.ValueCount> manyTickets = new ArrayList<Detectors.ValueCount>();
 		for (final Detectors.ValueCount value : NormalisationProfilerTest.column(sales, "NOM"))
 		{
@@ -321,7 +321,7 @@ public final class NormalisationPassTest
 	}
 
 	/**
-	 * Lot G2 (2026-10-17), measured live: a TITLE_CASE was written on a mapping whose pipeline is constant(HOME) - the landing column it nominally reads holds
+	 * Lot G2 (2026-10-17): a TITLE_CASE was written on a mapping whose pipeline is constant(HOME) - the landing column it nominally reads holds
 	 * identifiers in capitals, which the staging never sees. A pipeline that does not read its column is neither profiled nor cleaned, and does not take part in
 	 * the case alignment across sources.
 	 */

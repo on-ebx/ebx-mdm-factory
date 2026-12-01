@@ -1,7 +1,7 @@
 # EBX refusal classes lot H4 (2026-10-17): the REAL texts every classifier pattern was built from, business values replaced by neutral ones (V1, K1, ...).
 # One block per sample, introduced by "@@ <name>". Keys: "source" (where the text was read), "subject" (what EBX prints before it, optional), "text" (the message itself).
 # Two kinds of source, said plainly:
-#   live    = copied from a log of the 6.3.0-rc3 instance (validation.log: the report item of a record; kernel.log: a failed Procedure)
+#   live    = copied from a log of an instance (validation.log: the report item of a record; kernel.log: a failed Procedure)
 #   bundle  = the message bundle of ebx-lib.jar (com/orchestranetworks/i18n/*.mxml), the text EBX prints for that class; the wording of a limit or bound is the bundle's
 # The shape a Procedure's failure takes around these texts (the user printer: "<subject> : <message>", or "Unexpected error... > Caused by: <message>") is read from the
 # bytecode of com.onwbp.adaptation.UowUserPrinter and, for the wrapper, from the live stored reject of 2026-10-17 (see the date conversion sample).

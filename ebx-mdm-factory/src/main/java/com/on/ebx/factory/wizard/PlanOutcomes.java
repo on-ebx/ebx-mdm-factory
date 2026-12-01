@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * UX lot U2 (2026-10-13): what a landing plan that wrote nothing has to say. Measured live the same day: the plan of a
+ * UX lot U2 (2026-10-13): what a landing plan that wrote nothing has to say. Example: the plan of a
  * catalog source whose only asset came from OpenLineage (no scanned column) answered "0 table(s) planned" in green,
  * 0 s, while the planner's own report ({@code LandingPlanner}, {@code tables[].outcome}) held the reason line by line.
  * This pure class turns those outcomes into (1) the English text of the job's result - which starts with {@link #NOTHING_TO_DO}
@@ -136,7 +136,7 @@ public final class PlanOutcomes
 			}
 			else
 			{
-				// F3-105, closed: the v1.3.0 warning stays, without the promise of a review screen that never existed
+				// the v1.3.0 warning stays, without the promise of a review screen that never existed
 				text.append(' ').append(drifted).append(drifted == 1 ? " table changed in the source since it was planned: prepare its landing again, or clean up from the Landing step, to take the change into account." : " tables changed in the source since they were planned: prepare their landing again, or clean up from the Landing step, to take the change into account.");
 			}
 		}

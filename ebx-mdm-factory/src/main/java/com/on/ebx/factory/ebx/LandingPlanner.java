@@ -80,8 +80,7 @@ public final class LandingPlanner
 
 	/**
 	 * UX lot U2 (2026-10-13): {@code pSelectNew = false} writes each table this plan ADDS unticked ({@code LandingTable.selected = false}), so
-	 * step 2 shows what the source holds and the person keeps what they want (measured the same day: 17 Salesforce tables all ticked, 15 to
-	 * untick one by one). A table planned earlier is never touched, ticked or not. Every other caller (REST, accelerators, the step-3 Plan
+	 * step 2 shows what the source holds and the person keeps what they want (otherwise every table is ticked and must be unticked one by one). A table planned earlier is never touched, ticked or not. Every other caller (REST, accelerators, the step-3 Plan
 	 * button) keeps {@link #plan(Session, Adaptation, String)}'s ticked default.
 	 */
 	public static ObjectNode plan(final Session pSession, final Adaptation pFactory, final String pProjectSourceId, final boolean pSelectNew) throws OperationException

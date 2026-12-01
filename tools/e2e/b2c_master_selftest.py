@@ -193,7 +193,7 @@ MASTER_DEFECTS = [
     # lot M4 (2026-10-18): a member of the business object without a default matching policy or a merge policy makes the add-on refuse the run
     ("mm_nomemberpolicy", "plain", "every member table of the business object holds a default matching policy and a merge policy"),
     ("mm_nomemberpolicy", "simulate-first", "every member table of the business object holds a default matching policy and a merge policy"),
-    # lot M8 (2026-10-18 02:57): a member's merge policy in another mode than the main table's makes the add-on refuse the run ("Ensure the merge policies use the same 'Mode'")
+    # lot M8 (2026-10-18): a member's merge policy in another mode than the main table's makes the add-on refuse the run ("Ensure the merge policies use the same 'Mode'")
     ("mm_membermode", "plain", "every member merge policy carries the mode of the main table's merge policy"),
     ("mm_membermode", "simulate-first", "every member merge policy carries the mode of the main table's merge policy"),
 ]
@@ -691,7 +691,7 @@ def test_distribution_flows(check, selftest):
     code, text, sc, factory = master_run(selftest, ("mm_suspectonly", "ds_acceptnoB"), {"distribute": True})
     check("merge test: a dataspace the add-on wants without its B prefix is retried once and merges", code == 0 and any("merge two suspects: the new golden record is sent" in n for n in [c["name"] for c in sc.rep.checks if c["status"] == "PASS"]), "\n".join(failed(sc)) + text[-1500:])
     code, text, sc, factory = master_run(selftest, ("mm_suspectonly", "ds_acceptrefused"), {"distribute": True})
-    check("merge test: a refusal of the add-on is INFO + SKIP (the request shape was never seen live), exit 0", code == 0 and any("acceptSuspects refused" in c["name"] for c in sc.rep.checks)
+    check("merge test: a refusal of the add-on is INFO + SKIP, exit 0", code == 0 and any("acceptSuspects refused" in c["name"] for c in sc.rep.checks)
           and any(c["status"] == "SKIP" and "refused POST manageGroup/acceptSuspects" in c["detail"] for c in sc.rep.checks), text[-1500:])
     check("merge test refused: the unmerge test has no golden to unmerge, a SKIP that says so, exit 0", any(c["status"] == "SKIP" and c["name"].startswith("unmerge a golden record") and "nothing to unmerge" in c["detail"] for c in sc.rep.checks), text[-1500:])
     # --- lot S4: the retire path (unmerge), the live-only guard, the member table, an older build

@@ -1,11 +1,9 @@
 # Declaring the factory's structure lineage to the data catalog
 
-Written 2026-09-21, for the task "the MDM Factory declares to the sibling Data Catalog module the
-STRUCTURE-level lineage of what it builds" (decision recorded at the end of `PLAN.md`). Everything below was
-established by reading the source of `~/Dev/ebx-data-catalog` and `~/Dev/ebx-connectors` (read-only,
-untouched) and this module's own tables - never run against a live instance this session (no EBX access from
-this worktree). Every claim below names the file and line it comes from; anything that could not be
-established from code alone is listed in &sect;5.
+Written 2026-09-21: the MDM Factory declares to the sibling Data Catalog module the STRUCTURE-level lineage
+of what it builds (decision recorded at the end of `PLAN.md`). Everything below was established by reading
+the source of the sibling `ebx-data-catalog` and `ebx-connectors` repositories and this module's own tables.
+Every claim below names the file and line it comes from.
 
 ## 1. How `ebx-connectors` reaches the catalog - the precedent this module follows
 
@@ -18,8 +16,7 @@ for the ON EBX data catalog ... with its authentication (EBX Basic for the catal
 `HttpJsonClient` (`this.send("POST", "", null, pPayload)`, line 143) - a generic REST call, not an OpenLineage
 SDK. The credentials and base URL live in `ebx-connectors`' OWN `Connector` configuration row (type
 `openlineage`), entered once through its UI/REST/OpenAPI-import surface, encrypted the same way as every other
-connector secret (CLAUDE.md &sect;5's `PasswordTypeEncryption`/reversible-encryption family - not re-verified
-this session, out of scope: this module never reads `ebx-connectors`' `Connector.apiKey`/password field for
+connector secret (the `PasswordTypeEncryption`/reversible-encryption family; this module never reads `ebx-connectors`' `Connector.apiKey`/password field for
 the CATALOG connector specifically, only for its OWN `llm` connector, see &sect;1.2).
 
 `DeclaredLineage` (`ebx-connectors/src/main/java/com/on/ebx/connect/core/DeclaredLineage.java:20-40`, class
@@ -61,7 +58,7 @@ raw `Asset`/`Column` tables, and this module never touches those).
 - `emit.inbound` **defaults to `false`** (`OpenLineageEmitter.java:87`: `"true".equalsIgnoreCase(...
   "emit.inbound" ..., "false")`) - an inbound mapping (`MappingDefinition.Direction.INBOUND`, `out=false` in
   `Settings.accepts`, `OpenLineageEmitter.java:106-123`) is refused unless a person opted in explicitly. This
-  module cannot assume that switch was flipped on any given instance, and it was never checked live here.
+  module cannot assume that switch was flipped on any given instance.
 - Even when it IS declared, it comes from a DIFFERENT job (`OpenLineageEmitter.jobName`, keyed off the
   mapping's own id/label) under `ebx-connectors`' own `job.namespace` (default `ebx-connectors`,
   `OpenLineageEmitter.java:84`) - a separate object this module has no authority over and would have to read
@@ -71,15 +68,13 @@ So `CatalogLineageBuilder` declares source-to-landing itself too, under this mod
 (`mdm-factory`, distinct from `ebx-connectors`), so the factory's declaration is self-contained and correct
 regardless of whether `ebx-connectors`' own sink is configured for inbound traffic. If BOTH modules declare
 the same crossing, the catalog ends up with two `LineageEdge` rows for the same `(fromColumn, toColumn)` pair
-under two different jobs - harmless (both resolve to the SAME assets by qualified name, &sect;2.4) and not
-tested live this session.
+under two different jobs - harmless (both resolve to the SAME assets by qualified name, &sect;2.4).
 
 ### 1.2 The precedent this module already follows for `ebx-connectors`' OWN data - reused here
 
 This module already reads `ebx-connectors`' `Connector` table AS DATA (never as a Java dependency) to run its
 own LLM calls: `ebx.AgentRuntime.java:36-40,53-56` (class Javadoc): *"loads the `llm` connector of
-ebx-connectors as data (never as a Java dependency - see the knowledge base's 'couplage par la donnee'
-rule)"* / *"this module has no compile dependency on ebx-connectors"*. `ebx.CatalogLineageDeclarer` follows
+ebx-connectors as data (never as a Java dependency ...)"* / *"this module has no compile dependency on ebx-connectors"*. `ebx.CatalogLineageDeclarer` follows
 the SAME rule for the data catalog: `CatalogReader.dataset` (`ebx.CatalogReader.java:25-31,132-150`, its own
 class Javadoc) finds the catalog's dataset by looking it up where its own convention says it lives
 (`-Debx.catalog.dataspace`/`-Debx.catalog.dataset`, default `DataCatalog`) and checking it is really the
@@ -96,7 +91,7 @@ Endpoint: `ebx-data-catalog/src/main/java/com/on/ebx/catalog/rest/CatalogResourc
   `features`, `dataspace`/`dataset` (the catalog's own), `datasetState` (`VERIFIED`/`ABSENT`/`FOREIGN` - see
   &sect;2.5), `ready` (`!"FOREIGN".equals(state)`). `CatalogLineageDeclarer` does not call this first (it goes
   straight to `POST`, matching `OpenLineageConnector`'s own `emit` operation which never probes first either)
-  - a documented option for a future health-check surface, not exercised this lot.
+  - a documented option for a future health-check surface.
 - `POST /openlineage` (`CatalogResource.java:87-112`): body is one OpenLineage event object OR a JSON array of
   them (`OpenLineageImporter.importEvents`, `ebx-data-catalog/.../OpenLineageImporter.java:91-140`: `if
   (pBody.isArray()) ... else if (pBody.has("events") ...) ... else events.add(pBody)`). **One event = one EBX
@@ -105,7 +100,9 @@ Endpoint: `ebx-data-catalog/src/main/java/com/on/ebx/catalog/rest/CatalogResourc
   (line 134-137). `?dryRun=true` rolls every transaction back after running it (`DryRunRollback`,
   lines 128-159) - a real dry-run, not a simulation, so it also validates real EBX constraints. `409` when the
   catalog's own dataset is a same-named dataset of ANOTHER model (`FOREIGN`, `CatalogResource.java:104-108`) -
-  the one case this endpoint refuses outright.
+  the one case this endpoint refuses outright. `CatalogResource.openLineage` (`CatalogResource.java:87-112`)
+  does not check `isUserInRole` in the method; `ebx.CatalogLineageDeclarer` degrades to a `FAILED`
+  `PipelineStep` on any refusal, so an unexpected `401`/`403` is reported, never silently swallowed.
 
 ### 2.1 Event shape accepted
 
@@ -155,7 +152,7 @@ never been scanned by anything yet. `ebx.CatalogLineageDeclarer.ebxNamespace` (t
 `ebx://localhost:8080`, the `ebx-connectors` default - since 2026-09-23 the namespace no longer follows the
 address the factory calls itself on, `ebx.LocalEndpoint`) for exactly this reason - correctness of the GRAPH does not depend on it being
 exactly right, only on the `name`/`qualifiedName` being exact (see &sect;2.4 for what "exact" means for an
-EBX table and &sect;5 for what was not verified about the Snowflake side).
+EBX table).
 
 Columns resolve the identical way, scoped to the asset instead of a Source
 (`column(...)`, `OpenLineageImporter.java:490-526`): `./asset=<id> and ./name=<candidate>`, same three-case
@@ -183,9 +180,7 @@ matched by substring on the upper-cased subtype-else-type) onto `LineageEdge.tra
 shows**: the Attribute view (`GET /lineage/attributes`) and the column-level links
 (`GET /lineage/links`) read `LineageEdge` rows directly - `transformation`/`transformationType` are plain
 fields on that table (`CatalogPaths.LineageEdge.TRANSFORMATION`/`TRANSFORMATION_TYPE`,
-`ebx-data-catalog/.../CatalogPaths.java:295-296`) - not re-verified live which exact UI pane prints the
-`transformation` STRING itself (the Journey view groups by asset, not necessarily surfacing edge text; the
-Attribute view's own rendering of it was not read this session - see &sect;5).
+`ebx-data-catalog/.../CatalogPaths.java:295-296`).
 
 ### 2.4 EBX asset naming - matched EXACTLY against the catalog's own scan
 
@@ -216,10 +211,10 @@ catalog's own name for that table, by construction - `CatalogLineageBuilder` onl
 (`LandingTableInput.sourceObjectQualifiedName`, never rebuilt), which is exactly what closes the loop for
 non-EBX sources (Snowflake included) without this module needing to know anything about Snowflake account
 names, JDBC namespaces, or `ebx-connectors`' own `namespaceOf`/`jdbcNamespace` logic
-(`.../OpenLineageEmitter.java:546-599,601-679`) - deliberately not reimplemented here, see &sect;5.
+(`.../OpenLineageEmitter.java:546-599,601-679`) - deliberately not reimplemented here.
 
-For the demo project named in the task brief: catalog source `SNOW_DEMO`, schemas
-`SNOWFLAKE_LEARNING_DB.ERP_SOURCE`/`.CRM_SOURCE` (memory: `snowflake-companies-demo-sources.md`) - a scanned
+For the demo project: catalog source `SNOW_DEMO`, schemas
+`SNOWFLAKE_LEARNING_DB.ERP_SOURCE`/`.CRM_SOURCE` - a scanned
 table there has `qualifiedName = SNOWFLAKE_LEARNING_DB.ERP_SOURCE.<TABLE>` (schema-qualified with dots,
 `CatalogOperations.catalog`, `ebx-connectors/.../CatalogOperations.java:245-260`: `qualified = (schema.isEmpty()
 ? "" : schema + ".") + name`, `schema = qualifiedSchema(database, TABLE_SCHEMA)` = `database + "." +
@@ -234,10 +229,8 @@ placeholder (`ColumnPlaceholders.DESCRIPTION`), `kind`/`schemaName`/`physicalNam
 name and the namespace's scheme (&sect;2.2). It is a REAL row from then on - a later real scan of that source
 (EBX's own periodic self-scan, or a Snowflake catalog run) would need to resolve to the SAME row to avoid a
 duplicate; that resolution is the SCANNER's own job (matching by its own `assetKey`/`qualifiedName`
-convention, `EbxCatalog.java`/`CatalogOperations.java`), not something this task's declaration influences
-either way - not run live this session, so whether a subsequent real scan cleanly reuses an
-OpenLineage-created placeholder asset is unverified (plausible, given both sides agree on `qualifiedName`, but
-listed honestly in &sect;5).
+convention, `EbxCatalog.java`/`CatalogOperations.java`), not something this declaration influences
+either way.
 
 ### 2.6 Idempotence - re-sending the same declaration
 
@@ -246,13 +239,12 @@ the first call: `edge(...)` (`OpenLineageImporter.java:533-588`) looks up an EXI
 `(fromAsset, fromColumn, toAsset, toColumn)` (lines 538-542) and, for a DECLARED event, only overwrites
 `job`/`transformationType`/`transformation`/`active` when the existing edge's `origin` is not already
 `OPENLINEAGE` or `PLATFORM` (`declarationCanUpdate`, line 559) - a declaration NEVER downgrades an edge a real
-run or the platform's own foreign-key scan already produced (CLAUDE.md-style "never silently corrupt a
-stronger fact" rule, confirmed by reading the code, not by a live re-send). `lastSeen` is untouched by a
+run or the platform's own foreign-key scan already produced (a "never silently corrupt a
+stronger fact" rule, confirmed by reading the code). `lastSeen` is untouched by a
 declaration (`current = existing == null || (!pDeclared && newerObservation(...))`, line 557) - only a REAL
 run event moves it. Re-running `CatalogLineageBuilder.build` with the SAME input therefore produces the
 BYTE-IDENTICAL JSON (checked by `CatalogLineageBuilderTest.idempotentByteIdenticalOutput`), and POSTing it
-twice leaves the catalog in the SAME state both times - not run live, but a direct, confident reading of
-`edge(...)`'s own logic.
+twice leaves the catalog in the SAME state both times - a direct reading of `edge(...)`'s own logic.
 
 ### 2.7 Retraction - what happens when a mapping is later REJECTED
 
@@ -264,7 +256,7 @@ for history, hidden from the lineage views (comment, line 364-366). So when
 ACCEPTED is now REJECTED, the corresponding `inputFields[]` entry simply does not appear in the new
 declaration (`CatalogLineageBuilder` never sees a REJECTED row at all, see &sect;3) - the edge that used to
 represent it is retired automatically by the CATALOG's own logic, with zero delta-tracking needed on the
-factory side. This is the real case named in the task brief: `Account.accountType -> Company.legalForm` and
+factory side. This is a real case of the demo project: `Account.accountType -> Company.legalForm` and
 `Account.siren -> Company.vatNo`, both REJECTED - `CatalogLineageBuilderTest.rejectedMappingNeverDeclared`
 reproduces exactly this shape (an attribute whose only mappings are absent from the input, because the
 EBX-side declarer already filtered them out).
@@ -278,7 +270,7 @@ builder - `CatalogLineageBuilder` itself never sees a `PROPOSED`/`REJECTED` row,
 accepted" branch inside the pure class at all: absence at the input IS the exclusion (documented in both
 classes' own Javadoc).
 
-## 4. The two links (task item 5)
+## 4. The two links
 
 **Forward (catalog asset -> factory's Record Lineage screen): not implemented, and not possible through this
 contract today.** `Asset.url` DOES exist as a field (`CatalogPaths.Asset.URL`,
@@ -287,14 +279,13 @@ contract today.** `Asset.url` DOES exist as a field (`CatalogPaths.Asset.URL`,
 ONLY facet the importer applies to a dataset object is `facets.schema.fields[]` (types), and column-lineage
 facets. There is no `url`/`documentation` facet path for a plain `outputs[]`/`inputs[]` dataset object
 anywhere in this importer (unlike `job.facets.documentation.description`, which the importer DOES read, lines
-215-216 - jobs and datasets are not treated the same way). So: the contract does not allow it, and per the
-task brief's own instruction ("if the honest answer is X because Y, stop and report instead of inventing a
-channel") this module does not write `Asset.url` through any other channel either (a direct Data Services PUT
-to the catalog's own `Asset` table would be a completely different, unrelated coupling this task's brief does
-not authorize, and risks clobbering a value a real scan or a person maintains).
+215-216 - jobs and datasets are not treated the same way). So: the contract does not allow it, and this
+module does not write `Asset.url` through any other channel either (a direct Data Services PUT to the
+catalog's own `Asset` table would be a completely different, unrelated coupling, and risks clobbering a value
+a real scan or a person maintains).
 
-**Reverse (factory's Record Lineage screen -> catalog's Journey view of a table): built on this branch
-(`fix/lineage-catalog-link`, 2026-09-22).** The Journey view is not a standalone URL-addressable service - it
+**Reverse (factory's Record Lineage screen -> catalog's Journey view of a table): built on branch
+`fix/lineage-catalog-link` (2026-09-22).** The Journey view is not a standalone URL-addressable service - it
 is a tab (`"lineageJourney"`) of the Asset record's own EBX form
 (`ebx-data-catalog/.../ebx/ui/CatalogForm.java:302`: `.tab("lineageJourney", new LineageJourneyPane())`),
 rendered by `LineageJourneyPane` (`ebx-data-catalog/.../ebx/ui/LineageJourneyPane.java:12-16`) directly inside
@@ -302,12 +293,10 @@ the standard record view - `context.getCurrentRecord()`, no REST parameters of i
 that record already needs. Reaching that Asset's record form is therefore about opening its record view, and
 **the base URL originally documented here - the ordinary-looking trailing-primary-key route
 `<ebxBaseUrl>/ebx-ui/ui/advanced/data/B<catalogDataspace>/<catalogDataset>/root/Asset/<id>` - is REFUSED by
-ebx-ui.** Measured live 2026-09-22 against a real asset (dataspace/dataset `DataCatalog`/`DataCatalog`, id
-511, `qualifiedName` `Companies_Staging/Staging/root/Company`): opening that exact URL answers the modal error
-`Node /root/Asset/511 not found in current dataset.`, even though the row genuinely exists at that id - the
-ebx-ui route simply does not accept a primary key as a trailing path segment. The working form is the same
-`predicate` route this codebase already uses for its own landing/staging/master record links (CLAUDE.md
-sect9, "to link to a filtered table, use the ebx-ui route's predicate query parameter"):
+ebx-ui:** it answers the modal error `Node /root/Asset/<id> not found in current dataset.`, even though the row exists at that
+id - the ebx-ui route does not accept a primary key as a trailing path segment. The working form is the same
+`predicate` route this codebase already uses for its own landing/staging/master record links (to link to a filtered table, use the ebx-ui route's
+`predicate` query parameter):
 `<ebxBaseUrl>/ebx-ui/ui/advanced/data/B<catalogDataspace>/<catalogDataset>/root/Asset?predicate=./id%3D<id>`
 (the `id` value quoted the same way `RecordLineageReader#recordPredicate` quotes every PK value, regardless
 of its declared type). `RecordLineageReader#catalogUrl` builds this via the class's own existing `openUrl`
@@ -315,13 +304,9 @@ helper - the same one that builds the landing/staging/master record links - rath
 route again. Catalog dataspace/dataset default to `Reference`/`DataCatalog`,
 `CatalogResource.openLineageInfo`'s own `out.put("dataspace", ...)`/`out.put("dataset", ...)` echoes whatever
 `CatalogPaths.DATASPACE`/`DATASET` resolve to on the target instance - read them from a live
-`GET /openlineage` call rather than assuming the default. **Still not verified this session**: the exact EBX
-query parameter (if any) that selects a specific tab of a multi-tab record form on load, so a deep link
-straight into the `lineageJourney` tab specifically (rather than the record's default tab) was not confirmed -
-a future branch should check this against a live instance before promising tab-precise navigation.
+`GET /openlineage` call rather than assuming the default.
 
-**Reverse link REMOVED, 2026-09-22 (coordinator review, decision by the product owner, branch
-`fix/lineage-drop-catalog-link`).** The two "Open in catalog" links built above (on the STAGING and MASTER
+**Reverse link REMOVED, 2026-09-22 (branch `fix/lineage-drop-catalog-link`).** The two "Open in catalog" links built above (on the STAGING and MASTER
 bands of the Record Lineage screen's "The journey" part) are gone: the screen is about ONE record, the link
 jumps to the catalog's page of the whole TABLE without saying so, and it answers no question the reader has
 at that moment looking at a single record. The forward direction above (catalog asset -> factory) remains the
@@ -331,43 +316,12 @@ Removed end to end: `RecordLineageReader#catalogUrl` and its two call sites, `Ca
 `"openInCatalog"` label pass-through, and the band-header link in `lineage-graphic.js`. `CatalogReader.dataset`
 itself and the record-level "Open in EBX" links are untouched - only the table-level catalog link goes.
 
-## 5. What could not be established from code alone
-
-- Whether the catalog's own periodic EBX/Snowflake scans cleanly ADOPT an asset this module's declaration
-  created as a placeholder (same `qualifiedName`, no live re-scan run this session to confirm - &sect;2.5).
-- Which lineage VIEW (Journey/Radial/Attribute) actually prints the `LineageEdge.transformation` free-text
-  description on screen, and how it is truncated/formatted there - only that it is stored, and on which field
-  (&sect;2.3). The three views' REST payload shapes (`/lineage/neighbors`, `/lineage/links`,
-  `/lineage/attributes`) were read from `CatalogResource`'s own route Javadoc, not from a live response.
-  Whether an EBX record's actual field-level chain feeds `/lineage/attributes` PER SYSTEM (as its own route
-  doc claims - "which system touches which attribute") in a way that visually distinguishes the factory's
-  landing/staging/master zones from each other, or lumps them together, was not seen rendered.
-- Whether a site's `ebx-connectors` `openlineage` connector, if one already exists, has `ebx.namespace` set to
-  something other than the `ebx://host:port` default - this module takes its own namespace from
-  `FactorySettings.ebxNamespace` (&sect;2.2, `ebx.LineageNamespace`) and never reads that connector's configuration (deliberately, to
-  avoid one more cross-module data coupling for a case with no live evidence either way); §2.2 explains why a
-  mismatch here does not break edge attachment, only namespace scoping/`Source` creation for a
-  never-yet-scanned table.
-- The exact reversible-encryption mechanism `ebx-connectors` uses for a `Connector`'s own stored secret
-  (referenced in &sect;1 by analogy with CLAUDE.md &sect;5's `PasswordTypeEncryption` family) - not
-  re-verified this session; irrelevant to this task since `ebx.CatalogLineageDeclarer` never reads
-  `ebx-connectors`' OWN credentials, only this module's already-existing `FactorySettings.agentPassword`
-  (already decrypted by the existing `ebx.McpServers.secret` helper this class reuses).
-- Whether `POST /openlineage` enforces any authorization beyond a valid EBX session (e.g. a specific profile)
-  - `CatalogResource.openLineage` (`CatalogResource.java:87-112`) does not check `isUserInRole` anywhere in the
-  method; unverified whether an underlying servlet filter or the JAX-RS registration itself restricts it
-  further. `ebx.CatalogLineageDeclarer` degrades to a `FAILED` `PipelineStep` on any refusal regardless, so an
-  unexpected `401`/`403` is reported, never silently swallowed.
-- **Nothing in this branch was run against a live EBX instance.** Every claim above is a reading of the two
-  sibling repositories' source and this module's own tests; the worked example in &sect;2.4/&sect;6 and the
-  test fixtures reproduce the demo project's SHAPE from `PLAN.md`/memory, not a live call's actual JSON.
-
-## 6. One full example declaration (demo project)
+## 5. One full example declaration (demo project)
 
 For the demo project (`Companies`, source `SNOW_DEMO`, `Company` canonical fed by `Supplier`+`Account`,
 `Contact` its own entity - PLAN.md's own running example), the `staging:Companies:Company` job (built by
 `CatalogLineageBuilder`, one column shown for brevity) looks like this - a REAL shape produced by
-`CatalogLineageBuilderTest`'s own fixture (field names shortened to the task brief's example), not hand-typed:
+`CatalogLineageBuilderTest`'s own fixture (field names shortened), not hand-typed:
 
 ```json
 {

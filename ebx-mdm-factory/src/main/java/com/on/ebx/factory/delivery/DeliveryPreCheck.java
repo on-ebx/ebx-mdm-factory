@@ -66,7 +66,7 @@ public final class DeliveryPreCheck
 
 	/**
 	 * One service parameter of a toolbar button of a delivered model ({@code ebx-dma/<model>/root/toolbarNode},
-	 * {@code actionButton/service/serviceParameters}). Measured 2026-09-22: EBX Staging's dependency check
+	 * {@code actionButton/service/serviceParameters}). EBX Staging's dependency check
 	 * ({@code ServiceSelectionStagingDependency.exists}) parses such a value as a {@code Path} and throws
 	 * {@code IllegalArgumentException: Invalid step [Project[.]: there is no closing bracket} on an xpath with a
 	 * predicate - the whole import answers HTTP 500 before any component is checked.
@@ -137,7 +137,7 @@ public final class DeliveryPreCheck
 	 * @param pLibraries the script libraries delivered as sources (closed over their imports) - an INFO telling the
 	 *        operator to publish them on the target before the model publications import
 	 * @param pMissingLibraries libraries a delivered constraint imports whose source was not found here - an ERROR:
-	 *        the model publication would fail on the target exactly as it did on 2026-09-22
+	 *        the model publication would fail on the target exactly as a missing library does
 	 */
 	public static Result check(final List<Connector> pConnectors, final List<Reference> pReferences, final boolean pMatchingDelivered,
 		final boolean pAddonPresent, final boolean pConnectorsInstalled, final boolean pLandingDelivered, final List<ToolbarParameter> pToolbarParameters,

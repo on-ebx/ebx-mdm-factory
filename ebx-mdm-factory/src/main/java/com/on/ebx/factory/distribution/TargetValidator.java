@@ -8,7 +8,7 @@ import com.on.ebx.factory.core.FactoryPaths;
 /**
  * Distribution lot 1 (engine): validates a {@code DistributionTarget}'s own configuration fields before
  * {@code rest.FactoryResource}'s upsert route writes the record - EBX's own static enumeration on
- * {@code mode}/{@code scope} is non-blocking (CLAUDE.md sec 2: "an out-of-enumeration value is silently
+ * {@code mode}/{@code scope} is non-blocking ("an out-of-enumeration value is silently
  * accepted and stored"), so a wrong value would otherwise sit unnoticed until a send is attempted. Pure -
  * no EBX class.
  */

@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Whether {@code ebx.MasterGenerator} may proceed past its "the project has loaded staging data" guard - a
- * coordinator review, 2026-09-20, of a live incident: {@code PipelineSteps.isDone(..., "STAGING_LOAD", "")}
+ * review, 2026-09-20, of a live incident: {@code PipelineSteps.isDone(..., "STAGING_LOAD", "")}
  * answered {@code false} even though the step genuinely was {@code DONE} (a separate bug, fixed in {@code
  * ebx.PipelineSteps.scopeEquals} - see its own Javadoc), and the guard trusted that single signal alone. Even
  * with that bug fixed, step HISTORY is not the only fact that should ever gate this: a {@code PipelineStep}
@@ -14,7 +14,7 @@ import java.util.List;
  * StagingEntity.lastLoadWritten} - remains the ground truth of whether anything was ever transferred.
  * <p>
  * {@link #decide} therefore accepts EITHER signal: the {@code STAGING_LOAD} step reporting {@code DONE}, OR at
- * least one PROMOTED entity with {@code lastLoadWritten > 0} (the coordinator's own wording: "at least one").
+ * least one PROMOTED entity with {@code lastLoadWritten > 0}.
  * A project is refused only when NEITHER signal holds for ANY promoted entity - in which case every promoted
  * entity name is reported back, not just a generic refusal, so the message can say exactly which entities are
  * not loaded.

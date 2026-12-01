@@ -82,8 +82,8 @@ public final class ScriptGuard
 	}
 
 	/**
-	 * Tokens of an EBX Script source: {@code //} and {@code /* *}{@code /} comments are removed, a single-quoted string (backslash escapes, as CLAUDE.md
-	 * section 2 documents) is one STRING token. Never throws; an unterminated comment or string ends at the end of the text.
+	 * Tokens of an EBX Script source: {@code //} and {@code /* *}{@code /} comments are removed, a single-quoted string (backslash
+	 * escapes) is one STRING token. Never throws; an unterminated comment or string ends at the end of the text.
 	 */
 	static List<Token> tokenize(final String pSource)
 	{

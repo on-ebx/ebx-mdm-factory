@@ -41,7 +41,7 @@ public final class GeneratedObjectDeleterTest
 			!GeneratedObjectDeleter.thrownMeansAbsent("Access denied to TOOL 'execute_operation' on server 'data-model'", "data model not found"));
 		GeneratedObjectDeleterTest.check("an unknown tool is never an absent model", !GeneratedObjectDeleter.thrownMeansAbsent("Unknown tool: execute_operation", "data model not found"));
 		GeneratedObjectDeleterTest.check("a null message is never absent", !GeneratedObjectDeleter.thrownMeansAbsent(null, "data model not found"));
-		// lot W13 (2026-10-12): delete_matching_config on a business-object member (measured on W13BO, RC3) is KEPT, not a failure
+		// lot W13 (2026-10-12): delete_matching_config on a business-object member is KEPT, not a failure
 		final String memberRefusal = "Table /root/Personne is part of a business object; use the business-object tools instead";
 		GeneratedObjectDeleterTest.check("the measured refusal is recognised", GeneratedObjectDeleter.isBusinessObjectMemberRefusal(memberRefusal));
 		GeneratedObjectDeleterTest.check("case-insensitively, inside a thrown text", GeneratedObjectDeleter.isBusinessObjectMemberRefusal("tools/call: INVALID_PARAMS Table /root/X IS PART OF A BUSINESS OBJECT; ..."));
@@ -68,7 +68,7 @@ public final class GeneratedObjectDeleterTest
 		GeneratedObjectDeleterTest.check("an outcome keeps the add-on's own answer next to its sentence", memberRefusal.equals(answered.answer) && answered.message.contains("/root/Personne")
 			&& GeneratedObjectDeleter.RESULT_KEPT_BUSINESS_OBJECT.equals(answered.result) && "engine.external.matchingConfigKeptBusinessObject".equals(answered.code));
 		GeneratedObjectDeleterTest.check("no answer unless one was given", GeneratedObjectDeleter.Outcome.deleted("x").answer == null && GeneratedObjectDeleter.Outcome.failed("x").answer == null);
-		// the exact sentence of MameConfigWriter.rejectIfBusinessObjectTable (6.3.0.5-RC3, javap -v 2026-10-18) is the refusal that is recognised
+		// the exact sentence of MameConfigWriter.rejectIfBusinessObjectTable is the refusal that is recognised
 		GeneratedObjectDeleterTest.check("the sentence of rejectIfBusinessObjectTable is recognised",
 			GeneratedObjectDeleter.isBusinessObjectMemberRefusal("Table /root/Personne is part of a business object; use the business-object tools instead."));
 		final String orphan = GeneratedObjectDeleter.orphanedConfigurationNote(2, true, "Vol100k_Master");

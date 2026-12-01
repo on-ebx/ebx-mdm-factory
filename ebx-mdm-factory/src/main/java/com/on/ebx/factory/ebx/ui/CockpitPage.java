@@ -11,7 +11,7 @@ import com.on.ebx.factory.review.ReviewMessages;
 /**
  * The HTML of the "Cockpit du projet" screen (mockup screen 3), from a {@link CockpitData.Snapshot} only
  * (no EBX object), so it renders from fixtures in {@code CockpitPageTest} — including every value's
- * escaping, the empty states, and both locales. Read-only: no button that does anything (this lot's brief),
+ * escaping, the empty states, and both locales. Read-only: no button that does anything,
  * so there is nothing here to post back.
  */
 final class CockpitPage
@@ -122,14 +122,14 @@ final class CockpitPage
 
 	/**
 	 * Lot 4 (record lineage): a plain link to {@code RecordLineage}, pre-filled with this project's own
-	 * code - the Cockpit's "obvious place" for it (task brief) without restructuring the screen: one line
+	 * code - the Cockpit's "obvious place" for it without restructuring the screen: one line
 	 * under the lead paragraph, before the read-only stats/tables the rest of this class already renders.
 	 * A plain {@code <a>}, not a {@code .mdmf-btn} (Cockpit loads only {@code factory/factory.css}, never
-	 * {@code review.css}, which is the only place {@code .mdmf-btn} is declared - CLAUDE.md's own rule
+	 * {@code review.css}, which is the only place {@code .mdmf-btn} is declared - the rule
 	 * against nesting a second EBX shell does not apply here either way, since this navigates the TOP
 	 * window like any ordinary link, never {@code buildButtonPreview}'s modal iframe). No entity/key: the
 	 * Cockpit has no single record in view, only the project - RecordLineage's own header form completes
-	 * the rest. UTF-8 URL-encoded (a project code is free text, CLAUDE.md's own rule against putting
+	 * the rest. UTF-8 URL-encoded (a project code is free text, the rule against putting
 	 * unencoded values in a URL).
 	 */
 	private static void lineageLink(final StringBuilder pOut, final Model pModel, final CockpitData.Snapshot pS)

@@ -164,7 +164,7 @@ public final class ProjectDeleteUserService implements UserService<TableViewEnti
 			// volume-operations lot 8b (2026-09-28, task 3): the SAME button now also serves the running screen's
 			// own self-poll (wizard.js-style, but self-contained here - this screen has no jobs-banner infra of
 			// its own) - a hidden mdmfDeleteAction field, set to "poll" by the inline script in write() and
-			// otherwise blank for a real click, tells processEvent which of the two to run. See CLAUDE.md sec 9
+			// otherwise blank for a real click, tells processEvent which of the two to run. See
 			// "a submit button, not the AJAX endpoint" for why this is a form field/button, not a fetch().
 			final UIButtonSpecSubmit submit = pConfigurator.newSubmitButton(Messages.get(ProjectDeleteUserService.class, this.locale, "delete.button"),
 				new UserServiceEvent()
@@ -358,7 +358,7 @@ public final class ProjectDeleteUserService implements UserService<TableViewEnti
 			.add("\"/>");
 		pWriter.add(ProjectDeletePage.render(this.model()));
 		// volume-operations lot 8b (2026-09-28, task 3): the hidden field processEvent reads to tell a real
-		// "Delete project" click from the self-poll below (CLAUDE.md sec 9: a form field posted by the SAME
+		// "Delete project" click from the self-poll below (a form field posted by the SAME
 		// submit button, never a fetch() to an AJAX endpoint).
 		pWriter.add("<input type=\"hidden\" id=\"mdmfDeleteAction\" name=\"mdmfDeleteAction\" value=\"\"/>");
 		// same contextual-return as Wizard/Cockpit (fix/explorer-links-in-perspective, 2026-09-23): the explorer's

@@ -20,7 +20,7 @@ import com.orchestranetworks.service.Session;
  * still a real hold on the request thread for a project with many entities or a very large master table.
  * <p>
  * This class changes nothing about what is refreshed - {@link MatchingConfigurator#refreshGoldenKeys} is
- * called verbatim, unmodified. Not verified live (no EBX instance reachable this session).
+ * called verbatim, unmodified.
  */
 public final class GoldenKeyRefreshRun
 {

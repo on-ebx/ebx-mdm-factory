@@ -21,7 +21,7 @@ import com.orchestranetworks.service.Session;
  * status screens show them to every user who may open the factory.
  * <p>
  * Creation is closed field by field ({@link #CREATE_LOCKED_FIELDS}): a creation rule on the table node itself puts the
- * whole model in error (measured on the Material audit trail).
+ * whole model in error.
  */
 public final class FactoryJobAccessRule implements AccessRule, AccessRuleForCreate
 {

@@ -53,7 +53,7 @@ Column names, types and counts always go: they are what the model reasons on. Th
 are stored in `AgentRun` / `AgentStep`, readable by administrators only (security review, 2026-09-24). The provider is
 reached over HTTPS only (or a model on this machine).
 
-## The governed agents (closed by default; added 2026-11-12, read from the code of 1.4.1)
+## The governed agents (closed by default; added 2026-11-12)
 
 The agents (`-Debx.factory.agents.enabled=true`, `docs/AGENTS.md`) are CLOSED by default: while closed they send nothing to any model. When an administrator opens them:
 
@@ -63,7 +63,7 @@ The agents (`-Debx.factory.agents.enabled=true`, `docs/AGENTS.md`) are CLOSED by
   - the quality agent (`QualityFixAgent`): the flagged field's name and type, the validation message and severity of the finding, the field's value and up to eight other fields of the same master record;
   - the data steward agent (`StewardMatchAgent`): the two suspect records, with the verdict and the values of each compared field.
   A value goes through `AgentPrompts.share`: a column matched by `Settings.llmSensitiveColumns` always shows `*` when filled; under `NONE` every filled value shows `*`; under `SHAPES_ONLY` (default) its shape (letters to `a`/`A`, digits to `9`); under `SAMPLE_VALUES` the value itself, cut at 200 characters.
-- **What is NOT covered by the level.** The validation message of a finding (it can quote the value it rejects) is sent whatever the level (finding F3-05, open): do not open the agents on a project whose validation messages quote sensitive values. Column names, types and the agent's instructions always go.
+- **What is NOT covered by the level.** The validation message of a finding (it can quote the value it rejects) is sent whatever the level: do not open the agents on a project whose validation messages quote sensitive values. Column names, types and the agent's instructions always go.
 - **For whom.** An item is shown to the model only if the person the agent acts for may read the field and the record in EBX (hidden items are counted, not sent).
 - **What is stored.** The model's turns and tool results are in `AgentRun` / `AgentStep` (administrators only) and the proposals in `AgentProposal` (values hidden from anyone who cannot decide). The proposal lines copy values from master records: that is why a backup leaves those fields out while the agents are closed (docs/PROJECT-BACKUP.md), and why the purge and the project deletion remove them.
 

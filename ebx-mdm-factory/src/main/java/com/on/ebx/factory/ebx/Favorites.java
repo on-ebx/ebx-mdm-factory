@@ -24,8 +24,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
  * Per-user favorites: a shortcut to a project, kept in the {@code Favorite} table. Ported line-for-line from
- * ebx-connectors' class of the same name (2026-09-23), at the product owner's request that the project explorer be
- * "consistent" with the connector explorer - only the one kind ({@link #PROJECT}, target table {@code
+ * ebx-connectors' class of the same name (2026-09-23), so that the project explorer is
+ * consistent with the connector explorer - only the one kind ({@link #PROJECT}, target table {@code
  * /root/Project}) and the paths ({@link FactoryPaths}) are the factory's own; every check, the JSON shape and
  * the dangling-favorite cleanup are unchanged. The rows are written here only (with all privileges, the table
  * being read-only for everybody - see {@link FavoriteAccessRule}), and every read is filtered on the login of

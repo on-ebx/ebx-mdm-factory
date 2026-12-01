@@ -12,7 +12,7 @@ import com.on.ebx.factory.review.ReviewRules;
 
 /**
  * JUnit-free: run the main, a failure throws. Lot M2 (2026-10-17, docs/MATCHING.md section 57): who is a child entity (and so follows its parent), the refusals of a child's own
- * plan (a MATCH leaf; a business object member table), and the wording. The scenario is the measured one: a person with an address and a phone, a purchase that references nothing.
+ * plan (a MATCH leaf; a business object member table), and the wording. The scenario: a person with an address and a phone, a purchase that references nothing.
  */
 public final class ChildEntityMatchingTest
 {

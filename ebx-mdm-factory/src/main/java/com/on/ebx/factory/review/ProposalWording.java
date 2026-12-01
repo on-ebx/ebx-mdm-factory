@@ -9,7 +9,7 @@ import java.util.Locale;
  * for some kinds, a small JSON object - {@code quality.CleaningSteps}'s own argument shapes) into the plain
  * English words a reviewer reads in the Proposal Review screen (review-quality lot, task B) - never the raw
  * JSON a person would otherwise have to parse by eye (e.g. {@code {"reference":"LEGAL_FORM","scopeField":
- * "country"}} becomes "Transcode to reference LEGAL_FORM, scoped by COUNTRY", the task's own example). Pure:
+ * "country"}} becomes "Transcode to reference LEGAL_FORM, scoped by COUNTRY"). Pure:
  * no EBX class, and deliberately NOT shared with {@code quality.CleaningSteps}/{@code quality.QualityRuleCheck}
  * (which read the SAME argument shapes for EXECUTION, not display) - a wording bug must never risk an
  * execution bug and vice versa, so this class re-reads the small, fixed argument shapes on its own, tolerantly
@@ -97,7 +97,7 @@ public final class ProposalWording
 		return kind.isEmpty() ? "(no kind set)" : kind + (argument.isEmpty() ? "" : " (" + argument + ")");
 	}
 
-	/** {@code {"reference":"LEGAL_FORM","scopeField":"country"}} -&gt; "Transcode to reference LEGAL_FORM, scoped by COUNTRY" - the task's own worked example. A malformed/missing argument degrades to a shorter, still-readable phrase rather than throwing. */
+	/** {@code {"reference":"LEGAL_FORM","scopeField":"country"}} -&gt; "Transcode to reference LEGAL_FORM, scoped by COUNTRY". A malformed/missing argument degrades to a shorter, still-readable phrase rather than throwing. */
 	private static String transcodeReferenceWords(final String pArgument)
 	{
 		// codes transcoding lot H3 (2026-10-17): a step that carries its own code table says what it maps, never the JSON
@@ -131,7 +131,7 @@ public final class ProposalWording
 	/**
 	 * {@code "Add a matching key cityKey, derived from city without accents or case, so that source systems
 	 * meet (12 shared value(s) after folding, 0 before)."} - the plain-English headline stored in a
-	 * {@code FOLD_KEY} {@code StagingAttribute} proposal's own {@code rationale} (product-owner decision,
+	 * {@code FOLD_KEY} {@code StagingAttribute} proposal's own {@code rationale} (decision,
 	 * 2026-09-22 - {@code quality.CrossSystemFold}): a derived attribute must show its SOURCE and its PURPOSE
 	 * at a glance, the same "leading sentence" discipline as every other proposition in this file. Deliberately
 	 * says "source systems", never a specific pair like "CRM and ERP" - the task that motivated this wording
@@ -189,7 +189,7 @@ public final class ProposalWording
 	 * {@code SCRIPT_CONSTRAINT}: {@code "<severity> - Position <function> of <library> (<zone>)"}, the same
 	 * "leading word first" convention {@link #qualityRuleProposition} uses for severity - a reviewer sees
 	 * severity and zone at a glance. Never the raw {@code binding} JSON (capability-suggestion lot,
-	 * mirroring the task's own "kind+argument in plain words, never raw JSON" rule for MappingStep/
+	 * mirroring the "kind+argument in plain words, never raw JSON" rule for MappingStep/
 	 * QualityRule) - the binding itself is shown separately in the rationale by {@link #capabilityBinding}.
 	 */
 	public static String scriptConstraintProposition(final String pLibraryIdePath, final String pFunctionName, final String pZone, final String pSeverity)
@@ -221,11 +221,11 @@ public final class ProposalWording
 	/**
 	 * {@code EXTERNAL_SERVICE}: {@code "Look into <operation> of <connector> (<readiness>[, <pricing>])"} - a
 	 * reviewer sees readiness AND pricing at a glance, without reading the full rationale (service-choice lot,
-	 * 2026-09-21: "a service line shows readiness and pricing", e.g. "Melissa · phone - not configured · paid"
-	 * in the task brief's own illustration; rendered here with plain ASCII punctuation, same convention as
+	 * 2026-09-21: "a service line shows readiness and pricing", e.g. "Melissa · phone - not configured · paid";
+	 * rendered here with plain ASCII punctuation, same convention as
 	 * every other proposition in this file). Readiness reads {@code ready}/{@code not configured}; pricing is
-	 * shown lower case and only when it is not {@code UNKNOWN} - the task brief is explicit that {@code
-	 * UNKNOWN} is "neither preferred nor penalised", so showing it would read as a judgment that was never
+	 * shown lower case and only when it is not {@code UNKNOWN} - {@code
+	 * UNKNOWN} is neither preferred nor penalised, so showing it would read as a judgment that was never
 	 * made.
 	 */
 	public static String externalServiceProposition(final String pConnectorId, final String pOperation, final boolean pReady, final String pPricing)
@@ -265,7 +265,7 @@ public final class ProposalWording
 	 * CapabilitySuggestion.binding}'s shape, kept everywhere else in this codebase as opaque JSON; a
 	 * malformed/empty binding degrades to an empty string rather than throwing. A value that is itself an
 	 * object of the form {@code {"literal":"..."}} (a script or service parameter bound to a documented
-	 * constant - {@code capability.CapabilityLlmPass}, coordinator review 2026-09-21) renders as {@code
+	 * constant - {@code capability.CapabilityLlmPass}, review 2026-09-21) renders as {@code
 	 * a=(literal) x} rather than the raw nested JSON. A value of the form {@code {"toBeProvided":"..."}}
 	 * (coverage lot, 2026-09-21: a parameter/input a person must still wire up, rather than a wrong attribute
 	 * forced onto it) renders as {@code a: to be provided - reason} - deliberately NOT the {@code a=...} shape

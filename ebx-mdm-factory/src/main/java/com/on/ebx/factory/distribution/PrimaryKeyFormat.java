@@ -3,9 +3,9 @@ package com.on.ebx.factory.distribution;
 import java.util.List;
 
 /**
- * Distribution lot 1 (engine, coordinator review 2026-09-24, item 1): the exact escaping/joining algorithm
+ * Distribution lot 1 (engine, review 2026-09-24, item 1): the exact escaping/joining algorithm
  * {@code com.onwbp.adaptation.PrimaryKey} uses to format a composite key - {@code \} doubled first, then
- * {@code |} escaped, fields joined by an unescaped {@code |} (CLAUDE.md sec 9: "Never build or split a
+ * {@code |} escaped, fields joined by an unescaped {@code |} ("Never build or split a
  * composite primary key as a string" - EBX escapes a {@code |} inside a value with {@code \} and a
  * {@code \} with {@code \\}). Pure - no EBX class, unit-tested directly, including a value that itself
  * contains a pipe.
@@ -14,7 +14,7 @@ import java.util.List;
  * body ({@code DistributionTriggerBody}) uses EBX's OWN {@code core.complex.formatPrimaryKey} on a typed
  * primary-key value built from the record's actual key fields - guaranteed byte-for-byte compatible with
  * {@code PrimaryKey.parseString} on the Java side, since it IS that same class, and avoids reproducing
- * fragile double-escaped regex text inside a generated EBX-Script string (CLAUDE.md sec 2's own repeated
+ * fragile double-escaped regex text inside a generated EBX-Script string (EBX Script's repeated
  * escaping traps). This class exists so the algorithm itself is written down, tested, and available to any
  * future caller that ever needs to build or verify a formatted key from Java rather than from EBX Script.
  */

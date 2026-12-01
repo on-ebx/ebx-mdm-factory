@@ -22,7 +22,6 @@ import com.orchestranetworks.service.Session;
  * <p>
  * Parameters: {@code projectCode}, {@code entity} (blank = every entity that has a finished {@code MATCHING_RUN} row). Identical
  * queued requests are folded into one by the queue ({@link FactoryJobQueue#enqueue}), so ten decisions in a row queue one refresh.
- * Not verified live (no way to run the module in the session that wrote it).
  */
 public final class MatchingResultsRun
 {

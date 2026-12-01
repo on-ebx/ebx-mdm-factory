@@ -137,7 +137,7 @@ public final class StagingLlmSuggester
 		// exists to never repeat, for a row written by the RETIRED pass before memberEntities was structured)
 		MemberEntitiesBackfill.run(pSession, pFactory, projectId);
 
-		// PersVol5 (2026-09-26): the one-click proposal run profiles the landing columns AFTER this pass (StagingProposalRun,
+		// 2026-09-26: the one-click proposal run profiles the landing columns AFTER this pass (StagingProposalRun,
 		// stage PROFILE), so a source whose catalogue scan gave no null rate (H2, sample file) reached this pass with every
 		// fillRate null: the model saw no fill rate, and unreadFilledColumns - which never reports an unprofiled column -
 		// found nothing (ERP.BP_ADDRESS.HOUSE_NUMBER, filled in every row, read by no feed, was never asked about). Measure
@@ -304,10 +304,10 @@ public final class StagingLlmSuggester
 				agentRun.put("detail", outcome.detail);
 			}
 
-			// PersVol volume test (2026-09-24): a landing table the model neither fed nor explained gets ONE more turn,
+			// 2026-09-24: a landing table the model neither fed nor explained gets ONE more turn,
 			// same session (so what it already proposed stands), before anything is written - see
 			// StagingLlmPass.Session#tablesNotYetCovered.
-			// PersVol4 (2026-09-26): the same turn also covers filled columns of a table that IS read but that no rule reads
+			// 2026-09-26: the same turn also covers filled columns of a table that IS read but that no rule reads
 			// (the OTHER_* address of CRM.CONTACT, 457 rows, forgotten while MAILING_* was fed) - asked only when one of them
 			// is filled in StagingLlmPass.UNREAD_COLUMN_FOLLOW_UP_FILL_RATE percent of rows or more. Java only lists them;
 			// grouping them into a variant is the model's job.
@@ -316,10 +316,10 @@ public final class StagingLlmSuggester
 				? Collections.<String, List<StagingRules.LandingColumnInfo>> emptyMap() : llmSession.unreadColumns(false);
 			final Map<String, List<StagingRules.LandingColumnInfo>> askedColumns = StagingLlmPass.worthAFollowUp(unreadColumns) ? unreadColumns
 				: Collections.<String, List<StagingRules.LandingColumnInfo>> emptyMap();
-			// lot M7 (2026-10-18, E2EMASTER20261017235630): a target entity the run fed from no landing column (ContactEmail: four attributes, no feed) gets the
+			// lot M7 (2026-10-18): a target entity the run fed from no landing column (ContactEmail: four attributes, no feed) gets the
 			// same turn - feed it, or say why; what stays unfed is written PROPOSED with the refusal on its row (ProposalChecks.NO_FEED), never accepted in bulk
 			final List<String> unfedEntities = llmSession.stoppedEarly() ? Collections.<String> emptyList() : llmSession.entitiesNotYetFed();
-			// lot M15 (2026-10-18, E2EMASTER20261018090711): the columns a superseded per-table entity read and no live entity reads (STORES.TELEPHONE: mapped only
+			// lot M15 (2026-10-18): the columns a superseded per-table entity read and no live entity reads (STORES.TELEPHONE: mapped only
 			// to the superseded MagasinsVentes..., so Client.mobile stayed empty for every STORES row) are named with their entity and its canonical, in the same turn
 			final List<StagingLlmPass.LeftBehind> leftBehind = llmSession.stoppedEarly() ? Collections.<StagingLlmPass.LeftBehind> emptyList()
 				: llmSession.columnsLeftBehind();
@@ -429,7 +429,7 @@ public final class StagingLlmSuggester
 			out.put("unreadFilledColumns", StagingLlmPass.renderColumns(stillUnread));
 			// lot M15: what a superseded per-table entity read and no live entity reads, after the follow-up turn (the record step flagged the canonical's row with it)
 			out.put("columnsLeftBehind", StagingLlmPass.renderColumns(StagingLlmPass.columnsOf(llmSession.columnsLeftBehind())));
-			// PersVol7 (2026-09-28): what was decided on every column written in two case layouts (order-aware rule, kept whole, or an
+			// 2026-09-28: what was decided on every column written in two case layouts (order-aware rule, kept whole, or an
 			// order-blind rule kept after its one refusal); Vol100kN (2026-10-12): and "order unknown" for a rule that splits a
 			// multi-token column whose casing does not tell the parts apart
 			final ArrayNode orderDecisionsNode = out.putArray("tokenOrderDecisions");
@@ -443,7 +443,7 @@ public final class StagingLlmSuggester
 			{
 				conversionNode.add(decision);
 			}
-			// PersVol8 (2026-09-28): rules kept after their one refusal although they give two attributes the same output from one column
+			// 2026-09-28: rules kept after their one refusal although they give two attributes the same output from one column
 			final ArrayNode identicalNode = out.putArray("identicalOutputDecisions");
 			for (final String decision : llmSession.identicalOutputDecisions())
 			{
@@ -745,7 +745,7 @@ public final class StagingLlmSuggester
 	 * Fills {@link StagingRules.LandingColumnInfo#shapes} for every TEXT column of {@code pTable} the data policy does
 	 * not mark sensitive: the most frequent value shapes ({@link Shapes#of}), with their share of the non-empty values
 	 * read. What lets the model see that a text birth date is {@code 9(8)} (so {@code date(yyyyMMdd)}), or that a
-	 * full name is written {@code AAAA Aaaa} in one source (PersVol volume test, 2026-09-24). Best effort: a landing
+	 * full name is written {@code AAAA Aaaa} in one source (2026-09-24). Best effort: a landing
 	 * table that cannot be read leaves its columns without shapes.
 	 */
 	private static void fillShapes(final Session pSession, final Adaptation pFactory, final LlmDataPolicy pPolicy, final String pLandingDataspace,
@@ -797,14 +797,14 @@ public final class StagingLlmSuggester
 			{
 				// staging feed-conversion lot E (2026-10-17): a sensitive column keeps its values AND its shapes from the model, but how a date or a
 				// number is WRITTEN ("dd/MM/yyyy (100%)", "decimal comma") says nothing of any one row and is the only way the model can convert
-				// a birth date it cannot see (loyalty date_naissance, TiersB2CRetestStaging). Computed here from the sample, never rendered as one.
+				// a birth date it cannot see (loyalty date_naissance). Computed here from the sample, never rendered as one.
 				try
 				{
 					final QualitySuggester.ColumnQuery formats = QualitySuggester.distinctValues(pSession, ref, column.fieldName, null,
 						StagingLlmSuggester.SHAPE_SAMPLE_DISTINCT);
 					column.profileFacts = NormalisationProfiler.promptFacts(formats.values, column.distinctCount == null ? -1L : column.distinctCount.longValue(),
 						formats.sampledRows, true, false);
-					// lot F2: how the values are WRITTEN (e-mail-shaped, phone-shaped...) is a share of the rows, not a value - measured on this same sample, kept for a sensitive column too
+					// lot F2: how the values are WRITTEN (e-mail-shaped, phone-shaped...) is a share of the rows, not a value - computed on this same sample, kept for a sensitive column too
 					column.shapeIdentity = IdentityShapes.detect(formats.values);
 					// lot F2b: and the span of a text column whose values are dates - the same sample, months only
 					column.dateSpan = StagingLlmSuggester.spanOf(column, formats);
@@ -824,7 +824,7 @@ public final class StagingLlmSuggester
 				column.shapeIdentity = IdentityShapes.detect(query.values);
 				// lot F2b: and the span of a text column whose values are dates (earliest and latest month), from the same sample
 				column.dateSpan = StagingLlmSuggester.spanOf(column, query);
-				// PersVol7 (2026-09-28): where the capitals sit - a full name written in two orders shows two layouts
+				// 2026-09-28: where the capitals sit - a full name written in two orders shows two layouts
 				final TokenCase tokenCase = new TokenCase();
 				for (final Detectors.ValueCount value : query.values)
 				{

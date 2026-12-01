@@ -5,7 +5,7 @@ import java.util.Locale;
 /**
  * Translates an OLD {@code AttributeMapping.transformation}/{@code argument} pair (docs/TARGET-MAPPING.md
  * sec 2.2) into a Connectors rule pipeline string ({@code com.on.ebx.connect.core.Transformations}, read
- * 2026-09-23 in {@code ~/Dev/wt/ebx-connectors-mapping-jar}) - the syntax {@code MappingEngine.compute} runs
+ * 2026-09-23 in the Connectors module) - the syntax {@code MappingEngine.compute} runs
  * through {@code TransferPlan.FieldPlan#pipeline}. Pure, no EBX class: {@code StagingLoader} is the only
  * caller.
  * <p>
@@ -49,7 +49,7 @@ import java.util.Locale;
  * cross-engine test with that exact case.</li>
  * <li>{@code PARSE_BOOLEAN} -&gt; {@code trim|map(true=true;1=true;y=true;o=true;yes=true;oui=true;
  * false=false;0=false;n=false;no=false;non=false)} - deliberately NOT {@code trim|boolean}: lot 0's own
- * measurement (README of {@code ~/Dev/wt/ebx-connectors-mapping-jar}, "Mapping engine jar" table) is that
+ * measurement (README of the Connectors module, "Mapping engine jar" table) is that
  * {@code boolean} answers {@code false} for ANY unrecognised word, never {@code null} and never a reject -
  * translating to it would make an invalid boolean SILENTLY BECOME {@code false} instead of failing, which is
  * worse than the divergence it would "fix". {@code map} is case-insensitive (like {@code boolean}) and

@@ -2,7 +2,7 @@ package com.on.ebx.factory.master;
 
 /**
  * Whether {@code ebx.MasterGenerator} may write {@code Project.masterDataspace}/{@code masterDataset}, or
- * must refuse - the coordinator's own review of the first version of this generator ("one parameter is
+ * must refuse - the review of the first version of this generator ("one parameter is
  * enough and clearer: {@code overwriteTarget=true}") replaced the original two-flag ({@code adopt}/
  * {@code overwriteTarget}) contract with this single one. The demo project on this instance carries
  * hand-typed test values ({@code TestMasterDataspace}/{@code TestMasterDataset}, `docs/MASTER-ZONE.md`) that

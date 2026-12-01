@@ -5,8 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 2026-10-12 (fix/scope-value-and-landing-selected): the meaning of {@code LandingTable.selected} ("In scope?") for the staging passes. Measured live that
- * day on project Vol100kN: a stray landing table set to {@code selected = false} before {@code POST /projects/{code}/staging/suggest} was still counted
+ * 2026-10-12 (fix/scope-value-and-landing-selected): the meaning of {@code LandingTable.selected} ("In scope?") for the staging passes. A stray landing table set to {@code selected = false} before {@code POST /projects/{code}/staging/suggest} was still counted
  * ({@code landingTables: 6}) and given a rule entity, and the language-model pass then had to reason about it. The field already took a table out of the
  * landing generation, the landing flows, the column profiling, the distribution and the intake (see {@code docs/SOURCES-LANDING-LANDING.md}); the two
  * staging passes read every row of the table. They now read only the in-scope rows - a table is in scope unless the flag is explicitly {@code false}

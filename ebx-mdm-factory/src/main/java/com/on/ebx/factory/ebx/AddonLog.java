@@ -21,8 +21,7 @@ import com.on.ebx.factory.matching.AddonLogWindow;
  * <p>
  * The logs directory is resolved the way EBX itself does: the JVM option {@code ebx.logs.directory} if set, else the same property read
  * from the file named by the JVM option {@code -Debx.properties} (the launcher sets it, {@code ebx.sh}), with {@code ${ebx.home}} replaced
- * by the JVM option {@code -Debx.home}, else {@code <ebx.home>/ebxLog}. No EBX API gives it (checked by {@code javap} on {@code ebx-lib.jar}
- * 6.3.0-rc2: nothing on {@code Repository}), and nothing in this code base read it before this lot.
+ * by the JVM option {@code -Debx.home}, else {@code <ebx.home>/ebxLog}. No EBX API gives it (nothing on {@code Repository}).
  */
 final class AddonLog
 {

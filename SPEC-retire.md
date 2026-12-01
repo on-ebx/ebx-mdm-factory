@@ -2,15 +2,14 @@
 
 > **Status note, 2026-11-12 (release-docs lot).** This is the design spec of 2026-09-27, kept for the reasoning. What it describes was built:
 > `distribution/MergeLogWatch.java`, `ebx/MergeLogWatcher.java` and `distribution/RetireRules.java` exist, and the behaviour that ships is the one
-> `docs/DISTRIBUTION.md` documents (read that file, not this one, for what the code does). The paths and the canvas link the first version of this
-> spec gave pointed at a temporary folder of the author's machine and are not part of the repository; the boards are in
+> `docs/DISTRIBUTION.md` documents (read that file, not this one, for what the code does). The boards are in
 > `docs/mockups/wizard-flow/` (`Retire.dc.html`, `RetireHistory.dc.html`, `RetireContract.dc.html`). Anything below that disagrees with
 > `docs/DISTRIBUTION.md` or the code is out of date.
 
 Validated mockup (2026-09-27): third row of the wizard-flow canvas, boards `Retire.dc.html`, `RetireHistory.dc.html`, `RetireContract.dc.html`
 in `docs/mockups/wizard-flow/`.
 
-## The measured problem (RC2, project Personnes, 2026-09-27 23:19)
+## The problem (project Personnes, 2026-09-27)
 
 Accepting suspect 527 into the group of 347 (Match and Merge, `manageGroup/acceptSuspects`) merged at once: golden
 692 (`sourceSystem=MDM`) created, 347 and 527 `MERGED` with `goldenId=692` in the metadataset
@@ -40,7 +39,7 @@ sees (CREATE/MODIFY/DELETE of a golden); the merge log covers what it cannot.
     the gap).
   - new watermark = max merge id seen; known-undone = the ids read undone.
 - `ebx.MergeLogWatcher` — EBX-facing: for one ARMED REALTIME target and each master table of its project that
-  has a metadataset (`<dataset>_<table>_MDS` in the master dataspace, CLAUDE.md §8), reads
+  has a metadataset (`<dataset>_<table>_MDS` in the master dataspace), reads
   `/root/MergingProcess` (id, `isUnmerged`, date, user) and `/root/RecordMetadata` (`functionalId`, `state`,
   `goldenId`, `mergingProcessId`, `autoCreated`) directly (same repository, Data-Services-free, no MCP call; the
   Factory already reads these tables — see `RecordLineageReader`/`MameGroups`, and the public
@@ -85,7 +84,7 @@ stays `DELETE`. Only the watch writes `reason`.
 - `docs/DISTRIBUTION.md` §5.3 rewritten to this design (keep the measured facts), mockup copies in
   `docs/mockups/wizard-flow/`, `PLAN.md` line.
 
-### Connectors lot (separate repo `~/Dev/ebx-connectors`, in parallel)
+### Connectors lot (separate repo `ebx-connectors`, in parallel)
 Kafka `publish`: accept optional inputs `headers` (JSON object of string→string, written as Kafka record headers)
 and `tombstone=true` (send a null value for the key; refuse when no key is resolvable). Unit-tested where the
 producer is mockable; no behaviour change when the inputs are absent. Then the Factory's `TOMBSTONE` mode sends
@@ -93,10 +92,9 @@ producer is mockable; no behaviour change when the inputs are absent. Then the F
 headers `mdm-change=RETIRE, mdm-table, mdm-project` when the connector type is kafka.
 
 ## Not in this lot (documented as open)
-- "Remove duplicates" and a record merged then deleted for good: to measure on RC2 before promising.
 - `watchedFields` filtering (unchanged, still not enforced).
 
-## Acceptance (to be measured live on RC2, project Personnes, target 2)
+## Acceptance (project Personnes, target 2)
 1. Accept another suspect pair (e.g. 348 + 528): Kafka receives, in this order, `CREATE <golden>`, `RETIRE 348`,
    `RETIRE 528` (documents as above), then the address `MODIFY`s; the history shows the two RETIRE rows.
 2. Unmerge that group: `RETIRE <golden>` without survivor, then `CREATE 348`, `CREATE 528` once they are golden.

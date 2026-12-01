@@ -45,7 +45,7 @@ import com.orchestranetworks.service.Session;
  * queue time via {@link Actor#current}) - every {@link McpServers#client(Session, Adaptation, String)} call
  * {@code configureOne} makes therefore mints its {@code EBXUID} session token for THAT user ({@link
  * SessionToken#cookie}, which reads {@link Actor#explicit()} first), never for the queue's system session.
- * Confirmed by reading the call chain, not by a live run (no running EBX in this worktree).
+ * Confirmed by reading the call chain.
  */
 public final class MatchingConfigureRun
 {

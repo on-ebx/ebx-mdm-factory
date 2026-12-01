@@ -217,7 +217,7 @@ public final class LandingFlowWatermarkTest
 		return "{\"sql\":\"" + pSql.replace("\"", "\\\"").replace("\n", "\\n") + "\"}";
 	}
 
-	/** The catalog's recipe SQL is wrapped as a sub-select, never parsed: the case of every JDBC source that went through the catalog (measured live 2026-10-03). */
+	/** The catalog's recipe SQL is wrapped as a sub-select, never parsed: the case of every JDBC source that went through the catalog. */
 	private static void checkSqlRecipeIsWrappedWithTheWatermark()
 	{
 		final LandingFlow.Table full = LandingFlowWatermarkTest.recipeTable("h2", "query", LandingFlowWatermarkTest.sqlInput(LandingFlowWatermarkTest.RECIPE_SQL));

@@ -170,8 +170,7 @@ public final class StepResetPlanTest
 			base.stagingModelName, base.rowCounts);
 		final Plan plan = StepResetPlan.build(Stage.MATCHING, new StepResetPlan.Facts(targetExists, new LinkedHashMap<String, Integer>()));
 		final Item matching = StepResetPlanTest.itemOf(plan, Kind.MATCHING_CONFIG);
-		StepResetPlanTest.check("matching config still DELETE under TARGET_EXISTS - the product owner: "
-			+ "\"zone MDM jamais supprimee, mais les lignes de la factory et la config matching le sont\"", matching.disposition == Disposition.DELETE);
+		StepResetPlanTest.check("matching config still DELETE under TARGET_EXISTS: the master zone is never deleted, the factory rows and the matching config are", matching.disposition == Disposition.DELETE);
 		StepResetPlanTest.check("no refusal", plan.refusal == null);
 	}
 

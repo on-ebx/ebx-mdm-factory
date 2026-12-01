@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * UX lot U6 (docs/UX-MATRIX-QUEUE.md): the ONE number of the Mapping matrix. Measured on project UxCrmSf the header said "4 points need your attention"
+ * UX lot U6 (docs/UX-MATRIX-QUEUE.md): the ONE number of the Mapping matrix. The header said "4 points need your attention"
  * while the queue at the bottom said "20 items need you", then "16" with the header unchanged, and finally "1 point" next to "Nothing flagged is left":
  * the header counted every flagged field of the project whatever its decision (a stale scope), the footer counted the still-to-decide list.
  * <p>

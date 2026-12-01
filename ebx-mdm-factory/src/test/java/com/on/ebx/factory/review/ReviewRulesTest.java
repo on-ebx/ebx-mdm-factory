@@ -131,7 +131,7 @@ public final class ReviewRulesTest
 	 * columns, it does not propose foreign keys - but if a canonical attribute ever does carry a reference, it was never deduced from a
 	 * {@code LandingRelation} (only rule 6 sets {@code fromRelation}), so the relation half of the rule must not apply: entity plus
 	 * referenced-entity acceptance is the whole requirement, exactly {@link #attributeIgnoresRelationWhenReferenceNotFromOne} again, named
-	 * for this specific origin per the coordinator's request (2026-09-20 review of the fromRelation fix).
+	 * for this specific origin (2026-09-20 review of the fromRelation fix).
 	 */
 	private static void llmCanonicalAttributeReferenceNeedsOnlyItsEntityAccepted()
 	{
@@ -148,7 +148,7 @@ public final class ReviewRulesTest
 	}
 
 	/**
-	 * The coordinator's rule after the live refusal on {@code Companies}: {@code sourceSystem}/{@code sourceId} have no decision of their
+	 * The rule after the live refusal on {@code Companies}: {@code sourceSystem}/{@code sourceId} have no decision of their
 	 * own, whatever their stored status - PROPOSED (never touched yet), ACCEPTED (already cascaded), or even APPLIED - the refusal message
 	 * is the same "follows its entity" one throughout, not the generic "already applied" one.
 	 */
@@ -173,7 +173,7 @@ public final class ReviewRulesTest
 	}
 
 	/**
-	 * {@link ReviewRules#attributeMappingWarning}: the exact contradiction a coordinator review asked to surface (2026-09-20) - an
+	 * {@link ReviewRules#attributeMappingWarning}: the exact contradiction a review asked to surface (2026-09-20) - an
 	 * ACCEPTED (or APPLIED) attribute whose every mapping is REJECTED, or that has none at all, has nothing left to feed it. Never a
 	 * warning when the attribute is not accepted-like, when at least one mapping is still able to feed it (PROPOSED/ACCEPTED/APPLIED),
 	 * or when the attribute is the technical key (which never has a mapping of its own - not a contradiction).

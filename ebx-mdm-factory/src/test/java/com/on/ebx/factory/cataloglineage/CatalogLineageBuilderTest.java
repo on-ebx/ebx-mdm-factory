@@ -21,7 +21,7 @@ import com.on.ebx.factory.cataloglineage.CatalogLineageBuilder.SourceZone;
 
 /**
  * JUnit-free, like the rest of this module's tests: run the main, a failure throws. Builds the demo
- * project's shape directly (task brief: 2 sources, 3 landing tables, {@code Company} canonical fed by
+ * project's shape directly (2 sources, 3 landing tables, {@code Company} canonical fed by
  * {@code Supplier}+{@code Account}, {@code Contact}) rather than a synthetic toy shape, so a reader can
  * cross-check this test against `docs/CATALOG-LINEAGE.md`'s own worked example.
  */
@@ -52,7 +52,7 @@ public final class CatalogLineageBuilderTest
 	 * The demo project's shape: ERP source (Supplier landing table), CRM source (Account + Contact landing
 	 * tables); {@code Company} = canonical entity fed by {@code Supplier} (name) and {@code Account}
 	 * (name, and two REJECTED mappings: {@code accountType -> legalForm}, {@code siren -> vatNo}, the real
-	 * case named in the task brief - so their {@link AttributeInput#mappings} lists are EMPTY here, exactly
+	 * case - so their {@link AttributeInput#mappings} lists are EMPTY here, exactly
 	 * as {@code ebx.CatalogLineageDeclarer} would hand them after filtering out anything not
 	 * ACCEPTED-or-APPLIED); {@code Contact} = single-source entity, promoted on its own.
 	 */
@@ -72,7 +72,7 @@ public final class CatalogLineageBuilderTest
 		final AttributeInput name = new AttributeInput("name",
 			CatalogLineageBuilderTest.list(new AttributeMappingInput("ERP", "Supplier", "name", "TRIM", null, CatalogLineageBuilderTest.list(new CleaningStep("TRIM", null))),
 				new AttributeMappingInput("CRM", "Account", "accountName", "NONE", null, Collections.<CleaningStep>emptyList())));
-		// both REJECTED in real life (task brief) - handed here with an EMPTY mapping list, exactly as the
+		// both REJECTED in real life - handed here with an EMPTY mapping list, exactly as the
 		// EBX-side declarer would after filtering to ACCEPTED-or-APPLIED only
 		final AttributeInput legalForm = new AttributeInput("legalForm", Collections.<AttributeMappingInput>emptyList());
 		final AttributeInput vatNo = new AttributeInput("vatNo", Collections.<AttributeMappingInput>emptyList());

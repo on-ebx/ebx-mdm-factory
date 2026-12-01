@@ -2,7 +2,7 @@ package com.on.ebx.factory.ebx;
 
 import com.on.ebx.factory.core.FactoryRight;
 
-/** JUnit-free (F2-03, F2-16): the dispatcher checks again that the user a job row names holds the right of its kind. */
+/** JUnit-free: the dispatcher checks again that the user a job row names holds the right of its kind. */
 public final class FactoryJobLauncherTest
 {
 	public static void main(final String[] pArgs)

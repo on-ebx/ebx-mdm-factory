@@ -13,12 +13,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * The Match and Merge business objects of a master model (`docs/MATCHING.md` sect;33, native relation fields since add-on 6.3.0.5-RC3).
+ * The Match and Merge business objects of a master model (`docs/MATCHING.md` sect;33, native relation fields).
  * <p>
  * A relation field of a decision tree (a child table's field compared through the child rows: {@code Adresse.city} on a {@code Personne}
  * plan) needs the master model to declare, for each parent table that has promoted child tables, ONE business object whose main table is the
- * parent and whose relationships are the parent's inverse associations to the children. Measured live 2026-10-12 on the scratch model W13BO:
- * the relationship MUST be carried by the main table (an inverse association {@code /root/Personne/adresses}, a string host field plus
+ * parent and whose relationships are the parent's inverse associations to the children. The relationship MUST be carried by the main table (an inverse association {@code /root/Personne/adresses}, a string host field plus
  * {@code set_association tableRefInverse} over the child's foreign key); passing the child's foreign key itself is refused at publication
  * ("recursive business object models are not supported").
  * <p>
@@ -91,7 +90,7 @@ public final class BusinessObjectPlan
 		}
 	}
 
-	/** The business object name for a parent entity: {@code <Parent>BO} (the name measured on W13BO). */
+	/** The business object name for a parent entity: {@code <Parent>BO}. */
 	public static String businessObjectName(final String pParentEntity)
 	{
 		return pParentEntity + "BO";
@@ -406,7 +405,7 @@ public final class BusinessObjectPlan
 	// ------------------------------------------------------------------------------------------ add-on answers
 
 	/**
-	 * Does a {@code get_business_object_config} answer say the business object is declared? Measured/documented 2026-10-12: {@code success} = yes;
+	 * Does a {@code get_business_object_config} answer say the business object is declared? Documented 2026-10-12: {@code success} = yes;
 	 * {@code CONFIG_NOT_FOUND} (declared, no member configured yet) = yes; {@code TABLE_NOT_FOUND} (a member table does not resolve - the model has
 	 * no dataset over it) = declared as well, the model holds it; {@code BUSINESS_OBJECT_NOT_FOUND} and anything else (an {@code AMBIGUOUS_TABLE}
 	 * that {@code MameCalls} could not settle) = not declared.
@@ -458,7 +457,7 @@ public final class BusinessObjectPlan
 	// ------------------------------------------------------------------------------------------ data-model answers
 
 	/**
-	 * Reads what the model holds for {@code pMainTablePath} from two answers of the {@code data-model} server, both measured on W13BO 2026-10-12:
+	 * Reads what the model holds for {@code pMainTablePath} from two answers of the {@code data-model} server:
 	 * {@code get_data_model_business_objects} ({@code businessObjectsEnabled}, {@code businessObjects[]{name, mainTable, relationships[]{relationshipPath}}})
 	 * and {@code describe_table} of the main table ({@code children[]{name, isAssociation, association{fieldToSource}}}). Either answer null/odd reads as
 	 * "nothing there" - the generator then writes what is missing and the add-on's idempotence (create_field answers {@code alreadyExists}) covers the rest.
@@ -539,8 +538,7 @@ public final class BusinessObjectPlan
 		APPLY_CONFIG,
 		/**
 		 * A table that belongs to a business object: {@code generate_matching_policy} + {@code generate_merge_policy} with {@code businessObject} for a policy that does not exist
-		 * yet, {@code patch_matching_config} for the link and for every in-place change (a second generate of the same {@code processCode} is refused, "already exists" - Vol1mR
-		 * 2026-10-12, {@link BusinessObjectRewritePlan}). Measured on W13BO 2026-10-12: {@code apply_matching_config} on such a table is REFUSED
+		 * yet, {@code patch_matching_config} for the link and for every in-place change (a second generate of the same {@code processCode} is refused, "already exists", {@link BusinessObjectRewritePlan}). {@code apply_matching_config} on such a table is REFUSED
 		 * ({@code INVALID_PARAMS "Table ... is part of a business object; use the business-object tools instead"}) with or without {@code businessObject}.
 		 */
 		GENERATE
@@ -562,8 +560,7 @@ public final class BusinessObjectPlan
 	}
 
 	/**
-	 * Is the related-table alignment ({@code alignForeignKeys} of the merge policy's {@code relatedTables[]}) done for this table? Not on a business-object table: measured on
-	 * W13BO 2026-10-12, {@code generate_merge_policy} with {@code relatedTables:[{path:/root/Adresse,...}]} is refused ("is not a related table of this table: this table has no related
+	 * Is the related-table alignment ({@code alignForeignKeys} of the merge policy's {@code relatedTables[]}) done for this table? Not on a business-object table: {@code generate_merge_policy} with {@code relatedTables:[{path:/root/Adresse,...}]} is refused ("is not a related table of this table: this table has no related
 	 * table") and the read-back {@code relatedTables} is {@code []}: the child relationship of the object replaces the alignment, the add-on cascades through the object.
 	 */
 	public static boolean alignsRelatedTables(final boolean pInBusinessObject)
@@ -574,8 +571,7 @@ public final class BusinessObjectPlan
 	// ------------------------------------------------------------------------------------------ member of an object (lot W13b)
 
 	/**
-	 * Is the table a MEMBER of its business object, i.e. a business-object table that is not the object's main table? Measured live 2026-10-12 (Vol1mR, step 1433):
-	 * {@code generate_matching_policy} on such a table answers "An element may not be updated (no write permission on the following element:
+	 * Is the table a MEMBER of its business object, i.e. a business-object table that is not the object's main table? {@code generate_matching_policy} on such a table answers "An element may not be updated (no write permission on the following element:
 	 * /executeMatching/matchingExecOnUpdate)" when the policy carries {@code matchingOnCreation}/{@code matchingOnUpdate}; the same policy without them is accepted
 	 * (read back with both at 0), and the main table accepts them.
 	 *
@@ -623,7 +619,7 @@ public final class BusinessObjectPlan
 	/**
 	 * The child tables the comparison of the merge policy's {@code relatedTables} aligns: none for a business-object table (the object's child relationship replaces the
 	 * alignment, {@link #alignsRelatedTables}; the add-on reads the generated list back as {@code MANUAL}, which would otherwise read as a difference at every
-	 * configure - Vol1mR step 1435, a pure related-tables difference that sent the main table into a rewrite that cannot happen).
+	 * configure - a pure related-tables difference that sent the main table into a rewrite that cannot happen).
 	 */
 	public static Set<String> comparisonChildTablePaths(final boolean pInBusinessObject, final Set<String> pChildTablePaths)
 	{

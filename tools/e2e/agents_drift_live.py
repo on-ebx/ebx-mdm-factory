@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""RC test of the agent framework (lot A, docs/AGENTS.md) and of source drift (lot B, docs/DRIFT.md), driven through REST and Data Services.
+"""Live test of the agent framework (lot A, docs/AGENTS.md) and of source drift (lot B, docs/DRIFT.md), driven through REST and Data Services.
 
-    EBX_URL=http://localhost:8080 EBX_USER=<administrator> EBX_PASSWORD=<password> tools/e2e/agents_drift_rc.sh [options]
-    tools/e2e/agents_drift_rc.sh --dry-run          # prints the plan, sends nothing
+    EBX_URL=http://localhost:8080 EBX_USER=<administrator> EBX_PASSWORD=<password> tools/e2e/agents_drift_live.sh [options]
+    tools/e2e/agents_drift_live.sh --dry-run          # prints the plan, sends nothing
 
 Options:
     --only agents|drift      run one scenario (default: both, agents first)
@@ -57,7 +57,7 @@ REQUIRED_ROUTES = [
     ("POST", "/drift/{x}/decide?accept=false", None, "decide a source drift"),
     ("POST", "/drift/{x}/apply", None, "apply a source drift"),
 ]
-AGENT_INSTRUCTIONS = ("RC test: for every finding propose CORRECT with the corrected value (a value longer than its limit because of trailing blanks "
+AGENT_INSTRUCTIONS = ("Live test: for every finding propose CORRECT with the corrected value (a value longer than its limit because of trailing blanks "
                       "is corrected by removing them). Do not answer ABSTAIN in this test.")
 
 
@@ -207,7 +207,7 @@ class Run:
 
         autonomy = "ACT" if self.args["act"] else "SUGGEST"
         # allowedTools is a list field: Data Services wants each item wrapped as {"content": ...}
-        definition = {"code": self.agent_code, "label": "RC quality agent %s" % self.code, "purpose": "RC test of the agent framework on project %s" % self.code,
+        definition = {"code": self.agent_code, "label": "Live-test quality agent %s" % self.code, "purpose": "Live test of the agent framework on project %s" % self.code,
                       "kind": "QUALITY_FIX", "project": self.code, "entity": table, "zone": "STAGING", "trigger": "MANUAL",
                       "allowedTools": [{"content": "factory:record.correct"}], "autonomy": autonomy, "confidenceThreshold": 0 if self.args["act"] else 90, "ownerProfile": OWNER_PROFILE,
                       "maxItems": 5, "instructions": AGENT_INSTRUCTIONS, "enabled": False}
@@ -322,7 +322,7 @@ class Run:
         code = self.code + "EV"
         person = self.person_entity()
         # an empty allow-list: whatever the model answers is refused, so nothing is applied or escalated; the test is the trigger
-        definition = {"code": code, "label": "RC event agent %s" % self.code, "purpose": "RC test of the event trigger on project %s" % self.code,
+        definition = {"code": code, "label": "Live-test event agent %s" % self.code, "purpose": "Live test of the event trigger on project %s" % self.code,
                       "kind": "QUALITY_FIX", "project": self.code, "entity": self.fx.table_path(person), "zone": "STAGING", "trigger": "EVENT",
                       "triggerEvent": "STAGING_LOAD_DONE", "allowedTools": [], "autonomy": "SUGGEST", "confidenceThreshold": 90, "ownerProfile": OWNER_PROFILE,
                       "maxItems": 3, "instructions": AGENT_INSTRUCTIONS, "enabled": True, "enabledBy": user}
@@ -602,7 +602,7 @@ def main(argv, env, out=None):
     run = Run(env, out, args)
     if not run.fx.connect():
         return 2
-    out.write("Agents and source drift RC test against %s, project %s%s\n" % (run.fx.base, run.code, "" if run.created_here else " (reused)"))
+    out.write("Agents and source drift live test against %s, project %s%s\n" % (run.fx.base, run.code, "" if run.created_here else " (reused)"))
     return run.run()
 
 

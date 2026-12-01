@@ -1,8 +1,8 @@
 # Landing key study — "Study the key"
 
-Landing key-study lot, 2026-09-23. Product owner, on project Personnes, looking at the SAP table's key picker
-(21 checkboxes, no proposal, confidence "—"): *"We should get some help from the LLM to identify the key, but
-also being able to display a sample of data to help me making a choice."*
+Landing key-study lot, 2026-09-23. On project Personnes, the SAP table's key picker showed 21 checkboxes, no
+proposal and confidence "—": the person choosing a key needs help from the language model to identify it, and a
+sample of the data to choose.
 
 ## What a person sees
 
@@ -90,7 +90,3 @@ case). The page states it every time the model ran (`wizard.step3.keyStudy.llm.r
   rationale fold; the panel's proposal, origin chip, 90 % bar, enabled/disabled *Apply*, uniqueness line,
   disclosure line, escaped code values, counts, *not in the sample*, highlighted proposed row, current-key chip,
   sample title; the no-proposal and skipped-model variants; no panel without a studied table.
-
-Not yet seen running under Tomcat: the live sample of a real connector through the study, and a real
-language-model run — the same `LandingPreview` and `AgentRuntime` paths the preview and the staging pass
-already use.

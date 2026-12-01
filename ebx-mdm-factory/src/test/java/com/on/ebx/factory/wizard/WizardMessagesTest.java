@@ -235,7 +235,7 @@ public final class WizardMessagesTest
 		// pipeline-buttons lot (2026-09-23)
 		"STAGING_SUGGEST", "QUALITY_SUGGEST", "QUALITY_SUGGEST_LLM", "CAPABILITY_SUGGEST_LLM", "STAGING_MODEL", "STAGING_DATASET", "STAGING_LOAD",
 		"MASTER_MODEL", "MASTER_DATASET", "MASTER_LOAD", "MATCHING_SUGGEST_LLM" };
-	/** source-onboarding lot, per-step name keys (coordinator review, 2026-09-23) - SourceOnboarding.Step's own six keys, checked against wizard.onboard.step.<key>.name. */
+	/** source-onboarding lot, per-step name keys (2026-09-23) - SourceOnboarding.Step's own six keys, checked against wizard.onboard.step.<key>.name. */
 	private static final String[] ONBOARD_STEP_KEYS = { "connection", "catalogOperation", "catalogSource", "scanFlows", "scan", "ready" };
 
 	private static void everyStatusOriginPipelineStepKeyResolvesInBothLocales()

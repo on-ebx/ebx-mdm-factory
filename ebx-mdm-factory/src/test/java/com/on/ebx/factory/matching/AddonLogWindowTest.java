@@ -11,8 +11,7 @@ import java.util.List;
 /**
  * JUnit-free: run the main, a failure throws (same convention as every other test in this codebase).
  * <p>
- * Lot MT (2026-10-04): {@link AddonLogWindow} and {@link MatchingRunFailure}, on a sample of the real {@code ebx-addon-mame.log} line format
- * (project Vol1mF, 6.3.0-rc2).
+ * Lot MT (2026-10-04): {@link AddonLogWindow} and {@link MatchingRunFailure}, on a sample of the real {@code ebx-addon-mame.log} line format.
  */
 public final class AddonLogWindowTest
 {

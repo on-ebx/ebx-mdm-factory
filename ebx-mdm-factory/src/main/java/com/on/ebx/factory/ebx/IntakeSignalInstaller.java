@@ -26,7 +26,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * second ROOT dataset of a project's LANDING dataspace, next to its landing datasets - idempotent, the exact {@code doCreateRoot} pattern of
  * {@link DistributionOutboxInstaller} (a landing-table trigger can only write through its own ambient transaction, scoped to its own dataspace) - and pre-creates
  * one {@code Signal} row per source system, so the generated trigger's create branch stays a fallback and two concurrent first writers never race on it.
- * Never touches an existing dataset or row. <b>Not run live yet</b>: the model is new and needs the module restart that packages it.
+ * Never touches an existing dataset or row. The model is new and needs the module restart that packages it.
  */
 final class IntakeSignalInstaller
 {

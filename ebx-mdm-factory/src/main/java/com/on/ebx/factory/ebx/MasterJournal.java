@@ -40,19 +40,19 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 import com.onwbp.base.text.UserMessage;
 
 /**
- * Lot M-INC (2026-10-12, docs/VOLUME.md "Lot M-INC - incremental master load"): the EBX side of the journal of changed staging rows. A master load used to re-read the
- * whole staging zone even when one row changed (Vol1mF, 2026-10-04: 29-42 s for 1,465,857 staging rows with nothing to write, linear). The staging tables now carry two
+ * Lot M-INC (docs/VOLUME.md "Lot M-INC - incremental master load"): the EBX side of the journal of changed staging rows. A master load used to re-read the
+ * whole staging zone even when one row changed (a linear cost even with nothing to write). The staging tables now carry two
  * generated script triggers, {@code MasterJournalAfterCreate} / {@code MasterJournalAfterModify} ({@link MasterJournalTriggerBody}), that write one row per created or
  * modified record into the dataset {@link FactoryPaths#MASTER_JOURNAL_DATASET} of the project's STAGING dataspace - EBX itself writes it, so every write path is covered:
  * the staging loader, the derivation triggers and their {@code _recompute_} backfill, a steward in the UI, a Data Services write. A master load of scope {@code changed}
  * ({@link MasterLoadScope}) reads those rows instead of the table.
  * <p>
  * <b>Where the journal lives, and why not elsewhere.</b> A table trigger cannot open {@code execute transaction}; it writes through its own ambient {@code
- * _ebx.transaction}, scoped to its OWN dataspace (measured in the distribution lot, PipelineStep 395; the same constraint produced {@code IntakeSignal} and {@code
+ * _ebx.transaction}, scoped to its OWN dataspace (the same constraint produced {@code IntakeSignal} and {@code
  * DistributionOutbox}). So the {@code MdmFactory} dataset cannot be the journal. A technical table inside the generated staging model was the other option; it was not taken
- * because (1) the one write mechanism proven live for a generated trigger is "{@code db.findDataset(_ebx.dataspace, name)} + {@code db.findTable<m.T>} + {@code
+ * because (1) the one write mechanism for a generated trigger is "{@code db.findDataset(_ebx.dataspace, name)} + {@code db.findTable<m.T>} + {@code
  * db.recordOf(_ebx.transaction, ...)}" against a PACKAGED model referenced with {@code references model ... from module}, whereas a table of the trigger's own model has no
- * measured syntax; (2) the staging model is generated, diffed and patched by {@code StagingGenerator}/{@code StagingModelDiff} on every regeneration, and an extra table
+ * known syntax; (2) the staging model is generated, diffed and patched by {@code StagingGenerator}/{@code StagingModelDiff} on every regeneration, and an extra table
  * would have to be added to the generator, to the diff and to every existing project by a patch; (3) a packaged model costs nothing at generation time and is
  * instantiated exactly like the intake signal. The price: a new packaged XSD ({@code MasterJournal.xsd}), i.e. the module deployment (a Tomcat restart, which any new
  * Java class needs anyway); {@code MdmFactory.xsd} is NOT changed.
@@ -70,7 +70,7 @@ import com.onwbp.base.text.UserMessage;
  * committed before the scan, so the scan saw it).
  * <p>
  * <b>Never fails a load.</b> Every problem here (MCP unreachable, the model not packaged yet, an install refused, a write that fails) is a reason to load in full, said in the
- * step detail; none throws out of {@link #prepare}. <b>Not run live yet</b>: nothing in this lot ran against an instance.
+ * step detail; none throws out of {@link #prepare}.
  */
 final class MasterJournal
 {

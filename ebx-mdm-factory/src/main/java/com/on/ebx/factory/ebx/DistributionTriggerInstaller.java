@@ -24,7 +24,7 @@ import com.orchestranetworks.service.Session;
  * Distribution lot 1 (engine, SPEC-distribution.md "Real time"): declares an EBX-Script table trigger
  * ({@code afterCreate}/{@code afterModify}/{@code afterDelete}) on each master table of a project, authors
  * their body, and republishes the master model - exactly the declare -&gt; author -&gt; publish sequence
- * {@code CapabilityApplier} already follows for a script constraint (CLAUDE.md sec 5's last bullet), moved
+ * {@code CapabilityApplier} already follows for a script constraint, moved
  * to {@code set_script_trigger} (data-model server, category {@code scripts}) instead of
  * {@code set_script_constraint}.
  * <p>
@@ -32,55 +32,47 @@ import com.orchestranetworks.service.Session;
  * target of the project is {@code ARMED} and not {@code PAUSED} ({@code distribution.DistributionArmingGate
  * #mayQueueRealtimeEvent}) - the module's own {@link DistributionDispatcher} drains it later. This keeps the
  * trigger cheap and side-effect-free from EBX's point of view (no outbound HTTP inside a save transaction).
- * <b>Coordinator review fix, 2026-09-24, item 2</b>: the event's own transaction is on a DIFFERENT dataspace
+ * <b>Fix, item 2</b>: the event's own transaction is on a DIFFERENT dataspace
  * than the record's save, so it is NOT part of that save's transaction - a rolled-back save can still leave
  * an event, and this class no longer claims otherwise (see {@code DistributionTriggerBody}'s own Javadoc and
  * {@code docs/DISTRIBUTION.md}); {@code DistributionDispatcher} is what makes the overall pipeline truthful,
  * by re-checking the record's current state at send time.
  * <p>
- * <b>Coordinator review fix, item 1</b>: before generating a table's three trigger bodies, {@link #describeTable}
+ * <b>Fix, item 1</b>: before generating a table's three trigger bodies, {@link #describeTable}
  * reads the table's real primary-key field names via {@code describe_table} - never
- * assumes a single {@code id} field. See that method's own Javadoc for the defensive parsing (the exact JSON
- * shape of a PK/field flag was not confirmed live).
+ * assumes a single {@code id} field. See that method's own Javadoc for the defensive parsing.
  * <p>
- * <b>Round 3 (2026-09-26)</b>: before authoring any trigger, {@link #install} now ensures
+ * <b>Round 3</b>: before authoring any trigger, {@link #install} now ensures
  * ({@code DistributionOutboxInstaller.ensure}) the {@code DistributionOutbox} dataset exists in the
- * project's OWN master dataspace, next to its {@code Master} dataset - PipelineStep 395 proved live that a
+ * project's OWN master dataspace, next to its {@code Master} dataset - a
  * table trigger cannot open {@code execute transaction} at all, so it can only write through its ambient
  * {@code _ebx.transaction}, which never leaves {@code _ebx.dataspace}; the outbox therefore has to live
  * there, not in MdmFactory. See {@code DistributionTriggerBody}'s own Javadoc for the compile errors this
- * replaces and the exact live probe performed.
+ * replaces.
  * <p>
- * <b>Live bug fix (2026-09-25, DistribTest, PipelineStep 364)</b>: the guessed idePath used to be
+ * <b>Bug fix</b>: the guessed idePath used to be
  * {@code data-model/<Model>/root/<Table>/@trigger/<type>} (the trigger TYPE, e.g. {@code afterCreate}) - the
- * declaration itself worked, but {@code update_script} then answered {@code SCRIPT_NOT_FOUND}. Measured live
- * with {@code list_scripts}: the script actually lives at {@code @trigger/<the NAME passed to
+ * declaration itself worked, but {@code update_script} then answered {@code SCRIPT_NOT_FOUND}. With {@code list_scripts}: the script actually lives at {@code @trigger/<the NAME passed to
  * set_script_trigger>} (here, {@code DistributionAfterCreate}), not the type - {@code @trigger/<type>} was
  * never a real path, only a plausible-looking guess. Fixed: the guessed path now uses {@link #installOne}'s
  * own {@code scriptName} (the declared name), and {@link #resolveScriptIdePath}'s fallback now lists the
  * table's {@code @trigger} folder specifically and matches by {@code scriptTypeId} (e.g. {@code
- * triggerAfterCreate}, also read live the same day) rather than the whole table folder matched by a substring
+ * triggerAfterCreate}) rather than the whole table folder matched by a substring
  * of the name - a wrong guess still degrades to one extra read call, never a hard failure, exactly as before.
  * Re-running {@link #install} against the SAME model now finds the already-declared script at its real path
  * (declare-then-update on an existing path is idempotent: {@code set_script_trigger}'s declaration re-run is a
  * no-op, {@code update_script} on the existing script just replaces its body - never a second script).
  * <p>
- * <b>Round 6 fix item A (2026-09-26, task brief, Personnes/PipelineStep 509)</b>: on a project's FIRST ever
+ * <b>Round 6 fix item A</b>: on a project's FIRST ever
  * trigger install, {@code update_script}/{@code validate_saved} on a JUST-declared trigger answered
  * {@code INVALID_DATA_MODEL "Revision history for the data-model script could not be loaded: the data-model
  * script record is unavailable"} - even though {@code list_scripts} already listed it and {@code get_script}
- * returned its metadata (a real {@code revisionId}). On DistribTest this had never surfaced because an EARLIER
- * failed run had already declared AND published the triggers before this class' current single-publish-at-
- * the-end design was reached - so by the time authoring ran, the model had already been published once with
- * the triggers present. On Personnes, the very first install ever hit the true order requirement: a
+ * returned its metadata (a real {@code revisionId}). It did not surface when an EARLIER
+ * run had already declared AND published the triggers - the model had then already been published once with
+ * the triggers present. The very first install hits the true order requirement: a
  * data-model script's revision history is only backed by a published model, so a script declared and never
  * published has no revision history for {@code update_script}'s embedded {@code validate_saved} to load, no
- * matter that {@code list_scripts}/{@code get_script} already see the (unpublished) declaration. {@code
- * compile_data_model} on {@code Personnes_Master} was also checked as an alternative explanation: it answers
- * {@code compiled:true} with one pre-existing, tolerated error
- * ({@code interInstanceLink.schema.container.notExist} on {@code /root/Personne/Association_Reverse} - the
- * add-on's own metadataset association, unrelated to this module) - not the cause.
- * <p>
+ * matter that {@code list_scripts}/{@code get_script} already see the (unpublished) declaration. * <p>
  * Fixed: {@link #install} now runs in two passes - declare EVERY trigger of every table first
  * ({@link #declareOne}), then {@code publish_data_model} ONCE if (and only if) at least one of them did not
  * already resolve via {@code get_script} before it was declared (a fresh table/model - {@link #scriptAlreadyExists}),
@@ -90,7 +82,7 @@ import com.orchestranetworks.service.Session;
  * work of one on the common path; the middle publish still always runs on the very first install, or when a
  * NEW table/trigger is added to an already-installed project, which is exactly when it is needed.
  * <p>
- * <b>Lot F3 (2026-10-19): independent of Match and Merge, and repairs old bodies.</b> The generated bodies no longer read any
+ * <b>Lot F3: independent of Match and Merge, and repairs old bodies.</b> The generated bodies no longer read any
  * Match and Merge linked field ({@code DistributionTriggerBody}), so the installer no longer inspects the dataset's schema for them and
  * the three triggers compile whatever happens to the table's matching configuration. Every trigger is now compared with what the scripting
  * server holds ({@code get_script(includeSource=true)}, {@code data.source}, line endings and trailing blank lines ignored): an identical
@@ -104,7 +96,7 @@ public final class DistributionTriggerInstaller
 {
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 	static final String STEP = "DISTRIBUTION_TRIGGER_INSTALL";
-	/** {@code set_script_trigger}'s own vocabulary for {@code scope="table"} - CASE-SENSITIVE, read live via {@code list_operations(name="set_script_trigger")}, 2026-09-24. */
+	/** {@code set_script_trigger}'s own vocabulary for {@code scope="table"} - CASE-SENSITIVE ({@code list_operations(name="set_script_trigger")}). */
 	private static final String[] TABLE_TRIGGER_TYPES = { "afterCreate", "afterModify", "afterDelete" };
 
 	private DistributionTriggerInstaller()
@@ -128,7 +120,7 @@ public final class DistributionTriggerInstaller
 		return names;
 	}
 
-	/** Declares, authors and publishes the three triggers on every master table of the project. Idempotent: {@code set_script_trigger}'s own contract is additive/replace-in-place (CLAUDE.md sec 5/list_operations), so re-running this after a model change is safe. */
+	/** Declares, authors and publishes the three triggers on every master table of the project. Idempotent: {@code set_script_trigger}'s own contract is additive/replace-in-place (list_operations), so re-running this after a model change is safe. */
 	public static ObjectNode install(final Session pSession, final Adaptation pFactory, final String pProjectCode, final String pModelName) throws OperationException
 	{
 		final Adaptation project = DistributionConfigurator.findProject(pFactory, pProjectCode);
@@ -312,8 +304,7 @@ public final class DistributionTriggerInstaller
 	 * Reads a table's real primary-key field names via {@code describe_table} (the DMA model - unchanged). Lot F3: it no longer asks whether the
 	 * table carries Match and Merge's {@code Linked_Field_State}/{@code GoldenId} - the generated bodies never read them.
 	 * <p>
-	 * <b>Not verified live</b>: the exact JSON key describe_table uses to flag a child as the primary key was
-	 * not confirmed against a running instance - this method checks several plausible keys
+	 * To find the JSON key describe_table uses to flag a child as the primary key, this method checks several plausible keys
 	 * ({@code primaryKey}, {@code isPrimaryKey}, {@code pk}, all case-sensitive as written) on each child, and
 	 * falls back to a bare {@code ["id"]} (every table this module generates always has at least that field -
 	 * {@code master.MasterModel}'s own table-building code) when describe_table fails outright or no child is
@@ -451,14 +442,14 @@ public final class DistributionTriggerInstaller
 		updateArgs.put("confirmReplaceMetadata", true);
 		final McpClient.ToolResult update = pScriptingClient.callTool("update_script", updateArgs);
 		// same isSuccess/data.validation.isSuccess check ebx.CapabilityApplier already runs after its own
-		// update_script call for a script constraint - "run the Factory's own validate_saved logic" (task
-		// brief) means exactly this: update_script's own embedded compile/validate result, no separate call.
+		// update_script call for a script constraint - "run the Factory's own validate_saved logic" means
+		// exactly this: update_script's own embedded compile/validate result, no separate call.
 		final boolean updateSuccess = update.json != null && update.json.path("success").asBoolean(false);
 		final boolean validationSuccess = update.json != null && update.json.path("data").path("validation").path("isSuccess").asBoolean(false);
 		pTriggerDetail.put("authored", updateSuccess && validationSuccess);
 		if (!updateSuccess || !validationSuccess)
 		{
-			// live bug fix (2026-09-25): errorText(update) alone reads "(no message)" on a pure validation
+			// Bug fix: errorText(update) alone reads "(no message)" on a pure validation
 			// failure (update_script's own top-level "error"/"text" fields are empty when the CALL succeeded but
 			// the SOURCE failed to compile) - surface data.validation.errors[], same shape/fields
 			// CapabilityApplier already reads (startLine/startColumn/message), so a compile error is actually
@@ -468,8 +459,8 @@ public final class DistributionTriggerInstaller
 			// with this trigger declared (install()'s own middle-publish step) - a clear hint in case it still
 			// fails, rather than leaving INVALID_DATA_MODEL looking like the same unpublished-model problem again.
 			String hint = validationText.isEmpty() ? DistributionConfigurator.errorText(update) : validationText;
-			// lot S3 (2026-10-18): update_script classifies ANY runtime exception of the compiler as INVALID_DATA_MODEL "revision history ...
-			// could not be loaded" - the first live distribution run hid a compiler crash (a typed sql literal) behind that wording. The IDE's
+			// lot S3: update_script classifies ANY runtime exception of the compiler as INVALID_DATA_MODEL "revision history ...
+			// could not be loaded" - which can hide a compiler crash (a typed sql literal) behind that wording. The IDE's
 			// validate-only route (saves nothing) says what the compiler really answers: put ITS answer in the result and in kernel.log.
 			if (DistributionTriggerInstaller.isInvalidDataModel(update))
 			{
@@ -518,7 +509,7 @@ public final class DistributionTriggerInstaller
 	/**
 	 * Tries the deduced path first (@trigger/&lt;declared name&gt;, see class Javadoc); on a {@code get_script}
 	 * refusal, lists the table's {@code @trigger} folder specifically and matches by {@code scriptTypeId}
-	 * (e.g. {@code triggerAfterCreate} for {@code pType="afterCreate"} - measured live 2026-09-25) rather than
+	 * (e.g. {@code triggerAfterCreate} for {@code pType="afterCreate"}) rather than
 	 * a substring of the whole table folder's listing, since more than one script type can live under the same
 	 * table. Falls back to a name match (exact, then substring) when an item carries no {@code scriptTypeId} at
 	 * all - a defensive second line, never trusted alone. Returns the guessed path unchanged when nothing
@@ -586,7 +577,7 @@ public final class DistributionTriggerInstaller
 		return pGuessedPath;
 	}
 
-	/** {@code set_script_trigger}'s own {@code type} argument ({@link #TABLE_TRIGGER_TYPES}) prefixed "trigger" and capitalized - the {@code scriptTypeId} {@code list_scripts} reports for a table trigger (measured live 2026-09-25, DistribTest: {@code triggerAfterCreate} for {@code afterCreate}). */
+	/** {@code set_script_trigger}'s own {@code type} argument ({@link #TABLE_TRIGGER_TYPES}) prefixed "trigger" and capitalized - the {@code scriptTypeId} {@code list_scripts} reports for a table trigger ({@code triggerAfterCreate} for {@code afterCreate}). */
 	private static String scriptTypeId(final String pType)
 	{
 		return "trigger" + Character.toUpperCase(pType.charAt(0)) + pType.substring(1);

@@ -45,7 +45,7 @@ import com.orchestranetworks.schema.Path;
  * {@code DistributionEvent} (permanent SENT/SKIPPED/FAILED history, {@code ebx.DistributionDispatcher#writeHistory} -
  * every row is already terminal, so age alone decides, on {@code createdAt}) and {@code TransferReject}, RESOLVED
  * rows - and, since wave 10 (audit F-38), rows a steward ACKNOWLEDGED in the review screen ({@code ebx.RejectReview}) - only (an open reject is still an
- * item a data steward has to see - CLAUDE.md's own "never presented as a hard limit" posture on volume does not license deleting work still to do),
+ * item a data steward has to see - the "never presented as a hard limit" posture on volume does not license deleting work still to do),
  * on {@code rejectedAt}. Neither read
  * needs a table's own {@code detail}-sized field the way {@code PipelineStep}'s decision does (see
  * {@link #creationProof}) - both purges are a plain date/flag predicate, batched the SAME way (transactions of

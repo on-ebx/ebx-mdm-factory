@@ -8,7 +8,7 @@ import java.util.Set;
 
 /**
  * JUnit-free, like the rest of the module's tests: run the main, a failure throws. Fixtures below are
- * built by hand to match the real demo state named in the task brief: project {@code Companies}, sources
+ * built by hand to match the real demo state: project {@code Companies}, sources
  * {@code ERP} and {@code CRM} loaded, 2 relations proposed, 3 entities proposed.
  */
 public final class WizardRulesTest
@@ -61,7 +61,7 @@ public final class WizardRulesTest
 		WizardRulesTest.feedCoverageGatesLoadStaging();
 		WizardRulesTest.feedCoverageRequiresParentFeedAcceptedToo();
 
-		// staging-still-to-decide lot (2026-09-27, project ret)
+		// staging-still-to-decide lot (2026-09-27)
 		WizardRulesTest.stillToDecideIsEmptyWhenEverythingIsDecided();
 		WizardRulesTest.stillToDecideGroupsTheRetLeftoversByNature();
 		WizardRulesTest.stillToDecideRuleOfAProposedFieldIsDecidedWithTheField();
@@ -231,7 +231,7 @@ public final class WizardRulesTest
 		WizardRulesTest.check("blank snapshot suggests step 1", WizardRules.suggestedStep(new WizardSnapshot()) == WizardRules.STEP_PROJECT);
 		WizardRulesTest.check("project only suggests step 2", WizardRules.suggestedStep(WizardRulesTest.projectOnly()) == WizardRules.STEP_SOURCES);
 		final WizardSnapshot demo = WizardRulesTest.demoSnapshot();
-		// live bug fix (2026-09-25, DistribTest, task brief item 5): staging entities merely PROPOSED (this
+		// bug fix (2026-09-25, item 5): staging entities merely PROPOSED (this
 		// fixture's own state, no STAGING_LOAD step recorded yet) must suggest Staging again, never jump past
 		// it to Summary - it used to, as soon as any staging entity existed at all.
 		WizardRulesTest.check("landing loaded, staging only proposed (not loaded) suggests step 4",
@@ -239,7 +239,7 @@ public final class WizardRulesTest
 		demo.stagingEntities.clear();
 		WizardRulesTest.check("landing loaded but no staging entity suggests step 4", WizardRules.suggestedStep(demo) == WizardRules.STEP_STAGING);
 
-		// bug fixed live 2026-09-24 (project Vague1): SOME ticked tables loaded, others not (e.g. two SF/SAP
+		// bug fixed 2026-09-24: SOME ticked tables loaded, others not (e.g. two SF/SAP
 		// tables loaded, two SFDC/CRM tables still not) must still suggest Landing, even when staging was
 		// already proposed from the tables that DID load - reopening must never skip past an incomplete Landing.
 		final WizardSnapshot partiallyLoaded = WizardRulesTest.demoSnapshot();
@@ -247,15 +247,15 @@ public final class WizardRulesTest
 		WizardRulesTest.check("one ticked table still not loaded suggests step 3, not step 7",
 			WizardRules.suggestedStep(partiallyLoaded) == WizardRules.STEP_LANDING);
 
-		// live bug fix (2026-09-25, DistribTest): staging loaded but the master zone was never built at all -
-		// DistribTest's own live state before its MASTER_BUILD_RUN finished. Must suggest Transfers (step 5),
+		// bug fix (2026-09-25): staging loaded but the master zone was never built at all -
+		// the state before its MASTER_BUILD_RUN finished. Must suggest Transfers (step 5),
 		// never Summary.
 		final WizardSnapshot stagingLoadedOnly = WizardRulesTest.demoSnapshot();
 		stagingLoadedOnly.projectSteps.add(new WizardSnapshot.PipelineStepInfo("STAGING_LOAD", "DONE", ""));
 		WizardRulesTest.check("staging loaded, master never built suggests step 5 (transfers)",
 			WizardRules.suggestedStep(stagingLoadedOnly) == WizardRules.STEP_TRANSFERS);
 
-		// live bug fix (2026-09-25, DistribTest): the master is built and loaded (this task brief's own live
+		// bug fix (2026-09-25): the master is built and loaded (the
 		// state: 180 records, no matching run yet) - must suggest Matching (step 6), never Summary.
 		final WizardSnapshot masterLoadedOnly = WizardRulesTest.demoSnapshot();
 		masterLoadedOnly.projectSteps.add(new WizardSnapshot.PipelineStepInfo("STAGING_LOAD", "DONE", ""));
@@ -265,7 +265,7 @@ public final class WizardRulesTest
 
 		// once staging, master and a first matching run are all genuinely done, Summary is the right resume
 		// point - Distribution (step 7) is deliberately skipped even though it is also reachable at this point:
-		// it is optional and never a resume stop (task brief: "distribution stays optional and never blocks").
+		// it is optional and never a resume stop.
 		final WizardSnapshot fullyDone = WizardRulesTest.demoSnapshot();
 		fullyDone.projectSteps.add(new WizardSnapshot.PipelineStepInfo("STAGING_LOAD", "DONE", ""));
 		fullyDone.projectSteps.add(new WizardSnapshot.PipelineStepInfo("MASTER_LOAD", "DONE", ""));
@@ -301,7 +301,7 @@ public final class WizardRulesTest
 	}
 
 	/**
-	 * Volume-test bug (project PersVol, three H2 sources CRM/ERP/ECOM, each database exposing one schema
+	 * Volume-test bug (three H2 sources CRM/ERP/ECOM, each database exposing one schema
 	 * named {@code PUBLIC}): the schema-derived code must never be a bare generic schema name - it has to
 	 * fall back to the connection id instead, so two sources of one project never collide on it.
 	 */
@@ -344,7 +344,7 @@ public final class WizardRulesTest
 	}
 
 	/**
-	 * Volume-test bug (project PersVol): three sources added one after another all kept {@code trustRank =
+	 * Volume-test bug: three sources added one after another all kept {@code trustRank =
 	 * 100} until someone clicked the reorder arrows - the second and third source must each be proposed a
 	 * value strictly higher (less trusted) than every one already stored, so the "when two applications
 	 * disagree" order is actually the order they were added in.
@@ -568,7 +568,7 @@ public final class WizardRulesTest
 	}
 
 	/**
-	 * Staging-focus lot (2026-09-23, the product owner on project A: a second click on "Affiner avec le modele de
+	 * Staging-focus lot (2026-09-23: a second click on "Affiner avec le modele de
 	 * langage" 15 seconds after "Proposer le staging" had already chained it created a duplicate canonical
 	 * entity): {@link WizardRules#actionGates}'s {@code suggestStagingLlm} gate refuses a re-run while a
 	 * previous LLM-origin entity is still {@code PROPOSED}, and opens again once every one of them is
@@ -897,8 +897,8 @@ public final class WizardRulesTest
 		WizardRulesTest.check("styleByCode falls back to Consolidation for an unknown code", "CONSOLIDATION".equals(WizardRules.styleByCode("NOT_A_REAL_STYLE").code));
 		WizardRulesTest.check("styleByCode resolves a known code exactly", "REGISTRY".equals(WizardRules.styleByCode("REGISTRY").code));
 
-		// every style carries a distinct, non-empty "when" and "consequence" key, in every case (product owner:
-		// the consequence sentence is computed from whichever style is selected, not hard-coded to Consolidation)
+		// every style carries a distinct, non-empty "when" and "consequence" key, in every case (the
+		// consequence sentence is computed from whichever style is selected, not hard-coded to Consolidation)
 		final java.util.Set<String> whenKeys = new java.util.HashSet<String>();
 		final java.util.Set<String> headlineKeys = new java.util.HashSet<String>();
 		for (final WizardRules.ImplementationStyle style : WizardRules.IMPLEMENTATION_STYLES)
@@ -913,7 +913,7 @@ public final class WizardRulesTest
 		WizardRulesTest.check("every style has its own distinct headline key", headlineKeys.size() == WizardRules.IMPLEMENTATION_STYLES.size());
 	}
 
-	/** Product owner correction (2026-09-21): the axis stays as designed, but Consolidation - the only buildable style - must be pre-selected. */
+	/** Correction (2026-09-21): the axis stays as designed, but Consolidation - the only buildable style - must be pre-selected. */
 	private static void defaultStyleIsConsolidation()
 	{
 		WizardRulesTest.check("the default style is Consolidation", "CONSOLIDATION".equals(WizardRules.defaultStyle().code));
@@ -944,7 +944,7 @@ public final class WizardRulesTest
 		WizardRulesTest.check("an accepted entity with an accepted business attribute has no hint", !WizardRules.entityHint(entity).waitingForAttribute);
 	}
 
-	/** The exact case the product owner named: entities accepted, one attribute accepted, but the technical key alone never unblocks generation (StagingModel/TechnicalKeyRule). */
+	/** The exact reported case: entities accepted, one attribute accepted, but the technical key alone never unblocks generation (StagingModel/TechnicalKeyRule). */
 	private static void entityHintFiresWhenOnlyTheTechnicalKeyIsAccepted()
 	{
 		final WizardSnapshot.StagingEntityInfo entity = new WizardSnapshot.StagingEntityInfo();
@@ -1043,7 +1043,7 @@ public final class WizardRulesTest
 	}
 
 	/**
-	 * Threshold-left-out lot (2026-09-23, coordinator finding on project Personnes): {@link
+	 * Threshold-left-out lot (2026-09-23, finding on project Personnes): {@link
 	 * WizardRules#bulkEligibility} is the pure counting helper behind the "N decided, M refused, K left out"
 	 * notice - MappingStep id 22 (confidence 70, threshold 80) is exactly the reported case: PROPOSED, below
 	 * the threshold, checkbox unticked -&gt; left out, not silently dropped and not eligible either.
@@ -1071,7 +1071,7 @@ public final class WizardRulesTest
 	}
 
 	/**
-	 * Apply-visibility lot (2026-09-23, coordinator finding on project Personnes): {@link
+	 * Apply-visibility lot (2026-09-23, finding on project Personnes): {@link
 	 * WizardRules#capabilityApplyGate} checks {@code MASTER_DATASET} for zone {@code MASTER} and {@code
 	 * STAGING_DATASET} for zone {@code STAGING} (or anything else, defensively) - ids 10-14, zone MASTER,
 	 * stuck ACCEPTED because {@code MASTER_DATASET} never completed, is exactly this gate's reason to exist.
@@ -1110,7 +1110,7 @@ public final class WizardRulesTest
 		return snapshot;
 	}
 
-	/** Project Companies, sources ERP and CRM loaded, 2 relations proposed, 3 entities proposed - the real demo state named in the task brief. */
+	/** Project Companies, sources ERP and CRM loaded, 2 relations proposed, 3 entities proposed - the real demo state. */
 	private static WizardSnapshot demoSnapshot()
 	{
 		final WizardSnapshot snapshot = WizardRulesTest.projectOnly();
@@ -1228,7 +1228,7 @@ public final class WizardRulesTest
 	}
 
 	/**
-	 * Staging-still-to-decide lot (2026-09-27): the real leftovers measured on project {@code ret} after the staging
+	 * Staging-still-to-decide lot (2026-09-27): the leftovers after the staging
 	 * proposal - 2 fields whose source links are already accepted ({@code correspondenceLanguage} SAP only 82,
 	 * {@code addressType} 88), 1 PATTERN rule on {@code correspondenceLanguage} (495 values, 0 failing), 4
 	 * connector services: Melissa email/phone and OpenSanctions screen with a secret missing, and a Salesforce
@@ -1284,7 +1284,7 @@ public final class WizardRulesTest
 		final WizardSnapshot.ProposalLineInfo acceptedRule = new WizardSnapshot.ProposalLineInfo(acceptedRuleLine);
 		acceptedRule.attributeId = "401";
 		personne.proposalLines.add(acceptedRule);
-		// stored as JSON, exactly as live on ret (polish lot, 2026-09-27)
+		// stored as JSON, exactly as stored (polish lot, 2026-09-27)
 		personne.capabilities.add(WizardRulesTest.service("c1", "MelissaEmail", "verifyEmail", false,
 			"{\"error\":\"Connector 'Melissa' configuration is invalid: authentication: An authentication secret is required\"}", "{}"));
 		personne.capabilities.add(WizardRulesTest.service("c2", "MelissaPhone", "verifyPhone", false, "connector secret missing: Melissa phone", "{}"));
@@ -1519,7 +1519,7 @@ public final class WizardRulesTest
 		}
 	}
 
-	/** Polish lot (2026-09-27, measured live on project ret): no raw severity prefix, no raw JSON in the card. */
+	/** Polish lot (2026-09-27): no raw severity prefix, no raw JSON in the card. */
 	private static void stillToDecideLiftsSeverityAndReadsTheDetail()
 	{
 		final String[] split = StillToDecide.splitSeverity("MODEL_CONSTRAINT - Must match pattern: ^(?:[0-9]|[A-Z])$");

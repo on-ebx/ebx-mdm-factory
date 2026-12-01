@@ -195,7 +195,7 @@ class HardScenario(S.Scenario):
                 self.rep.failed("4", "%s: the two sources feed one attribute" % concept,
                                 "mappings read the %s columns of: %s (the model did not put LOYALTY and CRM on one attribute)" % (concept, ", ".join(sorted(per)) or "no source"))
                 continue
-            # live run E2EHARD20261017191017: the model may keep the two sources' codes on two different attributes (CRM tier and loyalty niveau
+            # the model may keep the two sources' codes on two different attributes (CRM tier and loyalty niveau
             # as separate fields) - then nothing has to be aligned on one attribute: not judged, never a FAIL
             attributes = set(i.get("attribute") for app, i in per.items() if i["observed"])
             if len(attributes) > 1:

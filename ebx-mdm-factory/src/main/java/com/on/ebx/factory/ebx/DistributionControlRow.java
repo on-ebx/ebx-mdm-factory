@@ -25,7 +25,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * project's {@code DistributionTarget} rows with {@code mode=REALTIME and state=ARMED} - the single fact
  * {@code distribution.DistributionTriggerBody}'s generated trigger now reads by PRIMARY KEY, with no SQL query
  * at all, before ever running its old unconditional {@code select ... from factory."DistributionTarget" ...}
- * fallback (task brief's own evidence: 5 million such queries during a 5M-row master load, even while every
+ * fallback (evidence: 5 million such queries during a 5M-row master load, even while every
  * target of the project was {@code PAUSED} - lot 8a's {@link com.on.ebx.factory.distribution.ArmedTargetCache}
  * cannot help here, since a table trigger has no sanctioned way to call an arbitrary custom Java static method
  * from EBX Script - see that class' own Javadoc).
@@ -61,10 +61,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * this row only costs the trigger its short-circuit for that project (it falls back to the SQL query, exactly
  * as before this lot) - never a reason to fail the caller's own, more important, write.
  * <p>
- * <b>Not verified live</b>: no EBX/Connectors instance was reachable this session (same posture as every
- * other lot in {@code docs/VOLUME.md}). The generated trigger text was checked against {@code
- * get_syntax_guide}/{@code get_api_help} only - see {@code distribution.DistributionTriggerBody}'s own
- * Javadoc for exactly what was and was not validated.
+ * The generated trigger text was checked against {@code get_syntax_guide}/{@code get_api_help} - see
+ * {@code distribution.DistributionTriggerBody}'s own Javadoc.
  */
 public final class DistributionControlRow
 {

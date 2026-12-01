@@ -230,7 +230,7 @@ public final class NormalisationProfilerTest
 
 	private static void realFilesWhenPresent() throws IOException
 	{
-		final File dir = new File(System.getProperty("mdmf.b2cDir", "test-landing-b2c-2026-10-17/fichiers"));
+		final File dir = new File(System.getProperty("mdmf.b2cDir", ""));
 		final File loyalty = new File(dir, "Fidelite_Membres.csv");
 		final File tickets = new File(dir, "Magasins_Ventes.csv");
 		if (!loyalty.isFile() || !tickets.isFile())
@@ -257,7 +257,7 @@ public final class NormalisationProfilerTest
 		NormalisationProfilerTest.check("real ticket amounts are decimal comma", amount.numberShapes.containsKey("DEC_COMMA") && amount.numberShapes.size() == 1);
 		final NormalisationProfile dotted = NormalisationProfiler.profile(NormalisationProfilerTest.column(sales, "TELEPHONE"), -1L);
 		NormalisationProfilerTest.check("real ticket phones are dotted", dotted.isPhoneLike() && ".".equals(dotted.phoneSeparators));
-		// lot E (2026-10-17, coordinator addition (b)): the phone attribute across ALL its sources - web (+33), tickets (06.01...), loyalty (0612...)
+		// lot E (2026-10-17, addition (b)): the phone attribute across ALL its sources - web (+33), tickets (06.01...), loyalty (0612...)
 		final NormalisationProfile webMobile = NormalisationProfiler.profile(NormalisationPassTest.jsonStrings(new File(dir, "ECOM_Clients.json"), "mobile"), -1L);
 		final NormalisationProfiler.PhoneMix mix = NormalisationProfiler.phoneMix(Arrays.asList(webMobile, dotted, phone));
 		NormalisationProfilerTest.check("real phones across 3 sources are phone-like with national numbers: " + mix.sentence(), mix.isPhoneLike() && mix.sources == 3

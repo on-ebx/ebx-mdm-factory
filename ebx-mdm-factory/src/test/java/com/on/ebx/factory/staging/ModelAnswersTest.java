@@ -10,7 +10,7 @@ public final class ModelAnswersTest
 {
 	public static void main(final String[] pArgs)
 	{
-		ModelAnswersTest.theDemoBalaCase();
+		ModelAnswersTest.theDemoDeskCase();
 		ModelAnswersTest.theRecordSurvivesTheParamsRoundTrip();
 		ModelAnswersTest.askingStopsOnlyWhenEveryFlaggedMappingWasSubmitted();
 		ModelAnswersTest.theParamsColumnIsNeverOverrun();
@@ -18,7 +18,7 @@ public final class ModelAnswersTest
 		System.out.println("ModelAnswersTest OK");
 	}
 
-	private static void theDemoBalaCase()
+	private static void theDemoDeskCase()
 	{
 		// SAP (5779) got an alternative, Salesforce (5780) was judged right
 		final List<ModelAnswers.Answer> answers = ModelAnswers.answers(Arrays.asList("5779", "5780"), Arrays.asList("5779"), "  MAILING is\n right for Salesforce ");
@@ -30,9 +30,9 @@ public final class ModelAnswersTest
 
 	private static void theRecordSurvivesTheParamsRoundTrip()
 	{
-		final String start = "{\"projectCode\":\"DemoBala\",\"entityId\":\"439\",\"locale\":\"en\"}";
+		final String start = "{\"projectCode\":\"DemoDesk\",\"entityId\":\"439\",\"locale\":\"en\"}";
 		final String end = ModelAnswers.withAnswers(start, ModelAnswers.answers(Arrays.asList("5779", "5780"), Arrays.asList("5779"), "keep it"));
-		check("the start parameters are kept", end.contains("\"entityId\":\"439\"") && end.contains("\"projectCode\":\"DemoBala\""));
+		check("the start parameters are kept", end.contains("\"entityId\":\"439\"") && end.contains("\"projectCode\":\"DemoDesk\""));
 		final Map<String, ModelAnswers.Answer> read = ModelAnswers.parse(end);
 		check("both read back", read.size() == 2 && !read.get("5779").kept && read.get("5780").kept && "keep it".equals(read.get("5780").note));
 		check("params without answers: nothing", ModelAnswers.parse(start).isEmpty() && ModelAnswers.parse(null).isEmpty() && ModelAnswers.parse("").isEmpty());

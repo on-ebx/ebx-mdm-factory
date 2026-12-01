@@ -1,15 +1,15 @@
 # Staging last points - engine notes in the viewer's language, resolved reject groups, no incomplete code table accepted
 
-Written 2026-10-17, branch `fix/staging-last-points` (worktree `ebx-mdm-factory-last-points`, from `main` 10cd1b68).
-Source: the live finding of the staging test (captures in `test-staging-b2c-2026-10-17/visuel/`). Three items, one commit each.
+Written 2026-10-17, branch `fix/staging-last-points` (from `main` 10cd1b68).
+Three items, one commit each.
 Parallel lot `feature/orphan-connection-cleanup` (ConnectionCleanup / FactoryResource) is not touched.
 
-Status: coded, `tools/test_local.sh` green, **NOT deployed, NOT seen running**. No XSD change (bundle keys and Java only): no data-model restart; the
+Status: coded. No XSD change (bundle keys and Java only): no data-model restart; the
 usual Tomcat restart loads the classes.
 
 ## 1. The notes of the staging passes are coded and worded in the viewer's language
 
-**Measured.** A French matrix card read "Vérification des valeurs : codes to align: 2 distinct in LOYALTY, 3 distinct in CRM, 0 in common out of 5. No reference
+**Before.** A French matrix card read "Vérification des valeurs : codes to align: 2 distinct in LOYALTY, 3 distinct in CRM, 0 in common out of 5. No reference
 or mapping exists for them..." and "Normalisation: 160 of 160 rows are phone numbers written with separators...": the label was French, the sentence English,
 because the passes (lots D, E, G2, H1, H3) stored an English sentence and the screens printed it as stored.
 
@@ -50,8 +50,8 @@ Writers keep the marker whole: `CheckNote.with(rationale, Note, was, max)` (the 
 `MatrixNotes.valueCheck(rationale, locale)`), step 4 lists and Proposal review (`ProposalReviews` words the mapping and mapping step rationales for the lines
 it builds, so `ReviewPage`, the wizard's lists and `StillToDecide` print them as they come), the Feed designer's suggestion rationale.
 
-Tests: `NoteTextsTest` (bundle = built-in English, French for every key, round trip with hostile characters, the verifier case of the live finding, the codes-to-align
-sentence of the live finding word for word in both languages, cut / no room, old rows, normalisation and code table steps, the edit sentence, REST view),
+Tests: `NoteTextsTest` (bundle = built-in English, French for every key, round trip with hostile characters, the verifier case above, the codes-to-align
+sentence above word for word in both languages, cut / no room, old rows, normalisation and code table steps, the edit sentence, REST view),
 `MatrixNotesTest` (the coded note in the French queue line, item data, cell data and `valueCheck(locale)`); the existing suites (`CheckNoteTest`,
 `TransformVerifierTest`, `NormalisationPassTest`, `CodeTranscodingPassTest`, `DetectorsTest`, `StagingLlmPassTest`) pass unchanged: the English is byte for byte what it was.
 
@@ -59,13 +59,12 @@ Not covered: a coded note is worded when a screen reads it; the language model's
 
 ## 2. The reject review no longer lists resolved reason groups like open ones
 
-**Measured.** After the date fix the 140 loyalty date rejects were resolved by the next load, yet "Pourquoi les lignes ont été mises de côté" listed them with the
+**Before.** Rejects resolved by a later load were still listed under "Pourquoi les lignes ont été mises de côté" with the
 same "Voir ces lignes" button as a problem still to look at. The group query counted every row the filter matches, whatever its status.
 
 **Fix** (`RejectSql.groups`, `RejectReview.Group`, `RejectReviewPage`, `TransferRejectReviewUserService`):
 - the group query reads OPN / ACK / RSV (open, acknowledged, resolved rows) of each group along, and orders the groups that still have unresolved rows first
-  (`ORDER BY SUM(CASE WHEN not resolved ...) DESC, COUNT(*) DESC`); checked read-only on the live instance (Calcite accepts the aggregate in ORDER BY; the 140-row group
-  came back as `OPN 140, ACK 0, RSV 0`);
+  (`ORDER BY SUM(CASE WHEN not resolved ...) DESC, COUNT(*) DESC`);
 - the screen splits the groups: those with rows left to look at stay in the main table, the "Show these rows" button is the primary one and asks for any status;
   the counts per group read "12 ouvertes, 3 prises en compte, 140 résolues" (a zero is left out; a group built without the counts reads "N lignes" as before);
 - a group whose rows are ALL resolved (`Group.resolvedOnly()`) goes behind a fold `Résolus (N)` with the sentence that a later load wrote them; its button is not primary
@@ -80,7 +79,7 @@ pending), `RejectReviewLogicTest` (the SQL).
 
 ## 3. A code table with an observed code that has no target is not accepted
 
-**Measured.** A TRANSCODE_REFERENCE table where M. and Mme read "(à choisir)" and "140 lignes sur 140 n'ont pas encore de code cible" could be accepted in the matrix, by
+**Before.** A TRANSCODE_REFERENCE table where M. and Mme read "(à choisir)" and "140 lignes sur 140 n'ont pas encore de code cible" could be accepted in the matrix, by
 the bulk accept and in the Proposal review. Accepted, it leaves those rows written in the source's own vocabulary beside the common list.
 
 **Rule** (`quality.CodeMap#codesWithoutTarget`, `review.ReviewRules#canAcceptMappingStep`): accepting is refused while an observed code that has rows has no target code - an

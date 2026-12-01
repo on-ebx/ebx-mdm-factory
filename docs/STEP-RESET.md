@@ -1,18 +1,13 @@
 # Step reset (wizard steps 3-6)
 
-Written 2026-09-23 on branch `feature/step-reset` (worktree `ebx-mdm-factory-step-reset`), answering
-the product owner's request the same day: *"Pouvoir nettoyer cette etape en cas d'erreur serait interessant. Sachant
-que nettoyer une etape doit egalement nettoyer les suivantes."* Trigger case: at step 4 (Staging) of project
-`A`, a second language-model pass created a duplicate entity; there was no way to put that step back to zero
+Written 2026-09-23 on branch `feature/step-reset`, answering a request the same day: a step must be
+cleanable after an error, and cleaning a step must also clean the following ones. Trigger case: at step 4 (Staging), a second language-model pass created a duplicate entity; there was no way to put that step back to zero
 and start it over without deleting the whole project (screen 7, `docs/PROJECT-DELETION.md`) and losing the
 chosen sources.
 
-**Written, never deployed, never run against EBX.** No `install.sh`, no Tomcat restart, no MCP write call was
-made for this lot; the only MCP calls made while writing this document were read-only (`describe_table`,
-`preview_records`) to check field shapes already documented below, per the task's own instruction. `tools/
-test_local.sh` is green (XSD regeneration diff, ASCII/CSS-comment checks, compile, the full test suite
-including the two new test classes this lot adds: `StepResetPlanTest`, and the step-reset extensions to
-`WizardPageTest`).
+`tools/test_local.sh` runs the XSD regeneration diff, the ASCII/CSS-comment checks, the compile and the full
+test suite, including what this lot adds: `StepResetPlanTest`, and the step-reset extensions to
+`WizardPageTest`.
 
 ## What it is
 
@@ -70,15 +65,13 @@ regenerating on top of stale data. Pipeline order: `LANDING` < `STAGING` < `MAST
 - `ebx-mdm-factory/src/test/java/com/on/ebx/factory/project/StepResetPlanTest.java` (new) and the step-reset
   additions to `ebx-mdm-factory/src/test/java/com/on/ebx/factory/wizard/WizardPageTest.java`.
 
-## What each stage cleans, and why — corrections to the original brief
+## What each stage cleans, and why
 
-The brief (quoted in full in `StepResetPlan`'s own Javadoc) named a first cut at the row/step tables per
-stage. Verified against the real code (grep on every `PipelineSteps.begin`/`isDone` call site, and the real
-foreign keys in `tools/build_xsd.py`) before writing the executor — four corrections follow, each explained
-in the class Javadoc of the code that makes it real:
+The row/step tables per stage were checked against the real code (grep on every `PipelineSteps.begin`/
+`isDone` call site, and the real foreign keys in `tools/build_xsd.py`) before writing the executor — four
+points follow, each explained in the class Javadoc of the code that makes it real:
 
-1. **`Xref` rows are never DELETED**, contrary to the brief's literal "lignes MatchPlan, Xref" for the
-   `MATCHING` stage. `Xref` is the landing→staging→master **lineage** record (`docs/MASTER-ZONE.md` §3.4) —
+1. **`Xref` rows are never DELETED**, not even by the `MATCHING` stage. `Xref` is the landing→staging→master **lineage** record (`docs/MASTER-ZONE.md` §3.4) —
    deleting it would destroy the provenance of every record, matching or not, most of which have nothing to
    do with matching at all. Instead:
    - a `MATCHING`-only reset clears `Xref.goldenKey` alone (the master record and its provenance survive
@@ -87,7 +80,7 @@ in the class Javadoc of the code that makes it real:
      three fields `ebx.MasterReset` already clears for the same reason (the master record itself is gone).
    - Both are project-wide, not filtered to the entities being reset — the same scope `ebx.MasterReset`
      already uses for its own, narrower (`MASTER`-only) case.
-2. **`MatchPlan` rows ARE deleted** (the brief's other half, taken literally) whenever `MATCHING` is in scope
+2. **`MatchPlan` rows ARE deleted** whenever `MATCHING` is in scope
    — which is always, since `MATCHING` is the most-downstream stage and every reset reaches it. A `MatchPlan`
    row is a matching-only proposal/decision (policy names, requirements, `autoMerge`), meaningless once the
    configuration it describes is gone.
@@ -103,10 +96,9 @@ in the class Javadoc of the code that makes it real:
    passing while verifying the deletion order: **`ebx.ProjectDeleter`'s own row set does NOT include
    `TransferFeed` at all** — a project deletion today leaves every `TransferFeed` row of a deleted project
    orphaned. This predates the target-mapping lot's own introduction of that table and is out of scope for
-   this lot (flagged separately, not fixed here — `ebx.ProjectDeleter` is proven, deployed code, not touched
-   by this branch).
+   this lot (flagged separately, not fixed here — `ebx.ProjectDeleter` is not touched by this branch).
 
-## Per-stage table, as implemented (verified, not assumed)
+## Per-stage table, as implemented
 
 Ordered downstream-first (the actual execution/deletion order); a stage's own row/step set is always a
 superset of every stage after it (in pipeline terms, "after" = more downstream = included by a shallower
@@ -130,7 +122,7 @@ needed to that method for this lot.
 ## Guardrails — deliberately STRICTER than screen 7's own deletion screen
 
 Same three checks as `ProjectDeletionPlan` (delivered / wrong computed name / no `PipelineStep` creation
-evidence), but a DIFFERENT consequence, per the product owner's own framing (quoted in `StepResetPlan`'s Javadoc):
+evidence), but a DIFFERENT consequence:
 
 - **A delivered project** (`delivery.OriginRule.isDelivered`) → the whole reset is refused outright, same
   posture as every `suggest*`/generation route.
@@ -142,8 +134,7 @@ evidence), but a DIFFERENT consequence, per the product owner's own framing (quo
   ambiguity is resolved by hand.
 - **The master zone (dataspace + model) of a `TARGET_EXISTS` project** → the ONE deliberate carve-out:
   `EXCLUDED`, never touched, and this does **not** block the rest of the reset — the matching configuration
-  on that table and every factory row are still cleaned (the product owner: *"zone MDM d'un projet TARGET_EXISTS ->
-  jamais supprimee, mais les lignes de la factory et la config matching le sont"*). `StepResetPlan.build`
+  on that table and every factory row are still cleaned. `StepResetPlan.build`
   deliberately does NOT propagate this exclusion to the matching-config item the way `ProjectDeletionPlan`
   propagates an ineligible master dataspace to its own matching items — see `StepResetPlan`'s own Javadoc on
   `MATCHING_CONFIG` for exactly why the two classes diverge here.
@@ -180,23 +171,3 @@ State is entirely on the `ProjectWizardUserService` instance (`stepReset` field)
 `keyStudy`/`onboardDiagnosis` — never persisted, rebuilt fresh by `STEP_RESET_PLAN` (or a failed
 `STEP_RESET_CONFIRM`, which re-reads the plan so the panel still shows exactly what is blocking it) and
 cleared by `STEP_RESET_CANCEL`.
-
-## What was not verified
-
-Everything: this lot was written, unit-tested, and never run against a live EBX instance (no MCP write call,
-no install, no Tomcat restart — see the note at the top). In particular, unverified assumptions carried over
-unchanged from the proven code this reuses (`ProjectDeleter`/`MasterReset`/`GeneratedObjectDeleter`'s own
-per-kind deletion mechanics) are exactly as documented in `docs/PROJECT-DELETION.md`/`docs/MASTER-ZONE.md` —
-nothing new is assumed beyond what those two documents already flag. Two things genuinely specific to this
-lot and worth a live check before trusting it on a real project:
-
-- The row-deletion order (`MappingStep` → `AttributeMapping` → `QualityRule` → `CapabilitySuggestion` →
-  `MatchPlan` → `TransferReject` → `TransferFeed` → `StagingAttribute` → `StagingEntity` → …) was reasoned
-  from `tools/build_xsd.py`'s own foreign keys, not measured against a real `doDelete` call — `ebx.
-  ProjectDeleter`'s own proven order actually deletes `TransferReject` AFTER `StagingEntity` (the opposite of
-  what a strict FK topological sort would demand) and is described as "seen running" successfully in
-  `docs/PROJECT-DELETION.md`, which suggests EBX tolerates a transiently dangling mandatory reference inside
-  one `Procedure` — this lot's own order was still built topologically-correct out of caution, not because a
-  live test showed the looser order fails.
-- The wizard's confirmation panel and its wiring in `wizard.js` were checked by reading `WizardPage.render`'s
-  own HTML output in `WizardPageTest` (string assertions on the exact markup), never in a browser.

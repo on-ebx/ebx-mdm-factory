@@ -12,7 +12,7 @@ import com.orchestranetworks.workflow.UserTaskWorkItemCompletionContext;
  * The user task of the agent review ({@code MdmFactoryAgentEscalation}, agentic framework lot 2026-10-30): offers ONE work item to the agent's owner profile,
  * read from the data context ({@code ownerProfile}) - a static model can only name fixed profiles - and, when it is completed, writes into the data context
  * who decided ({@code decidedBy}), whether the task was accepted ({@code decision}: {@code ACCEPTED}/{@code REJECTED}) and the comment, for
- * {@link AgentDecisionTaskBean}. Public API only ({@code UserTask}, {@code CreationWorkItemSpec.forOfferring}, javap-checked on 6.3.0-rc4).
+ * {@link AgentDecisionTaskBean}. Public API only ({@code UserTask}, {@code CreationWorkItemSpec.forOfferring}).
  * <p>
  * The model still lists {@code Badministrator} as the static participant (publication requires one); this bean decides the actual offer. An unreadable
  * {@code ownerProfile} falls back to that static list ({@link UserTaskCreationContext#getProfiles()}), never to nobody.
@@ -55,7 +55,7 @@ public final class AgentEscalationUserTask extends UserTask
 	@Override
 	public void handleWorkItemCompletion(final UserTaskWorkItemCompletionContext pContext) throws OperationException
 	{
-		// production review 2026-11-12 (F3-08): a review cannot be completed while the agents are closed - the work item stays open and the person reads the refusal
+		// a review cannot be completed while the agents are closed - the work item stays open and the person reads the refusal
 		FeatureSwitches.requireAgents();
 		final UserTask.WorkItem item = pContext.getCompletedWorkItem();
 		if (item != null)

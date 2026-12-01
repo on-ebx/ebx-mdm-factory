@@ -38,7 +38,7 @@ public final class PlanOutcomesTest
 		PlanOutcomesTest.check("not a nothing-to-do", !message.startsWith(PlanOutcomes.NOTHING_TO_DO));
 	}
 
-	/** The case measured live 2026-10-13: the only object of the source came from OpenLineage, no scanned column. */
+	/** The case where the only object of the source came from OpenLineage, no scanned column. */
 	private static void salesforceAsMeasuredNamesTheObjectAndTheGesture()
 	{
 		final String message = PlanOutcomes.jobMessage(0, 0, PlanOutcomesTest.lines("Account", "SKIPPED_NO_SCANNED_COLUMN"), new ArrayList<String>());

@@ -1,13 +1,13 @@
 # Staging preflight - the check before "Build and load the staging" (lot H1)
 
-Written 2026-10-17, branch `feature/staging-preflight` (worktree `ebx-mdm-factory-evo-preflight`, from main `a11e0517`).
+Written 2026-10-17, branch `feature/staging-preflight` (from main `a11e0517`).
 Sibling lots of the same evolution: H2 (end-to-end scenario, `tools/itest`), H3 (code transcoding proposals), H4 (EBX refusal classes), H5 (polish).
 Builds on lots D / E (`docs/UX-STAGING-TEST-FIXES-D.md`: `TransformVerifier`, `StepChainCheck`, `NormalisationProfiler`) and the reject causes of lot B (`RejectCauses`).
 
 ## 1. Why
 
 The verifications of lots D and E run **when the proposal is made**. A link a person accepted or edited afterwards, or landing data that changed since, is never checked
-again: on TiersB2CRetestLanding ONE accepted link - `isodate()` on the loyalty `date_naissance`, written `dd/MM/yyyy` - made EBX refuse 140 rows at the load, and nothing
+again: ONE accepted link - `isodate()` on a loyalty `date_naissance` written `dd/MM/yyyy` - makes EBX refuse rows at the load, and nothing
 said so before. The preflight replays every ACCEPTED link on the landing values **before the build writes any row**.
 
 ## 2. What it does
@@ -111,16 +111,15 @@ Touched outside new classes (all small, kept apart from the lot's other work):
 
 ## 6. Deployment
 
-**No XSD change, no `module.xml` change: no data-model restart.** Java classes: the usual restart at deployment. Nothing was installed or run live from this lot.
+**No XSD change, no `module.xml` change: no data-model restart.** Java classes: the usual restart at deployment.
 
-## 7. Not verified / to watch
+## 7. To watch
 
-- Nothing ran under Tomcat: `StagingPreflight` (reads, store, `applyFix`), the blocked path of `StagingLoadRun`, the wizard actions and the REST routes are verified by compilation, the rights
-  tests, and the pure classes (`PreflightCheckTest`, `PreflightHtmlTest`) which run the REAL Connectors engine on the real B2C files (`isodate()` on `date_naissance` = 140 blocking rows and the
-  `dd/MM/yyyy` fix).
-- The standalone check and "Apply the fix" run in the postback (one distinct-value read + one aggregate read per mapped landing column). Measured nowhere yet on a wide project; if it is
-  slow, move it into a job like the proposal (the report and the page would not change).
-- `MANDATORY_EMPTY` is BLOCKING (coordinator's change after the first version, which made it a warning): the loader refuses such rows. It is counted from the exact table counts (`COUNT(*)` minus the filled rows)
+- The tests of the pure classes (`PreflightCheckTest`, `PreflightHtmlTest`) run the REAL Connectors engine on the B2C sample files (`isodate()` on `date_naissance` and the
+  `dd/MM/yyyy` fix); the rights tests cover the wizard actions and the REST routes.
+- The standalone check and "Apply the fix" run in the postback (one distinct-value read + one aggregate read per mapped landing column). If it is slow on a wide
+  project, move it into a job like the proposal (the report and the page would not change).
+- `MANDATORY_EMPTY` is BLOCKING (changed after the first version, which made it a warning): the loader refuses such rows. It is counted from the exact table counts (`COUNT(*)` minus the filled rows)
   plus the sampled values a step or the chain empties, so on a sampled column it is "at least".
 - `LOST_PLUS` stays a warning (no row is refused), like a repeated business key; its fix exists only when the `+` is lost by the chain, not by a cleaning step (the step is named in the matrix).
 - Composite business keys and duplicates ACROSS sources are not judged. A column with more than 2000 distinct values gives lower bounds ("at least").

@@ -1,10 +1,9 @@
 package com.on.ebx.factory.review;
 
 /**
- * The short, human-sayable reference every review line carries (coordinator report, 2026-09-21:
- * "Je ne vois pas les Ids des choses a revoir dans l'ecran" - the coordinator reads the factory
- * tables by id, "MappingStep 8", "AttributeMapping 63"..., and had no way to point the product owner at a
- * line): one stable prefix per {@link ReviewLine} nature plus the row's own primary key, e.g.
+ * The short, human-sayable reference every review line carries (2026-09-21: the ids of the
+ * lines to review were not visible on screen - a reader of the factory tables by id, "MappingStep 8",
+ * "AttributeMapping 63"..., had no way to point at a line): one stable prefix per {@link ReviewLine} nature plus the row's own primary key, e.g.
  * {@code MAP-63} for {@code AttributeMapping} row 63. Built in this ONE pure place so the review
  * screen ({@link ReviewPage}), the REST routes ({@code ebx.CapabilityApplier}) and any future tool
  * derive the exact same string - never duplicated, never guessed at the call site.
@@ -20,7 +19,7 @@ public final class ReviewReference
 	}
 
 	/**
-	 * One short prefix per nature - the examples the coordinator asked for: {@code MAP-63},
+	 * One short prefix per nature - for example {@code MAP-63},
 	 * {@code STEP-8}, {@code RULE-12}, {@code ATTR-36}, {@code ENT-4}, {@code REL-2},
 	 * {@code SCRIPT-6}, {@code SVC-9}, {@code MATCH-1}. Null for a nature that is not one of
 	 * {@link ReviewLine}'s own constants (never expected in practice - every line {@code
@@ -78,7 +77,7 @@ public final class ReviewReference
 	/**
 	 * The underlying table's own name ({@code LandingRelation}, {@code AttributeMapping}...) - never
 	 * shown as the reference text itself, only as the tooltip naming what {@link #format} points at
-	 * ("MappingStep 8"), per the coordinator's own request.
+	 * ("MappingStep 8").
 	 */
 	public static String tableNameFor(final String pNature)
 	{

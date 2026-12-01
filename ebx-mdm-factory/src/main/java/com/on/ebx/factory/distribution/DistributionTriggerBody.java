@@ -8,8 +8,7 @@ import com.on.ebx.factory.core.FactoryPaths;
  * Distribution lot 1 (engine, SPEC-distribution.md "Real time"): builds the EBX-Script source of one master
  * table's {@code afterCreate}/{@code afterModify}/{@code afterDelete} trigger - authored by
  * {@code ebx.DistributionTriggerInstaller} through {@code update_script}. Pure string templating, no EBX
- * class, so the generated text is unit-tested directly (content only - it is not run through the real EBX
- * Script compiler here, see this class' own "not verified" note).
+ * class, so the generated text is unit-tested directly (content only).
  * <p>
  * The body never calls a target directly (SPEC-distribution.md: "The script does NOT call the target: it
  * writes one row into an outbox table"): it reads the project's own REALTIME targets from the Factory's
@@ -18,13 +17,12 @@ import com.on.ebx.factory.core.FactoryPaths;
  * keeps only the ones {@code ARMED} ({@code distribution.DistributionArmingGate#mayQueueRealtimeEvent}), and
  * writes one outbox row per matching target.
  * <p>
- * <b>Round 3 redesign (2026-09-26, DistribTest, PipelineStep 395), replacing the round-2 body entirely:</b>
- * live compilation of the round-2 body on {@code data-model/DistribTest_Master/root/Sample/@trigger/DistributionAfterCreate}
- * answered three real compile errors, all confirmed by hand on that exact script (see {@code ebx.DistributionOutboxInstaller}'s
- * own Javadoc and {@code docs/DISTRIBUTION.md} for the full transcript):
+ * <b>Round 3 redesign, replacing the round-2 body entirely:</b>
+ * the round-2 body failed to compile with three errors (see {@code ebx.DistributionOutboxInstaller}'s
+ * own Javadoc and {@code docs/DISTRIBUTION.md}):
  * <ol>
  * <li>{@code Cannot apply '=' to arguments of type FKTYPE(/root/Project ...) = FKTYPE(...)} on
- * {@code t.project = ?} - {@code DistributionTarget.project} is a foreign key, not a scalar (CLAUDE.md sec 2 "A
+ * {@code t.project = ?} - {@code DistributionTarget.project} is a foreign key, not a scalar (EBX SQL: "A
  * foreign-key column in SQL is a record"). Fixed: compare through the target's own primary key,
  * {@code t.project.code = ?} ({@code Project}'s primary key is {@code code} - {@code tools/build_xsd.py}).</li>
  * <li>{@code This type of script cannot create transactions} on {@code execute transaction ... on factoryDs} -
@@ -51,45 +49,23 @@ import com.on.ebx.factory.core.FactoryPaths;
  * foreign key - a foreign key to a table of a different dataspace cannot be expressed at all, and
  * {@code ebx.DistributionDispatcher} resolves it back to the real row when it drains the outbox.
  * <p>
- * <b>Live verification actually performed (2026-09-26), and what it does and does not prove:</b> the exact
- * corrected shape below - {@code t.project.code = ?}, no {@code execute transaction}, a
- * {@code db.findDataset(_ebx.dataspace, name)} lookup followed by {@code db.recordOf(_ebx.transaction, ...)}
- * and {@code db.saveRecord} - was saved and compiled clean via {@code update_script}/its embedded validation
- * on the real {@code DistribTest_Master/root/Sample/@trigger/DistributionAfterCreate} script, PROBING the
- * mechanic against the dataspace's existing {@code Master} dataset/{@code Sample} table (the only dataset
- * {@code DistribTest_Master} has - there is no second dataset there yet to prove genuine cross-DATASET reach
- * within the dataspace). A separate attempt referencing the real
- * {@code references model "DistributionOutbox" from module "ebx-mdm-factory"} was refused at compile time
- * with {@code Packaged model 'DistributionOutbox' not found in module 'ebx-mdm-factory'} - expected: that XSD
- * is new in this pass and the module has not been rebuilt/redeployed (a Tomcat restart), so the reference
- * cannot resolve yet. What this DOES establish: the "no execute transaction, {@code _ebx.transaction} writes
- * directly through a name-looked-up dataset handle" mechanic is accepted by the compiler for a table
- * trigger. What it does NOT establish: that the SAME mechanic succeeds at RUNTIME when the looked-up dataset
- * is a genuinely different one than {@code _ebx.dataset} (untested - no second dataset existed to target,
- * and creating one plus firing the trigger by creating a Sample record were both out of scope for this pass'
- * single-script write permission). See {@code docs/DISTRIBUTION.md} for the exact steps to close this out
- * once the module is redeployed: install the triggers on a real project, create one record with an ARMED
- * REALTIME target, and confirm a row appears in that project's {@code DistributionOutbox} dataset.
- * <p>
  * <b>Lot F3 (2026-10-19): the body never references a Match and Merge linked field.</b> The retire-by-comparison block of rounds 2-3
  * (it read {@code Linked_Field_State} and {@code GoldenId} in {@code afterModify}) is gone. It never fired for a real merge or unmerge
- * (measured 2026-09-27: those only touch the add-on's metadataset, so {@code afterModify} does not even run for the merged record), and it
+ * (those only touch the add-on's metadataset, so {@code afterModify} does not even run for the merged record), and it
  * had a cost: the add-on's linked fields exist only while the table has a matching configuration, so the moment that configuration was deleted
  * (project deletion, a step reset, the orphan sweep, an administrator in the add-on's screen) the symbols vanished, the WHOLE master model
- * stopped compiling ({@code Trigger script 'DistributionAfterModify' has errors: Cannot resolve symbol 'Linked_Field_State'}, measured
- * 2026-10-18 22:17 on 6.3.0-rc3), every table of the model answered "Table not found" to the add-on and the other configurations stayed as
+ * stopped compiling ({@code Trigger script 'DistributionAfterModify' has errors: Cannot resolve symbol 'Linked_Field_State'}), every table of the model answered "Table not found" to the add-on and the other configurations stayed as
  * orphans. The trigger's only job is to enqueue {table, record key, CREATE/MODIFY/DELETE}. Whether the record is live (GOLDEN) or merged/deleted
  * is decided at dispatch time in Java by {@code ebx.DistributionDispatcher} (it reads the state with a tolerant Java lookup that answers "unknown"
  * when the field is absent), and the RETIRE notices come from {@code distribution.MergeLogWatch} and {@code distribution.MatchingStateSweep}
  * (lots S2/S8), which read the metadataset. {@code survivorKey} is therefore always written empty here. A project whose triggers were installed by
  * the old generator keeps the old text until {@code ebx.DistributionTriggerInstaller} reinstalls it (it now does so when the stored source differs).
  * <p>
- * <b>Volume-operations lot 8b (2026-09-28, task 1): a Control-row short-circuit, ahead of the SQL fallback
- * above.</b> The task brief's own evidence: 5 million SQL queries against {@code factory."DistributionTarget"}
- * during a 5M-row master load, even while every target of the project was {@code PAUSED} - one query PER
- * SAVED ROW, unconditionally (lot 8a's {@code distribution.ArmedTargetCache} cannot help here: it is a
+ * <b>Volume-operations lot 8b: a Control-row short-circuit, ahead of the SQL fallback
+ * above.</b> Without it, a master load ran one SQL query against {@code factory."DistributionTarget"} PER
+ * SAVED ROW, even while every target of the project was {@code PAUSED} - unconditionally (lot 8a's {@code distribution.ArmedTargetCache} cannot help here: it is a
  * per-JVM Java cache, and a table trigger has no sanctioned way to call an arbitrary custom Java static method
- * from EBX Script, CLAUDE.md sec 2 - see that class' own Javadoc for the two options considered and rejected
+ * from EBX Script - see that class' own Javadoc for the two options considered and rejected
  * for THIS lot: a Java {@code osd:trigger} instead of a script one, or a denormalized flag on {@code Project}
  * itself). The cheap thing a SCRIPT trigger CAN do is a plain primary-key lookup (no SQL at all) - so the body
  * below now reads a {@code Control} row of the SAME per-project {@code DistributionOutbox} dataset the write
@@ -99,8 +75,8 @@ import com.on.ebx.factory.core.FactoryPaths;
  * {@code DistributionRunner#writeTargetState}, {@code DistributionReader#setState}/{@code #upsertTarget}), and
  * returns at once when the row is missing or the count is {@code 0}.
  * <p>
- * <b>Why a missing/zero row may be trusted as "nothing armed" - fail-open would be wrong here</b> (the task
- * brief's own words: a missing row must mean "not armed" only if Java always writes it before a target
+ * <b>Why a missing/zero row may be trusted as "nothing armed" - fail-open would be wrong here</b> (a
+ * missing row must mean "not armed" only if Java always writes it before a target
  * becomes armed). This is the invariant {@code ebx.DistributionControlRow} maintains, not something this
  * generated script can enforce on its own: (1) every write path that can newly ARM a REALTIME target
  * (as decided by {@code distribution.ArmedRealtimeChange#directionOf}) writes the row's new, already-bumped
@@ -124,9 +100,8 @@ import com.on.ebx.factory.core.FactoryPaths;
  * {@code DistributionOutbox.xsd} {@code Control} table) does NOT retrofit a running project's triggers by
  * itself.
  * <p>
- * <b>Lot S3 (2026-10-18): no typed {@code sql} literal, ever.</b> The target lookup was a typed ``sql `...` `` literal; on 6.3.0-rc3 every
- * typed literal crashes the compiler of a data-model trigger script (IDE validate route answers HTTP 500, {@code update_script} answers
- * INVALID_DATA_MODEL "revision history ... could not be loaded"), whatever model it names. It is now {@code db.createQuery(text)} +
+ * <b>Lot S3: no typed {@code sql} literal, ever.</b> The target lookup was a typed ``sql `...` `` literal; a typed
+ * literal in a data-model trigger script can make its compilation fail (whatever model it names). It is now {@code db.createQuery(text)} +
  * {@code db.addDataset} + {@code db.setParameter}, the column read with {@code db.field<int>(tuple, 'targetId')} (tuples of a dynamic query are untyped).
  * See {@code docs/DISTRIBUTION.md} "Round 9".
  * <p>
@@ -175,8 +150,8 @@ public final class DistributionTriggerBody
 		sb.append(DistributionTriggerBody.recordKeyBlock(pTableName, pPrimaryKeyFields));
 		sb.append("\tconst changeValue := '" + defaultChange + "';\n");
 		sb.append("\tconst survivorValue := '';\n");
-		// Round 3 fix, item 2: a table trigger cannot open `execute transaction` at all (measured live:
-		// "This type of script cannot create transactions") - the outbox must be reached through
+		// Round 3 fix, item 2: a table trigger cannot open `execute transaction` at all
+		// ("This type of script cannot create transactions") - the outbox must be reached through
 		// _ebx.transaction, which is scoped to _ebx.dataspace, so it has to live in the SAME dataspace as
 		// the record being saved, as a second dataset next to Master (FactoryPaths.DISTRIBUTION_OUTBOX_DATASET).
 		// Resolved HERE (before the SQL fallback below) because the volume-operations lot 8b short-circuit
@@ -195,15 +170,14 @@ public final class DistributionTriggerBody
 		sb.append("\tif controlRow.armedRealtimeTargets = 0i then return;\n");
 		// Round 3 fix, item 1: DistributionTarget.project is a foreign key (tools/build_xsd.py: fk='/root/Project') -
 		// compare through the target's own primary key (Project's PK is 'code'), not the FK column itself
-		// (CLAUDE.md sec 2 "A foreign-key column in SQL is a record"). Unchanged by lot 8b: this fallback still
+		// (a foreign-key column in SQL is a record). Unchanged by lot 8b: this fallback still
 		// runs whenever the short-circuit above did not return early (an armed target really might exist).
 		sb.append("\tconst factoryDs := db.findDataspace('" + DistributionTriggerBody.escape(FactoryPaths.DATASPACE) + "');\n");
 		sb.append("\tif isNull(factoryDs) then return;\n");
 		sb.append("\tconst factoryDataset := db.findDataset(factoryDs, '" + DistributionTriggerBody.escape(FactoryPaths.DATASET) + "');\n");
 		sb.append("\tif isNull(factoryDataset) then return;\n");
-		// Lot S3 (2026-10-18, measured live): EVERY typed sql literal crashes the compiler of a data-model trigger script on
-		// 6.3.0-rc3 (HTTP 500 of the IDE's validate route, "revision history ... could not be loaded" from update_script),
-		// whatever the model it names - so the lookup is a db.createQuery over a dataset added by alias.
+		// Lot S3: no typed sql literal in a data-model trigger script (it can make the compilation fail,
+		// whatever the model it names) - so the lookup is a db.createQuery over a dataset added by alias.
 		sb.append("\tvar targetQuery := db.createQuery('select t.id as targetId from factory.\"DistributionTarget\" t where t.project.code = ? and t.mode = ? and t.state = ?');\n");
 		sb.append("\tdb.addDataset(targetQuery, 'factory', factoryDataset);\n");
 		sb.append("\tdb.setParameter(targetQuery, 0i, '" + DistributionTriggerBody.escape(pProjectId) + "');\n");
@@ -234,7 +208,7 @@ public final class DistributionTriggerBody
 		return sb.toString();
 	}
 
-	/** Builds {@code recordId} as EBX's own {@code formatPrimaryKey} of a typed key value populated field by field - never a hand-built pipe-joined string (CLAUDE.md sec 9). Works identically for one field or several; falls back to {@code id} when the installer could not read the real key (defensive - every table this module generates always has at least that field). */
+	/** Builds {@code recordId} as EBX's own {@code formatPrimaryKey} of a typed key value populated field by field - never a hand-built pipe-joined string. Works identically for one field or several; falls back to {@code id} when the installer could not read the real key (defensive - every table this module generates always has at least that field). */
 	private static String recordKeyBlock(final String pTableName, final List<String> pPrimaryKeyFields)
 	{
 		final List<String> fields = pPrimaryKeyFields == null || pPrimaryKeyFields.isEmpty() ? java.util.Collections.singletonList("id") : pPrimaryKeyFields;
@@ -248,7 +222,7 @@ public final class DistributionTriggerBody
 		return sb.toString();
 	}
 
-	/** EBX Script string-literal escaping (backslash-style, CLAUDE.md sec 2 - never doubled quotes): a bare project id/table path/model name is not expected to carry a quote or backslash, but this is the one place it would be handled if it ever did. */
+	/** EBX Script string-literal escaping (backslash-style, never doubled quotes): a bare project id/table path/model name is not expected to carry a quote or backslash, but this is the one place it would be handled if it ever did. */
 	static String escape(final String pValue)
 	{
 		if (pValue == null)

@@ -57,7 +57,7 @@ public final class LandingChainOutcomeTest
 		LandingChainOutcomeTest.check("message names them", "Landing run finished with failures on: SAP, WEB.".equals(LandingChainOutcome.finalMessage(progress)));
 	}
 
-	/** UX lot C2: measured on UxCrmSf2, "failures on: SALESFORCE, DEMOCRM" (both applications) was a green Done. */
+	/** UX lot C2: "failures on: SALESFORCE, DEMOCRM" (both applications) was a green Done. */
 	private static void theJobFailsOnlyWhenEveryApplicationFailed()
 	{
 		final LandingRunProgress both = LandingRunProgress.newRun(Arrays.asList(new LandingRunProgress.TableRef("1", "Account", "SALESFORCE"),

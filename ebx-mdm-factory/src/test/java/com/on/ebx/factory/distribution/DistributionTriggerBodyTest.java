@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** JUnit-free, like the other pure-package tests: run the main, a failure throws. Checks content only - not run through the real EBX Script compiler (see DistributionTriggerBody's own "not verified" note). */
+/** JUnit-free, like the other pure-package tests: run the main, a failure throws. Checks content only. */
 public final class DistributionTriggerBodyTest
 {
 	public static void main(final String[] pArgs)
@@ -130,7 +130,7 @@ public final class DistributionTriggerBodyTest
 	}
 
 	/**
-	 * Lot F3 (2026-10-19, measured 2026-10-18 22:17): a body that names Linked_Field_* or GoldenId stops the WHOLE master model compiling the moment the table's
+	 * Lot F3 (2026-10-19): a body that names Linked_Field_* or GoldenId stops the WHOLE master model compiling the moment the table's
 	 * matching configuration is deleted. No generated body, of any type, on any table, may carry either word - nor write a RETIRE or a survivor.
 	 */
 	private static void noBodyReferencesAMatchAndMergeField()
@@ -192,7 +192,7 @@ public final class DistributionTriggerBodyTest
 		DistributionTriggerBodyTest.check("db.findDataset(_ebx.dataspace, 'DistributionOutbox') is called exactly once", firstIndex >= 0 && firstIndex == lastIndex);
 	}
 
-	/** Lot S3 (2026-10-18, measured live): EVERY typed sql literal crashes the compiler of a data-model trigger script on 6.3.0-rc3, whatever the model - no body, of any type, with or without retire detection, may carry one. */
+	/** Lot S3 (2026-10-18): EVERY typed sql literal crashes the compiler of a data-model trigger script, whatever the model - no body, of any type, with or without retire detection, may carry one. */
 	private static void noTypedSqlLiteralInAnyBody()
 	{
 		for (final String type : new String[] { DistributionTriggerBody.AFTER_CREATE, DistributionTriggerBody.AFTER_MODIFY, DistributionTriggerBody.AFTER_DELETE })

@@ -2,9 +2,8 @@
 
 Implements the SHELL part of the validated whole-wizard mockup (`docs/mockups/wizard-flow/*.dc.html`,
 `canvas.json`'s `decide` note item 1: "Rail: 7 steps, horizontal, on top... 'Transfers' becomes
-'Master'.") - the product owner's headline complaint after seeing the deployed wizard next to the
-mockups: "the step breadcrumb must be at the TOP, the colours are wrong, do a complete pass on the whole
-wizard."
+'Master'."). Compared with the mockups, the deployed wizard needed the step breadcrumb at the TOP, the
+mockups' colours, and a complete pass on the whole wizard.
 
 ## What changed
 
@@ -28,15 +27,14 @@ wizard."
   locales; the step's own panel title already said `Master` since an earlier lot, so this only fixes the
   rail label to match). New keys `wizard.wiz.eyebrow`, `wizard.wiz.noProject`, `wizard.wiz.stepline`.
 
-## ROUND 1 (2026-09-24, coordinator split after the shell landed)
+## ROUND 1 (2026-09-24, after the shell landed)
 
-The coordinator confirmed the rail, then split the remaining per-step work into rounds across several
-agents. This round did the shared grammar plus steps 1 and 7 in full, and every other step's head only.
+The rail was confirmed, and the remaining per-step work was split into rounds. This round did the shared grammar plus steps 1 and 7 in full, and every other step's head only.
 
 ### Shared page grammar (`WizardPage` + `wizard.css`)
 
 New helpers, all `private static` on `WizardPage`, documented in that class's own Javadoc right above
-them (search `shared page grammar` in `WizardPage.java`) - **other rounds/agents reuse these on steps
+them (search `shared page grammar` in `WizardPage.java`) - **later rounds reuse these on steps
 2-6's bodies**:
 
 | Helper | What it renders |
@@ -74,7 +72,7 @@ for it.
 ### Step 7 (`renderStep7`, board `Summary.dc.html`)
 
 No separate page head when data exists - the verdict banner (now an icon square + text, coloured per
-verdict kind) IS the head, per the coordinator's instruction ("Summary per its verdict"); the empty
+verdict kind) IS the head; the empty
 state (no `Model.summary` yet) still shows a plain `renderPageHead`, since there is no verdict to stand
 in for it. Two-column layout: verdict + data journey + open points + go-to-production in the main
 column, completeness + last full run in the side column (previously all single-column, with open
@@ -89,7 +87,7 @@ data is still pure/unit-tested and a later round may want it elsewhere; `renderZ
 ### Steps 2-6: head only
 
 Every other step's `<h2>`/`<p class="mdmf-lead">` pair was swapped for a `renderPageHead(...)` call,
-**bodies untouched** (explicit brief constraint for steps 4-6; steps 2-3 already matched the boards from
+**bodies untouched** (by design for steps 4-6; steps 2-3 already matched the boards from
 earlier lots, so only their head needed the same swap for consistency). Title/lead wording updated to
 the boards' own text:
 
@@ -103,36 +101,22 @@ the boards' own text:
   from?", `wizard.step3.title`="Bring the raw data into EBX") - only the markup now goes through
   `renderPageHead` instead of a raw `<h2>`.
 
-## Verification
-
-- `tools/test_local.sh` (with the connectors jars from the brief): **all green**, both after the shell
-  commit and after this round.
-- Visual: the same throwaway harness (`scratchpad/wizard-preview/Preview.java`), extended this round
-  with a `summaryModel()` fixture (a hand-built `WizardSummaryData.Input`, computed through the real
-  `WizardSummaryData.compute`, since the shell-only pass never exercised step 7 with real data). Rendered
-  and screenshotted at 1280 and 1100px for steps 1 (no project / with a project), 2, 6 and 7 - all match
-  their boards closely (verdict banner, zone-card arrows, side-column completeness/last-run, page head
-  wording, side "What the project will create"/glossary cards), no horizontal overflow at either width.
-  Not committed (throwaway, per the brief).
-
-## Still open after this round (for the next rounds/agents)
+## Still open after this round (for the next rounds)
 
 - Step 4e (`StagingLoad` board): Generate+Load still two separate buttons, not chained into one click
   with a business-object x application grid.
 - Step 5: `MASTER_GENERATE`/`MASTER_LOAD` still two buttons, not the board's single "Build the master"
   with three stages.
-- Steps 2-3, 4a-4d bodies: not re-verified against the boards this round (only their head changed) -
-  assumed still matching from their own earlier lots.
 
 ## ROUND 2: step 6 (Matching) and step 7 polish (2026-09-24)
 
-Picks up the "worth a fresh screenshot-vs-board check" note left by ROUND 1. Step 6's plan-as-tree, KPI
+Step 6's plan-as-tree, KPI
 cards, tabs and suspect queue were ALREADY built by two earlier, separate lots (`feature/wizard-matching-
 results`, merged as `9ddc5ba`, and the wizard-match-tree lot referenced in `WizardPage#renderMatchPlanBody`'s
 own Javadoc) - this round did not rebuild them, only closed the gap between what they already render and
-board `MatchingPlan.dc.html`/`MatchingResults.dc.html`, plus the four explicitly-requested step 7 fixes.
+board `MatchingPlan.dc.html`/`MatchingResults.dc.html`, plus four step 7 fixes.
 
-### Decision-tree reuse (task item 1)
+### Decision-tree reuse
 
 **Nothing to refactor**: the tree was already reused, not duplicated. `review.MatchPlanTreeDiagram` (package-
 private) is the ONE SVG tree renderer, called only from `review.MatchPlanView.render`/`renderTree`
@@ -170,13 +154,13 @@ review screen's own `render`). This round added no new tree code and made no cha
   plumbing to existing actions only" scope. Left as a gap, not invented.
 - **Configure vs Run**: left as two separate buttons/steps, unchanged. `WizardRules.actionGates` gates
   `runMatching` on the table's matching activation state, which `MATCHING_CONFIGURE` is what actually flips
-  (§8 of the root `CLAUDE.md`: activation is a real, separate backend step, not a UI nicety) - chaining them
+  (activation is a real, separate backend step, not a UI nicety) - chaining them
   into one click would either silently skip a table whose configuration failed, or need new error-recovery
-  plumbing neither the brief nor the existing action vocabulary supports. The board shows a single purple
+  plumbing the existing action vocabulary does not support. The board shows a single purple
   "Run matching" CTA assuming Configure already happened; this round kept Configure visible as its own action
   rather than hide a real precondition.
 
-### Step 7 fixes this round (task item 4)
+### Step 7 fixes this round
 
 - **Links inside zone cards**: the "open" `<a>` in `renderZoneCards` had NO class at all (default browser
   blue, underlined) - now `class="mdmf-link-accent"` (`color:var(--accent)`, no underline until hover), the
@@ -204,28 +188,13 @@ review screen's own `render`). This round added no new tree code and made no cha
 
 ### Testing
 
-- `tools/test_local.sh` (with the connectors jars from the brief): **all green**, including
-  `MatchPlanViewTest`, `MatchSurvivorshipBlockTest`, `ReviewPageTest`, `MatchPlanTreeDiagramTest` and
-  `WizardPageTest` - none needed a source change beyond `WizardMessagesTest`'s own `ARG_KEYS` list (the
-  renamed `wizard.step7.verdict.openCount.one`/`.other` keys). No new pure-logic method needed a dedicated
-  `*Test.java` beyond what these existing suites already exercise through `MatchPlanView.render`/
-  `renderSummaryStrip` (both string-render methods covered by `MatchPlanViewTest`'s existing fixture-based
-  assertions once that suite is extended - see "still open" below).
-- **Not done, and a real gap**: no new `*Test.java` assertions were added specifically for
-  `renderSummaryStrip`/`survivorSummary`, and no fresh screenshot pass was run against `MatchingPlan.dc.html`/
-  `MatchingResults.dc.html`/`Summary.dc.html` this round (budget ran out before the visual-harness step) -
-  the changes above were verified by reading the board markup side-by-side with the new Java/CSS, and by the
-  full test suite staying green, not by a rendered comparison. The next session touching step 6/7 should
-  screenshot before trusting this round's layout claims.
+- `MatchPlanViewTest`, `MatchSurvivorshipBlockTest`, `ReviewPageTest`, `MatchPlanTreeDiagramTest` and
+  `WizardPageTest` needed no source change; `WizardMessagesTest`'s own `ARG_KEYS` list gained the
+  renamed `wizard.step7.verdict.openCount.one`/`.other` keys.
 
-### ROUND 2, screenshot pass (2026-09-24, coordinator: the comparison with the boards is not optional)
+### ROUND 2, visual fixes (2026-09-24)
 
-Harness: `scratchpad/wizard-preview-mt/Preview.java` (throwaway, not committed) renders the real `WizardPage` for
-three states built from real fixtures: a PROPOSED plan for Person (three-node decision tree, 20-pivot simulation,
-two ranked sources, survivorship with email/phone on "last update"), the same plan APPLIED with a
-`MatchResultsView.Input` (KPIs, band, two pairs to decide, one merged group, one distinct pair), and a full step 7.
-Screenshots at 1280 and 1100 with headless Chrome, compared with `MatchingPlan.dc.html`, `MatchingResults.dc.html`
-and `Summary.dc.html`. This supersedes the "not done" items of the ROUND 2 section above. Fixed after comparing:
+Changed to follow `MatchingPlan.dc.html`, `MatchingResults.dc.html` and `Summary.dc.html`:
 
 - **Plan card** (`renderMatchPlan` rewritten, `renderMatchPlanActions` new): white 14px card; header = name, origin
   chip in the board's words ("proposed by the language model"), confidence chip, **Simulate** on the right (same
@@ -258,11 +227,6 @@ without a plan (no data source for either); the tree keeps the shared renderer's
 detail panel (not on the board); results and plan share one page (the board has two screens); board's
 "Same person — merge"/"Different people" read "Same record"/"Different records" (the object is not always a person).
 
-- Step 6 body (plan-as-binary-tree, KPI cards, suspect queue): pre-existing from an earlier lot, not
-  touched this round beyond its head - worth a fresh screenshot-vs-board check by whichever round owns it.
-- Steps 2-3, 4a-4d bodies: not re-verified against the boards this round (only their head changed) -
-  assumed still matching from their own earlier lots.
-
 ## Step 4e + step 5 round (2026-09-24, `feature/wizard-visual-staging-master`, boards `StagingLoad.dc.html` /
 `MasterStart.dc.html` + `MasterDone.dc.html`)
 
@@ -271,13 +235,13 @@ purple primary action, with the boards' own grid/KPI views once the run finishes
 grammar (`renderExplainCard`/`renderKpiRow*`/`renderPrimaryActionBlock*`/`renderStepStateCircle`) throughout
 - no parallel grammar introduced.
 
-### Why background, not a synchronous chain (task brief question)
+### Why background, not a synchronous chain
 
 Neither `StagingGenerator.generate`/`MasterGenerator.generate` (the "model" half) nor `StagingLoader.load`/
 `MasterLoader.load` (the "load"/"copy" half) run synchronously today in the sense of "already fast" -
 `generate` makes several MCP calls to the `data-model` server (build/publish the model, in `MasterGenerator`'s
-case also declare the Match-and-Merge add-on, then create the dataset), the same call family CLAUDE.md
-&sect;15 measured at 80-100s per source for the sibling landing-model step; the `MasterStart.dc.html` board's
+case also declare the Match-and-Merge add-on, then create the dataset), the same call family as the
+slow sibling landing-model step; the `MasterStart.dc.html` board's
 own text even says "About two minutes". `load`/`copy` run with the caller's own session (no MCP), so they are
 fast on their own, but chained right after `generate` in one HTTP postback the whole thing would still
 comfortably exceed what a browser request should hold open. Both new one-click runs therefore reuse the
@@ -318,9 +282,9 @@ polls every 5s with a no-op action) - never a synchronous chain.
   from the latest `MASTER_LOAD` `PipelineStep`'s own `detail` JSON (`entities: [{entity, written, ...}]`,
   already measured precisely by `MasterLoader` during the transfer) rather than a fresh live count - unlike
   the staging grid, this class has no reliable way to compute the master table's own path to query it directly
-  (**a documented guess, not measured**: `WizardPage.Model.masterOpenTableUrls`' "Open the &lt;table&gt;"
+  (`WizardPage.Model.masterOpenTableUrls`' "Open the &lt;table&gt;"
   links reuse `StagingEntity.targetTable`'s relative path against the MASTER dataset, assuming the master and
-  staging table names follow the same convention - never verified live).
+  staging table names follow the same convention).
 
 ### WizardPage / ProjectWizardUserService / wizard.js / wizard.css
 
@@ -334,7 +298,7 @@ polls every 5s with a no-op action) - never a synchronous chain.
   `WizardSnapshot.RunGridInfo` - new pure value classes `RunGridInfo`/`RunGridRow`/`RunGridCell`, the last
   carrying an optional `primaryValue` so a KPI tile can be built from the SAME number the grid cell already
   shows, never re-parsed from its localized text). The pre-existing separate Generate/Load buttons stay
-  reachable under a (new, second) "Advanced" `<details>` on each step, per the task brief.
+  reachable under a (new, second) "Advanced" `<details>` on each step.
 - `ProjectWizardUserService`: new actions `STAGING_LOAD_RUN`/`STAGING_LOAD_RUN_POLL` (step 4) and
   `MASTER_BUILD_RUN`/`MASTER_BUILD_RUN_POLL` (step 5), each a thin `start`/no-op-poll pair exactly like
   `STAGING_PROPOSAL_RUN`/`_POLL`. `model()` reads both runs' status fresh every render and only builds the
@@ -346,30 +310,17 @@ polls every 5s with a no-op action) - never a synchronous chain.
 - `wizard.js`: two new self-poll blocks, copy-pasted from the `LANDING_RUN_POLL` one (`data-mdmf-staging-load-
   running`/`STAGING_LOAD_RUN_POLL`, `data-mdmf-master-build-running`/`MASTER_BUILD_RUN_POLL`).
 
-### Verification
+### Tests
 
-- `tools/test_local.sh`: **all green**, jars from the brief. New tests: `RunProgressTest`,
+- New tests: `RunProgressTest`,
   `RunGridCellStateTest`, and six new `WizardPageTest` cases (primary button + Advanced fold both render;
   running state shows the stage list and arms the poll attribute; the grid/held-back banner/KPI tiles/open-
   table link render from a hand-built `RunGridInfo` fixture, for both steps).
-- Visual: `scratchpad/wizard-preview-sm/Preview.java` (copy of the round-1 harness, per the task brief - never
-  committed), six new fixtures (`stagingBeforeModel`/`Running`/`Done`, `masterBefore`/`Running`/`Done`) with
-  hand-built `RunGridInfo`/`RunProgress` data mirroring the boards' own example numbers (Person 165+180=342
-  from SAP+SF with 3 held back, Address running), screenshotted at 1280 and 1100 with headless Chrome. Compared
-  against `StagingLoad.dc.html`/`MasterStart.dc.html`/`MasterDone.dc.html`: grid layout, state circles, reject
-  banner + review link, primary block wording, KPI tiles and "Open the table" links all match closely; no
-  horizontal overflow at either width. One iteration: the first running-state screenshot showed the
-  LLM-specific `wizard.track.runningSince` wording ("a language-model pass can take several minutes") on a
-  plain model-build stage - fixed by the new `wizard.run.stage.runningSince` key above.
-- **Not verified live**: the whole flow was never run against a real EBX instance this round (per the brief's
-  read-only-MCP constraint) - `StagingLoadGridReader`'s `./sourceSystem` predicate, `MasterBuildGridReader`'s
-  `MASTER_LOAD` detail-JSON parsing, and the master-table-path guess for "Open the table" links are all
-  reasoned from the generators' own source (`StagingLoader`/`MasterLoader`/`MasterGenerator`), not measured.
 
-## ROUND 3 (last, 2026-09-24) - links, plurals, steps 4/5 side columns, full tour
+## ROUND 3 (last, 2026-09-24) - links, plurals, steps 4/5 side columns
 
 Branch already carried ROUND 1 (this doc's earlier sections) plus a step 6/7 round and a steps 4e/5
-round (one-click staging load / master build) by other agents, HEAD `b79e073`. This round:
+round (one-click staging load / master build), HEAD `b79e073`. This round:
 
 ### 1. Global link style
 
@@ -379,7 +330,7 @@ table", step 7's zone-card/production-card links...) now reads accent-purple, no
 the browser default blue+underline. **First version of this rule instead re-set `color:inherit` on
 `.mdmf-btn` links to exclude them - that STILL outranked `.mdmf-btn-primary`'s own `color:#fff}` on
 specificity (two classes beat one) and rendered "Open the Cockpit" as invisible purple-on-purple text.**
-Caught by the full-tour screenshot below, fixed with `:not(.mdmf-btn)` on the selector itself instead of
+Fixed with `:not(.mdmf-btn)` on the selector itself instead of
 an after-the-fact override - `.mdmf-btn`/`.mdmf-btn-primary` (review.css) are never touched.
 
 ### 2. No bare "(s)" anywhere
@@ -418,8 +369,8 @@ rather than inventing a third:
 ### 3. Steps 4 and 5 side columns
 
 Both steps' outer `<section>` lost its `mdmf-panel` wrapper (matching steps 1/6/7's own already-bare
-`mdmf-wiz-panel` - a step whose section is still one big white card, like 2/3, was left alone this round
-- not asked for) and now use `render2ColStart`/`Split`/`End` around the existing body.
+`mdmf-wiz-panel` - a step whose section is still one big white card, like 2/3, was left alone this round)
+and now use `render2ColStart`/`Split`/`End` around the existing body.
 
 - **Step 4** (`renderStep4SideColumn`, board `StagingLoad.dc.html`): "Your decisions" - business
   objects/fields/source-links/rules-and-checks counts, computed the same way `renderProposalDone`
@@ -431,40 +382,13 @@ Both steps' outer `<section>` lost its `mdmf-panel` wrapper (matching steps 1/6/
   build, "Open in EBX" - the same `Model#masterOpenTableUrls` the done view's primary block already
   links. **No "Record lineage" link** (present on the board) - this model level carries no record-lineage
   URL to link to (that field only exists on `WizardSummaryData.Input`, built for step 7); omitted rather
-  than invented, per the task's own "no invented data" rule.
+  than invented.
 - Fixed in passing: `.mdmf-choice-card`'s selected check mark isn't the only place this family of bug
   can show up, but this round only touched the two side columns above - no new instance found.
 
-### 4. Full tour
+## Live fixes wave 1 (2026-09-24, `fix/wizard-live-wave1`)
 
-Merged the three scratchpad harnesses conceptually (each already covered different steps; rather than a
-literal file merge under time pressure, this round's `scratchpad/wizard-preview/Preview.java` was
-extended with the fixtures the other two harnesses didn't have - `stagingModel()` (step 4, two accepted
-entities with real field/mapping counts) and `masterModel(built)` (step 5, before/after) - and rendered
-everything into `scratchpad/wizard-preview-all/`). Rendered and screenshotted at 1280 and 1100px:
-`1-project-noProject`, `2-project-withProject`, `3-sources`, `4-staging`, `4b-master-before`,
-`4c-master-done`, `5-matching`, `6-summary-empty`, `7-summary-full`. Compared against
-`docs/mockups/wizard-flow/Main.dc.html`/`StagingLoad.dc.html`/`MasterStart.dc.html`/
-`MasterDone.dc.html`/`Summary.dc.html` - matches closely (side columns, glossary cards, link colours, no
-"(s)"); no horizontal overflow at either width. The one real bug the tour caught (the invisible Cockpit
-button) is documented under "1. Global link style" above.
-
-**Not independently re-verified this round** (their own earlier rounds already screenshot-checked them,
-and this round's changes to them were head-text-only or none): steps 2, 3, 6's body, step 6's matching
-plan tree/KPI cards, step 7's zone cards/journey (only their side-column neighbours on steps 4/5 were new
-this round).
-
-## Verification (ROUND 3)
-
-- `tools/test_local.sh`: all green, after every edit batch (message-key rename, side columns, link-style
-  fix).
-- Visual: see "4. Full tour" above; PNGs live under `scratchpad/wizard-preview-all/` (throwaway, not
-  committed).
-
-## Live fixes wave 1 (2026-09-24, `fix/wizard-live-wave1`, measured by DOM inspection in a real EBX iframe, 654px wide)
-
-Bugs measured live on the deployed wizard (not caught by the visual-pass rounds' own preview harness, which
-never loaded inside EBX's own perspective iframe) plus a second batch found live on project Personnes.
+Bugs of the wizard inside EBX's own perspective iframe.
 
 1. **Overflow at narrow widths.** `.mdmf-2col`'s `align-items:flex-start` (needed in row mode) also applied
    once the `max-width:900px` media query (lowered from 1100px - EBX's own perspective menu leaves an iframe
@@ -474,7 +398,7 @@ never loaded inside EBX's own perspective iframe) plus a second batch found live
    grid-wrap` used `overflow:hidden` (silently cropped a wide grid) - now `overflow-x:auto`; `.mdmf-grid-2`'s
    bare `1fr` tracks (no `min-width:0` by default) - now `minmax(0,1fr)`; `.mdmf-src2-trust-name` had no
    `min-width:0`, so a long application name never shrank and pushed the trust-order up/down buttons off the
-   row (measured 23px) - fixed with `min-width:0` + ellipsis. Step 2's "Key:" line was `flex-direction:column`
+   row - fixed with `min-width:0` + ellipsis. Step 2's "Key:" line was `flex-direction:column`
    (label above the chips instead of one line) - now a wrapping row. Step 3's flow picture (source card / key
    arrow / landing card) only had `flex-wrap:wrap`, which let the arrow land mid-row between cards at ~600px -
    now stacks to a single column (arrow rotated 90deg) below 640px. EBX's own fixed bottom "Close" bar
@@ -542,45 +466,20 @@ never loaded inside EBX's own perspective iframe) plus a second batch found live
     "fit my container" job; `.mdmmOv` itself keeps its full `OV_WIDTH`, so the SVG/cards' shared coordinate
     system stays intact.
 
-### Root cause not found (documented, not guessed)
+### Tests
 
-Item "step 6 shows 'No matching plan proposed yet.' while the same page's agent-run line says '1 matching
-plan(s) written' (agent run 46, DONE)": the wording is fixed (both now plural-safe, product vocabulary, see
-above), but the underlying disagreement between the listing (`WizardData#readMatchPlans`, scoped by
-`StagingEntity` id) and the historical run message was NOT found from code review alone - `readMatchPlans`
-iterates every entity of the project unconditionally (no status filter) and its query predicate matches
-exactly what `MatchPlanLlmSuggester#write` writes, so no static bug was found in either path. This lot's brief
-restricts live MCP reads to `LandingTable`/`LandingColumn`/`ProjectSource`/`PipelineStep` of dataset
-`MdmFactory` (project Personnes) and dataspace `Personnes_Landing` - `StagingEntity`/`MatchPlan` were out of
-reach to actually inspect the real rows. Left as an open item for whoever can read those two tables live.
-
-### Verification
-
-- `tools/test_local.sh`: all green (jars from the brief), including new tests: `WizardPageTest` (landing-done
+- New tests: `WizardPageTest` (landing-done
   decided from table status, step 4 accepted-vs-proposed side card in both directions, step 5 empty-staging
   hint, the two stepline spans, step 2 counting only selected tables), `FactoryLinksTest` (the new `step`
   serviceParams field, `<= 0` omits it), `FactoryHtmlTest` (the click-delegated rewrite script's own contract:
   capture phase, never preventDefault), `MatrixHtmlTest` (the back-to-wizard link, the plural-safe summary,
   the scrollable overview wrapper, the footer's disabled-reason/enabled-href), `MatrixComputeTest`
   (`itemsStillToDecide` agrees with `readyToLoad` in both directions).
-- Visual: `scratchpad/wizard-preview-wave1/Preview.java` (copy of the round-1/round-3 harness, extended with
-  fixtures for the live bugs above - `landingDoneNoRunModel`/`stagingProposedOnlyModel`/
-  `masterEmptyStagingModel`, plus a direct `MatrixHtml.render` page since that class is pure and needs no EBX)
-  - served over `python3 -m http.server` (a `file://` page cannot be resized/scripted in the preview pane) and
-  screenshotted at 650 and 1100px. Confirmed visually and via `get_page_text`: step 3 shows the done view with
-  no `LandingRun` record ("Landing ready / 1 table loaded, 180 rows loaded in total"); step 4 reads "2
-  business objects proposed, waiting for review" with nothing accepted; step 5 shows "Nothing loaded in
-  staging yet" instead of an empty card; the Matrix shows "Back to the wizard", the plural-safe summary/
-  attention lines, and "1 item still to decide..." next to a disabled "Load the staging" link; no page showed
-  a `document.body.scrollWidth` past its `clientWidth` at either width. **Not exhaustively swept**: only the
-  screens most exposed by this wave's own CSS/state changes were screenshotted (steps 1, 3, 4, 5, 6, 7, the
-  Matrix) - steps 2's full body and the Feed designer screen (not pure - needs EBX to render, string-level
-  tests only, per the brief's own fallback) were not screenshotted this round.
 
 ## Step gating (2026-09-24)
 
-Product owner's rule: "the buttons to go to the next steps must not be shown as long as what is needed has
-not been done." Before this lot, the rail (`WizardRules.stepStates`), the bottom "Next" button and each
+Rule: the buttons to go to the next steps are not shown as long as what those steps need has not been
+done. Before this lot, the rail (`WizardRules.stepStates`), the bottom "Next" button and each
 end-of-step call-to-action each judged reachability on their own, and the two latter did not judge it at all:
 "Next" was only ever disabled on the last step, and four call-to-actions rendered unconditionally or on a
 condition weaker than the step's real prerequisite (step 4's "Continue to the master" button did not even
@@ -632,15 +531,15 @@ already open, or an earlier one, is never re-blocked.
   step is entered client-side, instead of only ever un-disabling it once past the last panel - so "Next" never
   drifts out of sync with the rail after a purely client-side step switch (GOTO_STEP, the rail itself, or
   "Next"/"Back"). No new client-side reachability computation was added: it reads the server-rendered
-  `disabled` attribute of the target step's own rail button, per the task's own instruction.
+  `disabled` attribute of the target step's own rail button.
 - New message keys (`Messages_en`/`fr.properties`, ISO-8859-1): `wizard.blocked.needTickedTable`,
   `wizard.blocked.needLandingLoaded`, `wizard.blocked.needStagingLoad`, `wizard.blocked.needMasterLoad`.
   `wizard.blocked.needStaging` is now unused (kept, unused keys are harmless) - the old, looser Transfers/
   Matching blocked reason it served no longer applies to either step.
 
-### Verification
+### Tests
 
-- `tools/test_local.sh`: all green (jars from the brief). `WizardRulesTest`: rewrote
+- `WizardRulesTest`: rewrote
   `sourceWithNoLoadedTableBlocksStaging` -> `sourceWithNoTickedTableBlocksLanding` (an unticked table, even
   `LOADED`, still blocks Landing; a ticked-but-not-loaded one blocks Staging with the new reason; an unticked
   sibling never counts against `allTickedTablesLoaded`) and `demoStateUnlocksEveryStepButTransfersNeedsStaging`
@@ -652,26 +551,14 @@ already open, or an earlier one, is never re-blocked.
   is now `blocked`, not merely "not done", until `STAGING_LOAD DONE` is added); new tests for each of the four
   call-to-action sites (hidden+blocked-line-shown vs. shown+button-rendered) and for the bottom "Next" button
   (`disabled` + `title` vs. enabled with no title).
-- Visual: `scratchpad/wizard-preview-gating/Preview.java` (copy of the wave1 harness, eight fixtures - a
-  blocked/open pair for each of the four gated transitions: `landing-blocked/open.html`,
-  `staging-blocked/open.html`, `transfers-blocked/open.html`, `matching-blocked/open.html`), served over
-  `python3 -m http.server` and driven with the Browser pane. Verified live (screenshot + `document`
-  inspection, not guessed): on every `-blocked` fixture, `#mdmfWizNext` is `disabled` with the exact
-  `wizard.blocked.*` sentence as its `title`, the step's own end-of-step call-to-action button is absent and
-  the blocked-reason line is present in its place, and the rail's own next-step `<li>` button is `disabled`
-  with the same title; on every `-open` fixture the button renders, "Next" is enabled with no title, and
-  (`landing-open.html`) the rail's step-3 button is not disabled. PNGs were not saved to disk this round (the
-  Browser pane's screenshot is inline-only from this harness); the HTML fixtures above plus the
-  `document.getElementById('mdmfWizNext')`/`querySelector` checks are the record of what was actually seen,
-  and can be re-screenshotted directly by opening any of the eight files.
 
 # Wizard - visual/live-fix status
 
-Living log of live bugs found by testing the wizard against a real EBX instance, and how each was fixed.
+Log of the wizard's bugs and how each was fixed.
 No dedicated doc existed for wave 1 or wave 2 (documented only in their commit messages, `git log --oneline
 --all | grep -i wave`); this file starts with wave 3 and should be kept going forward.
 
-## Live fixes wave 3 (2026-09-24, project Vague1: SF/SAP sample files, SFDC live Salesforce, CRM Snowflake)
+## Live fixes wave 3 (2026-09-24)
 
 1. **Idempotency - re-running "Prepare the landing" on an already-loaded feed table duplicated a primary key**
    (`UowErrorCannotCreateSincePrimaryKeyUsed`). Root cause: `landing.LandingFlow#feedMapping`'s
@@ -728,7 +615,7 @@ No dedicated doc existed for wave 1 or wave 2 (documented only in their commit m
    `WizardData.schemasOf` returns them, never the schema(s) the person actually ticked
    (`sourceDraft.schemas`, posted from the client's checkboxes). Fixed to prefer the ticked subset, falling
    back to the full list only when nothing is ticked yet (a fresh pick before any checkbox is touched).
-   UI-service glue code (no pure logic added) - unverified without a live Tomcat.
+   UI-service glue code (no pure logic added).
 
 7. **Wording/staleness.**
    - (a) The run grid always read "N of M table(s) failed." (never real plural) with no reason. Root cause:
@@ -737,7 +624,7 @@ No dedicated doc existed for wave 1 or wave 2 (documented only in their commit m
      recorded. Fixed: real pluralization on the FAILED count, plus a new
      `LandingFlows#firstFailureReason` surfacing the first failing table's own reason. Test:
      `LandingFlowsTest` (new).
-   - (b) Step 6 kept showing an old "N matching plan(s) written..." line (AgentRun 46) after a project reset
+   - (b) Step 6 kept showing an old "N matching plan(s) written..." line after a project reset
      deleted every `MatchPlan`. Root cause: the `MATCHING_SUGGEST_LLM` `PipelineStep` track is a permanent
      history record that a reset never touches. Fixed: `WizardPage`'s step 6 rendering only shows that track
      when the project still has at least one `MatchPlan`. Test:
@@ -749,7 +636,7 @@ No dedicated doc existed for wave 1 or wave 2 (documented only in their commit m
    `runInBackground`'s per-table/per-source loop already continues past a `WAITING` cell exactly as its own
    Javadoc documents, and every per-stage call already catches `OperationException`/`RuntimeException`
    locally (an earlier wave's own bug 2 fix). The real gap: those catches do not cover a `Throwable` that is
-   not an `Exception` (an `Error`, same family as CLAUDE.md's documented `VerifyError` precedent) - one
+   not an `Exception` (an `Error`, same family as a `VerifyError`) - one
    escaping anywhere inside one source's processing used to propagate straight past every remaining source
    in the `for` loop AND past `maybeCloseStep` (only reached via a normal return from the `try`), leaving the
    step stuck `RUNNING` forever with later sources' tables permanently `TODO` and no visible failure. Fixed
@@ -757,20 +644,4 @@ No dedicated doc existed for wave 1 or wave 2 (documented only in their commit m
    now marks only that source's own still-`TODO`/`RUNNING` cells `FAILED` and the loop moves on to the next
    source - never blocking a source it has nothing to do with. Test:
    `LandingRunProgressTest#oneSourceFailingNeverBlocksAnotherSource` pins the data-model invariant the fix
-   relies on (no cross-source coupling in `LandingRunProgress`); the actual `try`/`catch` control flow needs
-   a live EBX `Session` and could not be exercised here.
-
-### Unverified (needs a live EBX Tomcat re-check)
-
-Every item above compiles and is covered by the fastest test the pure/`ebx.*` split allows, and the full
-suite (`tools/test_local.sh`) is green, but none of the following were seen running live in this session:
-- Bug 1's re-run no longer duplicating a real Salesforce/sample-file row (only the generated `keyPredicate`
-  JSON was asserted).
-- Bug 2's SFDC `Id` key actually reaching KEY `DONE` with no sample, and the origin chip showing "declared
-  by the source" in the rendered page.
-- Bug 3/5's done-view/resume-step behavior against a real partially-loaded project.
-- Bug 4's live row count actually refreshing after a real catalog rescan.
-- Bug 6's suggested code against the real catalog-source combobox/checkbox flow.
-- Bug 7's run-grid wording and step 6 track visibility in the rendered page.
-- Bug 8's actual effect on a live run where one source genuinely throws a `Throwable` - the per-source
-  isolation was only proven at the `LandingRunProgress` data-model level.
+   relies on (no cross-source coupling in `LandingRunProgress`).

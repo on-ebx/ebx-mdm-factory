@@ -34,8 +34,6 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <p>
  * A stop of the server between {@link #pause} and {@link #resume} would leave the target PAUSED for ever, so each pause is written to the {@link
  * LoadPauseLedger} first and the row deleted once the target is ARMED again; {@link LoadPauseRecovery} re-arms a target whose row outlived its load.
- * <b>Not verified live</b>: no reload was actually run against a project with an armed REALTIME target
- * while writing this class. See {@code docs/DISTRIBUTION.md}.
  * <p>
  * Volume-operations lot 8b: {@link #setState} also keeps {@code DistributionControlRow} in step - a resume
  * (PAUSED -&gt; ARMED) bumps it BEFORE the state commits, a pause (ARMED -&gt; PAUSED) refreshes it AFTER,

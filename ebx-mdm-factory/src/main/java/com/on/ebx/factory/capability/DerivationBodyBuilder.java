@@ -17,15 +17,15 @@ import com.on.ebx.factory.capability.ConstraintBodyBuilder.BindingEntry;
  * instance, the same convention {@link ConstraintBodyBuilder} itself follows.
  * <p>
  * <b>Lot T1 (2026-10-04): the derived attribute is an ORDINARY STORED field, fed by a {@code beforeCreate} and a {@code
- * beforeModify} table trigger</b> - no longer a computed function field. Measured live on 6.3.0-rc2: an INDEXED function field cannot
+ * beforeModify} table trigger</b> - no longer a computed function field: an INDEXED function field cannot
  * import a script library ({@code SCRIPT_LIBRARY_ACCESS} not available), and matching needs the field indexed; a trigger script type
  * has {@code SCRIPT_LIBRARY_ACCESS}. The create trigger always computes; the modify trigger recomputes only when it must (a source
  * attribute changed, someone wrote the derived field, or the new derived value is empty), so a write to another field costs nothing.
  * <p>
  * <b>Null guard (2026-10-12): the derived value is null only when EVERY guarded input is null</b> ({@code isNull(a) and isNull(b)}, not
- * {@code or}), and no guard at all when one input is mandatory. Measured live on project Vol100kN: {@code Fasttrack.lib.names.sortedKeyOf(firstName, lastName)} documents "either field may be null"
- * and answers a key from one name alone, but the {@code or} guard gave NO key to every row with an empty last name (8 % of one source, about
- * 1,900 missed duplicate pairs). An input that is a {@code LITERAL} is never a guarded input. The modify body's recompute condition
+ * {@code or}), and no guard at all when one input is mandatory. {@code Fasttrack.lib.names.sortedKeyOf(firstName, lastName)} documents "either field may be null"
+ * and answers a key from one name alone, but the {@code or} guard gave NO key to every row with an empty last name, so those rows missed
+ * their duplicate pairs. An input that is a {@code LITERAL} is never a guarded input. The modify body's recompute condition
  * ({@code differs_...(old, new)} on each source, on the derived attribute, or {@code isNull(derived)}) is independent of the guard and unchanged.
  * <p>
  * <b>Binding parsing/rendering is reused directly from {@link ConstraintBodyBuilder}</b> ({@link
@@ -33,7 +33,7 @@ import com.on.ebx.factory.capability.ConstraintBodyBuilder.BindingEntry;
  * renderLiteral}) - the JSON shape {@code CapabilitySuggestion.binding} carries is IDENTICAL for both natures ("which accepted
  * attribute(s)/literal feed which function parameter"), so this class never re-derives it.
  * <p>
- * <b>Where the values are read</b> (measured): in {@code onBeforeCreate} the record being created is {@code _ebx.record} (writable); in
+ * <b>Where the values are read</b>: in {@code onBeforeCreate} the record being created is {@code _ebx.record} (writable); in
  * {@code onBeforeModify} {@code _ebx.record} holds the OLD values (read only) and {@code _ebx.nextRecord} the NEW ones (writable).
  * <p>
  * <b>Types are not free text</b>: a derivation's function must return one of the six scalar types a {@code
@@ -138,7 +138,7 @@ public final class DerivationBodyBuilder
 	/**
 	 * The name of the create or modify trigger of a derived attribute: {@code Derive<Attribute>OnCreate} / {@code Derive<Attribute>OnModify}
 	 * ({@code DerivePhoneE164OnCreate} for {@code phoneE164}). Deterministic and stable: re-declaring the same name REPLACES that trigger in
-	 * place (measured), another name would add a second trigger - and a script cannot be renamed.
+	 * place, another name would add a second trigger - and a script cannot be renamed.
 	 */
 	public static String triggerName(final String pAttributeName, final boolean pOnCreate)
 	{
@@ -146,8 +146,8 @@ public final class DerivationBodyBuilder
 	}
 
 	/**
-	 * The {@code scripting} idePath of a table trigger body: {@code data-model/<Model>/root/<Entity>/@trigger/<TriggerName>} (measured live
-	 * 2026-10-04 on Vol100k_Staging: {@code get_script} answers {@code scriptTypeId: triggerBeforeCreate} / {@code triggerBeforeModify} there).
+	 * The {@code scripting} idePath of a table trigger body: {@code data-model/<Model>/root/<Entity>/@trigger/<TriggerName>}
+	 * ({@code get_script} answers {@code scriptTypeId: triggerBeforeCreate} / {@code triggerBeforeModify} there).
 	 */
 	public static String triggerIdePath(final String pModelName, final String pEntityName, final String pTriggerName)
 	{
@@ -270,8 +270,7 @@ public final class DerivationBodyBuilder
 	 * function is still called, because the library decides what a partly filled input gives (its own documented null-safety). With a single
 	 * input the guard is {@code isNull(a)}, as before. When at least one input is {@link Boolean#TRUE}-mandatory the inputs can never all be
 	 * null and NO guard is generated (the call is made directly), in the create and the modify body alike. A {@code
-	 * LITERAL} binding entry is rendered like {@link ConstraintBodyBuilder} renders it. Measured live on Vol100k_Staging with exactly this
-	 * shape (phone to E.164): create, modify, a hand-written value overwritten, null and a refused number all behaved.
+	 * LITERAL} binding entry is rendered like {@link ConstraintBodyBuilder} renders it.
 	 *
 	 * @param pParameters the target function's parameters, in declaration order (from {@code capability.ScriptInventory.FunctionInfo})
 	 * @param pBinding every parameter's binding, parsed by {@link ConstraintBodyBuilder#parseBinding} - a missing entry, or one still {@link

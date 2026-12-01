@@ -5,8 +5,7 @@ import java.util.Locale;
 
 /**
  * Fix/staging-proposal-quality (2026-10-17, item 1): the post-load check that a computed field is not empty on EVERY row of its table.
- * Measured on TiersB2CRetestLanding: {@code Customer.phoneE164} and {@code Customer.personNameKey} were accepted and empty on all 394 rows
- * while the folded keys beside them were filled, and nothing on the load result said so. A computed field is a script derivation (stored by
+ * Without it, a computed field such as {@code Customer.phoneE164} could be accepted and stay empty on every row while the folded keys beside it were filled, with nothing on the load result saying so. A computed field is a script derivation (stored by
  * two triggers) or a folded / validity key (Java); whichever computes it, "no value anywhere" is never a result a person wants to find out by
  * opening a record. Pure: {@code ebx.StagingLoader} counts, this class words the sentence (one per field, kept on the entity's load result).
  */

@@ -42,7 +42,7 @@ import java.util.List;
  * differently) and a {@link KeyType#STRING} key quoted/escaped exactly as {@link #incremental} already
  * does, over the table's OWN primary-key field path ({@code pPrimaryKeyField}, read live by the caller -
  * never hardcoded to {@code id} here, even though that is what this factory's own master tables always use
- * - see &sect;40's own coordinator review). (2) <i>Unbounded OR list.</i> Enumerating one
+ * - see &sect;40's own review). (2) <i>Unbounded OR list.</i> Enumerating one
  * {@code ./&lt;pk&gt;=...} clause per key does not scale and is not even necessary for this factory's own
  * architecture: a project's master dataset/dataspace ({@code Project.masterDataspace}/{@code masterDataset})
  * is created FOR that project alone - no other project's records can ever share it - so "every record with
@@ -51,8 +51,8 @@ import java.util.List;
  * that case {@link #all} answers {@code osd:is-not-null(./&lt;pk&gt;)} instead of enumerating - a real,
  * deliberate, non-empty predicate (not "no predicate at all", so `matching_guide`'s own "never an unscoped
  * run" warning is not violated: the add-on is TOLD, explicitly, to match every record with a real key,
- * rather than defaulting to that behavior because the caller forgot to scope anything). <b>Coordinator
- * review, same day: a bare {@code true()} was tried first and measured LIVE to be rejected</b> -
+ * rather than defaulting to that behavior because the caller forgot to scope anything). <b>Review,
+ * same day: a bare {@code true()} was tried first and measured LIVE to be rejected</b> -
  * {@code count_records_by_xpath} against `PersVol7_Master`/`Master`/`/root/Adresse` answered
  * {@code "Invalid XPath predicate: 'true()'"} for {@code true()}, while {@code osd:is-not-null(./id)}
  * answered 4667 (every row) - EBX's own XPath dialect does not accept a bare boolean-function predicate with
@@ -148,7 +148,7 @@ public final class MatchingRunScope
 	 * @param pPrimaryKeyField the table's own primary key field, relative to the record (no leading {@code ./} or
 	 *        {@code /} - e.g. {@code "id"}, or {@code "group/field"} for a nested one) - read live by the caller
 	 *        off the table's real schema (never hardcoded here, even though this factory's own master tables
-	 *        always use the plain {@code id} field - class Javadoc "Lot R9" coordinator review). For a composite
+	 *        always use the plain {@code id} field - class Javadoc "Lot R9" review). For a composite
 	 *        key, the caller passes the FIRST field only (see class Javadoc).
 	 * @param pKeyType how to render each key literal in the ENUMERATED form - ignored when
 	 *        {@code pWholeTableBelongsToProject} is true.
@@ -176,7 +176,7 @@ public final class MatchingRunScope
 		}
 		if (pWholeTableBelongsToProject)
 		{
-			// lot R9 (coordinator review): equivalent to the enumerated set (see class Javadoc), never an
+			// lot R9 (review): equivalent to the enumerated set (see class Javadoc), never an
 			// unbounded OR list, and never touches the key field's own VALUE type - true() itself was measured
 			// live to be an invalid EBX XPath predicate, osd:is-not-null(./<pk>) is not.
 			return new Decision(true, "osd:is-not-null(./" + pPrimaryKeyField + ")", null);

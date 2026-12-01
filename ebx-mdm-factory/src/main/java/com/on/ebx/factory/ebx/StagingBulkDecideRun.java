@@ -68,7 +68,7 @@ public final class StagingBulkDecideRun
 		final List<String> scriptConstraintIdsToApply = new ArrayList<String>();
 		/**
 		 * Lot M7 (2026-10-18): the PROPOSED entities an ACCEPT sweep left alone, with their attributes and mappings, because no source column feeds them (no
-		 * mapping of any of their attributes is still alive) - by name, for the sentence. Measured on E2EMASTER20261017235630: {@code ContactEmail} at 89 %
+		 * mapping of any of their attributes is still alive) - by name, for the sentence. For example {@code ContactEmail} at 89 %
 		 * was swept in with four attributes and no mapping, built, loaded with 0 rows and given an empty master table.
 		 */
 		final List<String> noFeedEntities = new ArrayList<String>();

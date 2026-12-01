@@ -15,20 +15,18 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * Lot M4 (2026-10-18, {@code docs/MATCHING.md} section 59): what the add-on requires of a business object for a matching run on its MAIN table to work, and what the Factory writes so
  * that it does. Pure: Jackson only, no EBX class, no MCP call ({@code ebx.MameBusinessObjects} applies the decisions).
  * <p>
- * <b>What the add-on requires (read in the live answers of project {@code E2EMASTER20261017222813} and in the bytecode of {@code ebx-addon-6.3.0.5-RC3}, 2026-10-18).</b>
+ * <b>What the add-on requires (read in the bytecode of the add-on, 2026-10-18).</b>
  * <ol>
  * <li><b>The table configuration of every table of the object carries the business object</b> ({@code MatchingTableConfig.getBusinessObject}). Only
  * {@code generate_matching_policy} / {@code generate_merge_policy} with {@code businessObject} give it: they create the business object record and, through
  * {@code BusinessObjectUtil.createTableConfigurationIfNotExist}, one configuration per table of the object (main AND members, without any policy) - and that call SKIPS a table that
  * already has a configuration. {@code set_trusted_sources} and {@code set_table_settings} have no {@code businessObject} argument: called first on the main table they create a
  * configuration WITHOUT the business object, and the next {@code generate_matching_policy} with a {@code businessObjectField} answers "businessObjectField names a field on a member table
- * of a business object, and the matching-table configuration of /root/Personne carries no business object" (project {@code E2EMASTER20261017222251}, {@code get_business_object_config}:
+ * of a business object, and the matching-table configuration of /root/Personne carries no business object" ({@code get_business_object_config}:
  * {@code businessObject.id = null}, the main table listed as a member with empty policies). No tool repairs or deletes such a configuration ({@code delete_matching_config} and
  * {@code apply_matching_config} reject every business object table, {@code MameConfigWriter.rejectIfBusinessObjectTable}): the Factory therefore never creates it ({@link Binding}).</li>
- * <li><b>A run on the main table needs a default matching policy on EVERY member table</b> ("The default matching policy is not defined" for {@code /root/AdresseClient}, project
- * {@code ...222813}, whose member configuration existed, was ENABLED with its metadataset, and held no policy), and a merge policy ({@code docs/MATCHING.md} section 33, CLAUDE.md
- * section 8 of the knowledge base).</li>
- * <li>A matching run ON a member table ends in a NullPointerException ({@code product-bugs/2026-10-17-mame-auto-merge-table-without-business-object-npe.md}): a member is configured but
+ * <li><b>A run on the main table needs a default matching policy on EVERY member table</b> ("The default matching policy is not defined" for {@code /root/AdresseClient}, whose member configuration existed, was ENABLED with its metadataset, and held no policy), and a merge policy ({@code docs/MATCHING.md} section 33).</li>
+ * <li>A matching run ON a member table ends in a NullPointerException (a product bug of the add-on): a member is configured but
  * never run alone ({@link ChildEntityMatching#MEMBER_MERGE_DEFECT_PRESENT}).</li>
  * </ol>
  * <p>
@@ -37,9 +35,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * branch {@code NOT_MATCHED} (the add-on refuses a node whose two branches reach the same leaf); no execution mode is sent (a member refuses them and reads back 0 = manual). Merge: the
  * MODE OF THE MAIN TABLE's merge policy, identity survivors on the technical fields, no golden source, no constant.
  * <p>
- * <b>Lot M8 (2026-10-18 02:57, project {@code E2EMASTER20261018005227}, {@code PipelineStep} 2311, {@code docs/MATCHING.md} section 62):</b> the run of the main table is refused when a
+ * <b>Lot M8 (2026-10-18, {@code docs/MATCHING.md} section 62):</b> the run of the main table is refused when a
  * member's merge policy does not carry the same mode as the main table's: {@code matchRecords refused (invalid parameter): The 'Run match' service cannot be executed. Please check if merge
- * policies are configured for all related tables. Ensure the merge policies use the same 'Mode'.} - read live with {@code get_matching_config}: {@code /root/Adresse} mode {@code DISABLED}
+ * policies are configured for all related tables. Ensure the merge policies use the same 'Mode'.} - for instance, {@code get_matching_config} shows {@code /root/Adresse} mode {@code DISABLED}
  * (the inert policy of lot M4), {@code /root/Client} mode {@code ONLY_DUPLICATES}. The member's mode is therefore read off the main table's merge policy in the SAME
  * {@code get_business_object_config} answer ({@link #mainMergeMode}), never a constant; a member whose merge policy already stands in another mode is aligned by a
  * {@code set_merge_mode} patch ({@link Writes#alignMergeModes}).
@@ -390,7 +388,7 @@ public final class BusinessObjectMembers
 	/**
 	 * The inert merge policy of a member in {@code pMode} - the MAIN table's mode ({@link #memberMergeMode}): identity survivors on the technical fields ({@code no merge}, {@code max}),
 	 * no {@code autoCreateNewGoldenSource}, no {@code constant}, no trusted-source function. In {@code ONLY_DUPLICATES} on a business-object table the add-on "merges" every singleton in
-	 * place and applies the survivors to it (CLAUDE.md section 8 trap (4), {@code docs/MATCHING.md} section 62): with these survivors and the default {@code longest} over one record, the
+	 * place and applies the survivors to it ({@code docs/MATCHING.md} section 62): with these survivors and the default {@code longest} over one record, the
 	 * record is rewritten with its own values - nothing changes; a {@code constant} or a golden source here would rewrite every member row at each run.
 	 */
 	public static ObjectNode inertMergePolicy(final String pEntityName, final String pMode)

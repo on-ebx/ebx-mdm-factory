@@ -246,7 +246,7 @@ public final class StagingLoadTaskBean extends ScriptTaskBean
 		{
 			if (StagingLoadTaskBean.isPartial(result))
 			{
-				// F2-06: the rows were read and written, the closing writes were not: say that, with the coded message of the load, not "N rows rejected"
+				// the rows were read and written, the closing writes were not: say that, with the coded message of the load, not "N rows rejected"
 				final String refs = StagingLoadTaskBean.countText(result, "referencesNotWritten");
 				final String landing = StagingLoadTaskBean.countText(result, "landingStatusNotWritten");
 				throw EngineRefusal.coded("unexpected.stagingEndNotWritten", "StagingLoadTaskBean: the staging load of project " + this.projectCode + " could not write "
@@ -264,7 +264,7 @@ public final class StagingLoadTaskBean extends ScriptTaskBean
 	}
 
 	/**
-	 * F2-06: a load whose closing writes (deferred references, landing status) were refused answers {@code status: PARTIAL}. In a workflow that is a failure of the step: the pipeline must
+	 * a load whose closing writes (deferred references, landing status) were refused answers {@code status: PARTIAL}. In a workflow that is a failure of the step: the pipeline must
 	 * not go on to the master over staging rows that keep an empty reference.
 	 */
 	static boolean isPartial(final JsonNode pResult)

@@ -443,7 +443,7 @@ public final class SourcesRun
 		}
 		else
 		{
-			// volume-test bug (project PersVol, 2026-09-24): a database exposing a single, generically-named
+			// bug (2026-09-24): a database exposing a single, generically-named
 			// schema (H2's default "PUBLIC") proposed that same code for every one of the project's sources -
 			// WizardRules.proposeApplicationCode falls back to a connection-id-derived code in that case (and
 			// de-duplicates the result itself, same convention as SourcesRun.uniqueCode below).
@@ -471,7 +471,7 @@ public final class SourcesRun
 		{
 			return "Ready: source " + pDiagnosis.pickSourceId + " - could not be added automatically: " + ex.getMessage();
 		}
-		// task brief item 2 (Review screen): a landing table needs a row to write its "in scope?" tick into -
+		// Review screen: a landing table needs a row to write its "in scope?" tick into -
 		// run the (idempotent) landing plan right away so the Review screen has something to show the moment
 		// this application appears there, rather than an application with zero tables until someone happens to
 		// open step 3. A failure here does not undo the just-added application - it only means the Review
@@ -546,7 +546,7 @@ public final class SourcesRun
 	 * session object to another module's MBean) cast a {@link Session} to the kernel's own concrete
 	 * implementation rather than only calling the interface, so a hand-made {@code implements Session} wrapper
 	 * around the job's real session broke with a {@code ClassCastException} the first time such a call was
-	 * reached (live, project DeducedTest, 2026-09-25: {@code DEDUCED_SCAN} failed in 60 ms on exactly this).
+	 * reached (2026-09-25: {@code DEDUCED_SCAN} failed in 60 ms on exactly this).
 	 * The job's own EBX/MCP calls now always use {@code pJobSession} unchanged; only the LOCALE a failure
 	 * message should come back in travels separately, as a plain {@link Locale} resolved here from the job's
 	 * captured {@code "locale"} param (see {@link #startForProjectId}), falling back to {@code pJobSession}'s

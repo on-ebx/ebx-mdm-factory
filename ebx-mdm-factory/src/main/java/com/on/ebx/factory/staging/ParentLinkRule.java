@@ -8,8 +8,8 @@ import java.util.regex.Pattern;
 /**
  * The structural link of a child entity to its parent (Adresse.personne, written by the engine into {@code personneRef} for
  * every row of a child feed) has NO decision of its own: like the technical key ({@link TechnicalKeyRule}), it follows its
- * entity. the product owner, project demoBala, 2026-10-21: the matrix asked to accept {@code personne} on Adresse - "it makes no sense,
- * if I don't add it, it will not work". Rejecting it would leave every child row without its parent; accepting it is not a
+ * entity. 2026-10-21: the matrix asked to accept {@code personne} on Adresse, although the child feed cannot work
+ * without it. Rejecting it would leave every child row without its parent; accepting it is not a
  * decision about the business either.
  * <p>
  * A child feed stores the FIELD it fills ({@code TransferFeed.parentLinkField}, the {@code <attribute>Ref} name {@link

@@ -12,7 +12,7 @@ Steps 1-6 are the nominal scenario's (project, three files, landing, staging pro
      A broker that does not answer SKIPs the step with one clear line (tools/e2e/b2c_distribution.py)
   11 summary (wizard step 8): the facts the summary is built from, checked against what the run measured (rows per zone, golden records, targets, last run)
 
-The two VARIANTS (found by hand on 2026-10-17: Configure refuses an entity once its plan was simulated, "Merge policy Client__preview is already the manual-merge policy"):
+The two VARIANTS (Configure refuses an entity once its plan was simulated, "Merge policy Client__preview is already the manual-merge policy"):
   plain            configure the accepted plan without simulating it first
   simulate-first   press the plan card's Simulate (POST matching/simulate-plan: it writes the <Entity>__preview policy on a plan not applied yet), THEN configure
 Each is a project of its own and reports its own PASS/FAIL ("configure without a simulation" / "configure after a simulation"). The scenario does NOT work around the defect: if the
@@ -620,7 +620,7 @@ class MasterScenario(D.DistributionSteps, S.Scenario):
             self.rep.passed("8", "matching activation: state ENABLED and metadatasetExists true", json.dumps(doc.get("data"), sort_keys=True))
         except L.Timeout as exc:
             last = fetch()
-            self.rep.failed("8", "matching activation: state ENABLED and metadatasetExists true", "%s; last answer: %s (state ENABLED with metadatasetExists false is the case of CLAUDE.md section 8)" % (
+            self.rep.failed("8", "matching activation: state ENABLED and metadatasetExists true", "%s; last answer: %s (state ENABLED with metadatasetExists false: the metadataset was not created)" % (
                 exc, S.clip(json.dumps(last), 300)))
             raise S.Stop()
         cfg, err = self.mcp("get_matching_config", table)
@@ -662,7 +662,7 @@ class MasterScenario(D.DistributionSteps, S.Scenario):
             return
         self.rep.check("8", "every member table of the business object holds a default matching policy and a merge policy (%s)" % ", ".join(m.get("table") for m in members), not lacking,
                        "all %d member(s) complete" % len(members), "a run of %s is refused while a member lacks them: %s" % (table, "; ".join(lacking)))
-        # lot M8 (2026-10-18 02:57, project E2EMASTER20261018005227, PipelineStep 2311): the add-on also refuses the run while a member's merge policy is in another MODE than the main
+        # lot M8 (2026-10-18): the add-on also refuses the run while a member's merge policy is in another MODE than the main
         # table's ("Ensure the merge policies use the same 'Mode'": Adresse DISABLED, Client ONLY_DUPLICATES). The configure writes the member's policy in the main table's mode and
         # aligns an older one with set_merge_mode.
         main_modes = [L.text(p.get("mode")) for m in (data.get("members") or []) if isinstance(m, dict) and m.get("table") == table
@@ -698,7 +698,7 @@ class MasterScenario(D.DistributionSteps, S.Scenario):
         name = "%s_%s_MDS" % (self.master_dataset, self.person_table)
         self.mds = client.Ds(self.admin, self.master_space, name)
         resp, master = self.read_table(self.mst, self.person_table)
-        # lot M1 (2026-10-17): the run must leave the source of every record the master build wrote as it was (live: the add-on's constant survivor turned all 534 into MDM)
+        # lot M1 (2026-10-17): the run must leave the source of every record the master build wrote as it was (the add-on's constant survivor turned all 534 into MDM)
         before = dict((L.text(r.get("id")), L.text(r.get("sourceSystem"))) for r in (getattr(self, "master_rows", None) or []) if L.text(r.get("id")))
         changed = [(L.text(r.get("id")), before[L.text(r.get("id"))], L.text(r.get("sourceSystem"))) for r in master if L.text(r.get("id")) in before
                    and before[L.text(r.get("id"))] != L.text(r.get("sourceSystem"))]

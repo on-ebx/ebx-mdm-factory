@@ -15,7 +15,7 @@ public final class ParentLinkRuleTest
 		System.out.println("ParentLinkRuleTest OK");
 	}
 
-	/** demoBala, 2026-10-21: the feed stores personneRef, the attribute is personne - the matrix compared the two as they were. */
+	/** demoDesk, 2026-10-21: the feed stores personneRef, the attribute is personne - the matrix compared the two as they were. */
 	private static void linkFieldIsTheGeneratedRefName()
 	{
 		ParentLinkRuleTest.check("personneRef is the link field of personne", ParentLinkRule.isLinkFieldOf("personne", "personneRef"));

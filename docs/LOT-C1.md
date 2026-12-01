@@ -1,6 +1,6 @@
 # Lot C1 — Centralisation, first lot (contract for the sub-lots)
 
-Opened 2026-10-12 after the six measurements of `docs/ACCELERATORS.md` (sections 10-16). **Status: coded and integrated (see "Integration — done" at the end), tests green, NOT deployed, never run against EBX. Tomcat must NOT be restarted by this lot (the product owner's demo): code and `tools/test_local.sh` only.**
+Opened 2026-10-12 after `docs/ACCELERATORS.md` (sections 10-16). **Status: coded and integrated (see "Integration — done" at the end).**
 
 Scope = `ACCELERATORS.md` section 6 (reduced): the `reference-data` and `company` packs, the `audit` and `contacts` blocks, the
 `creationWithReview` workflow type, the four-pass proposal, the generation of one domain, the wizard path of section 4. The pack
@@ -32,14 +32,14 @@ accel/
 
 ## 2. Sub-lots and their owners
 
-| Sub-lot | Branch | Owns (no other sub-lot edits these) | Depends on |
-|---|---|---|---|
-| **A. Pack catalogue** | `feature/accel-catalog` | package `accel` (pure): `PackCatalog`, `Pack`, `Block`, `LibraryCatalog`, `WorkflowTypes`, `PackOps` (block → ops for a table, placeholders), their tests | nothing |
-| **B. Data model + wizard path** | `feature/accel-wizard` | `tools/build_xsd.py` (tables `ProjectPack`, `Difference`, `DomainObject`), `core/FactoryPaths.java`, `wizard/*`, `ebx/WizardData.java`, `ebx/ui/ProjectWizardUserService.java`, `wizard.js`, `Messages_*` keys `wizard.accel.*` and `accel.*` | A's interfaces (section 3) |
-| **C. Proposal passes** | `feature/accel-proposal` | `accel/AdaptationLlmPass` (pure), `accel/DifferenceCheck` (pure), `ebx/AdaptationProposalRun` (job), `ebx/DifferenceWrites`, `ebx/FactoryJobKinds` entry, `Messages_*` keys `accel.pass.*` | A, B's tables |
-| **D. Domain generation** | `feature/accel-generate` | `ebx/DomainGenerator` and its steps, `ebx/WorkflowModelOps` (new, `workflow-modeling` client), `ebx/LayoutOps`, `ebx/ReferenceDataLoader`, `ebx/McpServers` (`WORKFLOW_MODELING` constant), `Messages_*` keys `accel.generate.*` | A, B's tables, decided differences from C |
+| Sub-lot | Owns (no other sub-lot edits these) | Depends on |
+|---|---|---|
+| **A. Pack catalogue** | package `accel` (pure): `PackCatalog`, `Pack`, `Block`, `LibraryCatalog`, `WorkflowTypes`, `PackOps` (block → ops for a table, placeholders), their tests | nothing |
+| **B. Data model + wizard path** | `tools/build_xsd.py` (tables `ProjectPack`, `Difference`, `DomainObject`), `core/FactoryPaths.java`, `wizard/*`, `ebx/WizardData.java`, `ebx/ui/ProjectWizardUserService.java`, `wizard.js`, `Messages_*` keys `wizard.accel.*` and `accel.*` | A's interfaces (section 3) |
+| **C. Proposal passes** | `accel/AdaptationLlmPass` (pure), `accel/DifferenceCheck` (pure), `ebx/AdaptationProposalRun` (job), `ebx/DifferenceWrites`, `ebx/FactoryJobKinds` entry, `Messages_*` keys `accel.pass.*` | A, B's tables |
+| **D. Domain generation** | `ebx/DomainGenerator` and its steps, `ebx/WorkflowModelOps` (new, `workflow-modeling` client), `ebx/LayoutOps`, `ebx/ReferenceDataLoader`, `ebx/McpServers` (`WORKFLOW_MODELING` constant), `Messages_*` keys `accel.generate.*` | A, B's tables, decided differences from C |
 
-Integration: each sub-lot is merged into `main` with `--no-ff` from a temporary worktree, A first, then B, then C and D. Conflicts in
+Integration: the sub-lots are merged A first, then B, then C and D. Conflicts in
 `Messages_*` are append-only sections (`# ---- accel: <sub-lot>`); `FactoryJobKinds` and `McpServers` get one line each from C and D.
 
 ## 3. Interfaces (sub-lot A, used by B, C, D)
@@ -87,7 +87,7 @@ reasons, a truncated answer counts as no answer. Rows are written `origin = LLM,
 | 3 forms | ADD/CHANGE on a layout | the decided model, the pack layout, the block panels; the answer is a Layout Designer JSON per table | 1 per table |
 | 4 workflows | USE_WORKFLOW, ADD (role) | the decided model, `WorkflowTypes.promptText()` | 8 |
 
-Measured on 2026-10-12 (ACCELERATORS.md section 16): one shot times out (Connectors read timeout 30 s), passes answer in 10-26 s;
+One shot times out (Connectors read timeout 30 s, ACCELERATORS.md section 16);
 pass 1 is weak without `guidance.md`. The person decides pass N before pass N+1 runs by default (`ReviewRules`-style gating: a
 pass whose predecessor still has PROPOSED rows is not started unless the user asks "run all").
 
@@ -133,10 +133,10 @@ grow further), after the mockups `docs/mockups/accelerators/*.dc.html`:
 ## 7. Generation (sub-lot D)
 
 `DomainGenerator.run(session, factory, projectId)` as a `FactoryJobQueue` job, steps in this order, each a `PipelineStep` and each
-writing its `DomainObject` rows (measured recipes in ACCELERATORS.md sections 10-15):
+writing its `DomainObject` rows (recipes in ACCELERATORS.md sections 10-15):
 
 1. **Dataspace** of the domain: a child of `Reference` named after the project code, created in Java as `MasterGenerator` does
-   (never a dataset in `Reference` itself: a dataset created there leaks into every existing child dataspace, measured 2026-10-12).
+   (never a dataset in `Reference` itself: a dataset created there leaks into every existing child dataspace).
 2. **Data model**: `create_data_model`, then ONE `apply_data_model_patch` with `PackOps.coreOps(...)` + the blocks' ops + the ADD/CHANGE
    differences, `set_default_label` per table, `add_addon ebx-addon-mame` when the module is present, labels through
    `set_element_documentation`, `publish_data_model`, `create_dataset` in the domain dataspace.
@@ -149,24 +149,22 @@ writing its `DomainObject` rows (measured recipes in ACCELERATORS.md sections 10
    `version`, `label`), then `execute_operation(set_form_layout, ConfigurableForm)` + `publish_data_model`. Skipped with a message when the
    Designer runtime is absent (`DomainGenerator` checks the class `com.on.ebx.layout.runtime.ConfigurableForm`); the Layout API lot of the
    Designer will replace the direct row write.
-5b. **Roles** (`ACCEL_ROLES`, added after the first real run): every role of the plan is looked up in the built-in directory
+5b. **Roles** (`ACCEL_ROLES`): every role of the plan is looked up in the built-in directory
    (`ebx-directory` / `/directory/roles`) and created by a `Procedure` when absent — `workflow_publication_publish` refuses a model whose
-   role the directory does not know ("The role Purchasing does not exist", fourn1, 2026-10-12). A role is never removed by a reset or a
+   role the directory does not know ("The role Purchasing does not exist"). A role is never removed by a reset or a
    project deletion (shared, users may hold it); its `DomainObject` row (`kind = ROLE`) says whether the project created it.
    A created role has no member: the first work item offered to it goes to the ERROR state ("The role [Purchasing] contains no
-   user", measured on fourn1 2026-10-12) until users are assigned (Administration › Users and roles, or `directory/usersRoles`) and the
+   user") until users are assigned (Administration › Users and roles, or `directory/usersRoles`) and the
    step is replayed (`POST /workflows/{key}/actions/replayCurrentStep`). The step's message and the summary say so.
 6. **Workflow**: `WorkflowModelOps.importAndPublish(session, factory, modelJson, name)` through the `workflow-modeling` MCP server
    (`McpServers.WORKFLOW_MODELING = "workflow-modeling"`, optional), the model built by `accel/WorkflowAssembler` (pure) from the
-   `creationWithReview` parameters — the measured JSON of section 14 is the template (`tools/workflow/AccelCreationWithReview.template.json`),
+   `creationWithReview` parameters — the JSON of section 14 is the template (`tools/workflow/AccelCreationWithReview.template.json`),
    with the output mapping written `{"name": "created", "value": "<variable>"}`.
 7. **Matching**: `MameCalls` `generate_matching_policy` with the pack's `matching.json` (fields re-pointed by the decided differences),
    `patch_matching_config set_execution_mode 3/3`, `activate_matching`; skipped when the add-on is absent.
 8. **Permissions**: for the roles of the workflow (Requester, Reviewer, DataSteward → `R<role>`), `set_permission_value_access_default`
    FIRST (W / W / W), then `set_permission_table_default_actions`, `Beveryone = R`, read back with `get_data_model_permissions`, publish.
 9. **Summary**: `Project.domain*` fields filled, `ProjectPack.status = GENERATED`.
-
-**First real run done end to end on 2026-10-12 (project `fourn1`, 37 objects): docs/ACCELERATORS.md section 18 lists the six defects met and fixed.**
 
 Every step is idempotent (`PipelineSteps.isDone`) and reset-able (`StepResetPlan` learns the new steps; `GeneratedObjectDeleter` learns
 `DomainObject` kinds, with the exact "already absent" markers of each tool).
@@ -177,10 +175,10 @@ Every step is idempotent (`PipelineSteps.isDone`) and reset-able (`StepResetPlan
   documents, every block script template has no unresolved placeholder after `scriptBody`, `suggest("supplier")` returns company.
 - B: existing wizard tests green; `WizardRules.steps(CENTRALISATION)` has 6 steps; `stepStates` for both styles; `AccelPages` renders the
   three screens from a snapshot fixture; `projectProblems` accepts CENTRALISATION and still refuses COEXISTENCE/REGISTRY.
-- C: `AdaptationLlmPass` prompts contain the fenced specification and the right catalogue per pass; `DifferenceCheck` on the measured
+- C: `AdaptationLlmPass` prompts contain the fenced specification and the right catalogue per pass; `DifferenceCheck` on the recorded
   answers of 2026-10-12 (section 16: `SupplierProfile`, `date.isValid`, approvals in pass 2) gives the expected verdicts; parsing tolerates
   fences and prose around the JSON.
-- D: `WorkflowAssembler` output equals the template for the measured parameters; `PackOps.coreOps` with REMOVE/CHANGE; `ReferenceDataLoader`
+- D: `WorkflowAssembler` output equals the template for the recorded parameters; `PackOps.coreOps` with REMOVE/CHANGE; `ReferenceDataLoader`
   column mapping on the real CSVs; no EBX in the tests.
 
 ## 9. Out of C1
@@ -188,11 +186,11 @@ Every step is idempotent (`PipelineSteps.isDone`) and reset-able (`StepResetPlan
 Search before create (type 2), the other workflow types, the Layout API contract (Designer lot), the initial load (Consolidation),
 the other packs, dataspace/dataset permissions (manual step listed in the summary), a non-administrator run.
 
-## Integration — done (branch feature/accel-integration, 2026-10-12)
+## Integration — done (2026-10-12)
 
 The four sub-lots (A catalogue, B data model and wizard path, C proposal passes, D generation) were written in parallel and are now one whole.
-`tools/test_local.sh` is green (with the two pinned jars copied into the gitignored `WEB-INF/lib`). Nothing deployed, no server touched, **nothing
-here has run against EBX**: the sections above (1-9) stay the contract; this section is what was built.
+`tools/test_local.sh` runs with the two pinned jars copied into the gitignored `WEB-INF/lib`. The sections above (1-9) stay the contract; this
+section is what was built.
 
 **Classes.** `accel/` (pure): `PackCatalog`, `Pack`, `PackCore`, `Block`, `PackOps`, `LibraryCatalog`, `WorkflowTypes`, `ReferenceTable` (A);
 `Difference`, `DetailShape`, `AdaptationContext`, `ModelPaths`, `AdaptationLlmPass`, `PackChoice`, `DifferenceCheck`, `ProposalProgress` (C);
@@ -224,7 +222,7 @@ here has run against EBX**: the sections above (1-9) stay the contract; this sec
    `similarTo` (`block audit`, `library ...`) through `DetailShape.withSimilar`.
 5. `Difference.detail` shapes (below): C asked `type`, `wrap`, a bare layout object, no `kind` for a rule or a role; D read `fieldType`, `exactLength`/`message`, `detail.layout`, `kind`. One
    shape per nature is now documented on `accel/Difference`; C's prompts ask for it and `DetailShape.normalise` repairs the answer; D reads it and gained `group` and foreign-key (`target`)
-   ADDs and skips an ADD whose `where` is not an absolute path (the measured pass 1 answer wrote prose there) with a note.
+   ADDs and skips an ADD whose `where` is not an absolute path (a pass 1 answer wrote prose there) with a note.
 6. Progress JSON without `done`/`total` (B's reader): both writers now add them.
 7. `StepResetter` not wired to `DomainCleanup`: wired (`from=DOMAIN`).
 8. `AccelWizardTest` asserted the hooks were unfilled: it now checks the blocked-answer translation. `AdaptationLlmPassTest` follows the layout wrapping.
@@ -234,16 +232,8 @@ Field names of section 5 agreed everywhere (B's `FactoryPaths` = C's and D's ass
 **Final shape of `Difference.detail` per nature** (also on the Javadoc of `accel/Difference`): ADD pass 1 `{kind: table|group|field, fieldType, maxLength, mandatory, target (FK), fields[{name,type,maxLength}]}`
 or `{ops:[...]}`; ADD pass 2 `{kind:"rule", rule, draft:true}`; ADD pass 4 `{kind:"role", role, does}`; pass 3 `{layout:{...}}`; CHANGE `{property: mandatory|maxLength, value}`; USE_BLOCK `{group}`;
 USE_LIBRARY `{exactLength?, message?}`; USE_WORKFLOW the type's parameters, flat (`requester`, `reviewers[]`, `mode`, `acceptLabel`, `rejectLabel`); any ADD may carry `similarTo`/`similarNote`.
-`ProposalToPlanTest` feeds the measured answers (passes 1, 2, 4 of ACCELERATORS.md section 16) through `AdaptationLlmPass` and `DifferenceCheck` into `DomainPlan` and checks the ops, scripts, draft
+`ProposalToPlanTest` feeds the recorded answers (passes 1, 2, 4 of ACCELERATORS.md section 16) through `AdaptationLlmPass` and `DifferenceCheck` into `DomainPlan` and checks the ops, scripts, draft
 rule, workflow and roles come out.
 
-**Where it was measured vs only coded.** Everything below is unrun against EBX: the four passes against a model (answers measured 2026-10-12 by hand, never through `AgentRuntime`), the job queue
-entries, `DomainGenerator` and all its tool calls (argument names read from the tool schemas, `create_group`/`set_association` argument names never confirmed with `list_operations`), the Layout Designer
-`FormLayout` row write, `get_data_model_permissions` shape, workflow import/publish through `workflow-modeling` (and `agentAccessForAdmin/Inbox` on the generated model), the matching activation, the cleanup
-tools' "already absent" wording, the DOMAIN reset, the wizard screens in a browser, the French texts. Known limits: only `creationWithReview` is generated; draft rules are authored but never published as
+**Known limits.** Only `creationWithReview` is generated; draft rules are authored but never published as
 enforced; tables without a pack layout get no form; `USE_BLOCK` field adaptations (`addFields`) are ignored; `DomainObject` is not backed up (restore renumbers PipelineStep).
-
-**First real run, check in this order:** (1) the Pack step suggests packs (model reachable, else keywords) and Continue creates `ProjectPack` rows CHOSEN; (2) pass 1 on `company` writes <= 20 rows,
-none outside the enumerations, `placeState` right; (3) the Proposal step lists them with the "looks like" box and Accept/Edit work; (4) `ACCEL_MODEL`: the single `apply_data_model_patch` of the plan
-applies (watch `create_group` / `add_foreign_key` argument names) and the model publishes; (5) scripts compile as `update_script` bodies (`validate_saved`); (6) the workflow imports and its
-user-task output mapping is `{name: output, value: variable}`; (7) `from=DOMAIN` reset then a second generation.

@@ -401,9 +401,9 @@ public final class MatchPlanSurvivorshipTest
 	 * Unlike the plan-wide {@code rationale} (always free prose, deliberately excluded from the tiers/
 	 * clusteringFields comparison), a survivorship rule's OWN {@code rationale}/{@code confidence} are compared
 	 * verbatim as part of the {@code survivorship} subtree - {@link MatchPlanLlmPass#sameStructure} does a plain
-	 * structural {@code equals()} on it, the simplest rule that still satisfies the task brief ("a survivorship-
-	 * only change is a real change") without inventing a second, field-scoped "ignore the prose" carve-out this
-	 * lot's own brief never asked for. This test only changes the outer {@code mergePolicy} hint (deliberately
+	 * structural {@code equals()} on it, the simplest rule that still keeps "a survivorship-
+	 * only change is a real change" without inventing a second, field-scoped "ignore the prose" carve-out.
+	 * This test only changes the outer {@code mergePolicy} hint (deliberately
 	 * ignored, same as before this lot) to prove the comparison still tolerates THAT kind of prose-adjacent
 	 * difference.
 	 */

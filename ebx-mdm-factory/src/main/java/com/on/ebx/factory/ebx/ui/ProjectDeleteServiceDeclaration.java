@@ -18,8 +18,8 @@ import com.orchestranetworks.userservice.permission.UserServicePermission;
  * with a {@code project} launch parameter the same way {@link ProjectWizardServiceDeclaration}'s own input
  * parameter works (the explorer's own "Delete" card button, {@code FactoryLinks#deleteUrl}) - see
  * {@link ProjectWizardUserService#setupObjectContext}'s own Javadoc for why a {@code /ebx/} web-component
- * route needs a plain query parameter where an {@code ebx-ui} route would silently drop it (CLAUDE.md's own
- * note). {@code OnTableView}, the same choice as every other project-scoped screen of this module that must
+ * route needs a plain query parameter where an {@code ebx-ui} route would silently drop it.
+ * {@code OnTableView}, the same choice as every other project-scoped screen of this module that must
  * also open from the explorer without an actual record selection.
  * <p>
  * Administrators only, the same restriction and the same reason as {@link FactoryConnectionServiceDeclaration}:

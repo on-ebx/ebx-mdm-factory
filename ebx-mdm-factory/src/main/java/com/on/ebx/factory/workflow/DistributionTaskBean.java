@@ -19,7 +19,7 @@ import com.orchestranetworks.workflow.ScriptTaskBeanContext;
  * sending one target (or every non-REALTIME target of the project when {@code targetId} is blank) through
  * {@link DistributionRunner#sendNow} - the exact same call {@code rest.FactoryResource}'s "send now" route
  * exposes. Declared in {@code module.xml} (library mode, {@code ebx-root-1.0@} prefix on the built-in
- * beans it never uses - see CLAUDE.md sec 7), used by the {@code MdmFactoryDistribution} workflow model
+ * beans it never uses), used by the {@code MdmFactoryDistribution} workflow model
  * ({@code tools/workflow/MdmFactoryDistribution.json}): an optional "Approve the send" user task runs BEFORE
  * this bean, gated on {@code DistributionTarget.approval} - the bean itself has no notion of approval, same
  * separation of concerns as {@code MdmFactoryPipeline}'s own review/no-review branch.

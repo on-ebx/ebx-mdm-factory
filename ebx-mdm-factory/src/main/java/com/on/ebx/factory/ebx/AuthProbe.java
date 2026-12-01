@@ -14,20 +14,19 @@ import com.orchestranetworks.service.OperationException;
 import com.orchestranetworks.service.Session;
 
 /**
- * Lot 3 measurement (2026-09-24): which credentials the MCP servers of EBX itself (data-model, match-merge,
+ * Lot 3 measurement: which credentials the MCP servers of EBX itself (data-model, match-merge,
  * scripting - the ones no in-JVM bridge can reach) accept from this node, so the agent account can go. For each
  * server and each mode, one {@code initialize} + {@code tools/list} over HTTP to this node ({@link LocalEndpoint}):
  * <ul>
  * <li>{@code basic-agent} - today's way, the baseline;</li>
  * <li>{@code jwt-cookie-session} - an {@code EBXUID} cookie minted in this JVM for the caller's user by EBX's own
- * {@code JsonWebTokenHandler} (through {@link SessionToken}, the only class that names it) (internal API, found by {@code javap} on 6.3.0-dev: {@code createToken(user,
+ * {@code JsonWebTokenHandler} (through {@link SessionToken}, the only class that names it) (internal API: {@code createToken(user,
  * activitySeconds, sessionId, trustSeconds, sessionSeconds)} then {@code formatToken}) with a random session id;
  * 5-minute validity;</li>
  * <li>{@code jwt-bearer} / {@code jwt-ebx} - the same minted token in {@code Authorization: Bearer} /
  * {@code Authorization: EBX}.</li>
  * </ul>
- * Audit F2-09 (2026-10-24): the {@code cookie-forward} mode (the caller's own cookies relayed to the node) and the token minted without a session id are gone - both had done their
- * measuring work on 2026-09-24, and a relayed cookie has no place in a running module. The answer never contains a cookie or a token.
+ * Audit F2-09: the {@code cookie-forward} mode (the caller's own cookies relayed to the node) and the token minted without a session id are gone - a relayed cookie has no place in a running module. The answer never contains a cookie or a token.
  * <ul>
  * </ul>
  * Read-only: nothing but {@code initialize}/{@code tools/list} is sent. No token, cookie or password is ever put
@@ -46,9 +45,7 @@ public final class AuthProbe
 	}
 
 	/**
-	 * The {@code asUser} mode (a token minted for another user) was removed once it had done its job, 2026-09-24: it
-	 * proved the servers apply the token user's per-profile Server permissions (0 data-model tools for a non-admin
-	 * with data-model closed to [all profiles], 29 for the admin), and minting for an arbitrary login is an
+	 * The {@code asUser} mode (a token minted for another user) was removed: the servers apply the token user's per-profile Server permissions, and minting for an arbitrary login is an
 	 * impersonation surface that has no place in a running module, even read-only and admin-only.
 	 */
 	public static ObjectNode run(final Session pSession, final Adaptation pFactory)

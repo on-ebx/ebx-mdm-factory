@@ -8,12 +8,12 @@ import com.on.ebx.factory.capability.DerivationParameters;
 import com.on.ebx.factory.review.ReviewLine;
 
 /**
- * Staging-still-to-decide lot (2026-09-27, measured live on project {@code ret}): what step 4's "N decisions left"
+ * Staging-still-to-decide lot (2026-09-27): what step 4's "N decisions left"
  * card shows - every row still {@code PROPOSED} under the project's ACCEPTED business objects, gathered in one
  * place and grouped by nature, each with what a person needs to decide it right there. Pure (no EBX type), built
  * from a {@link WizardSnapshot} only, unit-tested in {@code WizardRulesTest}.
  * <p>
- * Why it exists: after "Propose the staging", 7 items were left {@code PROPOSED} on {@code ret} (2 fields whose
+ * Why it exists: after "Propose the staging", 7 items were left {@code PROPOSED} (2 fields whose
  * source links were already accepted, 1 quality rule on one of those fields, 4 connector services of which 3 could
  * not run and 1 whose query was never written). Each lived in a different place (entity card, proposal lines,
  * nowhere at all for the services) and the person "did not know how to handle what is left to validate". The
@@ -241,7 +241,7 @@ public final class StillToDecide
 		return ReviewLine.PROPOSED.equals(pRuleStatus);
 	}
 
-	/** Whether a service binding still waits for a person to write one of its inputs (the Salesforce query of project {@code ret}). */
+	/** Whether a service binding still waits for a person to write one of its inputs (for instance a Salesforce query). */
 	public static boolean queryToWrite(final String pBinding)
 	{
 		return pBinding != null && pBinding.contains(StillToDecide.TO_BE_PROVIDED);
@@ -511,7 +511,7 @@ public final class StillToDecide
 	}
 
 	/**
-	 * Polish lot (2026-09-27, measured live on project ret): a rule's or check's proposition starts with its
+	 * Polish lot (2026-09-27): a rule's or check's proposition starts with its
 	 * severity in capitals ({@code "MODEL_CONSTRAINT - Must match pattern: ..."}, {@code ProposalWording}'s
 	 * "leading word" convention, right for the review screen but raw here). Returns {severity, the rest}; the card
 	 * shows the severity as a localized chip. A text without that prefix comes back unchanged with no severity.
@@ -530,7 +530,7 @@ public final class StillToDecide
 	}
 
 	/**
-	 * Polish lot (2026-09-27, measured live on project ret): {@code CapabilitySuggestion.readinessDetail} is
+	 * Polish lot (2026-09-27): {@code CapabilitySuggestion.readinessDetail} is
 	 * stored as JSON ({@code {"error":"Connector 'Melissa' configuration is invalid: ..."}}) and the card showed it
 	 * raw. Keeps the human sentence: the first of {@code error}/{@code message}/{@code detail} when the text is a
 	 * JSON object, the text itself otherwise (never throws, an unparsable value is shown as it is).

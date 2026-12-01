@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.on.ebx.agent.LocalTool;
 
 /**
- * Validation desk lot L4: where a rule fails. The fixture is the DemoBala address case: {@code postalCode ^[0-9]{5}$} passes 287 of 335 values and the 48 that fail are correct
+ * Validation desk lot L4: where a rule fails. The fixture is the DemoDesk address case: {@code postalCode ^[0-9]{5}$} passes 287 of 335 values and the 48 that fail are correct
  * postal codes of other countries (CH 13, BE 9, SE 8, PT 6, PL 5, NL 4, IE 3), France 247 values / 0 failing. JUnit-free: a failure throws.
  */
 public final class FailureBreakdownTest

@@ -15,7 +15,7 @@ import com.on.ebx.factory.staging.StagingModel;
 /**
  * The name a promoted BUSINESS attribute gets on its master table - identical to the attribute's own name
  * except when that name collides with a field the master table carries on its own (`docs/MASTER-ZONE.md`
- * &sect;13). Seen live on 2026-09-23 (project {@code ScratchMatch}, staging entity {@code SalesforceSample}
+ * &sect;13). Example (staging entity {@code SalesforceSample}
  * built from a Salesforce {@code sample.json}, accepted attribute {@code Id} = the Salesforce record id):
  * {@link MasterModel} adds its own auto-increment primary key {@code id} to every master table, EBX resolves
  * field names case-insensitively for this purpose, and {@code build_data_model}'s dry run refused the model

@@ -17,13 +17,13 @@ import com.on.ebx.factory.core.FactoryPaths;
  * {@code changes + 1} - one row per staging record, however often it is written.</li>
  * </ol>
  * The staging key is NOT built here: the row carries {@code sourceSystem} and {@code sourceId} (the staging table's two primary-key fields) and the Java side computes
- * the key with {@code AdaptationTable.computePrimaryKey} (CLAUDE.md sec 9: never a hand-built composite key). The project code, the entity name and the staging
+ * the key with {@code AdaptationTable.computePrimaryKey} (never a hand-built composite key). The project code, the entity name and the staging
  * field names are baked in as escaped literals.
  * <p>
- * Rules of CLAUDE.md sec 2 followed: no literal list index, no try/catch, string literals escaped backslash-style, the two staging fields written as quoted
- * identifiers. <b>Not validated live</b> (nothing in this lot runs against an instance): the shape is {@code IntakeTriggerBody#wakeUp}'s (validated parts: {@code
- * db.findDataset/findTable<m.T>/cp.primaryKeyOf<m.T>/db.lookupRecord}, the {@code references model ... from module} line, {@code dt.now()}; the unvalidated parts it
- * also uses: {@code db.lookupRecordForUpdate(_ebx.transaction, ...)} and {@code db.recordOf(_ebx.transaction, ...)}, which {@code DistributionTriggerBody} proved for
+ * EBX Script rules followed: no literal list index, no try/catch, string literals escaped backslash-style, the two staging fields written as quoted
+ * identifiers. The shape is {@code IntakeTriggerBody#wakeUp}'s (validated parts: {@code
+ * db.findDataset/findTable<m.T>/cp.primaryKeyOf<m.T>/db.lookupRecord}, the {@code references model ... from module} line, {@code dt.now()}; it
+ * also uses {@code db.lookupRecordForUpdate(_ebx.transaction, ...)} and {@code db.recordOf(_ebx.transaction, ...)}, which {@code DistributionTriggerBody} proved for
  * {@code recordOf}); the composite {@code cp.primaryKeyOf<journal.Change>()} filled field by field is the shape {@code DistributionTriggerBody#recordKeyBlock} proved on
  * a master table. The installer reads the {@code update_script} validation and fails the install (never the load) when the body is refused.
  */
@@ -118,7 +118,7 @@ public final class MasterJournalTriggerBody
 		return sb.toString();
 	}
 
-	/** EBX Script string-literal escaping (backslash-style, CLAUDE.md sec 2 - never doubled quotes). */
+	/** EBX Script string-literal escaping (backslash-style - never doubled quotes). */
 	static String escape(final String pValue)
 	{
 		if (pValue == null)

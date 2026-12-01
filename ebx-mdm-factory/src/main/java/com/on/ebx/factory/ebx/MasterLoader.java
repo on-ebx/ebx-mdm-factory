@@ -89,12 +89,12 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * checked before ever attempting a write).
  * <p>
  * <b>How "merged away" is determined - {@link MergeCheck}, {@link RecordMetadataMergeCheck}.</b> <b>Refactored
- * 2026-09-24 (CLAUDE.md &sect;9 "use the public API wherever it can do the job") to stop reading the add-on's
+ * 2026-09-24 (use the public API wherever it can do the job) to stop reading the add-on's
  * metadataset directly.</b> Until this fix {@link RecordMetadataMergeCheck} looked the metadataset table
  * {@code RecordMetadata} up by name (`docs/MASTER-ZONE.md` §1.2) and read its {@code goldenId} field
  * (non-null meaning merged away) - a bare string read that depended on {@code MameMetadataset}'s naming
  * convention (one per TABLE, {@code <masterDatasetName>_<tableLastStep>_MDS} in the same dataspace as the
- * master dataset, only measured live 2026-09-22) staying correct. It now resolves the master record itself
+ * master dataset) staying correct. It now resolves the master record itself
  * (the same {@code masterTable.lookupAdaptationByPrimaryKey} lookup {@code ebx.RecordLineageReader}/{@code
  * ebx.GoldenKeyRefresher} already use) and asks {@link MameRecordState#read} for its state - {@code
  * MetadataHelper.getState}, public API, State {@code MERGED} meaning merged away. {@code mergeCheck} is still
@@ -127,7 +127,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * add-on had already aligned on the golden back to the merged source record.
  * <p>
  * <b>Self-references and cycles among promoted entities are handled with the same two-pass approach
- * {@code transfer.TransferPlan}/{@code StagingLoader} already use for landing -&gt; staging</b> (a coordinator
+ * {@code transfer.TransferPlan}/{@code StagingLoader} already use for landing -&gt; staging</b> (a
  * review, 2026-09-20, of the first version of this class, which left them silently unresolved): {@code
  * master.MasterTransferPlan} classifies every FK edge as immediate or {@link MasterTransferPlan.FieldPlan#deferred}
  * by reusing {@code TransferPlan.loadOrder}'s own classification, never re-deriving it. {@code planRow} (pass 1)
@@ -148,8 +148,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <b>Only a row whose value changes is written (lot V3-M, 2026-10-04, docs/VOLUME.md "lot V3-M").</b> Until
  * this lot every update row was rewritten at every load, always with a new {@code _loadId}/{@code _receivedAt},
  * so EBX saw a real change on each of them (index write, the Match and Merge table trigger, the derivation
- * triggers) and a second {@code doModifyContent} followed on the Factory's own {@code Xref}: a reload of 1,465,857
- * master rows with NOTHING changed in staging took 436 to 641 s (measured on project Vol1m, 2026-10-04).
+ * triggers) and a second {@code doModifyContent} followed on the Factory's own {@code Xref}: a reload of every
+ * master row with NOTHING changed in staging was slow.
  * {@link #planRow} now reads the existing master record ONCE, outside any {@code Procedure} (the same read also
  * answers the merged-away question - {@link MergeCheck#isMergedAway(String, Adaptation)}), compares every planned
  * value with the stored one ({@code transfer.StoredValueEquality}) and, when nothing differs, counts the row
@@ -164,7 +164,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <p>
  * <p>
  * <b>One streaming read per table instead of three random reads per row (lot V3-M2, 2026-10-04, docs/VOLUME.md "Lot V3-M2").</b> After lot V3-M a reload with
- * nothing changed still took 199-263 s on Vol1m, all of it in the reads of {@link #planRow}: the {@code Xref} row, the master record, the add-on's state of it
+ * nothing changed was still slow, all of it in the reads of {@link #planRow}: the {@code Xref} row, the master record, the add-on's state of it
  * (and one more {@code Xref} lookup per foreign key of a child row). {@link MasterLoadReads} now builds, before an entity's first row, an {@code Xref} index
  * ({@code stagingKey -> masterKey}), a digest of the compared values of every master record ({@code transfer.RowDigest}, the equivalence of {@code
  * StoredValueEquality}) and the set of merged-away master keys, each by ONE streaming request; an unchanged row is then a few hash lookups and no read. A row
@@ -181,7 +181,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * restricts this to administrators, and the caller needs write access to the project's master and staging
  * dataspaces plus the factory's own dataset ({@code TransferReject}, {@code Xref}).
  * <p>
- * <b>A field not yet on the PUBLISHED master table is never written</b> (coordinator review, 2026-09-21 -
+ * <b>A field not yet on the PUBLISHED master table is never written</b> (review, 2026-09-21 -
  * the same hazard {@code ebx.StagingLoader} fixes for staging: staging can be regenerated and promoted before
  * master is, or the reverse for an attribute just promoted, so a field {@code master.MasterTransferPlan}'s
  * plan wants to copy may not exist yet on the live master schema). {@link #loadEntity} tests every candidate
@@ -190,9 +190,9 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@link #planRow} skips a missing field entirely for every row, never a reject. Reported once per entity
  * ({@code entities[].missingFields}, {@code fieldsNotYetInModel}), same shape as the staging loader's own
  * report. Not extended to pass 2 ({@link #resolveDeferredReferences}) - see {@code ebx.StagingLoader}'s own
- * Javadoc for why, and this lot's final report for the residual gap.
+ * Javadoc for why.
  * <p>
- * <b>SCRIPT_CONSTRAINT enforcement (quality-script-rule lot, 2026-09-23) - design A of the task brief.</b> An
+ * <b>SCRIPT_CONSTRAINT enforcement (quality-script-rule lot, 2026-09-23) - design A.</b> An
  * APPLIED {@code CapabilitySuggestion} (nature {@code SCRIPT_CONSTRAINT}, zone {@code STAGING}) with a
  * non-blank {@code transferPolicy} is read here, never re-run: {@code ebx.CapabilityApplier} already declared
  * and published the constraint on the STAGING model (a real EBX {@code ConstraintOnNode}/{@code
@@ -529,7 +529,7 @@ public final class MasterLoader
 		}
 		catch (final RuntimeException | Error ex)
 		{
-			// lot MP (2026-10-04, project Vol1mF): a failure while READING the master table - the scan that builds the indexes of lot V3-M2, the add-on's
+			// lot MP (2026-10-04): a failure while READING the master table - the scan that builds the indexes of lot V3-M2, the add-on's
 			// "requested transaction ... is in the future" - is not an OperationException, so the step stayed RUNNING for ever with no message while the enclosing
 			// MASTER_BUILD_RUN step did get the reason. Whatever is thrown between the step's begin and its normal end ends it FAILED, with the reason, the entity
 			// and the counters written so far; the exception still goes to the caller. (Error included: a LinkageError from the add-on's API, a VerifyError.)
@@ -634,7 +634,7 @@ public final class MasterLoader
 			PipelineSteps.end(pSession, pFactory, stepId, !totalFailure, message, detail.toString());
 		}
 
-		// coordinator fix, 2026-09-21: a top-level count, same reasoning as ebx.StagingLoader's own
+		// fix, 2026-09-21: a top-level count, same reasoning as ebx.StagingLoader's own
 		int fieldsNotYetInModel = 0;
 		for (final Counters counters : countersByEntity.values())
 		{
@@ -1193,7 +1193,7 @@ public final class MasterLoader
 		/** Journal rows deleted once the load ended normally, and whether the entity was armed. */
 		long journalConsumed;
 		boolean journalArmed;
-		/** Coordinator fix, 2026-09-21 (same hazard as {@code ebx.StagingLoader}'s own): a staging field this entity's plan wants to copy into master, that does not exist yet on the PUBLISHED master table (run {@code master/generate}) - never written this run, reported once here instead. */
+		/** Fix, 2026-09-21 (same hazard as {@code ebx.StagingLoader}'s own): a staging field this entity's plan wants to copy into master, that does not exist yet on the PUBLISHED master table (run {@code master/generate}) - never written this run, reported once here instead. */
 		final Set<String> missingFields = new LinkedHashSet<String>();
 	}
 
@@ -1206,7 +1206,7 @@ public final class MasterLoader
 		final FactoryJobs.Handle pHandle, final String pStepId, final Map<String, MasterLoadReads> pReadsByEntity, final boolean pMatchingActivated,
 		final Repository pRepository, final String pMasterDataspaceKey, final String pMasterDatasetName, final JournalRun pJournalRun) throws OperationException
 	{
-		// coordinator fix, 2026-09-21: a staging field can be regenerated (staging/generate ran) before master
+		// fix, 2026-09-21: a staging field can be regenerated (staging/generate ran) before master
 		// is (master/generate has not run since) - or the other way for an attribute JUST promoted - so a field
 		// this entity's plan wants to copy may not exist yet on the PUBLISHED master table. Tested once per
 		// entity (master has no per-feed concept the way staging does - one source table per promoted entity),
@@ -1439,7 +1439,7 @@ public final class MasterLoader
 		final Map<String, Object> fields = new LinkedHashMap<String, Object>();
 		for (final MasterTransferPlan.FieldPlan field : pEntity.fields)
 		{
-			// coordinator fix, 2026-09-21: this field does not exist yet on the PUBLISHED master table (run
+			// fix, 2026-09-21: this field does not exist yet on the PUBLISHED master table (run
 			// master/generate) - skip it entirely for this row, whatever kind it is: no read, no write, not a
 			// data error (never added to reasons) - see loadEntity's own comment for where this is reported instead
 			if (!pWritableMasterFields.contains(field.masterField))

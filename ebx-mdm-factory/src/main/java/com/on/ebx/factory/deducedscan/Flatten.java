@@ -7,10 +7,10 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
- * Deduced-scan lot (2026-09-24, read-recipe-contract.md sec "Why"/3): flattens one arbitrary JSON row into
+ * Deduced-scan lot (2026-09-24): flattens one arbitrary JSON row into
  * dotted paths ({@code properties.email}), the same shape a Connectors inbound feed's {@code source path}
- * rule expects (contract: "the same dotted path is the Column name, so the landing rule's source path
- * works"). Deliberately pure (no EBX import) so it can be unit-tested with {@code main()} and reused by both
+ * rule expects (the same dotted path is the Column name, so the landing rule's source path
+ * works). Deliberately pure (no EBX import) so it can be unit-tested with {@code main()} and reused by both
  * the measuring pass ({@link ColumnMeasurer}) and, later, the landing generator that turns a confirmed
  * {@code Column} name straight into a feed rule's source path.
  * <p>

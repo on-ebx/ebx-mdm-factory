@@ -26,7 +26,7 @@ import com.on.ebx.factory.core.PromptData;
  * proposal against the real distinct values before it is ever stored - the same "propose, measure, store the
  * evidence" discipline, just moved from a Java {@code if (name.contains("siren"))} to a model call. This
  * makes the factory work for ANY master-data domain (products, materials, sites...), not only party/company
- * data - the product owner's explicit verdict on the first cut (PLAN.md task brief, 2026-09-21).
+ * data - the explicit verdict on the first cut (PLAN.md, 2026-09-21).
  * <p>
  * Pure: no EBX class anywhere in this file, including the {@link Session} that backs the four local tools the
  * model is given - {@link #systemPrompt()}, {@link #userPrompt}, the tool JSON schemas and {@link Session}'s
@@ -42,7 +42,7 @@ import com.on.ebx.factory.core.PromptData;
  * in-memory list, exactly like {@code StagingLlmPass.Session}.
  * <p>
  * <b>What may reach the model is a per-project setting ({@code Project.llmValueSharing}), a decision already
- * taken by the product owner, not reopened here.</b> {@link Mode#SHAPES_ONLY} (default): every value shown to
+ * taken, not reopened here.</b> {@link Mode#SHAPES_ONLY} (default): every value shown to
  * the model - in the {@link #userPrompt}, AND in every {@code measure} tool result - is a {@link Shapes shape}
  * (a letter becomes {@code A}/{@code a}, a digit becomes {@code 9}), never a real value; fill rate/distinct
  * count/row count are plain numbers, not values, and are always shown. {@link Mode#SAMPLE_VALUES} (opt-in): in
@@ -72,7 +72,7 @@ import com.on.ebx.factory.core.PromptData;
  * on the same target, three times in a row, ends the run so the model is forced to its final summary instead
  * of spending its whole budget on one column.
  * <p>
- * <b>Coordinator review, 2026-09-21, two further corrections:</b> (1) {@link ColumnEvidence#values} is a
+ * <b>Review, 2026-09-21, two further corrections:</b> (1) {@link ColumnEvidence#values} is a
  * SAMPLE (the capped {@code GROUP BY} {@code ebx.QualitySuggester} already ran for its own RULE pass) - it is
  * never treated as the whole column for a gate or a context number any more. {@link ColumnEvidence
  * #exactFilledRows}/{@link ColumnEvidence#exactDistinctCount} are EXACT SQL aggregates over the WHOLE landing
@@ -89,7 +89,7 @@ import com.on.ebx.factory.core.PromptData;
  * Session#MAX_MEASURE_CALLS_PER_RUN}): in {@link Mode#SHAPES_ONLY}, an unbounded regex-counting tool is
  * effectively an oracle over the real values.
  * <p>
- * <b>Coordinator review round 2, 2026-09-21 (first REAL run - OpenAI, project Companies, {@code SHAPES_ONLY}):
+ * <b>Review round 2, 2026-09-21 (first REAL run - OpenAI, project Companies, {@code SHAPES_ONLY}):
  * one agent call given all 60 mapped columns of 4 entities in one turn only ever covered the first entity
  * before declaring itself done, budget and refusals both to spare.</b> Four fixes, all in this file except the
  * first (which only this file's own {@link #systemPrompt()}/{@link #userPrompt} and {@link Session} support -
@@ -151,7 +151,7 @@ public final class QualityLlmPass
 	private static final int STEP_MIN_RESOLUTION_PERCENT = 50;
 	/** A {@code PATTERN} quality rule is refused if more than this share of measured values fail it - past this point the pattern is probably wrong for the column, not the data. */
 	private static final int PATTERN_MAX_FAILURE_PERCENT = 30;
-	/** Above this failure share (accepted or refused), {@link #multiFormatCaveat} appends a warning - a single-format pattern that already fails on more than one in ten measured values is a real sign the column mixes formats, even when it still clears {@link #PATTERN_MAX_FAILURE_PERCENT} (coordinator review, 2026-09-21: a real run accepted 28% failing with no warning at all). */
+	/** Above this failure share (accepted or refused), {@link #multiFormatCaveat} appends a warning - a single-format pattern that already fails on more than one in ten measured values is a real sign the column mixes formats, even when it still clears {@link #PATTERN_MAX_FAILURE_PERCENT} (review, 2026-09-21: a real run accepted 28% failing with no warning at all). */
 	private static final int PATTERN_MULTI_FORMAT_WARNING_PERCENT = 10;
 	/** A {@code REFERENCE} quality rule proposed at {@code WARN} needs at least this resolution share. */
 	private static final int REFERENCE_MIN_RESOLUTION_FOR_WARN_PERCENT = 50;
@@ -162,7 +162,7 @@ public final class QualityLlmPass
 	/** A {@code MANDATORY} quality rule needs the column's own profiled fill rate to be at least this percent. */
 	private static final double MANDATORY_MIN_FILL_RATE_PERCENT = 99.5;
 	private static final String IDENTIFIER_SEPARATORS = " .-";
-	/** A {@code note}'s {@code reason}/{@code text} is truncated to this length before being stored - a note is a short "why", never a paragraph (coordinator review, 2026-09-21: unbounded reasons in a batched {@code notes} list add up). */
+	/** A {@code note}'s {@code reason}/{@code text} is truncated to this length before being stored - a note is a short "why", never a paragraph (review, 2026-09-21: unbounded reasons in a batched {@code notes} list add up). */
 	private static final int MAX_NOTE_REASON_LENGTH = 300;
 
 	private static final JsonNode MEASURE_SCHEMA = QualityLlmPass.schema("{"
@@ -203,7 +203,7 @@ public final class QualityLlmPass
 		+ "\"rationale\":{\"type\":\"string\",\"description\":\"One or two sentences: what you measured and why this rule is worth proposing.\"}"
 		+ "},\"required\":[\"entity\",\"attribute\",\"kind\",\"severity\",\"rationale\",\"confidence\"]}");
 	/**
-	 * Two forms, both accepted (coordinator review round 3, 2026-09-21: the first cut's prompt asked for one
+	 * Two forms, both accepted (review round 3, 2026-09-21: the first cut's prompt asked for one
 	 * {@code note} call per column, which the model followed literally - one turn per column, and every turn
 	 * re-sends the whole conversation, so cost grew roughly with the SQUARE of the column count). The
 	 * PREFERRED, and the only one {@link #systemPrompt()} now asks for, is {@code notes}: a whole list of
@@ -250,7 +250,7 @@ public final class QualityLlmPass
 	 * "" when {@code pFailing}/{@code pSeen} is at or below {@link #PATTERN_MULTI_FORMAT_WARNING_PERCENT};
 	 * otherwise a sentence flagging the failure share and suggesting an alternation or a {@code note} instead -
 	 * appended to BOTH the refusal message (always &gt; 30%, so always above 10% too) and the acceptance message
-	 * (10-30%), per the coordinator's own instruction (2026-09-21): a real run accepted a single-format
+	 * (10-30%) (2026-09-21): a real run accepted a single-format
 	 * {@code PATTERN} with 28% of values failing and said nothing about it.
 	 */
 	private static String multiFormatCaveat(final long pFailing, final long pSeen)
@@ -384,7 +384,7 @@ public final class QualityLlmPass
 		public final String kind;
 		public final String status;
 		/**
-		 * Null when the kind carries none (MANDATORY/UNIQUE). Coordinator review round 3, 2026-09-21: identity
+		 * Null when the kind carries none (MANDATORY/UNIQUE). Review round 3, 2026-09-21: identity
 		 * for "does this already exist" is {@code (kind, argument)}, never {@code kind} alone - two PATTERN
 		 * rows with two different regexes are two different hypotheses, not a duplicate of each other, and a
 		 * rejected pair found live on real data (rows 28/29, {@code Company.country} REFERENCE COUNTRY) proved
@@ -510,7 +510,7 @@ public final class QualityLlmPass
 	 * each column are also shown (the caller only ever populates {@link ColumnInfo#topValues} in that mode -
 	 * this method does not itself gate on the mode a second time, it renders exactly what it was given).
 	 * <p>
-	 * <b>Coordinator review, 2026-09-21: a real run given 60 columns over 4 entities in ONE call only ever
+	 * <b>Review, 2026-09-21: a real run given 60 columns over 4 entities in ONE call only ever
 	 * covered the first entity.</b> Real usage now gives this method one entity's columns per call ({@code
 	 * ebx.QualityLlmSuggester} runs one agent per accepted entity, sequentially) - when every column shares the
 	 * same {@link ColumnInfo#entity}, the prompt names it explicitly up front, and always ends with an explicit
@@ -799,7 +799,7 @@ public final class QualityLlmPass
 	 * <b>{@link #values} is a SAMPLE, capped by the caller ({@code ebx.QualitySuggester
 	 * .DEFAULT_MAX_DISTINCT_VALUES}) - {@link #exactFilledRows}/{@link #exactDistinctCount} are the TRUE
 	 * totals, read by EXACT SQL ({@code ebx.QualitySuggester#exactAggregates}), never derived from {@link
-	 * #values}</b> (coordinator review, 2026-09-21: a gate or a context number computed on the top-N-most-
+	 * #values}</b> (review, 2026-09-21: a gate or a context number computed on the top-N-most-
 	 * frequent sample is simply wrong at volume - a highly-duplicated identifier's own duplicate values are
 	 * exactly the ones a frequency-ordered sample over-represents, while the genuinely-unique long tail falls
 	 * out of the cap entirely). Every gate/count in this class that claims to be exact (the {@code UNIQUE}
@@ -849,7 +849,7 @@ public final class QualityLlmPass
 		private static final int REFUSAL_STOP_THRESHOLD = 3;
 		private static final String STOPPED_MESSAGE = "The run is over: no more tool calls will be executed. Answer now with your final summary of what you proposed.";
 		/**
-		 * Bounds on {@code measure} (coordinator review, 2026-09-21): in {@link Mode#SHAPES_ONLY}, an unbounded
+		 * Bounds on {@code measure} (review, 2026-09-21): in {@link Mode#SHAPES_ONLY}, an unbounded
 		 * regex-counting tool is effectively an oracle over the real values - a model could binary-search a
 		 * pattern to exfiltrate a column's content one bit at a time, call by call, without ever seeing a value
 		 * directly. Both caps count every call, valid or refused - see {@link #measure}.
@@ -937,7 +937,7 @@ public final class QualityLlmPass
 		 * Every mapped column of this run that has NEITHER an existing {@code MappingStep}/{@code QualityRule}
 		 * (from before this run) NOR a newly proposed one this run NOR a {@code note} tied to it - the coverage
 		 * gap the factory reports so a run that quietly stops after one or two columns is visible instead of
-		 * looking complete (coordinator review, 2026-09-21: "60 columns sent, 6 rules created, all on the first
+		 * looking complete (review, 2026-09-21: "60 columns sent, 6 rules created, all on the first
 		 * entity, nothing on the other three - the model simply declared itself done"). Never enforced - the
 		 * caller decides what to do with the list (a warning in the response, a reason to re-run). Attribute
 		 * names only, in the order the columns were given to this {@link Session} (unique within one entity's
@@ -1052,7 +1052,7 @@ public final class QualityLlmPass
 			{
 				return this.refuse(Session.TOOL_MEASURE, key, "'kind' must be one of " + QualityLlmPass.MEASURE_KINDS + ".");
 			}
-			// structural, type-based guard (coordinator review round 3, 2026-09-21: a real run proposed a
+			// structural, type-based guard (review round 3, 2026-09-21: a real run proposed a
 			// PATTERN on a TIMESTAMP attribute, row 27) - never name-based: a regex or a check-digit algorithm
 			// is meaningless once the transfer has already parsed the value into its typed staging attribute
 			if ((QualityDetectors.PATTERN.equals(kind) || QualityDetectors.CHECK_DIGIT.equals(kind)) && !Detectors.isTextLike(column.dataType))
@@ -1090,7 +1090,7 @@ public final class QualityLlmPass
 				}
 				return this.measureReference(key, evidence, argument);
 			}
-			// CHECK_DIGIT - PROPOSABLE list only (coordinator review round 3, 2026-09-21): a legacy name
+			// CHECK_DIGIT - PROPOSABLE list only (review round 3, 2026-09-21): a legacy name
 			// (SIREN/SIRET/IBAN/LEI) stays valid for the EXECUTOR on a row decided before this lot, never
 			// choosable again here - a real run picked SIREN straight off the wider list
 			if (argument == null || !QualityDetectors.CHECK_DIGIT_ALGORITHMS_PROPOSABLE.contains(argument))
@@ -1199,7 +1199,7 @@ public final class QualityLlmPass
 		/**
 		 * A real value only in {@link Mode#SAMPLE_VALUES} (bounded to 5, DEDUPLICATED); a {@link Shapes shape}
 		 * otherwise - the {@link Mode#SHAPES_ONLY} guarantee, enforced right here, once. Shared by {@code
-		 * measure} AND every {@code QualityRule} kind's own non-conforming evidence (coordinator review,
+		 * measure} AND every {@code QualityRule} kind's own non-conforming evidence (review,
 		 * 2026-09-21: a rule's evidence is one VALUE that failed, never a before/after pair - that concept only
 		 * applies to a {@code MappingStep}, see {@link #addStepExample}; the same run had also stored the same
 		 * shape twice, hence the dedup here).
@@ -1318,7 +1318,7 @@ public final class QualityLlmPass
 			{
 				return this.refuse(Session.TOOL_STEP, key, "'rationale' must not be empty. Give a one or two sentence rationale and retry.");
 			}
-			// lot M8b (2026-10-04, Vol1m): a case change in front of a regex that reads letter case - structural, no value touched
+			// lot M8b (2026-10-04): a case change in front of a regex that reads letter case - structural, no value touched
 			final String caseRefusal = CaseOrderRule.stepRefusal(entity + "." + attribute, kind, column.mappingPipelines);
 			if (caseRefusal != null)
 			{
@@ -1493,7 +1493,7 @@ public final class QualityLlmPass
 			{
 				return this.refuse(Session.TOOL_RULE, key, "'kind' must be one of " + QualityLlmPass.QUALITY_RULE_KINDS + ".");
 			}
-			// structural, type-based guard (coordinator review round 3, 2026-09-21) - same rule as measure(),
+			// structural, type-based guard (review round 3, 2026-09-21) - same rule as measure(),
 			// repeated here since a model can call propose_quality_rule directly without measuring first
 			if ((QualityDetectors.PATTERN.equals(kind) || QualityDetectors.CHECK_DIGIT.equals(kind)) && !Detectors.isTextLike(column.dataType))
 			{
@@ -1514,7 +1514,7 @@ public final class QualityLlmPass
 					return refusal[0];
 				}
 			}
-			// identity is (kind, argument), never kind alone (coordinator review round 3, 2026-09-21: two PATTERN
+			// identity is (kind, argument), never kind alone (review round 3, 2026-09-21: two PATTERN
 			// rows with two different regexes are two different hypotheses) - and a NON-REJECTED match always
 			// wins over a REJECTED one, checked in that order, regardless of which order EBX happens to return
 			// the rows in: a real pair (rows 28/29, Company.country REFERENCE COUNTRY - one PROPOSED, its exact
@@ -1553,7 +1553,7 @@ public final class QualityLlmPass
 						+ "(a different argument), or move on.");
 				}
 			}
-			// same-run dedup (coordinator review round 3, 2026-09-21): a real run wrote the identical
+			// same-run dedup (review round 3, 2026-09-21): a real run wrote the identical
 			// (attribute, kind, argument) rule TWICE in one run - column.existingRules only knows what existed
 			// BEFORE this run started, so a kind+argument this run already proposed for this column must be
 			// checked separately, the same "informational, not an error" way as the pre-existing check above
@@ -1724,7 +1724,7 @@ public final class QualityLlmPass
 		}
 
 		/**
-		 * {@code UNIQUE} is the one kind whose COUNT is EXACT (coordinator review, 2026-09-21), never derived
+		 * {@code UNIQUE} is the one kind whose COUNT is EXACT (review, 2026-09-21), never derived
 		 * from the capped sample: {@code duplicateRows = exactFilledRows - exactDistinctCount} (a value's normal
 		 * identity here is "distinct" in the plain SQL sense - {@code NORMALISE_IDENTIFIER}-normalised
 		 * duplicates that only differ by punctuation/case would be undercounted by the exact SQL {@code
@@ -1838,7 +1838,7 @@ public final class QualityLlmPass
 				return constraintRefusal;
 			}
 			final String suffix = Detectors.sampledSuffix(sampled, pEvidence.values.size(), pEvidence.exactDistinctCount) + multiFormatCaveat;
-			// coordinator review, 2026-09-21: stored confidence must never exceed the conforming share - a
+			// review, 2026-09-21: stored confidence must never exceed the conforming share - a
 			// pattern that only 72% of values match is not "83% certain" whatever the model asked for
 			final long conformingPercent = gate[0] == 0 ? 0 : (gate[0] - gate[1]) * 100L / gate[0];
 			final int confidence = Math.min(Detectors.cappedConfidence(Session.confidenceOf(pArguments), sampled), (int) conformingPercent);
@@ -1851,7 +1851,7 @@ public final class QualityLlmPass
 		/**
 		 * {@code MODEL_CONSTRAINT} (a real facet/foreign key on the model) is refused for {@code PATTERN}/
 		 * {@code CHECK_DIGIT} unless the evidence is airtight: zero failing values, measured over the FULL
-		 * column, never a sample. Coordinator review round 3, 2026-09-21: asked to CONFIRM this was already
+		 * column, never a sample. Review round 3, 2026-09-21: asked to CONFIRM this was already
 		 * enforced - it was not; only {@code REFERENCE} had any {@code MODEL_CONSTRAINT}-specific bar (a 90%
 		 * resolution threshold, {@link #REFERENCE_MIN_RESOLUTION_FOR_CONSTRAINT_PERCENT}), so a {@code PATTERN}/
 		 * {@code CHECK_DIGIT} proposal at {@code MODEL_CONSTRAINT} with a nonzero failure count under the
@@ -1918,7 +1918,7 @@ public final class QualityLlmPass
 		private LocalTool.Result proposeCheckDigit(final String pKey, final String pEntity, final String pAttribute, final String pArgument, final String pSeverity,
 			final String pRationale, final JsonNode pArguments, final ColumnEvidence pEvidence)
 		{
-			// PROPOSABLE list only (coordinator review round 3, 2026-09-21) - see the matching comment in measure()
+			// PROPOSABLE list only (review round 3, 2026-09-21) - see the matching comment in measure()
 			if (pArgument == null || !QualityDetectors.CHECK_DIGIT_ALGORITHMS_PROPOSABLE.contains(pArgument))
 			{
 				return this.refuse(Session.TOOL_RULE, pKey,

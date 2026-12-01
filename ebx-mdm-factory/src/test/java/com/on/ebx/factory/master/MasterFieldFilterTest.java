@@ -49,7 +49,7 @@ public final class MasterFieldFilterTest
 		MasterFieldFilterTest.check("the kept survivor is sourceSystem", "/sourceSystem".equals(mergePolicy.path("survivors").get(0).path("field").asText()));
 	}
 
-	/** Task brief: "distinguish, if cheap, a *Valid derived field from an LLM/business field" - wording only, never a different check. */
+	/** Distinguish, if cheap, a *Valid derived field from an LLM/business field - wording only, never a different check. */
 	private static void validFieldNaming_noteMentionsValidDerivedField() throws Exception
 	{
 		final ObjectNode mergePolicy = MasterFieldFilterTest.mergePolicyWithSurvivors("/emailValid", "/vatNo");

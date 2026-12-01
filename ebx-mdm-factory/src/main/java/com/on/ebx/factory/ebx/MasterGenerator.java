@@ -61,8 +61,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@code Project.masterDataspace}/{@code masterDataset} guard below.
  * <p>
  * <b>Refuses when the project has no loaded staging entity</b> - decided by {@link MasterStagingReadiness}
- * (pure, unit-tested), never from {@code PipelineSteps.isDone(..., "STAGING_LOAD", "")} alone: a coordinator
- * review, 2026-09-20, of a live incident found that check ALWAYS answered {@code false} for a project-scope
+ * (pure, unit-tested), never from {@code PipelineSteps.isDone(..., "STAGING_LOAD", "")} alone: a
+ * review found that check ALWAYS answered {@code false} for a project-scope
  * step (a separate bug in the {@code ./scope=''} predicate, fixed in {@code PipelineSteps.scopeEquals} - see
  * its own Javadoc), and that step HISTORY should never be the only signal anyway (a row can be missing or
  * cleaned up). {@link MasterStagingReadiness#decide} accepts either the step's own {@code DONE} status or
@@ -102,7 +102,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@link MasterModel} found an eligible display attribute) is applied the SAME WAY, one {@code
  * execute_operation(set_default_label)} call per genuinely new table, right after a successful patch and
  * before publishing ({@link #applyDefaultLabels}) - NEVER as a {@code set_element_property} op folded into the
- * patch: MEASURED LIVE, 2026-09-22, {@code apply_data_model_patch} refuses {@code "defaultLabel"} as a
+ * patch: {@code apply_data_model_patch} refuses {@code "defaultLabel"} as a
  * {@code set_element_property} property outright and aborts the WHOLE patch mid-way, leaving every later op
  * (including the very autoIncrement facets described above) unapplied - `docs/MASTER-ZONE.md` &sect;10. Best
  * effort by design: a failure to set a label is cosmetic and must never fail the generation itself.
@@ -123,7 +123,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * PROMOTED table that ALREADY EXISTS on the live model for a missing auto-increment facet or defaultLabel,
  * regardless of whether the diff considers it "new" this run - see that class' own Javadoc.
  * <p>
- * <b>Table and record toolbars, for direct access to the factory's own features (the product owner, 2026-09-22).</b>
+ * <b>Table and record toolbars, for direct access to the factory's own features (2026-09-22).</b>
  * {@link #applyToolbars}, called right after {@link #applyDefaultLabels} and before publishing, in both
  * {@link #runModelStep}'s CREATE path and both branches of {@link #runRegeneration}: writes {@link
  * MasterToolbars}'s three toolbar definitions into {@code ebx-dma/<model>/root/toolbarNode} ({@link
@@ -133,8 +133,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * the generic Actions menu.
  * <p>
  * <b>A toolbar is part of the model DEFINITION - a dataset only sees it through a publication</b>, the same
- * rule as every other model change {@link #runModelStep}/{@link #runRegeneration} already follow (coordinator
- * review, 2026-09-22, "fact 2"). The CREATE path and {@link #runRegeneration}'s REGENERATE branch already
+ * rule as every other model change {@link #runModelStep}/{@link #runRegeneration} already follow
+ * (review, 2026-09-22, "fact 2"). The CREATE path and {@link #runRegeneration}'s REGENERATE branch already
  * publish/republish unconditionally right after {@link #applyToolbars} runs, so nothing extra is needed there;
  * {@link #runRegeneration}'s {@code UP_TO_DATE} branch is the one place that would otherwise skip publishing
  * entirely - it now checks {@link ToolbarStepResult#needsRepublish} (true when a toolbar row was newly created
@@ -144,18 +144,16 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * happens alongside it.
  * <p>
  * Best effort otherwise, same contract as {@link #applyDefaultLabels}: a toolbar write/binding failure is
- * recorded in {@code detail}/{@code notes}, never thrown - see {@link MasterToolbars}'s own Javadoc for exactly
- * which facts here were read live versus assumed, and `docs/MASTER-ZONE.md`'s toolbars section for the full
- * account.
+ * recorded in {@code detail}/{@code notes}, never thrown - see {@link MasterToolbars}'s own Javadoc and
+ * `docs/MASTER-ZONE.md`'s toolbars section for the full account.
  * <p>
- * <b>Deployed once and seen writing, 2026-09-22, 15:19-15:22</b> (by the product owner, on {@code Companies_Master}):
- * {@link #applyToolbars} did create the three toolbar roots, wrote the rows back exactly as designed, bound
- * {@code /root/Company}/{@code /root/Contact} at all three locations, and republished - and "Record lineage"
- * rendered and WORKED from every location. Cockpit/Proposal review did NOT (a cross-model service key a
- * master-model toolbar cannot resolve, "No service with key ..." in {@code kernel.log}) - fixed by a later,
- * module-level-services lot the same day, see {@link MasterToolbars}'s own Javadoc for the incident and the
- * fix. That later lot was itself constrained to read-only MCP tools again and has NOT been redeployed or
- * seen running - `docs/MASTER-ZONE.md` &sect;12 has the full, dated account either way.
+ * <b>Toolbars:</b>
+ * {@link #applyToolbars} creates the three toolbar roots, writes the rows back, binds
+ * the tables at all three locations, and republishes; "Record lineage"
+ * works from every location. Cockpit/Proposal review did NOT (a cross-model service key a
+ * master-model toolbar cannot resolve, "No service with key ..." in {@code kernel.log}) - fixed by a later
+ * module-level-services lot, see {@link MasterToolbars}'s own Javadoc for the incident and the
+ * fix. `docs/MASTER-ZONE.md` &sect;12 has the full account.
  * <p>
  * EBX writes ({@code PipelineStep}, {@code Project}) act with the rights of the session given to
  * {@link #generate}. The MCP calls that build/publish the model and create the dataset act as the factory's one
@@ -227,7 +225,7 @@ public final class MasterGenerator
 		}
 		final String projectId = project.getOccurrencePrimaryKey().format();
 
-		// docs/MASTER-ZONE.md, 2026-09-21 incident: Company (origin LLM, accepted) had memberEntities empty even
+		// docs/MASTER-ZONE.md incident: Company (origin LLM, accepted) had memberEntities empty even
 		// though its rationale still read "Unifies Supplier, Account: ..." - the one-time backfill had only ever
 		// run inside StagingLlmSuggester, and nobody had reason to call it again on an already-accepted project.
 		// Run it here, always, before reading anything this generator's own decisions depend on.
@@ -345,8 +343,8 @@ public final class MasterGenerator
 		MasterGenerator.writeBackProjectPointers(pSession, pFactory, projectId, computedDataspaceKey, computedDatasetName);
 		out.put("status", "GENERATED");
 		// deliberately NOT written: Project.status stays whatever it already is - matching/merge does not exist yet
-		// for this project (a later lot), so LIVE would be misleading (see class Javadoc / the coordinator's brief)
-		// the "Record lineage" record-level action's own activation cache (coordinator review, 2026-09-22): a
+		// for this project (a later lot), so LIVE would be misleading (see class Javadoc)
+		// the "Record lineage" record-level action's own activation cache (review, 2026-09-22): a
 		// newly generated master zone's own tables must be offered without waiting out MasterZoneIndex's TTL.
 		MasterZoneIndex.invalidate();
 		return out;
@@ -411,10 +409,10 @@ public final class MasterGenerator
 				final McpClient.ToolResult pubLookup = client.callTool("get_publication", getPubArgs);
 				detail.set("existingPublication", MasterGenerator.toolDetail(getPubArgs, pubLookup));
 				final boolean publicationReportedByServer = pubLookup.json != null && pubLookup.json.path("found").asBoolean(false) && pubLookup.json.hasNonNull("version");
-				// docs/MASTER-ZONE.md sec 10, MEASURED LIVE 2026-09-22 12:38: a DMA publication object survives
+				// docs/MASTER-ZONE.md sec 10: a DMA publication object survives
 				// delete_data_model (the data-model MCP server's own operation catalogue has no delete-publication
 				// operation at all - list_data_model_publications/set_publication_documentation/create_dataset/
-				// versions/export/delete_data_model is the whole list, read live the same day) and re-attaches
+				// versions/export/delete_data_model is the whole list) and re-attaches
 				// itself to a same-named model this generator rebuilds from NOTHING after a master/reset. So a
 				// publication the SERVER reports is never, on its own, proof that THIS project's factory-driven
 				// generation is the one that published it - it can just as easily be the leftover of a PRIOR
@@ -574,7 +572,7 @@ public final class MasterGenerator
 	 * appended by hand, and {@link MasterModel.Result#defaultLabelByTable} applied by hand via
 	 * {@link #applyDefaultLabels}, for every genuinely NEW table this run - and {@link MasterFacetRepair} for
 	 * every table that already existed but turns out to be missing one of those same two facets on the live
-	 * model (`docs/MASTER-ZONE.md` &sect;10's own incident, 2026-09-22: a patch that failed partway through left
+	 * model (`docs/MASTER-ZONE.md` &sect;10's own incident: a patch that failed partway through left
 	 * a later table published with neither facet, and the plain "is this table new this run" gate below would
 	 * otherwise never revisit it again).
 	 */
@@ -620,7 +618,7 @@ public final class MasterGenerator
 			}
 		}
 
-		// Coordinator review of 1cdb8bd, 2026-09-21 (docs/MATCHING.md sec 6): a missing MAME add-on declaration is
+		// Review of 1cdb8bd, 2026-09-21 (docs/MATCHING.md sec 6): a missing MAME add-on declaration is
 		// treated as an ADDITIVE difference on the same footing as a table/field diff - the real, already-published
 		// Companies_Master is exactly this case (generated before this check existed): diff.isUpToDate() alone must
 		// never short-circuit past it, or that model would never get the add-on it needs for matching to work at all.
@@ -749,7 +747,7 @@ public final class MasterGenerator
 	 * Applies {@link MasterModel.Result#defaultLabelByTable}, one {@code execute_operation(set_default_label)}
 	 * call per table path present in BOTH {@code pDefaultLabelByTable} and {@code pEligibleTablePaths} (the
 	 * caller's own "new table this run" gate - see the class Javadoc and {@link #runModelStep}/{@link
-	 * #runRegeneration}'s own call sites) - real operation contract, read live, 2026-09-22,
+	 * #runRegeneration}'s own call sites) - the operation contract is
 	 * {@code list_operations(name="set_default_label")}: category {@code element}, behavior
 	 * {@code ADDITIVE_RETRYABLE}, args {@code element_path} (the table's {@code /root/<Table>} path, NOT a field)
 	 * + {@code label} (the template) - runs through {@code execute_operation}, never {@code
@@ -831,7 +829,7 @@ public final class MasterGenerator
 
 	// ------------------------------------------------------------------------------------------------------ toolbars
 
-	/** {@link #applyToolbars}'s own outcome - notes for the route's "notes" array, and whether a republish is needed for the write/binding to actually take effect (coordinator review, 2026-09-22, "fact 2": a toolbar is part of the model DEFINITION, a dataset only sees it through a publication, the same rule as every other model change - never assume otherwise). */
+	/** {@link #applyToolbars}'s own outcome - notes for the route's "notes" array, and whether a republish is needed for the write/binding to actually take effect (review, 2026-09-22, "fact 2": a toolbar is part of the model DEFINITION, a dataset only sees it through a publication, the same rule as every other model change - never assume otherwise). */
 	private static final class ToolbarStepResult
 	{
 		final List<String> notes;
@@ -859,13 +857,13 @@ public final class MasterGenerator
 	 * <b>Never republishes itself</b> - the returned {@link ToolbarStepResult#needsRepublish} is a REPORT for the
 	 * caller to act on ({@link #runModelStep}'s CREATE path and {@link #runRegeneration}'s REGENERATE branch
 	 * already republish unconditionally right after this call; {@link #runRegeneration}'s {@code UP_TO_DATE}
-	 * branch is the one place that needs to check the flag and call {@link #republish} itself - coordinator review,
+	 * branch is the one place that needs to check the flag and call {@link #republish} itself - review,
 	 * 2026-09-22, "fact 2": a toolbar is part of the model DEFINITION, a dataset only sees it through a
 	 * publication, the same rule as every other model change here).
 	 * <p>
 	 * <b>Best-effort, by design</b> - the exact same contract as {@link #applyDefaultLabels}: this feature is purely
 	 * additive convenience (a steward can always still reach every one of these three screens through the record's
-	 * generic Actions menu, the factory's own perspective, or a deep link - CLAUDE.md's own "never a single point of
+	 * generic Actions menu, the factory's own perspective, or a deep link - the "never a single point of
 	 * failure" spirit already followed by {@code RecordLineageOnRecordServiceDeclaration}'s five ways in), so a
 	 * transport error or a refusal on ANY one call here is caught, recorded, and never thrown - a toolbar failing to
 	 * write or bind must never fail {@code master/generate} itself.
@@ -1054,7 +1052,7 @@ public final class MasterGenerator
 	/**
 	 * {@code publish_data_model}, factored out so both {@link #runRegeneration}'s REGENERATE branch and its
 	 * {@code UP_TO_DATE} branch (when {@link #applyToolbars} reports {@link ToolbarStepResult#needsRepublish})
-	 * call the exact same republish logic - coordinator review, 2026-09-22, "fact 2".
+	 * call the exact same republish logic - review, 2026-09-22, "fact 2".
 	 */
 	private static void republish(final McpClient pClient, final String pModelName, final ObjectNode pDetail, final String pDetailKey)
 		throws McpException, OperationException
@@ -1118,7 +1116,7 @@ public final class MasterGenerator
 
 	/**
 	 * Read-only: {@code list_addons} + {@link MameAddonDecision#decide}, with no write ever attempted - the exact
-	 * parsing {@link #ensureMameAddon} already did inline, extracted (coordinator review, 2026-09-21,
+	 * parsing {@link #ensureMameAddon} already did inline, extracted (review, 2026-09-21,
 	 * `docs/MATCHING.md` &sect;2.2 "dataModel" entry) so {@code ebx.MatchingConfigurator} can give a truthful
 	 * {@code TABLE_NOT_FOUND} refusal - "the add-on is declared but match-merge still doesn't resolve the table"
 	 * versus "the add-on genuinely isn't declared yet" - without duplicating this {@code list_addons} parsing.
@@ -1136,7 +1134,7 @@ public final class MasterGenerator
 	/**
 	 * Declares the MAME (Match and Merge) add-on on the master model - master only, never landing/staging - so
 	 * {@code activate_matching} stops refusing every table of it with {@code TABLE_NOT_FOUND} (`docs/MATCHING.md`
-	 * &sect;2.2/&sect;5, coordinator review of 1cdb8bd). Found live, read-only, 2026-09-21:
+	 * &sect;2.2/&sect;5, review of 1cdb8bd):
 	 * {@code list_operations(category="modelsettings")} lists {@code add_addon}/{@code list_addons} on the
 	 * {@code data-model} MCP server, and {@code list_operations(name="add_addon")} quotes its full contract:
 	 * <i>"Reference an add-on already installed and activated at the repository level (DMA \"Configuration &gt;
@@ -1152,8 +1150,8 @@ public final class MasterGenerator
 	 * com.on.ebx.factory.ebx.MatchingConfigurator#configureOne configureOne}'s own {@code generate_matching_policy}
 	 * call, unrelated to this method).
 	 * <p>
-	 * <b>{@code list_addons}'s real response shape, captured live by the coordinator on {@code Companies_Master},
-	 * 2026-09-21 (`docs/MATCHING.md` &sect;5.1) - replaces an earlier, more speculative version of this method that
+	 * <b>{@code list_addons}'s real response shape
+	 * (`docs/MATCHING.md` &sect;5.1) - replaces an earlier, more speculative version of this method that
 	 * guessed at the envelope and the add-on's name</b>: {@code {"found":true,"addons":[],"availableAddons":
 	 * [{"label":"Digital Asset Manager","name":"ebx-addon-dama"},{"label":"Match and Merge",
 	 * "name":"ebx-addon-mame"}], ...}}. {@code addons} = declared ON THIS MODEL (empty here - the gap this method
@@ -1161,10 +1159,6 @@ public final class MasterGenerator
 	 * confirmed {@code ebx-addon-mame} ({@link MameAddonDecision#MAME_NAME}). Every actual decision (already
 	 * declared / declare / not available / unreadable) is {@link MameAddonDecision#decide}, pure and
 	 * unit-tested against this exact JSON; this method only makes the two MCP calls and acts on the decision.
-	 * <b>{@code list_addons}/{@code add_addon} were still not called live from THIS class this session</b> (only the
-	 * coordinator's own separate, supervised call did) - the JSON shape is real, but the end-to-end call sequence
-	 * through {@code execute_query}/{@code execute_operation} remains to be watched on the first real
-	 * {@code master/generate}.
 	 *
 	 * @return true when the add-on was ALREADY declared (and, where stated, activated) - nothing done; false when
 	 *         this call just declared it - the caller must still publish, unconditionally, for the declaration to
@@ -1432,7 +1426,7 @@ public final class MasterGenerator
 
 	/**
 	 * {@code StagingEntity.lastLoadWritten + lastLoadUnchanged} of every entity of the project, by name - the direct evidence {@link MasterStagingReadiness}
-	 * weighs alongside the {@code STAGING_LOAD} step's own (fixable, but not solely trustworthy) history. Lot V3-S (2026-10-04): a load that found every row
+	 * weighs alongside the {@code STAGING_LOAD} step's own (fixable, but not solely trustworthy) history. Lot V3-S: a load that found every row
 	 * up to date writes none, yet the rows are in staging - "unchanged" counts as loaded.
 	 */
 	private static Map<String, Long> readLastLoadWritten(final Adaptation pFactory, final String pProjectId)

@@ -342,7 +342,7 @@ public final class StagingSuggester
 	 * existing {@code sourceSystem}/{@code sourceId} rows should now get {@code primaryKey}/{@code
 	 * businessKey} corrected, and {@link StagingRules#alignTechnicalKeyStatus} which of its technical-key
 	 * rows should have their {@code status} aligned to what the entity's own CURRENT status implies - the
-	 * fix for the exact live case a coordinator review found on project {@code Companies} (2026-09-20):
+	 * fix for the exact live case a review found on project {@code Companies} (2026-09-20):
 	 * {@code Account}/{@code Contact} accepted through the review screen before {@code ProposalReviews.decide}
 	 * cascaded this automatically, leaving {@code sourceSystem}/{@code sourceId} stuck {@code PROPOSED} and
 	 * {@code staging/generate} refusing for the wrong reason; (D) every OTHER entity of the project -
@@ -543,7 +543,7 @@ public final class StagingSuggester
 						counts[5]++;
 					}
 
-					// keep the rows coherent so the screens do not lie (coordinator review, 2026-09-20, live refusal on
+					// keep the rows coherent so the screens do not lie (review, 2026-09-20, live refusal on
 					// Companies: Account/Contact accepted before ProposalReviews.decide cascaded this automatically,
 					// leaving sourceSystem/sourceId stuck PROPOSED) - align every existing technical-key attribute's
 					// status to what its entity's CURRENT status implies (TechnicalKeyRule.cascadedStatus)

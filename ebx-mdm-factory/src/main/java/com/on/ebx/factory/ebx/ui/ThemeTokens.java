@@ -34,7 +34,7 @@ import com.orchestranetworks.userservice.UserServiceRequest;
  * Every value is checked before it reaches the page: only {@code #rgb}, {@code #rrggbb}, {@code rgb(r,g,b)} and the CSS named colours
  * pass; anything else drops the token (and its fallback applies). A text token is the theme's own text colour when it reads on its
  * background with a WCAG contrast of at least 4.5, black or white otherwise (whichever reads better), and is never written without its
- * background. Checked on 6.3.0-rc2 by {@code javap}: the theme answers {@code #RRGGBB} strings, and the schema default when a
+ * background. The theme answers {@code #RRGGBB} strings, and the schema default when a
  * perspective does not set a colour.
  */
 public final class ThemeTokens

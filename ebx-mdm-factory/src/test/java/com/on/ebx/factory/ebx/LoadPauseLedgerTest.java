@@ -4,7 +4,7 @@ import com.on.ebx.factory.core.LoadPauseRule;
 
 /**
  * JUnit-free: run the main, a failure throws. The in-memory half of the ledger: a load is "live" from {@code open} to {@code close}, so after a restart (an empty
- * registry) every row's owner is gone. The rows themselves need an EBX repository and are not exercised here.
+ * registry) every row's owner is gone.
  */
 public final class LoadPauseLedgerTest
 {

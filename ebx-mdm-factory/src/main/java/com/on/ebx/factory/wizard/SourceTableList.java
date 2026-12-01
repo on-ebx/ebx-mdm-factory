@@ -6,8 +6,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * UX lot U2 (2026-10-13): how the application card of step 2 lists the tables of a source. Measured live the same day: 17 Salesforce
- * tables arrived ALL ticked, in alphabetical order, 11 of them empty, and every untick was a full page round trip. The order is now
+ * UX lot U2 (2026-10-13): how the application card of step 2 lists the tables of a source. 17 Salesforce
+ * tables used to arrive ALL ticked, in alphabetical order, 11 of them empty, and every untick was a full page round trip. The order is now
  * "most rows first, unknown last" (a person keeps the tables that hold data), and the pure rules here decide the order and the counts
  * the card shows. Default ticks are written by the plan itself ({@code LandingPlanner}: a table it plans for the wizard starts
  * unticked; one already ticked or loaded keeps its tick), so there is nothing to compute here for them. No EBX access: tested in

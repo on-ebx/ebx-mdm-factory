@@ -6,11 +6,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Renders wizard step 6's "Matching results" block (task brief, wizard-matching-results lot, 2026-09-24;
+ * Renders wizard step 6's "Matching results" block (wizard-matching-results lot, 2026-09-24;
  * mockup {@code docs/mockups/wizard-step6-matching.dc.html}): KPI cards, the "where golden records come
  * from" band, and the suspect queue (To decide / Merged / Different tabs, a pair's per-field comparison and
  * decide actions). Pure: no EBX class anywhere in this file - {@code wizard.WizardPage} calls this from
- * {@code renderStep6}, below the existing plan cards and run buttons (task brief: those stay untouched).
+ * {@code renderStep6}, below the existing plan cards and run buttons (those stay untouched).
  * <p>
  * <b>Deliberately NOT a single-page-app re-render.</b> Every tab and every pending pair's detail panel is
  * rendered UP FRONT (bounded - see {@link Input#maxDetailPairs}) and switched purely client-side (a small
@@ -18,13 +18,13 @@ import java.util.Map;
  * review.MatchPlanView#treeScript()} already is) - a real postback only happens for an actual decision
  * (merge/reject/bulk-merge), never for browsing. {@link Input#selectedTab}/{@link Input#selectedPairId} are
  * what the LAST postback (a decision, or none yet) left selected - re-applied by the script on load so a
- * decision's own repaint does not silently jump back to the first tab/pair (task item 7).
+ * decision's own repaint does not silently jump back to the first tab/pair.
  * <p>
  * <b>No fabricated "golden record preview" panel.</b> The mockup shows one; this implementation deliberately
  * leaves it out (see {@code docs/WIZARD-MATCHING-RESULTS.md}, "Simplifications"): no add-on API was found
- * (this session) that exposes the merge policy's per-field survivor function to plain Java code (only the
+ * that exposes the merge policy's per-field survivor function to plain Java code (only the
  * chain's raw configuration is readable through the {@code match-merge} MCP server, not from inside a
- * {@code UserService}), and the task brief itself says to never fake a winner. The two raw values are still
+ * {@code UserService}), and a winner is never faked. The two raw values are still
  * shown, side by side, in the field-comparison table below the pair header - a person can judge survivorship
  * from those directly, and the merged record's real, final values are always visible on the master record
  * itself once a merge actually runs.
@@ -49,7 +49,7 @@ public final class MatchResultsView
 		public String lastRunText;
 		/** UX lot C2: the run's raw log text, shown under a "Details" fold below {@link #lastRunText} (null/empty: nothing to fold). */
 		public String lastRunDetails;
-		/** One preformatted, already-localized line per master entity that has no {@code MatchPlan} of its own - task item 1's "Adresse: related table..." line, or "no matching configured" when no relation explains it. */
+		/** One preformatted, already-localized line per master entity that has no {@code MatchPlan} of its own - an "Adresse: related table..." line, or "no matching configured" when no relation explains it. */
 		public List<String> followsParentLines = new ArrayList<String>();
 		public List<MatchStats.SuspectPair> pendingPairs = new ArrayList<MatchStats.SuspectPair>();
 		/**
@@ -160,7 +160,7 @@ public final class MatchResultsView
 		}
 	}
 
-	/** The add-on's own decision-tree evaluation for one pending pair, already reduced to plain strings ({@code ebx.MameMatchingApi.TreeEvaluation}) - see class Javadoc, "unit not confirmed". */
+	/** The add-on's own decision-tree evaluation for one pending pair, already reduced to plain strings ({@code ebx.MameMatchingApi.TreeEvaluation}). */
 	public static final class TreeDetail
 	{
 		public final boolean available;

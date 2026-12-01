@@ -11,15 +11,15 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Pure computations behind wizard step 6's "Matching results" block (task brief, wizard-matching-results
+ * Pure computations behind wizard step 6's "Matching results" block (wizard-matching-results
  * lot, 2026-09-24): KPI counts from plain metadataset rows, the "where golden records come from" band, and
  * the suspect-pair list's own strength/hint/sort/filter/bulk-eligibility rules. No EBX class anywhere in
  * this file - unit-tested without an EBX runtime, the same discipline every other pure model in this module
  * follows ({@code lineage.RecordLineage}, {@code review.ReviewRules}, ...).
  * <p>
  * <b>Deliberately NOT the add-on's own matching score.</b> {@code ebx.MameMatchingApi}'s own class Javadoc
- * (`TreeEvaluation.FieldScore#score`, read before writing this class) states plainly that the unit of the
- * engine's real per-field score (0-1 or 0-100) was never verified live. Rather than guess a conversion that
+ * (`TreeEvaluation.FieldScore#score`, read before writing this class) says nothing certain of the unit of the
+ * engine's real per-field score (0-1 or 0-100). Rather than guess a conversion that
  * could silently be wrong, {@link #compareFields} computes a plain, cheap, ALWAYS-testable proxy - trimmed,
  * case/space-insensitive equality vs. a shared-prefix/substring heuristic - and {@link #strengthPercent}
  * aggregates it into "how many of the compared fields look alike" (0-100), labelled everywhere as a "match
@@ -58,7 +58,7 @@ public final class MatchStats
 
 	public static final class Kpis
 	{
-		/** Records in master, {@code DELETED} rows excluded everywhere (CLAUDE.md sec 8: a DELETED row is a physical remnant of an Unmerge, not a live record). */
+		/** Records in master, {@code DELETED} rows excluded everywhere (a DELETED row is a physical remnant of an Unmerge, not a live record). */
 		public final int totalRecords;
 		/** Same total, broken down by source system - key is whatever the caller passed (a source code, or {@link #MULTIPLE_SOURCES}/{@link #UNKNOWN_SOURCE} for a record this class could not attribute to exactly one system). Insertion order preserved. */
 		public final Map<String, Integer> recordsBySource;
@@ -227,7 +227,7 @@ public final class MatchStats
 	public static final String MULTIPLE = "MULTIPLE";
 
 	/**
-	 * "D'ou viennent les golden records" (task item 4): one segment per source system that contributed to at
+	 * "D'ou viennent les golden records": one segment per source system that contributed to at
 	 * least one golden ALONE, plus one {@link #MULTIPLE} segment for every golden known from 2+ systems.
 	 * Sorted by count descending, ties broken alphabetically (stable, testable) - the caller assigns colours
 	 * by looking each label up in the project's own declared source order ({@code lineage.SourceColorPalette}),
@@ -775,7 +775,7 @@ public final class MatchStats
 		return out;
 	}
 
-	/** Every {@link #PENDING} pair of {@code pPairs} whose {@link #strengthPercent} is at least {@code pThresholdPercent} - the bulk-merge eligibility set (task item 5, "Merge the N pairs >= threshold"). */
+	/** Every {@link #PENDING} pair of {@code pPairs} whose {@link #strengthPercent} is at least {@code pThresholdPercent} - the bulk-merge eligibility set ("Merge the N pairs >= threshold"). */
 	public static List<SuspectPair> eligibleForBulk(final List<SuspectPair> pPairs, final int pThresholdPercent)
 	{
 		final List<SuspectPair> out = new ArrayList<SuspectPair>();

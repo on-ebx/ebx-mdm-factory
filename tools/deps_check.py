@@ -2,7 +2,7 @@
 """Dependency advisory check of the embedded jars (X3-08, 1.4.1).
 
 Reads the jars the war embeds (tools/embedded-jars.sha256), their Maven coordinates (tools/embedded-jars-maven.txt), asks OSV (https://api.osv.dev, public package names
-and versions only) about each one with curl, compares the advisories with the accepted ones (tools/deps-known.txt, empty today) and exits 1 on any advisory that is not accepted.
+and versions only) about each one with curl, compares the advisories with the accepted ones (tools/deps-known.txt) and exits 1 on any advisory that is not accepted.
 
   exit 0  nothing unaccepted (or the check was waived by name, said in the output)
   exit 1  at least one advisory that tools/deps-known.txt does not accept

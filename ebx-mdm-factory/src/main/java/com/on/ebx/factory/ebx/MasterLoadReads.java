@@ -24,14 +24,13 @@ import com.orchestranetworks.schema.Path;
 import com.orchestranetworks.service.LoggingCategory;
 
 /**
- * Master-load lot V3-M2 (2026-10-04, docs/VOLUME.md "Lot V3-M2"): what {@code ebx.MasterLoader} reads about an entity BEFORE it plans its first row,
+ * Master-load lot V3-M2 (docs/VOLUME.md "Lot V3-M2"): what {@code ebx.MasterLoader} reads about an entity BEFORE it plans its first row,
  * so that planning a staging row needs no random read at all.
  * <p>
- * <b>The problem.</b> After lot V3-M a reload with nothing changed wrote 0 row out of 1,465,857 and still took 199-263 s (project Vol1m): thread
- * dumps showed the time in THREE RANDOM READS PER STAGING ROW, each ending in block reads and LZ4 decompression - the {@code Xref} row (to know the
+ * <b>The problem.</b> After lot V3-M a reload with nothing changed wrote no row and still took long: the time was in THREE RANDOM READS PER STAGING ROW, each ending in block reads and LZ4 decompression - the {@code Xref} row (to know the
  * master key), the master record (to compare its values) and the add-on's state of the record (to know whether it is merged away) - plus one more
- * {@code Xref} lookup per foreign key of a child row. Lot M10 ({@code ChildKeysPass}) had shown the cure on the same data: one streaming read per
- * table and a join in memory took a 574 s computation to 11 s.
+ * {@code Xref} lookup per foreign key of a child row. Lot M10 ({@code ChildKeysPass}) had shown the cure: one streaming read per
+ * table and a join in memory.
  * <p>
  * <b>The three indexes</b> (SCAN mode, each built by ONE streaming request, in table order, closed before the first write of the entity):
  * <ol>
@@ -51,8 +50,7 @@ import com.orchestranetworks.service.LoggingCategory;
  * <p>
  * <b>Memory</b> (JDK 17+ with compressed pointers; strings are the key of the staging row, {@code "SAP|123456"}, and the master key, a decimal id):
  * Xref index about 145 bytes a row (staging key string 56 + master key string 48 + map node 32 + about 8 of table), master index about 130 (key 48 +
- * node 32 + table 8 + a {@link RowDigest} of 40, plus 8 per deferred foreign key), merged keys 90 a MERGED record. For the 889,165 addresses of Vol1m:
- * about 129 MB + 116 MB; for the 576,692 persons 84 MB + 75 MB. The two maps are sized once from the table sizes (no rehash, so no transient doubling).
+ * node 32 + table 8 + a {@link RowDigest} of 40, plus 8 per deferred foreign key), merged keys 90 a MERGED record.  The two maps are sized once from the table sizes (no rehash, so no transient doubling).
  * The master index and the merged keys are dropped when the entity ends; the Xref index of an entity is kept only while a later entity (or pass 2) reads
  * its keys as a parent. At the bound {@link ScanBudget#DEFAULT_MAX_INDEXED_ROWS} (5,000,000 rows) one entity's two indexes weigh about 1.4 GB, against
  * the 8 GB of the FastTrack server; above it, or on any failure of a scan, the entity uses the lookups of lot V3-M ({@code LOOKUP} mode) and says why.
@@ -66,19 +64,18 @@ import com.orchestranetworks.service.LoggingCategory;
  * was written to the parent's table since those keys were last read ({@link #knownNotMerged}), otherwise by the live golden-record chain as before.
  * Only the counters can differ in that edge (a row merged during the load, unchanged, counts {@code unchanged} instead of {@code skippedMerged}).
  * <p>
- * <b>The merged keys are read AGAIN once the entity's own pass is over</b> ({@link #refreshMergedKeys}, lot V3-M2 fix, 2026-10-04). Without it, ONE row
- * written to a parent's table sent every foreign key of every child row to the live add-on check for the rest of the load (measured on Vol100k: a load
- * where one Personne changed took 28.0 s on Adresse instead of 1.9-2.4 s, with 0 Adresse row written). The re-read is one streaming request (1-30 ms
- * measured) and sees every merge the entity's writes caused, so after it the pre-built answer is as fresh as the live one; the counter {@link
+ * <b>The merged keys are read AGAIN once the entity's own pass is over</b> ({@link #refreshMergedKeys}, lot V3-M2 fix). Without it, ONE row
+ * written to a parent's table sent every foreign key of every child row to the live add-on check for the rest of the load. The re-read is one streaming request
+ * and sees every merge the entity's writes caused, so after it the pre-built answer is as fresh as the live one; the counter {@link
  * #writesSinceMergedRead} restarts there ({@link #writes} keeps counting for the step detail). A later write to the same table (pass 2 patches of a
  * self-referencing entity) counts again. If the re-read fails, the live check stays, as before.
  * <p>
- * <b>The golden record of a merged parent is read in the same request</b> (lot V3-M3, 2026-10-04): the merged read also returns each MERGED record's {@code
+ * <b>The golden record of a merged parent is read in the same request</b> (lot V3-M3): the merged read also returns each MERGED record's {@code
  * goldenId} ({@link #goldenOfMerged}), under the same staleness rule. Before, a child entity whose parents were merged asked the add-on LIVE for the golden of
- * every distinct merged parent - Vol1mF's Adresse, 417,841 merged parents, 0 row written: 370 s, 725 s for the first load after the merges. The map costs about 90
+ * every distinct merged parent. The map costs about 90
  * bytes per MERGED record (the key set it replaces cost the same) plus about 50 per distinct golden key (golden strings are shared inside a group).
  * <p>
- * <b>Lot IDX (2026-10-12, docs/VOLUME.md "Lot IDX - compact indexes"): the three maps are compact.</b> The sizes quoted above (145 / 130 / 90 bytes a row) were the cost of
+ * <b>Lot IDX (docs/VOLUME.md "Lot IDX - compact indexes"): the three maps are compact.</b> The sizes quoted above (145 / 130 / 90 bytes a row) were the cost of
  * {@code HashMap<String, String>} and {@code HashMap<String, RowDigest>}. They are now flat {@code long[]} tables keyed by the 128-bit {@link KeyDigest} of the key text
  * ({@code index.DigestMap}, {@code index.KeyValueIndex}): the {@code Xref} index holds a digest and one {@code long} (the master key as a number when it is a
  * canonical decimal, which every auto-increment master key is), the master index a digest and the {@link RowDigest}'s words, the merged index a digest and the golden's
@@ -476,7 +473,7 @@ final class MasterLoadReads
 	}
 
 	/**
-	 * Lot V3-M3 (2026-10-04): the golden record {@code pMasterKey} was merged into, answered from the merged read without asking the add-on, or null when the
+	 * Lot V3-M3: the golden record {@code pMasterKey} was merged into, answered from the merged read without asking the add-on, or null when the
 	 * index cannot say - LOOKUP mode, the merged keys read without golden keys, a record not in them, a record whose add-on {@code goldenId} was empty, or a
 	 * write to this table since the read (the same staleness rule as {@link #knownNotMerged}: the add-on may have merged or re-pointed something as a side
 	 * effect of a write, so only the live answer is trusted until {@link #refreshMergedKeys} reads again). The caller asks the add-on in every null case.
@@ -498,7 +495,7 @@ final class MasterLoadReads
 	}
 
 	/**
-	 * Lot V3-M2 fix (2026-10-04): called once the entity's own pass is over (every row planned and written), BEFORE a later entity or pass 2 reads it as a
+	 * Lot V3-M2 fix: called once the entity's own pass is over (every row planned and written), BEFORE a later entity or pass 2 reads it as a
 	 * parent. When rows were written to the table and the merged keys were read by scan, reads them again - one streaming request, the same call as at
 	 * build time - so that {@link #knownNotMerged} answers from them again instead of every child foreign key paying the live add-on check. A failed or
 	 * stopped re-read keeps the live check (the counter is not reset). No-op when nothing was written or the merged keys are not in use.

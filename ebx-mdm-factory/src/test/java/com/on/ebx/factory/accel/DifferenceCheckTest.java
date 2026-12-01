@@ -7,7 +7,7 @@ import com.on.ebx.factory.accel.DifferenceCheck.Batch;
 import com.on.ebx.factory.accel.DifferenceCheck.Kind;
 import com.on.ebx.factory.accel.DifferenceCheck.Verdict;
 
-/** JUnit-free: run the main, a failure throws. The inputs are the answers measured on 2026-10-12 (ProposalFixturesTest). */
+/** JUnit-free: run the main, a failure throws. The inputs are model answers kept as fixtures (ProposalFixturesTest). */
 public final class DifferenceCheckTest
 {
 	public static void main(final String[] pArgs)

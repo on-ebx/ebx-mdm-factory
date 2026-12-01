@@ -3,7 +3,7 @@
     one file) so it can be instantiated as a dataset INSIDE a project's own STAGING dataspace, next to the Staging dataset - docs/VOLUME.md, lot M-INC. The
     staging tables carry generated script triggers (MasterJournalAfterCreate / MasterJournalAfterModify) that journal every created or modified staging record
     here, whoever wrote it (the staging loader, the derivation triggers and their backfill, a steward in the UI, a Data Services write). A table trigger cannot
-    open `execute transaction` (measured live in the distribution lot, PipelineStep 395), so it can only write through its own ambient `_ebx.transaction`, which
+    open `execute transaction` (distribution lot), so it can only write through its own ambient `_ebx.transaction`, which
     is scoped to `_ebx.dataspace` - the record's OWN dataspace: the journal therefore lives in that same dataspace, as a second dataset reached with
     `db.findDataset(_ebx.dataspace, 'MdmFactoryMasterJournal')`; same design as IntakeSignal.xsd and DistributionOutbox.xsd. Control is the cheap primary-key
     lookup that lets the trigger return at once for an entity that is not recording. ebx.MasterJournal creates the dataset (doCreateRoot, idempotent) at the

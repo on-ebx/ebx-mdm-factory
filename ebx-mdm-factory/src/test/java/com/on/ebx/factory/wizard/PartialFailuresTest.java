@@ -13,7 +13,7 @@ import com.on.ebx.factory.landing.LandingRunProgress;
 /**
  * JUnit-free: run the main, a failure throws. UX lot D (2026-10-14): partial failures as a real outcome - the failed items read from a landing progress and from
  * the matching entries, the stored detail (and its size cap), what is STILL missing, the gate of the staging step, the sentences, the blocks of steps 3 and 6, the
- * Summary's open points. The scenario is the measured one (UxCrmSf2: Salesforce and Demo CRM, 4 tables), with 2 of the 4 tables failing.
+ * Summary's open points. The scenario: Salesforce and Demo CRM, 4 tables, with 2 of the 4 tables failing.
  */
 public final class PartialFailuresTest
 {

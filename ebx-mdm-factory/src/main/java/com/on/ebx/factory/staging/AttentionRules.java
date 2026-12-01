@@ -33,14 +33,13 @@ public final class AttentionRules
 
 	/**
 	 * The mapping's own pipeline turns filled source values into empty output on at least half of the sampled
-	 * values (PersVol3 finding 2026-09-25: a street regex copied from a value shape emptied 1641 of 1651
-	 * addresses and the matrix still offered it for bulk accept). Decided by {@link #emptiedByRule}.
+	 * values (a street regex copied from a value shape emptied most addresses and the matrix still offered it for bulk accept). Decided by {@link #emptiedByRule}.
 	 */
 	public static final String EMPTIED_BY_RULE = "EMPTIED_BY_RULE";
 
 	/**
 	 * The mapping's pipeline splits a multi-token column whose ORDER cannot be inferred ({@link TokenCase#orderUnknown},
-	 * Vol100kN 2026-10-12: {@code LOYALTY.MEMBER.FULL_NAME}, one casing layout, written in both orders with no marker; a
+	 * for example {@code LOYALTY.MEMBER.FULL_NAME}, one casing layout, written in both orders with no marker; a
 	 * casing regex took the last token as the first part on half the rows and "accept all" let it through). Decided by
 	 * {@link #orderUnknownSplit}; the suggested fix is to keep the full value and compare it with an order-independent key.
 	 */
@@ -48,8 +47,8 @@ public final class AttentionRules
 
 	/**
 	 * Staging normalisation lot D (2026-10-17): the mapping's chain gives, on the sampled values, text the typed staging
-	 * attribute cannot store (measured live: {@code isodate()} on {@code 10/06/1963} left it as it was, a DATE field refused
-	 * every row of the source at the load, and the link was not among the flagged points). Decided by {@link
+	 * attribute cannot store (for example {@code isodate()} on {@code 10/06/1963} leaves it as it is, and a DATE field refuses
+	 * every row of the source at the load). Decided by {@link
 	 * #conversionFails} from {@code TransformVerifier#invalidOutputs} on the sample the matrix already runs.
 	 */
 	public static final String CONVERSION_FAILS = "CONVERSION_FAILS";
@@ -357,7 +356,7 @@ public final class AttentionRules
 	 * flagged for it; every attribute that claims an already-owned column afterwards is flagged - but ONLY
 	 * when every one of ITS OWN columns is likewise an already-owned, shared column (an attribute with at
 	 * least one column nobody else uses is never flagged, whatever else it also shares). This is exactly
-	 * "flag the attribute that is fed ONLY by columns that already feed another attribute" (task brief) and
+	 * "flag the attribute that is fed ONLY by columns that already feed another attribute" and
 	 * never flags both sides of a two-attribute share: of any pair sharing one column with no other source,
 	 * the first-claiming attribute is spared, the second is flagged.
 	 */

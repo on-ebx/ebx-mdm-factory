@@ -48,7 +48,7 @@ public final class CodeTranscodingPassTest
 
 	private static File dir()
 	{
-		return new File(System.getProperty("mdmf.b2cDir", "test-landing-b2c-2026-10-17/fichiers"));
+		return new File(System.getProperty("mdmf.b2cDir", ""));
 	}
 
 	/** The real loyalty file's column, or the same distribution built here when the file is not on this machine. */

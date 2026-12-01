@@ -37,17 +37,17 @@ import com.orchestranetworks.userservice.UserServiceValidateContext;
  * reject/bulk-accept of an entity, attribute, feed or mapping, and entity-tab switching) through the ONE
  * shared hidden submit button ({@link #SUBMIT_ID}) and the {@code mdmmAction}/{@code mdmmRowId}/{@code
  * mdmmRowId2}/{@code mdmmComment} hidden fields {@link MatrixHtml} renders - the exact {@code
- * data-mdmf-action} convention {@link ProjectWizardUserService} already uses (CLAUDE.md &sect;9: one real
+ * data-mdmf-action} convention {@link ProjectWizardUserService} already uses (one real
  * form, every button either a plain JS toggle or a driver of this one submit).
  * <p>
- * {@code setupObjectContext} runs again on every postback (CLAUDE.md &sect;9), so every piece of state
+ * {@code setupObjectContext} runs again on every postback, so every piece of state
  * this page needs across a round trip - the active entity, the highlighted source, the "only todo"
  * toggle, the selected cell - is read back from its own hidden field EVERY time, never assumed to survive
  * on its own; {@link #handle} (the actual decision) always re-reads and re-validates through {@link
  * ProposalReviews#decide}, never trusting what the page last rendered, same rule every other screen of
  * this module follows.
  * <p>
- * <b>Coordinator review (2026-09-23):</b> two fixes on top of the first cut of this screen. (1) Every
+ * <b>Review (2026-09-23):</b> two fixes on top of the first cut of this screen. (1) Every
  * decision {@link #handle} performs now RE-CHECKS {@link #canEdit()} first and refuses, fail-closed, with a
  * message, rather than trusting that the buttons {@link MatrixHtml} rendered were actually disabled - a
  * hand-crafted request must never bypass the read-only gate just because the page happened to render
@@ -68,7 +68,7 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 	Session session;
 	Locale locale = Locale.ENGLISH;
 	String projectId;
-	/** fix/wizard-live-wave1 (2026-09-24, live bug item 2): the project's own business code (never {@link #projectId}, an occurrence primary key) - what {@code FactoryLinks.wizardUrl} needs for the "Back to the wizard" link. */
+	/** fix/wizard-live-wave1 (2026-09-24, bug item 2): the project's own business code (never {@link #projectId}, an occurrence primary key) - what {@code FactoryLinks.wizardUrl} needs for the "Back to the wizard" link. */
 	String projectCode;
 	boolean projectResolved;
 
@@ -276,7 +276,7 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 			this.activeEntityId = rowId; // pure navigation - needs no write access, so this runs BEFORE the canEdit() gate below
 			return;
 		}
-		// coordinator review (2026-09-23): re-checked on every decision, never inferred from the buttons
+		// review (2026-09-23): re-checked on every decision, never inferred from the buttons
 		// MatrixHtml happened to render enabled/disabled for an earlier read of the session's permission -
 		// fail closed with a message rather than silently doing nothing.
 		if (!this.canEdit())
@@ -298,7 +298,7 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 		}
 		if ("REJECT_ENTITY".equals(action))
 		{
-			// task brief: no comment field on ENTITY - "just decide"
+			// no comment field on ENTITY - just decide
 			this.decideOne(ReviewLine.ENTITY, rowId, ReviewLine.REJECTED, null);
 			return;
 		}
@@ -855,12 +855,12 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 	}
 
 	/**
-	 * Live bug fix (2026-09-25, PersVol2 volume test): {@code mappingmatrix.MatrixModel}/{@code MatrixCompute}
+	 * Bug fix (2026-09-25): {@code mappingmatrix.MatrixModel}/{@code MatrixCompute}
 	 * never model a mapping's own cleaning steps at all (only {@code Cell#pipelineSteps}, plain display kind
 	 * names) - so every bulk-accept plan {@code MatrixCompute} builds is silent about them, whatever the
 	 * mapping cell's own status. A mapping already {@code ACCEPTED}/{@code APPLIED} from an earlier pass
 	 * never reappears in {@code pPlan.toDecide} either (only {@code PROPOSED} rows do - {@code
-	 * WizardRules#bulkEligibility}), which is exactly the PersVol2 case: mappings 414-664 were already
+	 * WizardRules#bulkEligibility}), which is exactly the case where mappings were already
 	 * {@code APPLIED} while their {@code STRIP_CHARS}/{@code TRANSCODE_REFERENCE} {@code MappingStep} rows
 	 * (added by a later capability/quality pass) stayed {@code PROPOSED} forever, never applied at load. This
 	 * sweep runs independently of the plan, over every mapping cell of the given feeds (skipping a flagged
@@ -898,7 +898,7 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 	 * Applies every {@link MatrixCompute.PlannedDecision} of {@code pPlan} in order (entity/attribute/feed/
 	 * mapping - the plan's own iteration order already reflects the required cascade), through the SAME
 	 * {@link ProposalReviews#decide} every other decision on this screen uses, folds in {@code
-	 * pMappingStepCounts} ({@link #sweepMappingSteps}'s own {@code [ok, skipped]}, live bug fix 2026-09-25),
+	 * pMappingStepCounts} ({@link #sweepMappingSteps}'s own {@code [ok, skipped]}, bug fix 2026-09-25),
 	 * and reports ok/skipped/left-out-below-threshold - the same three-way notice {@code
 	 * ProjectWizardUserService#bulkStaging} gives, never just a bare accepted count.
 	 */
@@ -1012,7 +1012,7 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 		state.message = this.message;
 		state.messageIsError = this.messageIsError;
 		state.readOnly = !this.canEdit();
-		// fix/wizard-live-wave1 (2026-09-24, live bug item 2): "Back to the wizard", step 4 (Staging) - the step
+		// fix/wizard-live-wave1 (2026-09-24, bug item 2): "Back to the wizard", step 4 (Staging) - the step
 		// both this screen and the Feed designer are reached from (WizardPage#renderFeed's own matrix/designer
 		// links). this.projectCode (the business code), never this.projectId (an occurrence primary key) - see
 		// that field's own Javadoc.
@@ -1026,7 +1026,7 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 		}
 		pWriter.add(MatrixHtml.render(project, state));
 		// fix/matrix-perspective-loss (2026-09-27): the navigation scripts go FIRST. EBX runs every addJS of a page
-		// as ONE script, so an exception in an earlier part stops every later part: live on project RET a link
+		// as ONE script, so an exception in an earlier part stops every later part: a link
 		// without a confidence wrote "confidence":, into the inspector's JSON, the matrix script threw at load,
 		// and the perspective rewrite below it was never installed - the Designer switch then left the
 		// perspective. Registered before the interaction script, they no longer depend on it.
@@ -1042,7 +1042,7 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 		// only the voluntary-leave marking, so EBX's leave-page guard never fires for it (same reasoning
 		// ProjectWizardUserService#write already applies to its own plain Connectors links).
 		pWriter.addJS_cr(FactoryHtml.voluntaryLeaveScript(".mdmf-matrix-designer-link"));
-		// fix/wizard-live-wave1 (2026-09-24, live bug item 2): keeps EVERY /ebx-ui/ link of this screen inside
+		// fix/wizard-live-wave1 (2026-09-24, bug item 2): keeps EVERY /ebx-ui/ link of this screen inside
 		// whatever perspective it was opened from - the Matrix|Designer switch, the "Back to the wizard" link
 		// below, and the entity inspector's "Open this feed in the Designer" link (added to the DOM by
 		// MatrixHtml's own JS well after this page load, hence a click-time rewrite rather than the one-shot
@@ -1050,7 +1050,7 @@ public final class MappingMatrixUserService implements UserService<TableViewEnti
 		// Javadoc).
 		pWriter.addJS_cr(FactoryHtml.perspectiveLinkRewriteScript());
 		// fix/mapping-matrix-live (2026-09-24): the interaction script MUST go through addJS_cr, never a
-		// hand-written <script> tag inside the HTML above (CLAUDE.md sec 9 - that is why every click on this
+		// hand-written <script> tag inside the HTML above (that is why every click on this
 		// screen was dead live) - the exact mechanism FeedDesignerUserService#write already uses for its own
 		// (larger) inline script.
 		pWriter.addJS_cr(MatrixHtml.script(this.locale));

@@ -14,7 +14,7 @@ import java.util.Set;
  * <p>
  * Deliberately NOT reused as-is (a separate, near-identical class rather than a generic
  * {@code ModelState<T>}): the refusal wording and the caller ({@code ebx.MasterGenerator} vs.
- * {@code ebx.StagingGenerator}) differ, and the coordinator's brief for this generator asks for
+ * {@code ebx.StagingGenerator}) differ, and the brief for this generator asks for
  * {@code master.MasterModelState} by name, alongside "reuse of the diff approach" for the one piece that
  * genuinely has no reason to differ ({@code StagingModelDiff}, generalised - see its own Javadoc). Pure: no
  * EBX or MCP class.

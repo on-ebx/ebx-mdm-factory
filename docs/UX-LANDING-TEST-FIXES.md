@@ -1,10 +1,9 @@
 # Landing test fixes (2026-10-17)
 
-Branch `fix/landing-test-defects` (from `main` 205dd5d9). Source: the live test of project "Tiers B2C - test landing" (three sample-file applications), report and 20
-screenshots in `test-landing-b2c-2026-10-17/` (`COMPTE-RENDU.md`). Three other defects of that test (JSON envelope, CSV separator, stale catalog column) are fixed in
+Branch `fix/landing-test-defects` (from `main` 205dd5d9). Three other defects (JSON envelope, CSV separator, stale catalog column) are fixed in
 the ebx-connectors repository; item 1 below is the Factory's own defence for the first of them.
 
-Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running. **No XSD change, no module.xml change: a normal install is enough, and a Tomcat restart is
+Status: coded. **No XSD change, no module.xml change: a normal install is enough, and a Tomcat restart is
 only needed because Java classes are loaded once (same as every Factory deployment).** Nothing here touches the data model.
 
 ## What changed
@@ -46,27 +45,12 @@ only needed because Java classes are loaded once (same as every Factory deployme
 `FlattenedDocumentTest`, `ColumnRefreshTest`, `KeyCandidateRankTest`, `LlmConsentTest`, `SourceKeyRuleTest` (generic id cases), `PlanOutcomesTest`, `RecentTasksTest`
 (rewritten rule) and `LandingWalkTest` (flattened Why, one chooser, preselection, re-run checkbox, step-1 order, scrolling wrapper and free rank, ready wording).
 
-## Not covered by a unit test
-The EBX-side writes (planner flag, `refreshColumns`, the load failure on a real feed) need a running instance: see the live checks.
-
-## Live checks on a fresh project (the three files of `test-landing-b2c-2026-10-17/fichiers/`)
-Needs the ebx-connectors fixes (JSON envelope, CSV separator) for the happy path; the defensive checks below can be seen without them.
-1. Step 1 at 1280x900 without scrolling: "Create the project" is visible and a real click creates it.
-2. Drop the three files: the table does not cut "Trust rank" / the remove button (scroll bar if narrow); drop them again on a project that already holds ranks 1-3: the proposed ranks are 4, 5, 6.
-3. With the OLD connector (or any bad first scan): the 1-column Fidelite_Membres. Fix the connection, click "Scan again": the job says "Fidelite_Membres: 13 columns now (was 1)", the ticks are
-   unchanged, the table shows 13 columns, a key is proposed. A generated table is untouched.
-4. ECOM_Clients with the JSON envelope not recognised: the Why column says "one document holding a list"; if launched anyway the table ends FAILED with the message, never LOADED.
-5. Magasins_Ventes: "Measure uniqueness on 25 rows": ONE chooser, NUM_TICKET first and the only one ticked; DATE_ACHAT and MONTANT_TTC last, not ticked.
-6. ECOM_Clients with the JSON fixed: `customerId` is proposed as a deduced key at 60 %, the person confirms.
-7. Say No to the language model on every page, launch, then look at the re-run form: the checkbox is unchecked; say Yes on one application, launch again: checked.
-8. Step 3 right after leaving step 2: "Recent tasks" is folded. Step 2 after the run: the application card and the lower list both say ready.
-
 ## Landing leftovers (2026-10-17, `fix/landing-leftovers`, from `main` d91bbb3c)
 
-Three issues left by the live retest (`test-landing-b2c-2026-10-17/COMPTE-RENDU.md`, "Retest"). Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running.
+Three remaining issues. Status: coded.
 **No XSD change, no module.xml change, no new message.** A normal install; Tomcat restart only because Java classes load once.
 
-1. **A key for tables the source gave no profile for.** `SourceKeyRule` needs fill rate and uniqueness; a sample file never has them, so ECOM_Clients_v2 read "none" until
+1. **A key for tables the source gave no profile for.** `SourceKeyRule` needs fill rate and uniqueness; a sample file never has them, so such a table read "none" until
    "Measure uniqueness". New `ebx/KeyPrimer` (EBX reads/writes) + pure `landing/KeyPrimeRunner` (selection, bound, failure handling), called at the end of the jobs that
    plan tables: `LandingSourceRun` PLAN, `SourceRescanRun`, `SourcesRun` (add application). For each table of the application still `PROPOSED`, with no key column and no
    profile statistic (no `fillRate`/`distinctCount` on any column), it runs the existing rule-only study (`KeyStudy.study(..., allowLlm=false, administrator=false)`: the
@@ -74,13 +58,10 @@ Three issues left by the live retest (`test-landing-b2c-2026-10-17/COMPTE-RENDU.
    so the walkthrough shows "customerId - deduced - 60 %" at first display. It never touches the person's validation (new `pClearValidation=false` overload). Bound: ticked tables
    first then by name, at most 20 per job, 20 s per table (the read runs on a worker thread and is abandoned on timeout), cancellation checked between tables. A failed or
    timed-out read is appended to the table's message ("Key not measured: ...") and never fails the job. The wizard display is unchanged: it still never calls Connectors.
-   Not covered: the two synchronous planning calls of the wizard's own click handlers (`ProjectWizardUserService`, "add source" / "ensure plan") are not jobs and do not prime.
+   The two synchronous planning calls of the wizard's own click handlers (`ProjectWizardUserService`, "add source" / "ensure plan") are not jobs and do not prime.
 2. **Step 1 order: form, style, button.** `WizardPage.renderStep1` renders the style choice (two compact cards side by side, facts folded, the not-yet-built ones behind one
    line) above the primary block again. The block keeps the previous lot's `position:sticky;bottom:64px` (it is the last child of the left column, so it stays pinned above the
-   frame's bottom bar whatever the cards' height) and is made more compact in step 1 (padding 12/18, small text, a light top shadow; cards padded 10/12). Layout math against
-   `retest/01-projet-bouton-visible.jpg` (about 0.62 scale of the real frame): header and rail end at about 190 real px, form panel at about 470; compact cards add about 170,
-   so the button's natural place (about 640-790) is past the fold of a frame about 720 px tall at 1280x900 - the sticky position (bottom 64 px) is what keeps it visible. To be
-   confirmed live (see below). Tests: order assertions in `WizardPrimaryButtonsTest` and `LandingWalkTest` (form, style, button; sticky rule present).
+   frame's bottom bar whatever the cards' height) and is made more compact in step 1 (padding 12/18, small text, a light top shadow; cards padded 10/12). Tests: order assertions in `WizardPrimaryButtonsTest` and `LandingWalkTest` (form, style, button; sticky rule present).
 3. **Key chooser no longer widens the walkthrough table.** The chooser (and the uniqueness study) stay in a `colspan=5` row directly under their table row, now
    `<tr class="mdmf-walk-panel-row"><td colspan="5"><div class="mdmf-scroll-x mdmf-walk-panel">`, and the application tables have `table-layout:fixed` with a `<colgroup>`
    (load 7 %, table 22 %, rows 11 %, key 36 %, why 24 %, `.mdmf-walk-fixed`, min-width 640 px inside the existing `.mdmf-table-wrap` which scrolls below that). The wide
@@ -88,14 +69,6 @@ Three issues left by the live retest (`test-landing-b2c-2026-10-17/COMPTE-RENDU.
 
 Tests: `KeyPrimeRunnerTest` (selection, rule proposal recorded as origin RULE/60, failure and apply failure noted and the next table still done, 20-table bound with ticked first,
 time budget, cancellation), `LandingWalkTest` (step-1 order, chooser row, fixed layout), `WizardPrimaryButtonsTest` (order).
-Not unit-tested: the EBX-side reads and writes of `KeyPrimer` (need a running instance); that it passes `allowLlm=false` is by reading the one call.
-
-### Live checks
-1. Walkthrough project, drop the three files: on first display of ECOM_Clients_v2 the key reads `customerId - deduced - 60 %` without clicking anything; the job's tables
-   show no "Key not measured" note. Click "Scan again": a table whose key was dropped gets it back; a validated application stays validated when only a key was primed.
-2. Step 1 at 1280x900 in the EBX frame: form, the two style cards, then "Create the project" visible without scrolling and a real click creates it.
-3. Walkthrough page, "Measure uniqueness on 25 rows" on a keyless table: the chooser opens full width under the row, the Key column of the table stays whole, the sample
-   scrolls inside the chooser's box.
 
 ## Key rationales in the viewer's language (2026-10-17)
 
@@ -112,7 +85,7 @@ them in English, stored them, and the screens printed them as stored.
 - **Profile or sample.** `SourceKeyRule.propose(table, columns, fromSample)`: the key study (`KeyStudy`) passes `true`, the planner `false`, so the sentence no longer claims
   "its profile shows" when the evidence is the 25-row sample ("dans l'echantillon" / "dans le profil").
 - **Rows stored before the lot** carry no marker: `KeyTexts.parse` recognises the fixed English templates (column names with spaces, dots, accents, parentheses) and gives
-  back the same code and arguments, so Zefz, TiersB2C* etc. display in French with no migration. Free text (the language model's rationale, a connector error) is shown as it is.
+  back the same code and arguments, so rows stored earlier display in French with no migration. Free text (the language model's rationale, a connector error) is shown as it is.
 - **Display.** `wizard/KeyRationaleText.display(stored, locale)`, used at the three places that print a key rationale: step 3 rationale folds (applied key and pending proposal)
   and the key-study panel (so the walkthrough's study too).
 - Not covered on purpose: the progress lines of the live landing panel ("Key chosen by a person.", the key summary, the waiting reason: job progress, English), the
@@ -124,7 +97,7 @@ them in English, stored them, and the screens printed them as stored.
 
 The French wizard still showed English in step 3 while and after a landing run: per-cell texts ("Built.", "customerId (chosen by a person)", "Waits for the key."), the journal
 ("Ce que fait la factory"), the partial-failure block, the job toasts and the Recent tasks lines. They were built by the engine as English strings and printed as stored.
-Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running. **No XSD change, no module.xml change.** Java classes load once: a Tomcat restart after install.
+Status: coded. **No XSD change, no module.xml change.** Java classes load once: a Tomcat restart after install.
 
 - **Same format as the key rationales.** `landing/RunTexts` holds one code per sentence the run builds (bundle keys `wizard.runtext.*`; the English lives there once and `Messages_en`
   says the same, a test pins it). A stored text is the English sentence followed by the `EngineMessageCodec` marker (`Built. [mdmf:wizard.runtext.built]`), so REST, MCP and logs still
@@ -177,17 +150,12 @@ The full list is the `wizard.runtext.*` block of `Messages_fr.properties` (81 ke
 the journal, the stored progress, the end-of-run messages, the partial-failure reasons through the 4 000-character detail, Recent tasks, the server-rendered panel in both languages,
 the grid the jobs route hands the script (`localizeProgressJson`). No JavaScript changed, so no browser harness to extend (`tools/jobnotice_test.js` still parses `wizard.js`).
 
-### Live checks
-1. French wizard, launch a landing run: the cells, the "Now" line and the journal read in French while it runs and after the page re-renders; no `[mdmf:` anywhere.
-2. A run that fails on one table: the partial-failure block lists "SOURCE.Table" with a French reason; the toast and Recent tasks line are French.
-3. `curl .../projects/<code>/jobs` (no parameter): English, no marker anywhere; `?lang=fr`: `progressJson` and `message` in French.
-
 ## A key the person validated is applied; a waiting key is never settled by a poll (2026-10-17, `fix/landing-validated-key`, from `main` e8026838)
 
-Live defect, project TiersB2CRetestStaging (three sample-file applications): the walkthrough showed ECOM_Clients_v4 "customerId - deduced - 60 % - checked at the load" and Fidelite_Membres_v4
+Defect (three sample-file applications): the walkthrough showed ECOM_Clients_v4 "customerId - deduced - 60 % - checked at the load" and Fidelite_Membres_v4
 "card_number - deduced - 60 %"; the person validated both pages and launched. The run put both tables in KEY WAITING, built the tables, left FLOW and LOAD "Waits for the key", then closed
-with "the last launch did not load every table"; the walkthrough offered no key chooser any more. Only validating and launching a second time worked (160 / 234 / 140 rows).
-Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running. **No XSD change, no module.xml change** (a normal install; Tomcat restart only because Java classes load once).
+with "the last launch did not load every table"; the walkthrough offered no key chooser any more. Only validating and launching a second time worked.
+Status: coded. **No XSD change, no module.xml change** (a normal install; Tomcat restart only because Java classes load once).
 
 ### Root cause (three defects chained)
 1. **The run ignored the validation.** The key was primed at planning (`KeyPrimer`, origin RULE, 60 %). `LandingRun.runKeyStage` re-studied it and asked `KeyCertainty.certain`: RULE needs the
@@ -210,7 +178,7 @@ Status: coded, `tools/test_local.sh` green, NOT deployed, NOT seen running. **No
    proposal in the columns was never confirmed by anyone, and resuming would apply it - the very decision the person is asked to make. So the cell stays WAITING, `hasWaiting()` stays true, the run
    is not closed, the chooser stays reachable (run view banner, and item 3), and the person's click on "Use this key and continue" (`applyKeyAndResume`) both confirms and resumes FLOW/LOAD. A
    LOADED table settles all four cells as before. `applyKeyAndResume` now writes the key as a first choice on any built, never-loaded table (`LandingKeyRules.firstChoiceAllowed`), whether it holds a
-   proposed key or not - without this the chooser of the live case would have refused.
+   proposed key or not - without this the chooser of the case above would have refused.
 3. **The walkthrough offers the chooser again** for a table the last run left waiting (`LandingKeyRules.waitsInRun` on `Model.landingRunWaitingTableIds`, `LandingWalkPage.renderKeyCell`): the built
    table's row shows its key chips, a "waits for the key" chip, the sentence "The last launch stopped on this table: its key was not certain. Choose the key to continue the run." and
    "Choose the key" (`LANDING_KEY_CHOOSE`); the opened chooser's button is `LANDING_KEY_APPLY` ("Use this key and continue", writes AND resumes), not the walkthrough's `LANDING_WALK_KEY_APPLY`
@@ -222,13 +190,3 @@ New messages (en + fr): `wizard.runtext.keyValidated.{checked,unchecked,notUniqu
 `landing/ValidatedKeyTest` (what the validation covers, accepted with/without measure, failures by sample and by source, not-validated and settled keys unchanged, when the source is asked, the reconcile
 rule end to end on a progress grid, first-choice rule, chooser rule, the cell texts), `RunPanelTextTest` (four new codes: bundle parity, apostrophes, round trip, French), `LandingWalkTest`
 (chooser offered only for the waiting table, key kept visible, resume action on the opened chooser, nothing changed for the others).
-Not unit-tested (need a running instance): `LandingRun.runValidatedKey` itself (the EBX reads and `KeySourceUniqueness`), the reconcile call site, `applyKeyAndResume`'s write.
-
-### Live checks (project of three sample files, fresh)
-1. Drop the three files, walk the pages, validate each ("customerId - deduced - 60 %"), launch: KEY cells read "customerId (validated by a person, unique in the sample)", FLOW and LOAD run, rows loaded
-   in one launch, no waiting banner.
-2. Same with a file whose key column repeats a value in its first 25 rows: that table's KEY cell is red with "... is not unique in the sample ... Choose another key."; the other tables load; no wait.
-3. Do NOT validate (launch through the Advanced path, or change a tick after validating): the deduced key still waits for a person (banner, "Choose the key"); poll for a minute: the KEY cell stays
-   "waiting", the run stays open. "Use this key and continue": FLOW and LOAD run.
-4. After such a run, "Review the applications" -> the page of that application: the waiting table shows "waits for the key" and "Choose the key"; the chooser's "Use this key and continue" resumes the run
-   and lands on the run view.

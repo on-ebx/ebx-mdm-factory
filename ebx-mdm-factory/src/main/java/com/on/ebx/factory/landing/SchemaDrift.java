@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * Source drift (lot B, 2026-10-30, {@code docs/DRIFT.md}): what changed in a source's schema between the scan the landing was generated
+ * Source drift (gap lot B, 2026-10-30, {@code docs/DRIFT.md}): what changed in a source's schema between the scan the landing was generated
  * from (its {@code LandingColumn} rows, a frozen copy) and the catalog's current scan, column by column - ADDED, REMOVED or RETYPED - and what each change
  * implies for the landing model, the staging zone and the mapping. Pure: no EBX class. A renamed column cannot be told from a gone one and a new one: it is
  * two changes, each decided on its own.

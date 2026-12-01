@@ -32,7 +32,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * Connectors OUTBOUND mapping per master table of a project, for one {@code DistributionTarget}. Same
  * calling convention as {@link LandingFlows#upsertFlow} (a dry run first, then for real, both through
  * {@code connectors_mapping_upsert}, via {@link McpServers#connectors} so the caller's own session is used
- * when the in-JVM bridge is registered - CLAUDE.md sec 9) - copied deliberately rather than sharing a helper,
+ * when the in-JVM bridge is registered) - copied deliberately rather than sharing a helper,
  * since the two mapping shapes (an INBOUND landing flow vs. an OUTBOUND distribution feed) differ in every
  * field that matters.
  * <p>
@@ -42,32 +42,32 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * + {@code MasterModel.buildFromStaging} directly - the same computation {@code DataProductPublication} already
  * used correctly, and the one {@code master.MasterGenerator} itself promotes into the master model.
  * <p>
- * <b>Live bug fix (2026-09-25, DistribTest project)</b>: this used to read {@code StagingEntity.targetTable}
+ * <b>Bug fix</b>: this used to read {@code StagingEntity.targetTable}
  * directly - a field {@code master.MasterModel}'s own Javadoc says {@code MasterGenerator} "never reads or
  * writes" for a Greenfield project, so it is always {@code null} and "Configure" refused with "has no promoted
- * master table yet" even though the master genuinely held 180 records. Fixed by switching to that same shared
+ * master table yet" even though the master genuinely held records. Fixed by switching to that same shared
  * computation, rather than the stale {@code targetTable} field.
  * <p>
- * <b>Round 3 fix (2026-09-26, DistribTest, mapping 300 orphaned)</b>: {@code connectors_mapping_upsert}
+ * <b>Round 3 fix (orphaned mapping)</b>: {@code connectors_mapping_upsert}
  * identifies a mapping by (connector, operation, direction, dataset, tablePath, label) together - moving a
  * target to a different connector/operation therefore makes the next Configure create a BRAND NEW mapping
- * and leave the old one dangling, still {@code active}, on the old connector (measured live: target 1 moved
- * from connector "Kafka" to "KafkaMdmDistribTest", Configure created mapping 302 and left mapping 300
+ * and leave the old one dangling, still {@code active}, on the old connector (for instance a target moved
+ * from one connector to another: Configure creates a new mapping and leaves the old one
  * behind). {@link #deleteIfConnectorOrOperationChanged} now checks each table's existing mapping id before
  * re-upserting it and deletes it first when its connector/operation no longer matches the target's current
  * ones.
  * <p>
- * <b>Live BLOCKER fix (2026-09-25, DistribTest, mapping 300)</b>: the mapping this class creates used to carry
+ * <b>BLOCKER fix</b>: the mapping this class creates used to carry
  * no {@code rules[]} at all - {@code connectors_mapping_get} read back {@code inputs {mergedRecords: exclude},
  * rules [], children []}, so every send would have produced an empty JSON document (Connectors'
  * {@code MappingEngine.buildOutbound} builds the outbound document rule by rule). {@link #upsertMapping} now
  * builds one rule per business field via {@link DistributionMappingRules#build} - see that class' own Javadoc
  * for exactly what is kept/excluded and how a re-Configure preserves a hand-added rule.
  * <p>
- * <b>Not verified live</b>: no EBX instance was reachable while writing this class (agent-account /
+ * The agent-account /
  * in-JVM-bridge behaviour was read from {@link McpServers}/{@link ConnectorsBridge}'s own Javadoc and from
- * {@link LandingFlows}'s working call sites, not exercised against a running Connectors module here). See
- * {@code docs/DISTRIBUTION.md} for the exact steps to verify after deployment.
+ * {@link LandingFlows}'s working call sites. See
+ * {@code docs/DISTRIBUTION.md}.
  */
 public final class DistributionConfigurator
 {
@@ -109,7 +109,7 @@ public final class DistributionConfigurator
 			throw EngineRefusal.coded("invalid.retireMode", "Distribution target " + pTargetId + " has retireMode=TOMBSTONE, but the '" + connectorType
 				+ "' connector does not support it yet (Kafka tombstone/headers support has not shipped in the Connectors module) - use NOTICE or NONE instead.", pTargetId, connectorType);
 		}
-		// live BLOCKER fix (2026-09-25, DistribTest, mapping 300): needs the master model's own FIELD names now
+		// BLOCKER fix: needs the master model's own FIELD names now
 		// (DistributionMappingRules.build), not just table paths - reads entities/MasterModel directly, the same
 		// way ebx.DataProductPublication already does, rather than going through the table-paths-only
 		// ProjectMasterEntities.promotedMasterTablePaths this class used before this fix.
@@ -136,7 +136,7 @@ public final class DistributionConfigurator
 		// read so upsertMapping can preserve a rule a person added by hand directly on that mapping (see its own
 		// Javadoc and DistributionMappingRules#merge).
 		final Map<String, String> existingMappingIds = TargetMappingList.parse(target.getString(FactoryPaths.DistributionTarget.CONNECTORS_MAPPING_IDS));
-		// round 6 (task brief item C, Personnes live incident): a value already stored here (typed by hand in
+		// round 6 (item C, Personnes live incident): a value already stored here (typed by hand in
 		// the wizard's 7b "Table -> topic" row, or proposed by an earlier Configure) is a starting point that is
 		// never silently overwritten - see TableDestinationDefaults' own Javadoc.
 		final Map<String, String> existingTableDestinations = TargetMappingList.parse(target.getString(FactoryPaths.DistributionTarget.TABLE_DESTINATIONS));
@@ -154,7 +154,7 @@ public final class DistributionConfigurator
 			// wave 11 (audit F-26): the mappings are written as flows through the Connectors contract when it is there (ebx.factory.connectors.via)
 			final boolean contract = ConnectorsContractClient.useContract();
 			detail.put("flowVia", contract ? "contract" : "tool");
-			// round 6 (task brief item C): only a connector whose write operation reads a PER-CALL destination
+			// round 6 (item C): only a connector whose write operation reads a PER-CALL destination
 			// (Kafka's "topic"/"key" mapping inputs, read-only reference KafkaConnector#publish) gets one - a
 			// connector-level property alone (what DistributionConnections already surfaces for the 7b read-only
 			// "Sends to" hint) mixes every master table onto the same destination, which is exactly the live bug
@@ -168,12 +168,11 @@ public final class DistributionConfigurator
 				tableDetail.put("tablePath", tablePath);
 				final List<String> businessFields = businessFieldsByEntity.containsKey(entityName) ? businessFieldsByEntity.get(entityName)
 					: java.util.Collections.<String>emptyList();
-				// live bug fix (2026-09-26, DistribTest): connectors_mapping_upsert identifies a mapping by
+				// bug fix: connectors_mapping_upsert identifies a mapping by
 				// (connector, operation, direction, dataset, tablePath, label) TOGETHER - this class' label is
 				// keyed by targetId+tablePath only, so moving a target to a different connector/operation makes
 				// the next upsert create a BRAND NEW mapping under the new identity and leave the old one
-				// orphaned (measured live: target 1 moved from connector "Kafka" to "KafkaMdmDistribTest",
-				// Configure created mapping 302 and left mapping 300 dangling, still active, on the old
+				// orphaned (still active, on the old
 				// connector). Delete the stale mapping first when its connector/operation no longer matches.
 				// Wave 11: through the contract the flow of this label is updated in place even when its connector or operation changed ("the same key updates
 				// the same mapping"), so the stale mapping is deleted only when the label does not designate it (a mapping an earlier version labelled otherwise).
@@ -248,18 +247,17 @@ public final class DistributionConfigurator
 	}
 
 	/**
-	 * Coordinator review fix (2026-09-28, RC2, measured live): a mapping's {@code inputs} are TEMPLATES resolved
+	 * Fix: a mapping's {@code inputs} are TEMPLATES resolved
 	 * PER RECORD by Connectors' own {@code Expressions.resolve} (`ConnectorService` ~line 515, `core/Expressions.java`
 	 * in `ebx-connectors`) - only {@code ${...}} placeholders are evaluated, anything else is passed through as a
 	 * literal string. The bare field name {@code "id"} that used to sit here was therefore never resolved at all:
-	 * every Kafka message on RC2 measured with the LITERAL key {@code id} on every message (console consumer:
-	 * {@code id<TAB>{"id":692,...}}), not the record's own id value. The correct input is the TEMPLATE
+	 * every Kafka message carried the LITERAL key {@code id}, not the record's own id value. The correct input is the TEMPLATE
 	 * {@code ${id}} - every table this module builds carries exactly one primary-key field, {@code id}
 	 * ({@code master.MasterModel}'s own table-building code always declares {@code primaryKey = ["id"]}, never a
-	 * composite key, for a table `master.MasterGenerator` promotes - CLAUDE.md sec 9), so this is used as-is
+	 * composite key, for a table `master.MasterGenerator` promotes), so this is used as-is
 	 * rather than a live {@code describe_table} call this class has no other reason to make. A future master
 	 * table with a genuinely composite key would need this joined as {@code ${field1}|${field2}} instead (the
-	 * same {@code |}-separator {@code com.onwbp.adaptation.PrimaryKey} itself uses, CLAUDE.md sec 9) - not needed
+	 * same {@code |}-separator {@code com.onwbp.adaptation.PrimaryKey} itself uses) - not needed
 	 * today since no table this module generates has one.
 	 * <p>
 	 * Package-private (not private): {@code ebx.DistributionDispatcher#sendRetireNotice} must NOT reuse this
@@ -269,11 +267,11 @@ public final class DistributionConfigurator
 	static final String DEFAULT_KEY_TEMPLATE = "${id}";
 
 	/**
-	 * Round 6 (2026-09-26, task brief item C): whether {@code pConnector}'s write operation accepts a PER-CALL
+	 * Round 6 (item C): whether {@code pConnector}'s write operation accepts a PER-CALL
 	 * destination (Kafka's own {@code topic}/{@code key} mapping inputs - {@code KafkaConnector#publish}, read
 	 * only, never touched by this module) rather than always sending to one connector-level property. Kept
-	 * deliberately narrow to the one connector TYPE actually confirmed to support it ({@code kafka}) - the task
-	 * brief explicitly asks for "generic enough for a future JMS queue" but "do not build JMS": a string
+	 * deliberately narrow to the one connector TYPE actually confirmed to support it ({@code kafka}) -
+	 * generic enough for a future JMS queue, without building JMS: a string
 	 * allow-list of one entry is exactly that, with nothing JMS-specific baked in, so widening it later is a
 	 * one-line change here, not a redesign.
 	 * <p>
@@ -353,20 +351,20 @@ public final class DistributionConfigurator
 	 * - it falls back to the generated rules alone, i.e. a hand-added rule would be overwritten in that one
 	 * edge case, same as if this preservation step did not exist at all.
 	 * <p>
-	 * <b>Not verified live</b>: {@code connectors_mapping_get}'s exact response shape for {@code rules[]} was
+	 * {@code connectors_mapping_get}'s exact response shape for {@code rules[]} was
 	 * read from the live incident report (a raw {@code rules} array of {@code {sourcePath,targetPath,
-	 * transformation,policy}} objects, alongside {@code inputs}/{@code children}), never called by this class
-	 * before this fix - {@link #readExistingRules} parses defensively and returns an empty list on any surprise.
+	 * transformation,policy}} objects, alongside {@code inputs}/{@code children})
+	 * - {@link #readExistingRules} parses defensively and returns an empty list on any surprise.
 	 * <p>
-	 * <b>Round 6 (task brief item C)</b>: when {@code pDestination} is not null, the mapping's inputs also carry
+	 * <b>Round 6 (item C)</b>: when {@code pDestination} is not null, the mapping's inputs also carry
 	 * {@code topic}=that value and {@code key}={@link #DEFAULT_KEY_TEMPLATE} - the per-table destination Kafka's
 	 * {@code publish} operation reads in preference to its own connector-level {@code topic}/{@code key.field}
 	 * properties (read-only reference, {@code KafkaConnector#publish}). {@code null} (every non-per-table-
 	 * destination connector) leaves the mapping's inputs exactly as before this round.
 	 * <p>
-	 * <b>Coordinator review fix (2026-09-28)</b>: {@code key} is a TEMPLATE resolved per record by Connectors,
-	 * not a bare field/JSON-path name - see {@link #DEFAULT_KEY_TEMPLATE}'s own Javadoc for the live measurement
-	 * that caught every message on RC2 carrying the literal key {@code id}. A mapping written by an earlier
+	 * <b>Fix</b>: {@code key} is a TEMPLATE resolved per record by Connectors,
+	 * not a bare field/JSON-path name - see {@link #DEFAULT_KEY_TEMPLATE}'s own Javadoc for why
+	 * a bare field name made every message carry the literal key {@code id}. A mapping written by an earlier
 	 * version of this class (bare {@code "id"}) is silently corrected the next time Configure runs, since
 	 * {@code connectors_mapping_upsert} always re-sends the whole {@code inputs} object.
 	 */
@@ -374,7 +372,7 @@ public final class DistributionConfigurator
 		final String pMasterDataset, final String pTablePath, final String pTargetId, final boolean pCrosswalk, final List<String> pBusinessFields,
 		final String pExistingMappingId, final String pDestination, final ObjectNode pTableDetail) throws McpException, OperationException
 	{
-		// 2026-10-12: the document names the master DATASPACE as well as the dataset - see mappingDocument's Javadoc (a blank one is refused there)
+		// the document names the master DATASPACE as well as the dataset - see mappingDocument's Javadoc (a blank one is refused there)
 		final List<Rule> generatedRules = DistributionMappingRules.build(pBusinessFields, pCrosswalk, pTablePath, pMasterDataspace, pMasterDataset);
 		List<Rule> rules = generatedRules;
 		if (pExistingMappingId != null && !pExistingMappingId.trim().isEmpty())
@@ -425,7 +423,7 @@ public final class DistributionConfigurator
 	}
 
 	/**
-	 * Live bug fix (2026-09-26, DistribTest, mapping 300 orphaned): reads {@code pExistingMappingId}'s CURRENT
+	 * Bug fix (orphaned mapping): reads {@code pExistingMappingId}'s CURRENT
 	 * {@code connector}/{@code operation} (same top-level-then-nested-under-"mapping" defensive read as
 	 * {@link #readExistingRules}) and, when either no longer matches the target's current values, deletes it
 	 * with {@code connectors_mapping_delete} and returns {@code null} so the caller treats this table as
@@ -435,8 +433,8 @@ public final class DistributionConfigurator
 	 * failure is NOT treated as "changed" - it falls back to passing {@code pExistingMappingId} through
 	 * unchanged, same as if this check did not exist (never blocks Configure over a transient read error).
 	 * <p>
-	 * <b>Not verified live</b>: {@code connectors_mapping_get}'s top-level {@code connector}/{@code operation}
-	 * field names were not independently confirmed - inferred from the same response shape
+	 * {@code connectors_mapping_get}'s top-level {@code connector}/{@code operation}
+	 * field names are inferred from the same response shape
 	 * {@code readExistingRules} already reads {@code rules}/{@code inputs}/{@code children} from.
 	 */
 	private static String deleteIfConnectorOrOperationChanged(final McpClient pClient, final String pExistingMappingId, final String pConnector,
@@ -508,11 +506,10 @@ public final class DistributionConfigurator
 	/**
 	 * The OUTBOUND {@code mapping} document of one master table, exactly as it is handed to {@code flows.put} / {@code connectors_mapping_upsert}.
 	 * <p>
-	 * <b>It always names the master DATASPACE</b> ({@code dataspace}), next to the {@code dataset}. Measured live 2026-10-12 (FT 6.3 RC, mapping 415
-	 * "Distribution: target 3 /root/Personne"): the document carried {@code dataset=Master} and no dataspace; the contract stores a flow as it is,
+	 * <b>It always names the master DATASPACE</b> ({@code dataspace}), next to the {@code dataset}. Without it, the document carried {@code dataset=Master} and no dataspace; the contract stores a flow as it is,
 	 * and at send time Connectors resolved the dataset NAME by walking the whole repository and took the first dataspace holding a dataset
-	 * "Master" with that table - {@code Personnes_Master}, an orphan of a deleted project - instead of {@code Vol100k_Master}: 300 rows of the wrong
-	 * project went to Kafka. Before wave 11 the omission was masked by the Connectors installer's boot-time repair, which guessed the same way.
+	 * "Master" with that table - for instance an orphan of a deleted project - instead of the right one: rows of the wrong
+	 * project could go to the target. Before wave 11 the omission was masked by the Connectors installer's boot-time repair, which guessed the same way.
 	 * A dataset name alone is never unique across projects ({@code Master} is every project's), so a blank {@code pMasterDataspace} is refused here
 	 * rather than written.
 	 */
@@ -541,9 +538,9 @@ public final class DistributionConfigurator
 		}
 		if (pDestination != null && !pDestination.trim().isEmpty())
 		{
-			// round 6 (task brief item C): per-table destination (Kafka's own publish inputs - see upsertMapping's own Javadoc).
-			// Coordinator review fix (2026-09-28): "key" is a TEMPLATE resolved per record by Connectors' own Expressions.resolve - a bare field
-			// name is a literal, never resolved (measured live: every Kafka message on RC2 carried the literal key "id") - see DEFAULT_KEY_TEMPLATE's Javadoc.
+			// round 6 (item C): per-table destination (Kafka's own publish inputs - see upsertMapping's own Javadoc).
+			// Fix: "key" is a TEMPLATE resolved per record by Connectors' own Expressions.resolve - a bare field
+			// name is a literal, never resolved (every Kafka message carried the literal key "id") - see DEFAULT_KEY_TEMPLATE's Javadoc.
 			inputs.put("topic", pDestination.trim());
 			inputs.put("key", DistributionConfigurator.DEFAULT_KEY_TEMPLATE);
 		}

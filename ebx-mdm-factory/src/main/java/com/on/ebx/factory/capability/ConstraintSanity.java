@@ -12,8 +12,8 @@ import com.on.ebx.factory.quality.ScanGuard;
 
 /**
  * Lot G2 (2026-10-17, docs/UX-STAGING-TEST-FIXES-G2.md): deterministic, generic guards on a {@code suggest_script_constraint} call, applied where the
- * capability pass records its suggestions. The model proposes; these catch what no reading of the data would endorse. Measured on the live test
- * (project TiersB2CRetestFinal): a nine-digit regex on an {@code addressType} whose only sources are {@code constant(HOME)} and {@code constant(BUYER)};
+ * capability pass records its suggestions. The model proposes; these catch what no reading of the data would endorse. Cases proposed by the model:
+ * a nine-digit regex on an {@code addressType} whose only sources are {@code constant(HOME)} and {@code constant(BUYER)};
  * a timestamp regex on a country; a function that builds a name key ({@code sortedKeyOf}) positioned as a check. Each refusal is a message back to the
  * model with the reason (a refused call is never stored - the pass's own refusal discipline), so the model can correct or drop it. Nothing here reads
  * a name or a business term: a function's return type, the attribute's constant-ness, and the pass rate of a literal regular expression measured on
@@ -49,7 +49,7 @@ public final class ConstraintSanity
 	}
 
 	/**
-	 * Staging integration (2026-10-17, automated B2C run E2EB2C20261017181759, CapabilitySuggestion 265): why a LITERAL cannot feed this parameter, or
+	 * Staging integration (2026-10-17): why a LITERAL cannot feed this parameter, or
 	 * null. A literal is written into the script as ONE scalar ({@link ConstraintBodyBuilder#renderLiteral}): a collection parameter ({@code list<...>},
 	 * {@code set<...>}, a dictionary) never accepts it - the model bound {@code matchesAny(value, patterns: list<string>)} to one pattern string and the
 	 * constraint body failed to compile at apply time ("Value of type 'string' is not assignable to parameter of type 'list<string>'"). A {@code decimal}

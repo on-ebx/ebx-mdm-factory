@@ -597,7 +597,7 @@ final class ChildKeysPass
 		}
 	}
 
-	/** {@code Adaptation.get} throws on a path the table does not define (CLAUDE.md &sect;9): true when the record's table defines it. */
+	/** {@code Adaptation.get} throws on a path the table does not define: true when the record's table defines it. */
 	private static boolean hasField(final Adaptation pRow, final Path pPath)
 	{
 		return pRow.getContainerTable().getTableOccurrenceRootNode().getNode(pPath) != null;

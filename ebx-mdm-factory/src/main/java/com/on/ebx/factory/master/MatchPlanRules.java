@@ -18,7 +18,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * {@code Companies} matching policy field-role by field-role - fuzzy anchor = the first attribute whose
  * name contained {@code "name"}, blocking = an attribute named exactly {@code country}, supporting = an
  * attribute named exactly {@code city}. That is company-specific naming knowledge, useless (and actively
- * misleading) on a product, material or site repository, and the product owner decided to remove it
+ * misleading) on a product, material or site repository, and it was removed
  * outright rather than generalize it: field-ROLE assignment beyond the one structural signal below is now
  * the job of the language-model pass ({@code ebx.MatchPlanLlmSuggester}/{@code master.MatchPlanLlmPass}),
  * which reasons from real per-attribute metadata and profiling numbers instead of a field's name. This
@@ -33,8 +33,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * <li><b>2026-09-22, reversed (`docs/MATCHING.md`): a child entity now gets a plan proposed exactly like any
  * other entity.</b> An earlier revision of this class skipped an entity carrying an accepted attribute whose
  * {@code referenceEntity} names a DIFFERENT entity (a self-reference does not count) outright, on the theory
- * that de-duplicating a child independently of its parent risks a suspect queue that never converges. the product owner
- * reversed that decision: a child (a Contact, say) is exactly the kind of data that needs deduplication - the
+ * that de-duplicating a child independently of its parent risks a suspect queue that never converges. That
+ * decision was reversed: a child (a Contact, say) is exactly the kind of data that needs deduplication - the
  * same person entered twice, or attached to two parents that later merge. {@link #childLink} (kept, renamed
  * from the old {@code childOf}) is now used for two things only: (a) informational rationale wording, and
  * (b) offering the child's own reference attribute to {@link #propose} as an ADDITIONAL clustering candidate
@@ -49,7 +49,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * {@code ebx.MatchPlanSuggester#toRuleEntity}) to hand in an already-RESOLVED name (via {@code
  * master.MasterModel.Result#resolveReference} - a reference to a MEMBER entity, e.g. this project's {@code
  * Contact.accountId -> Account} where {@code Account} is a member of the canonical {@code Company}, must
- * arrive here already redirected to {@code Company}, coordinator review 2026-09-21), never the raw, possibly-
+ * arrive here already redirected to {@code Company}, review 2026-09-21), never the raw, possibly-
  * never-promoted {@code StagingAttribute.referenceEntity}.</li>
  * <li><b>{@code autoMerge} and the merge-policy hints are fixed defaults</b> - {@link #propose} never
  * decides {@code autoMerge}: every generated plan defaults to {@code false} (the schema's own default,
@@ -74,7 +74,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * exactly (both null is treated as "the guard was never wired", not as "every measurement failed" - see
  * {@code proposeOne}'s own comment).
  * <p>
- * <b>2026-09-22, matching-key contract (product-owner decision, `PLAN.md`) - a validated identifier compared
+ * <b>2026-09-22, matching-key contract (decision, `PLAN.md`) - a validated identifier compared
  * or clustered on here is substituted with its own derived matching key when it has one</b> ({@link
  * AttributeInfo#matchKey}, exactly the substitution {@link MatchPlanLlmPass.Session#proposeMatchPlan} applies
  * to the language-model route): the exact tier's own field, and the matching {@code clusteringFields} entry,
@@ -247,11 +247,11 @@ public final class MatchPlanRules
 		final List<AttributeInfo> usableIdentifiers = new ArrayList<AttributeInfo>();
 		final List<String> excludedIdentifiers = new ArrayList<String>();
 		final List<String> notVerifiedIdentifiers = new ArrayList<String>();
-		/** {@link CrossSystemFieldGuard.Check#evidence} of every identifier the guard actually measured and accepted - always recorded when the guard is wired, not only when the share is low (coordinator review, 2026-09-21, second pass: "a measurement made for the guard must reach the plan's stored rationale when accepted", both routes). No distinct-value-count in this pure pass (unlike the language-model pass' own profiling), so the evidence text has no "out of N distinct" phrase - see {@code evaluate}'s own {@code pDistinctCount} parameter, passed null below. */
+		/** {@link CrossSystemFieldGuard.Check#evidence} of every identifier the guard actually measured and accepted - always recorded when the guard is wired, not only when the share is low (review, 2026-09-21, second pass: "a measurement made for the guard must reach the plan's stored rationale when accepted", both routes). No distinct-value-count in this pure pass (unlike the language-model pass' own profiling), so the evidence text has no "out of N distinct" phrase - see {@code evaluate}'s own {@code pDistinctCount} parameter, passed null below. */
 		final List<String> usableEvidence = new ArrayList<String>();
 		/** review-match-plan lot (2026-09-22): the SAME per-field facts as {@code usableEvidence}/{@code excludedIdentifiers}/{@code notVerifiedIdentifiers} above, structured instead of prose - see {@link MatchPlanEvidence}. Every candidate identifier gets exactly one entry, whatever it does (accepted, refused, not verified, or the guard not wired at all). */
 		final List<MatchPlanEvidence.Field> evidenceFields = new ArrayList<MatchPlanEvidence.Field>();
-		/** 2026-09-22: per-field single-source-system findings (a real within-system-duplicate count when {@code pWithinSystemDuplicateLookup} answered one, else a generic fallback) - replaces the old single blanket "does not apply" sentence, see {@code MatchPlanLlmPass.Session}'s own identical change for the full reasoning (CLAUDE.md &sect;8). */
+		/** 2026-09-22: per-field single-source-system findings (a real within-system-duplicate count when {@code pWithinSystemDuplicateLookup} answered one, else a generic fallback) - replaces the old single blanket "does not apply" sentence, see {@code MatchPlanLlmPass.Session}'s own identical change for the full reasoning. */
 		final List<String> singleSourceNotes = new ArrayList<String>();
 		boolean singleSourceSystem = false;
 		for (final AttributeInfo candidate : candidateIdentifiers)

@@ -71,7 +71,7 @@ public final class ReviewLine
 	public final boolean primaryKey;
 	/**
 	 * {@code CapabilitySuggestion.explanation} (apply lot, 2026-09-21) - null except for an {@link #APPLIED}
-	 * {@link #SCRIPT_CONSTRAINT} line, whose reviewer will never read the script source (product owner's own
+	 * {@link #SCRIPT_CONSTRAINT} line, whose reviewer will never read the script source (by
 	 * decision): the plain-language description of what the applied constraint does.
 	 */
 	public final String explanation;

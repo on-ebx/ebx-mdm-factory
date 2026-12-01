@@ -9,7 +9,7 @@ import java.util.Set;
 
 /**
  * Fix/staging-proposal-quality (2026-10-17, item 2): the deterministic post-check of the modelling the language model proposed, run on the
- * run's own proposals before they are written. Measured on TiersB2CRetestLanding (defect 8): a ticket source fed {@code StoreTransaction} AND
+ * run's own proposals before they are written. Defect 8: a ticket source fed {@code StoreTransaction} AND
  * the same facts (date, store, amount) were put on {@code Customer}; {@code Customer} kept {@code city} / {@code streetAddress} that no source
  * feeds while {@code CustomerAddress} holds the address; and every ticket became one {@code Customer} without a word about it. The prompt now
  * says so too ({@code StagingLlmPass#systemPrompt}); this class is the safety net for when the model does it anyway.
@@ -26,7 +26,7 @@ import java.util.Set;
  * table becomes its own record of the entity (the ticket table that became one Customer per ticket); stated on the source link, so it is
  * visible, not silent.</li>
  * <li>{@link #NO_FEED} (lot M7, 2026-10-18): a NEW entity of the run that no feed reads - none of its attributes is mapped to any landing column
- * (the technical key and the link to the parent never are, so they do not count). Measured on E2EMASTER20261017235630: {@code ContactEmail}
+ * (the technical key and the link to the parent never are, so they do not count). Example: {@code ContactEmail}
  * (confidence 89, four attributes at 96-100, not one mapping) was accepted in bulk, built, loaded with 0 rows and given an empty master table and
  * an inert matching policy, with no word anywhere. The entity's confidence is capped and its rationale starts with the sentence that names the
  * fix ("map at least one attribute of X to a landing column, or do not propose it"); every one of its business attributes gets the
@@ -35,7 +35,7 @@ import java.util.Set;
  * structure too, whatever its confidence).</li>
  * <li>{@link #SUPERSEDED_COLUMN_LEFT_BEHIND} (lot M15, 2026-10-18): a NEW entity that replaced the per-table entities of several sources while a filled landing
  * column that one of those entities read is read by NO live entity (a column mapped only to a SUPERSEDED entity is read by nobody - the load never reads it) and no
- * note of the run says why. Measured on E2EMASTER20261018090711: {@code STORES.TELEPHONE} (234 of 234 tickets) was mapped only to the superseded {@code MagasinsVentes...}
+ * note of the run says why. Example: {@code STORES.TELEPHONE} (234 of 234 tickets) was mapped only to the superseded {@code MagasinsVentes...}
  * and never to {@code Client.mobile}: the person's phone was empty on every STORES row. The entity's confidence is capped under the bulk bars and its rationale starts
  * with the sentence that names the columns; its attributes are left alone (the entity is fed, the columns are what to look at).</li>
  * <li>{@link #IDENTITY_SOURCE_UNFED} (lot S10, 2026-10-18): a landing table whose columns carry catalog identity tags and whose rows feed no entity holding the identity attributes of the other tables

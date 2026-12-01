@@ -20,7 +20,7 @@ import com.orchestranetworks.service.OperationException;
 import com.orchestranetworks.service.Session;
 
 /**
- * Step-reset lot (2026-09-23): the four ways of deleting one generated EBX object, extracted out of {@code
+ * Step-reset lot: the four ways of deleting one generated EBX object, extracted out of {@code
  * ProjectDeleter} (unchanged behaviour - a straight move, not a rewrite) so {@code StepResetter} can reuse the
  * exact same mechanics without a second implementation drifting from the first. {@code ProjectDeleter} keeps
  * deciding WHAT is eligible ({@link com.on.ebx.factory.project.ProjectDeletionPlan}) and in what order; this
@@ -48,7 +48,7 @@ final class GeneratedObjectDeleter
 	/** The {@link Outcome#result} of a configuration the Match and Merge tools cannot delete: neither a success nor a failure, the plan goes on. */
 	static final String RESULT_KEPT_BUSINESS_OBJECT = "KEPT_BUSINESS_OBJECT";
 
-	/** The {@link Outcome#result} of a connection or catalogue source that something else still uses (lot C, 2026-10-17): kept, said so, not a failure. */
+	/** The {@link Outcome#result} of a connection or catalogue source that something else still uses (lot C): kept, said so, not a failure. */
 	static final String RESULT_KEPT_IN_USE = "KEPT_IN_USE";
 
 	/** Bundle key (EN/FR) of the reason a business-object member's matching configuration stays in place. */
@@ -119,7 +119,7 @@ final class GeneratedObjectDeleter
 	}
 
 	/**
-	 * {@code delete_matching_config} - `docs/MATCHING.md` &sect;28 (2026-09-23 14:20): {@code dataModel} is
+	 * {@code delete_matching_config} - `docs/MATCHING.md` &sect;28: {@code dataModel} is
 	 * sent unconditionally, from {@code pMasterModelName}, via {@link MameCalls#call}. {@code
 	 * CONFIG_NOT_FOUND}/{@code TABLE_NOT_FOUND} both count as "already absent".
 	 */
@@ -151,7 +151,7 @@ final class GeneratedObjectDeleter
 				: metadatasetDeleted ? "matching configuration and its metadataset deleted" : "matching configuration deleted";
 			return Outcome.deleted(message).withAnswer(result.text);
 		}
-		// 2026-10-18 22:17 (RC3): the add-on deleted the configuration and only THEN could not resolve the table after its schema reset (the model failed to recompile): that is
+		// the add-on deleted the configuration and only THEN could not resolve the table after its schema reset (the model failed to recompile): that is
 		// DELETED, with the add-on's text as the reason - pinned to the message prefix, never to the bare TABLE_NOT_FOUND code (which also means "never configured / model gone")
 		final String answerMessage = result.json != null ? result.json.path("message").asText("") : "";
 		if ("TABLE_NOT_FOUND".equals(code) && GeneratedObjectDeleter.isConfigurationDeletedButTableUnresolved(answerMessage))
@@ -164,7 +164,7 @@ final class GeneratedObjectDeleter
 		}
 		final String message = result.json != null ? result.json.path("message").asText(GeneratedObjectDeleter.shortText(result.text))
 			: GeneratedObjectDeleter.shortText(result.text);
-		// measured on W13BO (RC3, 2026-10-12): delete_matching_config on a business-object member answers INVALID_PARAMS "Table ... is part of a business object; use the
+		// delete_matching_config on a business-object member answers INVALID_PARAMS "Table ... is part of a business object; use the
 		// business-object tools instead", and there is no business-object delete tool on the match-merge server - not a failure that stops the plan
 		if (GeneratedObjectDeleter.isBusinessObjectMemberRefusal(message) || GeneratedObjectDeleter.isBusinessObjectMemberRefusal(result.text))
 		{
@@ -173,12 +173,11 @@ final class GeneratedObjectDeleter
 		return Outcome.failed(message).withAnswer(result.text);
 	}
 
-	/** The exact prefix of the add-on's TABLE_NOT_FOUND message that says the configuration WAS deleted (measured 2026-10-18 22:17, Match and Merge RC3). */
+	/** The exact prefix of the add-on's TABLE_NOT_FOUND message that says the configuration WAS deleted. */
 	static final String CONFIGURATION_DELETED_PREFIX = "The configuration was deleted but table ";
 
 	/**
-	 * Is this the add-on's answer {@code "The configuration was deleted but table /root/X no longer resolves after the schema reset."}? Exactly that message prefix (measured
-	 * 2026-10-18 22:17: the master model failed to recompile once the main table's configuration was gone, because the distribution triggers read {@code Linked_Field_State});
+	 * Is this the add-on's answer {@code "The configuration was deleted but table /root/X no longer resolves after the schema reset."}? Exactly that message prefix (the master model fails to recompile once the main table's configuration was gone, because the distribution triggers read {@code Linked_Field_State});
 	 * nothing broader - {@code "Table not found: /root/Adresse"} and every other text stay what they were.
 	 */
 	static boolean isConfigurationDeletedButTableUnresolved(final String pMessage)
@@ -210,7 +209,7 @@ final class GeneratedObjectDeleter
 	}
 
 	/**
-	 * Lot S9 (2026-10-18, live): removes the distribution triggers from the master model BEFORE any matching configuration - they read {@code Linked_Field_State} on every
+	 * Lot S9: removes the distribution triggers from the master model BEFORE any matching configuration - they read {@code Linked_Field_State} on every
 	 * table that carries it, so deleting one table's configuration while they exist breaks the model's compile and every later configuration answers "Table not found".
 	 * The names come from {@link DistributionTriggerInstaller#scriptNames()} (the very names it declares), one {@code unset_element_property} per table and name, then ONE
 	 * {@code publish_data_model}. A trigger that is not declared (the answer reads "already removed", or the scripting server says the script does not exist) and a model that
@@ -330,10 +329,10 @@ final class GeneratedObjectDeleter
 	}
 
 	/**
-	 * Lot M18, second round (measured live 2026-10-18 15:56, projects E2EMASTER20261018134344 / ...134921): once the business-object ROW is gone, the members' configurations
-	 * delete (rows 142, 144 deleted by {@code DeleteMatchingConfigProcessor}) but the MAIN table's does not - no processor line for it at all, the table configuration rows 143 and 146
-	 * survived and the job ended DONE: the tool answered the business-object refusal, which {@link #deleteMatchingConfig} reads as {@link #RESULT_KEPT_BUSINESS_OBJECT}, not a
-	 * failure. Cause, read by {@code javap -c} on {@code MameConfigWriter.rejectIfBusinessObjectTable} (6.3.0.5-RC3): the tool refuses a table when {@code SchemaNode.
+	 * Lot M18, second round: once the business-object ROW is gone, the members' configurations
+	 * delete but the MAIN table's does not - the table configuration rows
+	 * survive and the job ends DONE: the tool answered the business-object refusal, which {@link #deleteMatchingConfig} reads as {@link #RESULT_KEPT_BUSINESS_OBJECT}, not a
+	 * failure. Cause, read by {@code javap -c} on {@code MameConfigWriter.rejectIfBusinessObjectTable} (add-on): the tool refuses a table when {@code SchemaNode.
 	 * getBusinessObjectModel() != null} - the PUBLISHED DATA MODEL still declares a business object whose main table it is - OR when its stored configuration still names a business
 	 * object. The first condition holds only for the MAIN table of the object and does not depend on the add-on's rows, so no delay, re-read or retry can help: the declaration
 	 * must be removed from the model ({@code data-model} {@code delete_business_object}) and the model republished ({@code publish_data_model}) first. This does exactly that, ONCE,
@@ -440,7 +439,7 @@ final class GeneratedObjectDeleter
 
 	/**
 	 * Is this the add-on's refusal to delete the configuration of a table that belongs to a business object? Exactly the phrase "is part of a business object"
-	 * (case-insensitive) - measured 2026-10-12: {@code "Table /root/Personne is part of a business object; use the business-object tools instead"}; nothing broader
+	 * (case-insensitive) - {@code "Table /root/Personne is part of a business object; use the business-object tools instead"}; nothing broader
 	 * (an unrelated refusal that merely mentions business objects must stay a failure).
 	 */
 	static boolean isBusinessObjectMemberRefusal(final String pText)
@@ -526,10 +525,9 @@ final class GeneratedObjectDeleter
 	}
 
 	/**
-	 * {@code execute_operation(operation="delete_data_model", ...)} on the {@code data-model} server. On
-	 * 6.3.0-rc2 a model that no longer exists is NOT a tool result flagged in error: the server raises a JSON-RPC
+	 * {@code execute_operation(operation="delete_data_model", ...)} on the {@code data-model} server. A model that no longer exists is NOT a tool result flagged in error: the server raises a JSON-RPC
 	 * error, so the client THROWS ({@code "tools/call: Tool invocation failed: Data model not found:
-	 * 'PersVol4_Master'. Call list_data_models ..."}, measured 2026-09-29 on project PersVol4, five models).
+	 * '<model>'. Call list_data_models ..."}).
 	 * That thrown text is classified here too - see {@link #fromThrown}.
 	 */
 	static Outcome deleteDataModel(final Session pSession, final Adaptation pFactory, final String pModelName) throws OperationException, McpException
@@ -631,7 +629,7 @@ final class GeneratedObjectDeleter
 
 	/**
 	 * Classifies an exception thrown by an MCP call: already absent only when its message carries {@code
-	 * pAbsentMarker}, the EXACT wording measured for that tool (lower case). Deliberately narrow: a thrown error also covers "MCP server not found", "Unknown tool", a refused permission or
+	 * pAbsentMarker}, the EXACT wording of that tool (lower case). Deliberately narrow: a thrown error also covers "MCP server not found", "Unknown tool", a refused permission or
 	 * a transport failure, and reading any of those as "the object is gone" would delete the project's own rows
 	 * while its generated objects are still there.
 	 */
@@ -653,7 +651,7 @@ final class GeneratedObjectDeleter
 	 * tools ({@code ConnectorsTools}).
 	 */
 	static final String MAPPING_ABSENT_MARKER = ForeignWording.CONNECTORS_NO_MAPPING;
-	/** The data-model server's sentence for a model it cannot find ({@code "Data model not found: '<name>'. Call list_data_models ..."}, measured 2026-09-29), lower case. */
+	/** The data-model server's sentence for a model it cannot find ({@code "Data model not found: '<name>'. Call list_data_models ..."}), lower case. */
 	static final String DATA_MODEL_ABSENT_MARKER = ForeignWording.DATA_MODEL_NOT_FOUND;
 
 	/**

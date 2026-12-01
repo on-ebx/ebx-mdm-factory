@@ -5,7 +5,7 @@ import com.orchestranetworks.workflow.ProcessInstanceKey;
 import com.orchestranetworks.workflow.WorkflowEngine;
 
 /**
- * The single passage through which this module calls the workflow engine's {@code launchProcess} (audit F2-02, CLAUDE.md &sect;10, measured 2026-10-22 on ebx-privacy).
+ * The single passage through which this module calls the workflow engine's {@code launchProcess} (audit F2-02, measured 2026-10-22 on ebx-privacy).
  * The engine's token pools create their threads on demand FROM THE SUBMITTING THREAD and those threads keep its context class loader. A thread of this module (intake launch pool,
  * REST or wizard HTTP thread) carries the Factory web application's loader: once that context is reloaded, every token such a thread picks dies with
  * {@code NoClassDefFoundError ... SimpleLoggerContext} (Tomcat console only) and every workflow of the instance stays without step, work item or error flag until Tomcat restarts.

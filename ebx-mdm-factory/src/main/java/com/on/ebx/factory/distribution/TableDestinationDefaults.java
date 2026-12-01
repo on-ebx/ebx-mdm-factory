@@ -3,7 +3,7 @@ package com.on.ebx.factory.distribution;
 import java.util.Locale;
 
 /**
- * Distribution round 6 (2026-09-26, task brief item C, Personnes live incident): a target used to send EVERY
+ * Distribution round 6 (2026-09-26, Personnes live incident): a target used to send EVERY
  * master table to a connector's single, connector-level destination property - live on Personnes, both
  * {@code /root/Personne} (mapping 314) and {@code /root/Adresse} (mapping 316) landed on the SAME Kafka topic
  * {@code mdm.personnes.person}, records of two different tables mixed together with the same key field. Some

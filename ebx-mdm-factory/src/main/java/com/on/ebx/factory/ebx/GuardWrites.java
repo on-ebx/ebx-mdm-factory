@@ -21,19 +21,17 @@ import com.orchestranetworks.service.Session;
  * <b>Deliberately NOT a new write path</b>: both underlying writes already exist ({@link
  * WizardData#setQualityRuleSeverity}/{@link WizardData#setCapabilityTransferPolicy}, added by the wizard's
  * own quality/quality-script-rule lots) - this class only DISPATCHES to them by nature, so the actual
- * {@code Procedure}/{@code ValueContextForUpdate} write logic is never duplicated (CLAUDE.md's own repeated
- * "never re-derive/re-implement a write path that already exists" lesson). One difference from those two
+ * {@code Procedure}/{@code ValueContextForUpdate} write logic is never duplicated (never re-derive/re-implement
+ * a write path that already exists). One difference from those two
  * methods' own contract is intentional, not an oversight: {@link WizardData#setQualityRuleSeverity} refuses
- * an {@code APPLIED} row (same rule as {@code review.ReviewRules#canDecide}, exactly what the task brief for
- * this lot asks for), but {@link WizardData#setCapabilityTransferPolicy} deliberately does NOT - its own
+ * an {@code APPLIED} row (same rule as {@code review.ReviewRules#canDecide}), but {@link WizardData#setCapabilityTransferPolicy} deliberately does NOT - its own
  * Javadoc explains why: {@code transferPolicy} is read LIVE by {@code ebx.MasterLoader} at every transfer,
  * never baked into the published script body, so changing it after the constraint is applied is the normal
  * case, not an edge one. Overriding that already-shipped, already-reasoned decision to force a blanket
  * "refuse APPLIED" here would silently break the one case it was written for; this class keeps each
  * delegate's own rule instead of imposing a new one on top.
  * <p>
- * Accept/reject themselves stay in {@code ebx.ProposalReviews#decide} - not duplicated here, per the task
- * brief.
+ * Accept/reject themselves stay in {@code ebx.ProposalReviews#decide} - not duplicated here.
  */
 public final class GuardWrites
 {

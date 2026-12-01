@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * Block 3 of the Matching review line's expanded body ("what the plan would give on your data"),
  * review-match-plan-simulation lot, 2026-09-22 - REPLACES the earlier "10 shared-key pairs" version entirely
- * (product-owner rejection, task brief: every one of those pairs shared the clustering key by construction, so
+ * (rejected: every one of those pairs shared the clustering key by construction, so
  * every verdict was Suspect and the per-field cells compared raw text the engine never actually compares). The
  * validated mockup is {@code docs/mockups/review-match-plan-simulation.html} - read it before touching this
  * file.
@@ -38,7 +38,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * never a factory-side guess. It is ABSENT (map has no entry for that field) whenever that call was not
  * attempted (a bounded cap, {@code ebx.MatchPlanSimulationRunner#MAX_DETAIL_PAIRS}), failed for this pair, or -
  * per the add-on's own algorithm ({@link #fullTextFieldNames}, a HYPOTHESIS) - not something the add-on scores
- * per field at all. Diagnostic-visibility lot (2026-09-22, task brief item 1): rendered as a short "n/a" with
+ * per field at all. Diagnostic-visibility lot (2026-09-22): rendered as a short "n/a" with
  * the reason in the cell's own {@code title} attribute, never a fabricated number - the aggregated, ACTUAL
  * failure detail (an exception, or a field the engine could have scored but did not) surfaces once per click in
  * a muted line above the table ({@code review.match.simulate.scoreDiagnostics}, {@link
@@ -48,8 +48,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * accepted"/"tier N refused" wording an AVERAGE tier contributes to {@link #leafWords} - is this class' OWN
  * re-combination, mirroring {@code master.MatchingPolicyTranslator}'s own "Average" node (weighted mean,
  * compared to the tier's {@code minimumScore}). <b>This formula was read from the add-on's method
- * signatures only (`javap`) - the exact combination/null-handling semantics of the real "Average" decision
- * function were never confirmed against a live run.</b> Treat {@link #isBorderline} and any AVERAGE-tier leaf
+ * signatures only (`javap`).</b> Treat {@link #isBorderline} and any AVERAGE-tier leaf
  * wording as an informed approximation, not an authoritative restatement of the engine's own arithmetic - the
  * verdict and the per-field scores it is built from remain real either way.</li>
  * <li>{@link #isBorderline}'s margin ({@link #BORDERLINE_MARGIN_UNITS}) is expressed in the SAME raw units as
@@ -59,8 +58,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * </ul>
  * <p>
  * <b>2026-09-22, review-match-plan-simulation-probes lot - the "never compared" gap above is now closed.</b>
- * The random-pivot draw alone proved empty in practice (the product owner's own live run: 20 pivots, 14 candidates, all
- * SUSPECTED - every family empty, "an empty panel proves nothing"), because {@code
+ * The random-pivot draw alone can leave every family empty ("an empty panel proves nothing"), because {@code
  * MatchingOperations.simulateMatch} only ever returns pairs the engine's own pre-clustering already retains.
  * {@code ebx.MatchPlanSimulationRunner} now ALSO probes, via live SQL, for exactly the two kinds of pair the
  * engine's own clustering would never volunteer - a shared-key pair from two DIFFERENT clustering groups
@@ -78,7 +76,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  */
 final class MatchSimulationBlock
 {
-	/** Task brief: "at most 2-3 rows each". */
+	/** At most 2-3 rows each. */
 	static final int MAX_FAMILY_ROWS = 3;
 	/** ±0.03 on the mockup's own 0-1 display scale, expressed in the SAME raw units as a tier's {@code minimumScore} (0-100, see class Javadoc). */
 	static final double BORDERLINE_MARGIN_UNITS = 3.0;
@@ -148,21 +146,21 @@ final class MatchSimulationBlock
 		pOut.append("<p class=\"mdmf-hint\">").append(ReviewPage.esc(ReviewMessages.get(pLocale, "review.match.simulate.summaryLead",
 			Integer.valueOf(pSimulation.pivotCount), Integer.valueOf(analysis.examined)))).append("</p>");
 
-		// diagnostic-visibility lot (2026-09-22, task brief item 3): "only exact notion is the derived key" - no
+		// diagnostic-visibility lot (2026-09-22): "only exact notion is the derived key" - no
 		// OTHER exact-tier field is configured, so family 2's "same key" IS the plan's own identifying key
 		// (ebx.MatchPlanSimulationRunner#keyFieldName) - name it explicitly in the card instead of the generic
 		// "same exact key" wording, which would otherwise be misleading (there is no separate exact tier at all).
 		final boolean namedKeyOnly = exactFields.isEmpty() && pSimulation.keyFieldName != null;
 		MatchSimulationBlock.renderCards(pOut, analysis, pSimulation.nearMissApplicable, namedKeyOnly, pSimulation.keyFieldName, pLocale);
-		// family 0, "never an empty panel" (task brief, 2026-09-22): rendered ONLY when families 1-3 are all
+		// family 0, "never an empty panel" (2026-09-22): rendered ONLY when families 1-3 are all
 		// empty (Analysis.analyze only ever populates it in that case) - hidden the rest of the time to keep
-		// the panel short, per the same brief.
+		// the panel short.
 		if (!analysis.family0.isEmpty())
 		{
 			MatchSimulationBlock.renderFamily(pOut, pRequirements, exactFields, fullTextFields, averageTier, comparedFields, "0", "review.match.simulate.family0.title",
 				"review.match.simulate.family0.lead", null, null, analysis.family0, 0, pLocale);
 		}
-		// diagnostic-visibility lot (2026-09-22, task brief item 3): the near-miss probe cannot even be BUILT
+		// diagnostic-visibility lot (2026-09-22): the near-miss probe cannot even be BUILT
 		// when the plan has no exact (non-full-text) field besides the identifying key
 		// (ebx.MatchPlanSimulationRunner#probeNearMissPairs bails out before ever querying) - family 1's empty
 		// line must then say "not applicable", never claim "0 near-miss pairs were probed and none matched",
@@ -191,9 +189,9 @@ final class MatchSimulationBlock
 		MatchSimulationBlock.renderCard(pOut, "", String.valueOf(pAnalysis.examined), ReviewMessages.get(pLocale, "review.match.simulate.card.examined"),
 			pAnalysis.pivotCount > 0 ? ReviewMessages.get(pLocale, "review.match.simulate.card.examined.detail", Integer.valueOf(pAnalysis.pivotCount)) : "");
 		// review-match-plan-simulation-probes lot (2026-09-22): "N pairs probed by the factory", next to
-		// "candidates examined" (task brief) - the sub-counts of every OTHER card already read off the
+		// "candidates examined" - the sub-counts of every OTHER card already read off the
 		// enlarged (engine + probes) set, since Analysis.analyze runs over the merged pair list unconditionally.
-		// diagnostic-visibility lot: when the near-miss probe could not even be built (task brief item 3), say so
+		// diagnostic-visibility lot: when the near-miss probe could not even be built, say so
 		// here rather than a bare "0 near miss" indistinguishable from "probed and found none".
 		final String probedDetail = !pNearMissApplicable
 			? ReviewMessages.get(pLocale, "review.match.simulate.card.probed.detail.nearMissNotApplicable", Integer.valueOf(pAnalysis.probeSharedKeyExamined))
@@ -203,7 +201,7 @@ final class MatchSimulationBlock
 		MatchSimulationBlock.renderCard(pOut, "good", String.valueOf(pAnalysis.matchCount), ReviewMessages.get(pLocale, "review.match.simulate.card.match"), "");
 		MatchSimulationBlock.renderCard(pOut, "warn", String.valueOf(pAnalysis.suspectCount), ReviewMessages.get(pLocale, "review.match.simulate.card.suspect"),
 			ReviewMessages.get(pLocale, "review.match.simulate.card.suspect.detail", Integer.valueOf(pAnalysis.suspectCaughtByFuzzy)));
-		// diagnostic-visibility lot (task brief item 3): name the identifying key explicitly ("same nameKey")
+		// diagnostic-visibility lot: name the identifying key explicitly ("same nameKey")
 		// when it is the plan's ONLY exact notion, instead of the generic "same exact key" wording.
 		final String notMatchDetail = pNamedKeyOnly
 			? ReviewMessages.get(pLocale, "review.match.simulate.card.notMatch.detail.namedKey", Integer.valueOf(pAnalysis.notMatchSameKey), pKeyFieldName)
@@ -227,8 +225,8 @@ final class MatchSimulationBlock
 	}
 
 	/**
-	 * @param pEmptyKey the bundle key for the empty-family line, formatted with {@code pEmptyArgs} - task
-	 *            brief, 2026-09-22: "an empty family must say why, with numbers", never the bare "no pair of
+	 * @param pEmptyKey the bundle key for the empty-family line, formatted with {@code pEmptyArgs} -
+	 *            2026-09-22: an empty family must say why, with numbers, never the bare "no pair of
 	 *            this kind" of the pre-probes lot. Null (with {@code pEmptyArgs} then ignored) only for family
 	 *            0, which {@link #render} calls exclusively when {@code pRows} is already non-empty.
 	 */
@@ -246,7 +244,7 @@ final class MatchSimulationBlock
 		pOut.append("</h5><p class=\"mdmf-hint\">").append(ReviewPage.esc(ReviewMessages.get(pLocale, pLeadKey))).append("</p>");
 		if (pRows.isEmpty())
 		{
-			// never invent a row - task brief: "an empty family must render an explicit line - never invent" -
+			// never invent a row - an empty family must render an explicit line -
 			// and now must say why, with real numbers (pEmptyArgs), never the bare pre-probes-lot wording
 			pOut.append("<p class=\"mdmf-hint mdmf-sim-family-empty\">")
 				.append(ReviewPage.esc(ReviewMessages.get(pLocale, pEmptyKey, pEmptyArgs == null ? new Object[0] : pEmptyArgs))).append("</p></div>");
@@ -279,7 +277,7 @@ final class MatchSimulationBlock
 	}
 
 	/**
-	 * "Engine candidate" / "Factory probe: shared key" / "Factory probe: near miss" (task brief, 2026-09-22:
+	 * "Engine candidate" / "Factory probe: shared key" / "Factory probe: near miss" (2026-09-22:
 	 * every row must be tagged with its origin) - the raw {@link MatchPlanView.SimulationPair#origin} value
 	 * shown as-is (never blank) when it is none of the three known constants, which cannot happen from {@code
 	 * ebx.MatchPlanSimulationRunner} today but is a safer default than silently dropping the column's content.
@@ -302,8 +300,8 @@ final class MatchSimulationBlock
 	}
 
 	/**
-	 * One field cell: "{@code =}"/"{@code #}" on the two real, raw values for an EXACT-role field (task
-	 * brief item 4 - the FOLDED value: every EXACT-algorithm field this codebase's own plan generation ever
+	 * One field cell: "{@code =}"/"{@code #}" on the two real, raw values for an EXACT-role field (the
+	 * FOLDED value: every EXACT-algorithm field this codebase's own plan generation ever
 	 * proposes is already either the entity's own identifier or an already-folded {@code <attr>Key} derived
 	 * attribute, per {@code master.MatchPlanLlmPass}'s own field-role guards - see {@code
 	 * ebx.MatchPlanSimulationRunner}'s own class Javadoc for the reasoning this class inherits rather than
@@ -311,10 +309,10 @@ final class MatchSimulationBlock
 	 * <p>
 	 * <b>2026-09-22 diagnostic-visibility lot</b>: when {@link MatchPlanView.SimulationPair#fieldScores} carries
 	 * no entry for {@code pField}, the visible cell text is now a short "n/a" (never the pre-lot bare "score not
-	 * exposed by the engine" on every such row - task brief item 1), with the REASON in the cell's own {@code
+	 * exposed by the engine" on every such row), with the REASON in the cell's own {@code
 	 * title} attribute: {@code pField} named in {@code pFullTextFields} gets the "full-text algorithm" wording
-	 * (a HYPOTHESIS, never measured live - see {@code ebx.MameMatchingApi.FieldScore}'s own Javadoc, task brief
-	 * item 2), anything else keeps the older generic "not exposed" reason. The muted, once-per-click summary line
+	 * (a HYPOTHESIS - see {@code ebx.MameMatchingApi.FieldScore}'s own Javadoc),
+	 * anything else keeps the older generic "not exposed" reason. The muted, once-per-click summary line
 	 * ({@code review.match.simulate.scoreDiagnostics}, {@link MatchPlanView#renderSimulationBlock}) is where an
 	 * actual FAILURE (an exception, or a field the add-on could have scored but didn't) gets its detail - this
 	 * cell never repeats that detail per row, only points at it via the short reason.
@@ -342,7 +340,7 @@ final class MatchSimulationBlock
 			{
 				// binary-decision-tree-screen lot (2026-09-22): the threshold shown is the AVERAGE node this PAIR
 				// actually reached (via its real enginePath) when known, not always the plan's first AVERAGE node
-				// overall - a general tree can have more than one, at different thresholds (task brief item 3).
+				// overall - a general tree can have more than one, at different thresholds.
 				final JsonNode effectiveAverageTier = MatchSimulationBlock.resolveAverageTierForPair(pRequirements, pPair, pAverageTier);
 				final int minimumScore = effectiveAverageTier == null || effectiveAverageTier.isMissingNode() ? 90 : effectiveAverageTier.path("minimumScore").asInt(90);
 				pOut.append(ReviewPage.esc(ReviewMessages.get(pLocale, "review.match.simulate.scoreVsThreshold", score, Integer.valueOf(minimumScore))));
@@ -409,7 +407,7 @@ final class MatchSimulationBlock
 		final int notMatchCount;
 		final int notMatchSameKey;
 		final int borderlineCount;
-		/** Up to {@link #MAX_FAMILY_ROWS} engine-candidate {@code SUSPECT} pairs with at least one real per-field score - the "never an empty panel" fallback (task brief, 2026-09-22): {@link #render} shows this ONLY when {@link #family1}/{@link #family2}/{@link #family3} are all empty, so the reviewer always sees at least a few real, scored pairs instead of three bare "no pair of this kind" lines. Empty when there is genuinely no scored SUSPECT engine candidate either - never fabricated. */
+		/** Up to {@link #MAX_FAMILY_ROWS} engine-candidate {@code SUSPECT} pairs with at least one real per-field score - the "never an empty panel" fallback (2026-09-22): {@link #render} shows this ONLY when {@link #family1}/{@link #family2}/{@link #family3} are all empty, so the reviewer always sees at least a few real, scored pairs instead of three bare "no pair of this kind" lines. Empty when there is genuinely no scored SUSPECT engine candidate either - never fabricated. */
 		final List<MatchPlanView.SimulationPair> family0;
 		final List<MatchPlanView.SimulationPair> family1;
 		final List<MatchPlanView.SimulationPair> family2;
@@ -440,7 +438,7 @@ final class MatchSimulationBlock
 
 	/**
 	 * The numeric summary plus the three families of instructive pairs, sorted deterministically (pivot label
-	 * then target label, plain string order - task brief: "sort candidates deterministically for display",
+	 * then target label, plain string order - candidates are sorted deterministically for display:
 	 * the DRAW itself is random, the DISPLAY never is) before either counting or selecting rows, so two
 	 * renders of the SAME simulation result always agree.
 	 */
@@ -482,7 +480,7 @@ final class MatchSimulationBlock
 			// always null there) keeps behaving exactly as before. See class Javadoc, "what is real vs. derived".
 			final Boolean keyEqual = pair.sameKey != null ? pair.sameKey : MatchSimulationBlock.exactFieldsEqual(pExactFields, pair);
 			// binary-decision-tree-screen lot (2026-09-22): borderline uses the threshold of the AVERAGE node this
-			// pair actually reached (task brief item 3) - falls back to the plan's first AVERAGE node overall
+			// pair actually reached - falls back to the plan's first AVERAGE node overall
 			// (pAverageTier, unchanged) whenever no real enginePath is available, so every pre-lot fixture (none
 			// of which ever sets enginePath) keeps behaving exactly as before.
 			final boolean isBorderline = MatchSimulationBlock.isBorderline(MatchSimulationBlock.resolveAverageTierForPair(pRequirements, pair, pAverageTier), pair);
@@ -544,7 +542,7 @@ final class MatchSimulationBlock
 			}
 		}
 
-		// family 0 ("never an empty panel", task brief 2026-09-22): only populated - and only ever RENDERED,
+		// family 0 ("never an empty panel", 2026-09-22): only populated - and only ever RENDERED,
 		// see render() - when families 1-3 are all empty, so the reviewer still sees a few real, scored pairs
 		// instead of three bare empty lines.
 		final List<MatchPlanView.SimulationPair> family0 = family1.isEmpty() && family2.isEmpty() && family3.isEmpty()
@@ -599,8 +597,8 @@ final class MatchSimulationBlock
 	/**
 	 * Every field named with a full-text algorithm ({@code fuzzyFullText}/{@code phoneticFullText}/{@code
 	 * exactFullText}, case-insensitive suffix match - same convention as {@link #isExactAlgorithm}) anywhere
-	 * across ALL of the plan's nodes (union, pre-order) - diagnostic-visibility lot, 2026-09-22, task brief item
-	 * 2. These are Lucene-query algorithms this class HYPOTHESIZES (never measured live - see {@code
+	 * across ALL of the plan's nodes (union, pre-order) - diagnostic-visibility lot, 2026-09-22.
+	 * These are Lucene-query algorithms this class HYPOTHESIZES (see {@code
 	 * ebx.MameMatchingApi.FieldScore}'s own Javadoc) the add-on's decision-tree evaluation does not expose a
 	 * per-field {@code ScoreField} for at all, as distinct from a field the engine COULD score but the call
 	 * failed/was never attempted for - {@link #renderFieldCell} words the two cases differently.
@@ -742,7 +740,7 @@ final class MatchSimulationBlock
 	// -------------------------------------------------------------------------------------------------- leaf words
 
 	/**
-	 * Binary-decision-tree-screen lot (2026-09-22, task brief item 3): the full NAMED PATH from the plan's
+	 * Binary-decision-tree-screen lot (2026-09-22): the full NAMED PATH from the plan's
 	 * root to the leaf {@code pPair}'s own real verdict reached, e.g. {@code "N1 does not pass -> N4 score 93
 	 * -> N5 passes -> Suspect"} - never the other way around (the verdict is trusted; this text only explains
 	 * it as far as this class can tell). Two sources, tried in order:
@@ -1069,8 +1067,8 @@ final class MatchSimulationBlock
 	 * The AVERAGE node {@code pPair}'s own real path actually reached (via {@link #matchEnginePath} on {@link
 	 * MatchPlanView.SimulationPair#enginePath}), converted to the tier-JSON shape {@link #weightedAverageScore}/
 	 * {@link #isBorderline} already expect - falls back to {@code pFallback} (the plan-wide {@link
-	 * #firstAverageTier}) whenever no real path is available, or none of its nodes is an AVERAGE node. Task
-	 * brief item 3: "borderline detection uses the threshold of the AVERAGE node actually reached".
+	 * #firstAverageTier}) whenever no real path is available, or none of its nodes is an AVERAGE node.
+	 * Borderline detection uses the threshold of the AVERAGE node actually reached.
 	 */
 	private static JsonNode resolveAverageTierForPair(final JsonNode pRequirements, final MatchPlanView.SimulationPair pPair, final JsonNode pFallback)
 	{

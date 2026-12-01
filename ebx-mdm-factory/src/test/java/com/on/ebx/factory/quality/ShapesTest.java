@@ -7,7 +7,7 @@ public final class ShapesTest
 	{
 		ShapesTest.nullIsNull();
 		ShapesTest.lettersWithoutCaseAreMasked();
-		ShapesTest.theExactIbanExampleFromTheCoordinatorReview();
+		ShapesTest.theExactIbanExampleFromTheReview();
 		ShapesTest.aRunOfFourOrFewerIsNeverCollapsed();
 		ShapesTest.aRunOfMoreThanFourCollapsesWithItsCount();
 		ShapesTest.punctuationAndSpacesAreAlwaysKeptVerbatim();
@@ -25,8 +25,8 @@ public final class ShapesTest
 		ShapesTest.check("null in, null out", Shapes.of(null) == null);
 	}
 
-	/** The exact example the coordinator review gave: an IBAN grouped in 4s never collapses, since no run exceeds the threshold. */
-	private static void theExactIbanExampleFromTheCoordinatorReview()
+	/** The exact review example: an IBAN grouped in 4s never collapses, since no run exceeds the threshold. */
+	private static void theExactIbanExampleFromTheReview()
 	{
 		final String shaped = Shapes.of("FR76 3000 6000 0112 3456 7890 189");
 		ShapesTest.check("FR76 3000 6000 0112 3456 7890 189 -> AA99 9999 9999 9999 9999 9999 999: got " + shaped,
@@ -68,7 +68,7 @@ public final class ShapesTest
 
 	// --------------------------------------------------------------------------------------------- safety invariant
 	//
-	// The property the coordinator review asked to be tested directly (task instruction 3): for a realistic
+	// The property tested directly here: for a realistic
 	// personal value (an e-mail, a phone number, an IBAN, a person-like name), the shaped text must contain no
 	// letter or digit of the ORIGINAL value except the shape markers themselves (A/a/9) or the digits of a
 	// collapse count's own "(<n>)" annotation - which are never derived from, or a substring of, the original.

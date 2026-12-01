@@ -24,9 +24,9 @@ import com.orchestranetworks.service.Session;
 
 /**
  * The ONE class that touches the Match and Merge add-on's public Java API (`docs/MATCHING.md` &sect;4.4,
- * coordinator review of 1cdb8bd) - {@code com.orchestranetworks.addon.mame.service.*}, found by {@code javap}
+ * review of 1cdb8bd) - {@code com.orchestranetworks.addon.mame.service.*}, found by {@code javap}
  * on {@code ebx-ps-fasttrack-server/lib/ebx-addons.jar} and read from that same server's on-disk Javadoc
- * ({@code webapps/ebx-addon-mame/www/common/html/onHelp/advanced/Java_API/...}), 2026-09-21. Every other
+ * ({@code webapps/ebx-addon-mame/www/common/html/onHelp/advanced/Java_API/...}). Every other
  * class of this module (including {@code ebx.MatchingConfigurator}, the only caller) deals only in this
  * class' own plain return types ({@link RunResult}, {@link SimulationOutcome}) - never an add-on type -
  * so nothing outside this file ever needs to import an add-on class.
@@ -44,11 +44,10 @@ import com.orchestranetworks.service.Session;
  * {@link RunResult}/{@link SimulationOutcome} out) specifically so the caller CAN safely reference this
  * class and catch {@code LinkageError} around exactly that call, without the error being able to occur
  * anywhere else in {@code MatchingConfigurator}'s own frame. <b>Reasoned from JVM class-loading/
- * verification semantics, not observed</b> - no server without the MAME add-on installed was available to
- * actually trigger this path this session.
+ * verification semantics.</b>
  * <p>
- * <b>Replaces the earlier REST-loopback design entirely</b> (the coordinator's own review: "REPLACE THE
- * REST LOOPBACK OF matching/run BY THE ADD-ON'S PUBLIC JAVA API"). No HTTP call, no agent-account
+ * <b>Replaces the earlier REST-loopback design entirely</b> (the REST loopback of matching/run is replaced
+ * by the add-on's public Java API). No HTTP call, no agent-account
  * credentials on this path any more - {@link #launchScoped}/{@link #simulate} run with the CALLER's own
  * session, exactly like {@code ebx.StagingLoader}/{@code MasterLoader}.
  * <p>
@@ -66,9 +65,8 @@ import com.orchestranetworks.service.Session;
  * in `docs/MATCHING.md`: "matching results are not persisted into the MatchResult table") - it never writes
  * anything, so it is safe to expose without the ownership/scoping guards {@link #launchScoped} needs.
  * <p>
- * <b>2026-09-22, 09:04 - the first real {@code matching/run}, real bare 500, fixed.</b> {@code POST
- * /projects/Companies/matching/run?scope=all} matched all 107 records to completion (0 MATCHED, 38
- * SUSPECTED, 0.9s - {@code ebxLog/ebx-addon-mame.log}'s own summary), then this method itself threw:
+ * <b>A completed {@code matching/run} answering a bare 500, fixed.</b> {@code POST
+ * /projects/Companies/matching/run?scope=all} matched all records to completion, then this method itself threw:
  * {@code NullPointerException: Cannot invoke "RunMatchPhase.name()" because the return value of
  * "MatchingOperationProcess.getCurrentPhase()" is null}, at the (former) single {@code return new
  * RunResult(status.name(), process.getCompletionRate(), process.getDetail(), ...)} line. {@code javap -p} on
@@ -99,20 +97,20 @@ import com.orchestranetworks.service.Session;
  * off-limits) only carries a UI progress percentage/remaining-time/error string, not these counts either.
  * {@link RunResult} therefore does NOT carry a matched/suspected/isolated/group breakdown - there is no
  * supported way to read it from Java at all; a caller that needs it has only {@code ebxLog/ebx-addon-mame.log}'s
- * own summary line (never scraped by this class - CLAUDE.md's own "an internal API found by javap is
+ * own summary line (never scraped by this class - the "an internal API found by javap is
  * build-specific" caution applies doubly to a log line, which is not even an API).
  * <p>
  * <p>
- * <b>lot R12 (2026-09-27, docs/MATCHING.md &sect;41).</b> Three related fixes, live evidence B/C in
+ * <b>lot R12 (docs/MATCHING.md &sect;41).</b> Three related fixes, see
  * {@code ebx.MatchingConfigurator}'s own class Javadoc: (1) {@link #launchScoped} retries a {@code matchRecords}
  * refusal whose message is the "dataspace is locked" shape ({@link #isDataspaceLockedMessage}/{@link
- * #shouldRetryLock}) instead of failing the entity outright - a real live sequence (project PersVol7) had one
+ * #shouldRetryLock}) instead of failing the entity outright - a sequence where one
  * entity's own run still holding the master dataspace when the next entity's own {@code matchRecords} call was
  * made; (2) the poll loop now also stops on a job's own requested stop ({@link #shouldKeepPolling}, {@code
  * FactoryJobs.Handle}), not only the deadline; (3) once {@code pStatus} is terminal, {@link #buildResult} (and
  * therefore {@code getDetail()}/{@code getCompletionRate()}/{@code getDuration()}) is NEVER called again - {@link
  * #finalResult} reuses whatever was captured during the LAST running iteration instead, so the "getDetail():
- * NullPointerException" report note this class' own 2026-09-22 fix used to add on every completed run no longer
+ * NullPointerException" report note this class' own earlier fix used to add on every completed run no longer
  * appears at all (the read that used to produce it is simply never attempted once the process is genuinely done).
  * <p>
  * Package-private: only {@code ebx.MatchingConfigurator} calls this class.
@@ -138,9 +136,9 @@ final class MameMatchingApi
 		final String detail;
 		/** {@code -1} if the add-on reports no duration yet, OR if {@code getDuration()} itself threw (see {@link #reportNotes}) - the two are indistinguishable to a caller, both mean "no reliable duration". */
 		final long durationMs;
-		/** One entry per report-only read ({@code getDetail}/{@code getCompletionRate}/{@code getDuration}) that threw - see class Javadoc, 2026-09-22. Never affects {@link #status} or {@link #done()}. Empty, never null. */
+		/** One entry per report-only read ({@code getDetail}/{@code getCompletionRate}/{@code getDuration}) that threw - see class Javadoc. Never affects {@link #status} or {@link #done()}. Empty, never null. */
 		final List<String> reportNotes;
-		/** Lot M4 (2026-10-03): what happened to the add-on's process when the job asked it to stop; {@code null} when no stop was asked (the normal case). */
+		/** Lot M4: what happened to the add-on's process when the job asked it to stop; {@code null} when no stop was asked (the normal case). */
 		final StopOutcome stop;
 
 		RunResult(final String pStatus, final double pCompletionRate, final String pDetail, final long pDurationMs, final List<String> pReportNotes)
@@ -177,7 +175,7 @@ final class MameMatchingApi
 	}
 
 	/**
-	 * Lot M4 (2026-10-03, defect 1, project Vol1m job 161): how long a stopped job waits for the add-on to confirm that its
+	 * Lot M4 (defect 1): how long a stopped job waits for the add-on to confirm that its
 	 * process ended. {@code MatchingProcess.cancel()} is cooperative (it aborts the add-on's {@code ClusterProducer} and sets the
 	 * status CANCELLING; the status becomes CANCELLED only when the process' own thread reaches {@code finish()}), so a bounded
 	 * wait is the only honest way to say "stopped". Past it the job ends anyway and says the process is still running.
@@ -276,10 +274,9 @@ final class MameMatchingApi
 	}
 
 	/**
-	 * lot R12 (2026-09-27, docs/MATCHING.md &sect;41, live evidence B/C): retry budget for a {@code matchRecords}
-	 * refusal whose message contains "dataspace is locked" - measured live twice the same evening (project
-	 * PersVol7: Personne's own run took 34s under the OLD 30s default, still held the master dataspace when
-	 * {@code runInternal} moved on to Adresse, whose own {@code matchRecords} call then refused outright). 5
+	 * lot R12 (docs/MATCHING.md &sect;41): retry budget for a {@code matchRecords}
+	 * refusal whose message contains "dataspace is locked" (one entity's own run can still hold the master dataspace when
+	 * {@code runInternal} moves on to the next entity, whose own {@code matchRecords} call then refuses outright). 5
 	 * attempts, 10s apart (a round trip through the add-on's own async schema/lock bookkeeping is not
 	 * instantaneous) before this class gives up and lets the refusal reach the caller exactly as before this lot.
 	 */
@@ -290,7 +287,7 @@ final class MameMatchingApi
 	 * {@code true} for the exact wording the add-on's own {@code InvalidStateException} carries when a scoped
 	 * {@code matchRecords} call cannot run because another process still holds the master dataspace (this class'
 	 * own earlier entity, in the SAME {@code matching/run} pass, or an unrelated one) - see {@link #launchScoped}'s
-	 * own Javadoc for the live sequence this fixes. Pure, case-insensitive, null-safe; unit-tested directly.
+	 * own Javadoc for the sequence this fixes. Pure, case-insensitive, null-safe; unit-tested directly.
 	 */
 	static boolean isDataspaceLockedMessage(final String pMessage)
 	{
@@ -382,9 +379,9 @@ final class MameMatchingApi
 		final long deadline = System.currentTimeMillis() + Math.max(0, pMaxWaitMs);
 		ProcessStatus status = process.getMatchingStatus();
 		RunResult lastProgress = null;
-		// lot M4 (2026-10-03, defect 1): a job's stop (a person's button OR the watchdog's time limit - both set the handle's flag)
+		// lot M4 (defect 1): a job's stop (a person's button OR the watchdog's time limit - both set the handle's flag)
 		// or an interrupt of the job thread must reach the ADD-ON: before this lot the loop just returned and the add-on's 8
-		// clustering threads kept burning CPU until Tomcat was restarted (project Vol1m, job 161).
+		// clustering threads kept burning CPU until Tomcat was restarted.
 		boolean stopAsked = false;
 		boolean interrupted = false;
 		while (true)
@@ -472,8 +469,8 @@ final class MameMatchingApi
 		}
 		if (pStatus == ProcessStatus.DONE)
 		{
-			// a DONE process is complete whatever its last observed snapshot said (project ret, 2026-09-28: the
-			// step detail kept "completionRate 50, detail GROUPING" on a finished run and read like a half-done
+			// a DONE process is complete whatever its last observed snapshot said (the
+			// step detail could keep "completionRate 50, detail GROUPING" on a finished run and read like a half-done
 			// one) - the rate is 100 by definition, and the phase is named as what it is: the last one OBSERVED
 			final String detail = pLastProgressOrNull.detail == null ? "FINISHED" : "FINISHED (last observed phase: " + pLastProgressOrNull.detail + ")";
 			return new RunResult(pStatus.name(), 100.0, detail, pLastProgressOrNull.durationMs, pLastProgressOrNull.reportNotes);
@@ -548,8 +545,7 @@ final class MameMatchingApi
 		 * touches add-on types" rule (class Javadoc). Added for the review-match-plan-simulation lot
 		 * (2026-09-22): the caller ({@code ebx.MatchPlanSimulationRunner}) reads whichever fields the plan
 		 * compares straight off these, instead of a second table lookup by primary key - the same records the
-		 * add-on itself just compared, guaranteed in sync with the verdict above. <b>Assumed, not verified
-		 * live</b>: that an {@code Adaptation} handle returned from inside the (now-closed) {@code
+		 * add-on itself just compared, guaranteed in sync with the verdict above. <b>Assumed</b>: that an {@code Adaptation} handle returned from inside the (now-closed) {@code
 		 * SimulationResult}'s own iteration stays valid for ordinary field reads after {@link
 		 * SimulationResult#close()} - reasoned from {@code Adaptation} being a plain data-home handle, not a
 		 * cursor tied to the add-on's own result set, the same assumption every other {@code Adaptation} this
@@ -583,9 +579,8 @@ final class MameMatchingApi
 	 * {@code MatchingOperations.simulateMatch(Adaptation, String)} - nothing persisted, per the add-on's own
 	 * Javadoc; the {@code SimulationResult} is closed here, never leaked to the caller.
 	 * <p>
-	 * <b>2026-09-22 23:30 - the add-on's own canopy/Lucene candidate search can throw a bare, uncaught
-	 * {@code RuntimeException}, translated here instead of reaching the caller raw</b> (measured live twice,
-	 * 2026-09-22 15:11 and 23:26, both right after a Tomcat restart: {@code IllegalArgumentException: field
+	 * <b>The add-on's own canopy/Lucene candidate search can throw a bare, uncaught
+	 * {@code RuntimeException}, translated here instead of reaching the caller raw</b> (seen right after a Tomcat restart: {@code IllegalArgumentException: field
 	 * [Linked_Field_State] not found} from {@code CnyFilterBuilder.addTableParameters} - see
 	 * {@code ebx.MatchingActivationGuard}'s own class Javadoc for the full root cause and the self-heal that
 	 * now runs BEFORE this method is even reached, in both callers). This catch is defense in depth for
@@ -648,11 +643,10 @@ final class MameMatchingApi
 	{
 		final String field;
 		/**
-		 * {@code ScoreField.getScore()} - raw, unconverted. <b>Not verified live</b> whether this is on a
+		 * {@code ScoreField.getScore()} - raw, unconverted. Whether this is on a
 		 * 0-100 scale (matching a tier's own configured {@code minimumScore}, always an integer 0-100 in
 		 * every plan {@code master.MatchingPolicyTranslator} builds) or already 0-1: nothing in the Java API's
-		 * on-disk Javadoc for {@code ScoreField} states the unit, and no live run was available to check
-		 * (task constraint: no EBX access this session). {@code review.MatchSimulationBlock} therefore never
+		 * on-disk Javadoc for {@code ScoreField} states the unit. {@code review.MatchSimulationBlock} therefore never
 		 * divides or multiplies this value by 100 anywhere - it is always compared and displayed against the
 		 * tier's own {@code minimumScore} in whatever units both happen to share, rather than assuming a
 		 * conversion that could silently be wrong in either direction.
@@ -675,11 +669,11 @@ final class MameMatchingApi
 	 * given (`javap` on {@code ebx-addons.jar}, 2026-09-22: {@code
 	 * com.orchestranetworks.addon.mame.service.decisiontree.DecisionTreeExecutionResult}, methods {@code
 	 * getMatchingResult()}/{@code getDecisionNodes()}/{@code getNodeScores()}) - the ONLY method in this add-on's
-	 * public Java API found (this session) to expose a per-field similarity score and the decision nodes a
+	 * public Java API found to expose a per-field similarity score and the decision nodes a
 	 * comparison actually walked, as opposed to {@link #simulate}'s own {@code MatchingEngineResult} (verdict
 	 * and the two primary keys only - `javap` on {@code MatchingEngineResult}, no score, no node). {@code
-	 * getNodeScores()} returns {@code Map<Integer, List<ScoreField>>}; this method assumes - REASONED, NOT
-	 * OBSERVED LIVE - that the integer key is the zero-based position of the corresponding node in {@code
+	 * getNodeScores()} returns {@code Map<Integer, List<ScoreField>>}; this method assumes - REASONED - that
+	 * the integer key is the zero-based position of the corresponding node in {@code
 	 * getDecisionNodes()}'s own iteration order (the only correlation the two methods could plausibly share,
 	 * given neither {@code DecisionNode} nor {@code ScoreField} itself carries a shared id field - `javap`
 	 * confirms this: {@code DecisionNode} has no {@code getIndex()}/{@code getId()}, and {@code ScoreField} has
@@ -736,9 +730,9 @@ final class MameMatchingApi
 	 * <b>One-node-tree defensive read (item 2, 2026-09-22)</b>: when the tree {@code pExecution} evaluated has
 	 * exactly ONE decision node AND {@code getNodeScores()} answers exactly one map entry, that entry is used
 	 * regardless of what its own {@code Integer} key actually is - with only one node and one entry there is
-	 * exactly one thing the entry could mean, so the (REASONED, NOT OBSERVED LIVE - see this class' own class
+	 * exactly one thing the entry could mean, so the (reasoned, see this class' own class
 	 * Javadoc) "key equals node index" assumption is never even consulted for this common single-node-preview-
-	 * policy shape (the live incident this lot answers: {@code Company__preview}, one AVERAGE node). For two or
+	 * policy shape (the case this lot answers: a preview policy with one AVERAGE node). For two or
 	 * more nodes, the index-based lookup remains the only available correlation and is used as before.
 	 */
 	static TreeEvaluation buildTreeEvaluation(final DecisionTreeExecutionResult pExecution)

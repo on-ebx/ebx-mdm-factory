@@ -65,7 +65,7 @@ public final class CrossSystemFieldGuardTest
 	}
 
 	/**
-	 * Plan A, as it stood after the reload the coordinator observed live: CRM's own {@code legalForm} became
+	 * Plan A, as it stood after the reload observed live: CRM's own {@code legalForm} became
 	 * entirely null (0 of 52 filled) while ERP's stayed fully filled - refused, naming the empty system, with
 	 * the measured fill counts, in one or two sentences telling a small model what to do next.
 	 */
@@ -82,7 +82,7 @@ public final class CrossSystemFieldGuardTest
 			|| check.refusalDetail.toLowerCase().contains("choose a field"));
 		CrossSystemFieldGuardTest.check("never a refusal because of the empty-for-a-system message alone leaks a real field VALUE (only counts/names)",
 			!check.refusalDetail.matches(".*\\b(SA|AG|PLC|Customer|Prospect|Partner)\\b.*"));
-		// coordinator review, item 4: sharedCount is ALSO 0 here (entirely consistent - an empty system can never
+		// review, item 4: sharedCount is ALSO 0 here (entirely consistent - an empty system can never
 		// share a value) - the MORE ACTIONABLE "entirely empty for source system" wording must win over the
 		// generic "no value is shared" one when both conditions hold at once
 		CrossSystemFieldGuardTest.check("the more actionable 'entirely empty' wording is chosen, not the generic 'no value is shared' one",
@@ -105,8 +105,8 @@ public final class CrossSystemFieldGuardTest
 	}
 
 	/**
-	 * {@code city}, the brief's own example: 3 values shared across systems out of 47 distinct - passes
-	 * (never a threshold-based refusal here), and its evidence (coordinator review, item 5: "a measurement
+	 * {@code city}: 3 values shared across systems out of 47 distinct - passes
+	 * (never a threshold-based refusal here), and its evidence (review, item 5: "a measurement
 	 * made for the guard must reach the plan's rationale when accepted") carries BOTH the shared/distinct
 	 * counts AND the per-system fill breakdown, plus a "low share" emphasis since 3/47 is well under the
 	 * {@link CrossSystemFieldGuard#LOW_SHARE_RATIO_FOR_NOTE} threshold.
@@ -147,7 +147,7 @@ public final class CrossSystemFieldGuardTest
 		CrossSystemFieldGuardTest.check("no evidence at all", check.evidence == null);
 	}
 
-	/** Neither live measurement succeeded: never refused, "not verified" named. */
+	/** Neither lookup succeeded: never refused, "not verified" named. */
 	private static void bothMeasurementsMissing_notVerifiedNeverRefused()
 	{
 		final CrossSystemFieldGuard.Check check = CrossSystemFieldGuard.evaluate("vatNo", null, null, Integer.valueOf(46));
@@ -262,7 +262,7 @@ public final class CrossSystemFieldGuardTest
 	/**
 	 * On a single-source-system table, {@link CrossSystemFieldGuard#evaluate(String, Integer, Map, Integer,
 	 * String, Integer)}'s new {@code pWithinSystemDuplicateCount} parameter turns the old bare "does not apply"
-	 * sentence into an actual finding - single-source matching is not a lesser case (CLAUDE.md &sect;8), so its
+	 * sentence into an actual finding - single-source matching is not a lesser case, so its
 	 * own evidence should show what WAS measured.
 	 */
 	private static void singleSourceSystem_withinSystemDuplicateCountGiven_evidenceShowsTheRealFinding()
@@ -295,12 +295,12 @@ public final class CrossSystemFieldGuardTest
 	}
 
 	/**
-	 * The exact demo fixture the task brief names: the real master zone's {@code Contact} table, 89 rows, single
+	 * The exact demo fixture: the real master zone's {@code Contact} table, 89 rows, single
 	 * source system CRM - {@code email} has 89 distinct values among 89 filled (0 repeated within this system,
 	 * i.e. no duplicate at all), while a name field has 3 repeated pairs among its distinct values (real
-	 * homonyms - Emma Garnier/Jan Huber/Lucas Brown, each pair with different emails and different companies,
-	 * per the task brief - exactly the ambiguous case a human steward must decide, never silently excluded).
-	 * Never run live (no EBX access this session) - a hand-built fixture over the pure guard logic, the same
+	 * homonyms - Emma Garnier/Jan Huber/Lucas Brown, each pair with different emails and different companies
+	 * - exactly the ambiguous case a human steward must decide, never silently excluded).
+	 * A hand-built fixture over the pure guard logic, the same
 	 * discipline {@code MatchPlanProfileReaderTest}/{@code MatchPlanLlmPassTest} already use for their own
 	 * MCP-response fixtures.
 	 */

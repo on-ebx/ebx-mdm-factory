@@ -81,7 +81,7 @@ public final class WizardRules
 
 	public static final String CENTRALISATION = "CENTRALISATION";
 
-	/** Source-system code pattern, {@code ProjectSource.sourceSystem} in MdmFactory.xsd. Public: sources-landing lot SOURCES (2026-09-24) also validates/de-duplicates a code against this same pattern/length from {@code ebx.SourcesRun} (a different package) and, per the task brief, will from the Review screen's own code editor - one pattern, never re-declared. */
+	/** Source-system code pattern, {@code ProjectSource.sourceSystem} in MdmFactory.xsd. Public: sources-landing lot SOURCES (2026-09-24) also validates/de-duplicates a code against this same pattern/length from {@code ebx.SourcesRun} (a different package) and will from the Review screen's own code editor - one pattern, never re-declared. */
 	public static final String CODE_PATTERN = "[A-Za-z][A-Za-z0-9_]*";
 	public static final int CODE_MAX = 40;
 	private static final int LABEL_MAX = 120;
@@ -100,8 +100,8 @@ public final class WizardRules
 		public final String blockedKey;
 		/**
 		 * Whether the step's own work is done, judged on the snapshot alone - never on where the user currently
-		 * stands in the wizard (completed-rail lot, 2026-09-23: the product owner, on a fully configured project reopened
-		 * on step 1, "on devrait voir que toutes les etapes de la configuration ont ete completees"; the rail
+		 * stands in the wizard (completed-rail lot, 2026-09-23: on a fully configured project reopened
+		 * on step 1, every configuration step should read as completed; the rail
 		 * used to tick only the steps BEFORE the current one, so a resumed wizard showed a finished project as
 		 * untouched). The same evidence the summary step's zone table reads, so the two never disagree.
 		 */
@@ -127,8 +127,8 @@ public final class WizardRules
 	}
 
 	/**
-	 * Step-gating lot (2026-09-24, product owner: "the buttons to go to the next steps must not be shown as
-	 * long as what is needed has not been done"): the ONE pure rule of what unlocks each step, used by the
+	 * Step-gating lot (2026-09-24: the buttons to go to the next steps must not be shown as
+	 * long as what is needed has not been done): the ONE pure rule of what unlocks each step, used by the
 	 * rail ({@link #stepStates} itself), the bottom "Next" button and every end-of-step call-to-action
 	 * ({@code WizardPage}) - the three used to each judge reachability on their own, weaker, condition
 	 * (Sources' own review-ticked table count for Landing, "any table loaded" for Staging, the mere
@@ -142,8 +142,7 @@ public final class WizardRules
 	 * <li>Staging: EVERY ticked table, across every application, is {@code LOADED} ({@link
 	 * #allTickedTablesLoaded}) - not merely "any" table loaded, the previous, looser rule.</li>
 	 * <li>Transfers (the master build step): the staging is loaded - {@code STAGING_LOAD} {@link
-	 * #isProjectStepDone done}, the same signal {@link ActionGates#generateMaster} already trusts (measured
-	 * reliable: {@code StagingLoadRun} writes it only once the load genuinely finished) - not merely "a
+	 * #isProjectStepDone done}, the same signal {@link ActionGates#generateMaster} already trusts ({@code StagingLoadRun} writes it only once the load genuinely finished) - not merely "a
 	 * staging entity was proposed".</li>
 	 * <li>Matching: the master is loaded - {@code MASTER_LOAD} {@link #isProjectStepDone done}, same idea.</li>
 	 * <li>Summary: always reachable (a readiness view, never gated - PLAN.md: "a step never says nothing").</li>
@@ -205,7 +204,7 @@ public final class WizardRules
 		out[WizardRules.STEP_DISTRIBUTION] =
 			masterLoaded ? StepState.reachable(pSnapshot.distributionActive) : StepState.blocked("wizard.blocked.needMasterLoad");
 		// the summary always opens: an honest "what's missing" list is the point of it (PLAN.md: "a step never says
-		// nothing" / the task's "the wizard can be closed and resumed at any time"); it is a view, not work, so it
+		// nothing" / the wizard can be closed and resumed at any time); it is a view, not work, so it
 		// is never "completed" itself
 		out[WizardRules.STEP_SUMMARY] = StepState.reachable(false);
 		WizardRules.accelStepStates(pSnapshot, out);
@@ -290,11 +289,11 @@ public final class WizardRules
 	 * there is no ticked table at all (nothing to be "all loaded" about yet - the caller only reaches this
 	 * once {@link #hasTickedLandingTable} is already true, but the method stays correct standalone too).
 	 * <p>
-	 * Distribution round 4 (2026-09-26, task brief item 2): the actual rule now lives in
+	 * Distribution round 4 (2026-09-26): the actual rule now lives in
 	 * {@code landing.LandingReadiness#allTickedTablesLoaded}, a pure, dependency-free class -
 	 * {@code ebx.DistributionRunner}'s own "landing loaded from every source" arming-checklist fact shares
 	 * it too, rather than re-deriving a second, looser notion from {@code ProjectSource.status} (the bug that
-	 * left DistribTest's checklist item unticked although its one landing table was genuinely loaded).
+	 * left the checklist item unticked although its one landing table was genuinely loaded).
 	 */
 	static boolean allTickedTablesLoaded(final WizardSnapshot pSnapshot)
 	{
@@ -328,7 +327,7 @@ public final class WizardRules
 	/**
 	 * The step a resumed wizard should open on: the first one that still has work to do, in step order.
 	 * <p>
-	 * <b>Bug fixed live 2026-09-24 (project Vague1, landing not fully loaded):</b> this used to check
+	 * <b>Bug fixed 2026-09-24 (landing not fully loaded):</b> this used to check
 	 * {@link #anyTableLoaded} - true as soon as a SINGLE ticked table was loaded - so a project with some
 	 * tables loaded and others still not (exactly the "reopen mid-landing" case) skipped past Landing
 	 * straight to whatever came next, landing on Summary when staging happened to be non-empty too. Reuses
@@ -336,11 +335,11 @@ public final class WizardRules
 	 * ({@link #allTickedTablesLoaded}, step-gating lot, commit 5efdb86) rather than a second, looser notion
 	 * of "landing done" - the rail and the resume point must agree on what "done" means.
 	 * <p>
-	 * <b>Live bug fix (2026-09-25, DistribTest project, task brief item 5):</b> once staging entities existed
+	 * <b>Bug fix (2026-09-25):</b> once staging entities existed
 	 * this used to return {@link #STEP_SUMMARY} outright, whatever state the master/matching steps were
 	 * actually in - reopening a project whose master was not yet built landed on Summary, whose own banner
 	 * read "operational" with the master "Loaded - 0 records" (a stale/empty read, the sibling of item 6's own
-	 * live incident). Resume on the first step that still has real work, walking the SAME {@code
+	 * incident). Resume on the first step that still has real work, walking the SAME {@code
 	 * PipelineStep}/{@code MatchPlan} evidence {@link #stepStates} already gates Transfers/Matching's own
 	 * reachability on ({@link #isProjectStepDone}/{@link #matchPlansApplied}) - never a second, looser notion.
 	 * {@link #STEP_DISTRIBUTION} is deliberately never a resume stop: it is optional and never blocks (its own
@@ -442,9 +441,9 @@ public final class WizardRules
 	 * feed a golden record in the hub, downstream systems read it, nothing is written back); the other three
 	 * are informational only, disabled with one "when to choose it" sentence each. {@code CENTRALISATION} (built by lot C1-B:
 	 * pack, specification, proposal, generation) is shown beside Consolidation as a {@link ImplementationStyle#comingSoon} card
-	 * since 2026-11-10 (product owner: "not ready, coming soon for now"): the code stays, a new project cannot choose it, an
+	 * since 2026-11-10 (not ready, coming soon for now): the code stays, a new project cannot choose it, an
 	 * existing CENTRALISATION project keeps its own path ({@link #steps} reads the code, never the flag). {@code Project.style} now
-	 * carries this choice ({@code FactoryPaths.Project.STYLE}, added by another agent in this lot); a value
+	 * carries this choice ({@code FactoryPaths.Project.STYLE}); a value
 	 * other than {@code CONSOLIDATION} is refused server-side exactly like {@code TARGET_EXISTS} is for
 	 * {@link ProjectDraft#mode} ({@link #projectProblems}), and {@code WizardData#saveProject} still hard-
 	 * writes {@code CONSOLIDATION} regardless, the same defence in depth as the mode field.
@@ -453,7 +452,7 @@ public final class WizardRules
 	{
 		public final String code;
 		public final String labelKey;
-		/** The card's headline fact, in plain words ("Data created in: ...") - product owner, 2026-09-21: "that is the whole point of the choice". */
+		/** The card's headline fact, in plain words ("Data created in: ...") - 2026-09-21: that is the whole point of the choice. */
 		public final String headlineKey;
 		/** "When to choose it" - shown on every card, selectable or not. */
 		public final String whenKey;
@@ -524,7 +523,7 @@ public final class WizardRules
 	/**
 	 * {@code CONSOLIDATION}: the only selectable style today, pre-selected for a new project's draft
 	 * ({@code WizardRules.ProjectDraft#style} already defaults to it) and the {@code Project.style} XSD
-	 * default - made explicit here, product owner request 2026-09-21, so a new project's default and the
+	 * default - made explicit here, requested 2026-09-21, so a new project's default and the
 	 * "usual case" chip on its card ({@code wizard.style.mostCommon}) both read off the one place that
 	 * decides it, rather than each hard-coding the string {@code "CONSOLIDATION"} independently.
 	 */
@@ -583,7 +582,7 @@ public final class WizardRules
 		java.util.Arrays.asList("PUBLIC", "DBO", "DEFAULT", "MAIN", "SYS"));
 
 	/**
-	 * {@code "PersVolCRM"} gives {@code "PERSVOLCRM"}: upper-cased, sanitised to {@link #CODE_PATTERN}. Same
+	 * {@code "SalesCRM"} gives {@code "SALESCRM"}: upper-cased, sanitised to {@link #CODE_PATTERN}. Same
 	 * shape as {@link #suggestSourceSystemCode} but for a Connectors connection id rather than a schema name -
 	 * no dot-segment or {@code _SOURCE}-style suffix stripping, since a connection id carries none of that.
 	 * Never returns an empty string for a non-blank input with at least one letter/digit (falls back to
@@ -608,8 +607,7 @@ public final class WizardRules
 	}
 
 	/**
-	 * The step 2 "add an application" form's proposed {@code sourceSystem} code, bug 6 follow-up (project
-	 * PersVol, volume test, 2026-09-24): {@link #suggestSourceSystemCode} on a schema name proposes the SAME
+	 * The step 2 "add an application" form's proposed {@code sourceSystem} code, bug 6 follow-up (2026-09-24): {@link #suggestSourceSystemCode} on a schema name proposes the SAME
 	 * code for every source of a database that exposes only one, generically-named schema (three H2 sources
 	 * each with one schema {@code PUBLIC} all proposed {@code "PUBLIC"}) - two sources of one project can
 	 * never share a code ({@link #sourceProblems}), so that proposal was always going to be refused or, worse,
@@ -677,8 +675,7 @@ public final class WizardRules
 	 * The {@code trustRank} to give a NEW source of a project so the "when two applications disagree" order
 	 * (step 2, lower {@code trustRank} wins - {@link SourceDraft#trustRank}'s own Javadoc, confirmed by {@code
 	 * TrustedSourceRanking}) shows it after every source already in the project, instead of tied with them at
-	 * the shared default 100 ({@code ProjectSource.trustRank}'s own XSD default). Volume-test bug (project
-	 * PersVol, 2026-09-24): three sources added one after another all kept {@code trustRank = 100} because
+	 * the shared default 100 ({@code ProjectSource.trustRank}'s own XSD default). Volume-test bug (2026-09-24): three sources added one after another all kept {@code trustRank = 100} because
 	 * nothing ever proposed a different value unless a person clicked the reorder arrows first, so "when two
 	 * applications disagree" showed an order that was never actually stored.
 	 * <p>
@@ -883,7 +880,7 @@ public final class WizardRules
 	}
 
 	/**
-	 * Production review of 2026-11-12 (F3-13): the one decision of "may a project carry this style". The style is written once, at creation, and never changes
+	 * the one decision of "may a project carry this style". The style is written once, at creation, and never changes
 	 * (the wizard shows it fixed, {@code saveProject} does not touch it on an update): a project that ALREADY has {@code pCurrentStyle} keeps it whatever that is -
 	 * an existing CENTRALISATION project keeps its whole path - while a style that does not exist yet ({@code pCurrentStyle} null: a project being created) must be
 	 * {@link #styleSelectable selectable}, and a project never switches to another style, selectable or not. The data model's access rule closes the same door
@@ -948,7 +945,7 @@ public final class WizardRules
 		{
 			out.add(new Problem(WizardRules.STEP_SOURCES, "sourceSystem", "wizard.error.sourceSystemInvalid"));
 		}
-		// two sources of the SAME project can never share a system code (product owner, 2026-09-20) - the same
+		// two sources of the SAME project can never share a system code (2026-09-20) - the same
 		// catalog source used twice (ERP_SOURCE/CRM_SOURCE demo) is fine, only the code has to differ
 		else if (pExistingSourceSystemCodes.contains(pDraft.sourceSystem))
 		{
@@ -959,7 +956,7 @@ public final class WizardRules
 
 	// -------------------------------------------------------------------------------------------------- action gates
 
-	/** Whether one action button is enabled, and if not, the {@code wizard.gate.*} key explaining why (shown as the button's own hint, per the task: "non-administrators see the state and a sentence explaining why"). */
+	/** Whether one action button is enabled, and if not, the {@code wizard.gate.*} key explaining why (shown as the button's own hint: non-administrators see the state and a sentence explaining why). */
 	public static final class Gate
 	{
 		public final boolean enabled;
@@ -1026,7 +1023,7 @@ public final class WizardRules
 	/**
 	 * Landing-walkthrough lot (2026-10-16): the project-wide gates - every gate that is not about one application (all of them but {@link ActionGates#planLanding}).
 	 * Before this lot every caller passed {@code snapshot.sources.get(0)}, and "Prepare the landing" answered "pick the tables first" whenever the FIRST
-	 * application had no ticked table, however many the others had (live on project Zefz: Salesforce first with 0 of 17 ticked blocked the run although
+	 * application had no ticked table, however many the others had (Salesforce first with 0 of 17 ticked blocked the run although
 	 * Snowflake and the SAP file had ticked tables).
 	 */
 	public static ActionGates actionGates(final WizardSnapshot pSnapshot, final boolean pAdministrator)
@@ -1088,8 +1085,8 @@ public final class WizardRules
 		{
 			out.suggestStagingLlm = Gate.disabled("wizard.gate.needTwoEntities");
 		}
-		// staging-focus lot (2026-09-23, the product owner on project A: a second click on "Affiner avec le modele de
-		// langage" 15 seconds after "Proposer le staging" had already chained it created a duplicate canonical
+		// staging-focus lot (2026-09-23: a second click on "Refine with the language
+		// model" 15 seconds after "Propose the staging" had already chained it created a duplicate canonical
 		// entity - StagingLlmSuggester itself is not idempotent yet, feature/staging-llm-rerun's job, not this
 		// one): refuse a re-run while the PREVIOUS run's own proposals are still undecided, so a person (or the
 		// suggestStaging chain below) cannot pile a second model pass on top of one nobody has reviewed yet.
@@ -1435,7 +1432,7 @@ public final class WizardRules
 	}
 
 	/**
-	 * Threshold-left-out lot (2026-09-23, coordinator finding on project Personnes): the pure classification a
+	 * Threshold-left-out lot (2026-09-23): the pure classification a
 	 * bulk sweep needs for ONE row - {@code ProjectWizardUserService.bulkStaging}'s own "counting helper", unit-
 	 * tested directly. A row that is not {@code PROPOSED} is neither {@link #eligible} nor {@link
 	 * #leftOutBelowThreshold} (nothing to do with it either way - it was already decided, or applied). Product
@@ -1471,14 +1468,13 @@ public final class WizardRules
 	}
 
 	/**
-	 * Apply-visibility lot (2026-09-23, coordinator finding on project Personnes): whether {@code
+	 * Apply-visibility lot (2026-09-23): whether {@code
 	 * CapabilitySuggestion.zone} {@code pZone}'s own data model has been generated - {@code MASTER} needs
 	 * {@code MASTER_DATASET} done, {@code STAGING} needs {@code STAGING_DATASET} done, the exact same
 	 * PipelineStep signal {@link #actionGates}'s own {@code loadMaster}/{@code loadStaging} gates already
 	 * trust for "the zone's model genuinely exists" - never a live {@code get_data_model} MCP call from this
 	 * pure, EBX-free class (that is what {@code ebx.CapabilityApplier} itself checks, at apply time; this is
-	 * the same trade-off the rest of this class already makes for every other project-state gate). "Pourquoi
-	 * le bouton Apply des script constraints ne s'enleve jamais ?" - ids 10-14, zone MASTER, applyMessage
+	 * the same trade-off the rest of this class already makes for every other project-state gate). Example: zone MASTER, applyMessage
 	 * "model 'Personnes_Master' does not exist yet": every attempt failed the exact same way because the gate
 	 * did not exist to stop the attempt before it started.
 	 */
@@ -1492,7 +1488,7 @@ public final class WizardRules
 	}
 
 	/**
-	 * Deduced-scan lot (2026-09-24, read-recipe-contract.md sec "Why"): whether a table still carries {@code
+	 * Deduced-scan lot (2026-09-24): whether a table still carries {@code
 	 * Asset.scanState=TO_CONFIRM}. Since fix/continue-landing-warning (2026-09-26) it only drives a WARNING
 	 * next to "Continue to the landing" ({@code wizard.deduced.pendingAtLanding}), never a disabled button: the
 	 * contract's rule, "a DEDUCED table is never loaded before a person confirms it", is enforced per table by
@@ -1518,8 +1514,8 @@ public final class WizardRules
 	}
 
 	/**
-	 * Fix lot (2026-09-26, defect 12): the "Add more applications" {@code <details>} of step 2 (task brief:
-	 * "you can come back and add an application at any time") is a plain HTML disclosure re-rendered from
+	 * Fix lot (2026-09-26, defect 12): the "Add more applications" {@code <details>} of step 2 (you can
+	 * come back and add an application at any time) is a plain HTML disclosure re-rendered from
 	 * scratch on every postback - with no {@code open} attribute it collapses after EVERY round trip, so
 	 * adding a second application meant reopening it after each action. Kept open whenever the person opened
 	 * it ({@code Model#onboardOpen}), or an onboarding panel inside it is mid-flow: a connection picked in the
@@ -1535,7 +1531,7 @@ public final class WizardRules
 	}
 
 	/**
-	 * Fix lot (2026-09-27, round 5, task item 1): whether the Review card of {@code pSource} must offer a
+	 * Fix lot (2026-09-27, round 5): whether the Review card of {@code pSource} must offer a
 	 * deduced scan action - the ORIGINAL "Run a deduced scan" button ({@code DEDUCED_SCAN_START}) only ever
 	 * rendered when the application had NO landing table at all ({@code pSource.tables.isEmpty()}, the same
 	 * "the official scan found nothing" heuristic {@code renderReviewCard} already uses for its own "no table
@@ -1568,7 +1564,7 @@ public final class WizardRules
 	// ------------------------------------------------------------------------------------- one primary button per step (UX lot U4)
 
 	/**
-	 * UX lot U4 (2026-10-13, RAPPORT 2.2 / 3.4): the project code proposed from the label a person types - the code is the most binding field of step 1
+	 * UX lot U4 (2026-10-13): the project code proposed from the label a person types - the code is the most binding field of step 1
 	 * (prefix of everything the project generates, immutable), so it is filled in for them and stays editable. Words (letters and digits, accents
 	 * dropped) are joined with their first letter upper-cased and the rest left as typed ({@code "Ux CRM sf"} gives {@code "UxCRMSf"}); a leading digit
 	 * run is dropped (a code starts with a letter, {@link #CODE_PATTERN}); at most {@link #CODE_MAX} characters. Empty when the label holds no letter.

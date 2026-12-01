@@ -96,7 +96,7 @@ public final class ReviewPage
 		public final int matchMaxSimulationPairs;
 		/**
 		 * tree-diagram-labels fix lot (2026-09-22), item C: every {@link ReviewLine#MATCH} line's expanded body
-		 * ({@link #renderMatchExpandedRow}) now renders COLLAPSED by default (product report, the product owner: the
+		 * ({@link #renderMatchExpandedRow}) now renders COLLAPSED by default (product report: the
 		 * expanded Company line pushed the Contact line far enough down that it went unnoticed) - a rowId in
 		 * this set is the one exception, reopened automatically so the reviewer who just acted on it (Simulate,
 		 * Accept, Reject, a comment...) is not left wondering whether the click did anything. {@code
@@ -214,7 +214,7 @@ public final class ReviewPage
 
 	/**
 	 * The fields the page's own JavaScript (written by the EBX-bound user service, which owns the single
-	 * real submit button - see CLAUDE.md, "posting a user service's own inputs") fills in before clicking
+	 * real submit button) fills in before clicking
 	 * it. {@code mdmfFilter*}/{@code mdmfBulkThreshold}/{@code mdmfProjectCode} are pre-filled from the
 	 * CURRENT state on every render, so an action that does not touch them (e.g. accepting one row) still
 	 * posts the filter the user was looking at; {@code mdmfNature}/{@code mdmfId} are left blank here -
@@ -244,7 +244,7 @@ public final class ReviewPage
 			.append(ReviewPage.esc(pInput.filter.status)).append("\"/>")
 			.append("<input type=\"hidden\" id=\"mdmfFilterMinConfidence\" name=\"mdmfFilterMinConfidence\" value=\"").append(String.valueOf(pInput.filter.minConfidence))
 			.append("\"/>")
-			// the Reference search box's own posted value (coordinator report, 2026-09-21) - same pre-filled-on-
+			// the Reference search box's own posted value (2026-09-21) - same pre-filled-on-
 			// every-render discipline as every other hidden filter field above, so a row action taken while a
 			// reference lookup is active does not silently clear it
 			.append("<input type=\"hidden\" id=\"mdmfFilterReference\" name=\"mdmfFilterReference\" value=\"").append(ReviewPage.esc(pInput.filter.reference))
@@ -373,7 +373,7 @@ public final class ReviewPage
 
 	/**
 	 * fix/node-scope-multi-attribute (2026-09-21), item 6: "N accepted constraint(s) are not on the model
-	 * yet" - the real captured miss was a product owner who could not FIND an ACCEPTED SCRIPT_CONSTRAINT
+	 * yet" - the real captured miss was a reviewer who could not FIND an ACCEPTED SCRIPT_CONSTRAINT
 	 * line stuck behind a failed apply, because the screen opens on Status = Pending and that line's own
 	 * status is ACCEPTED, not PROPOSED. {@link ReviewFilter#isUnappliedConstraintUnderPending} already makes
 	 * such a line show under the Pending filter itself; this banner additionally names the count at the top
@@ -448,7 +448,7 @@ public final class ReviewPage
 			.append(ReviewPage.esc(ReviewMessages.get(pLocale, "review.filter.minConfidence")))
 			.append(" <input type=\"number\" id=\"mdmfMinConfidenceInput\" min=\"0\" max=\"100\" style=\"width:64px\" value=\"")
 			.append(String.valueOf(pFilter.minConfidence)).append("\"/></label>");
-		// coordinator report, 2026-09-21: "Je ne vois pas les Ids des choses a revoir dans l'ecran" - a Reference
+		// 2026-09-21: the ids of the lines to review were not visible on screen - a Reference
 		// lookup (STEP-8, step 8, step8, or a bare 8 combined with the Nature filter above - see
 		// ReviewFilter.matches) shows the named line whatever the other filters say, never hidden by Status:
 		// Pending.
@@ -626,9 +626,8 @@ public final class ReviewPage
 	}
 
 	/**
-	 * The coordinator's own short reference ("MAP-63") next to the nature badge - coordinator report,
-	 * 2026-09-21: "Je ne vois pas les Ids des choses a revoir dans l'ecran", he reads the factory
-	 * tables by id and had no way to point the product owner at a line. Small, monospace, muted ({@code .mdmf}
+	 * The short reference ("MAP-63") next to the nature badge - 2026-09-21: the ids of the lines to
+	 * review were not visible on screen, so a reader of the factory tables by id had no way to point at a line. Small, monospace, muted ({@code .mdmf}
 	 * already sets {@code code}'s font-family to monospace; review.css's {@code .mdmf-ref} adds the
 	 * small/muted look), plain selectable/copyable text (no button, no link), with a {@code title}
 	 * tooltip naming the table and key ("AttributeMapping 63") - both strings come from
@@ -688,7 +687,7 @@ public final class ReviewPage
 		}
 		// feed-designer lot (2026-09-23): a FEED line whose root feed has a designer URL (ReviewPage.Input's
 		// own Javadoc explains why only a root feed ever has one) - target="_top" so it opens as a whole page,
-		// never inside a modal iframe (CLAUDE.md sec 9), same as WizardPage's copy of this same link.
+		// never inside a modal iframe, same as WizardPage's copy of this same link.
 		if (ReviewLine.FEED.equals(pLine.nature) && pFeedDesignerUrls.containsKey(pLine.rowId))
 		{
 			pOut.append(" <a class=\"mdmf-btn mdmf-btn-sm mdmf-feed-designer-link\" href=\"").append(ReviewPage.esc(pFeedDesignerUrls.get(pLine.rowId)))
@@ -713,7 +712,7 @@ public final class ReviewPage
 				.append("</summary><p>").append(ReviewPage.esc(pLine.rationale)).append("</p></details>");
 		}
 		// apply lot (2026-09-21): an APPLIED SCRIPT_CONSTRAINT line shows what the constraint does and what it
-		// found - a reviewer who will never read the script source (product owner's own decision)
+		// found - a reviewer who will never read the script source (by decision)
 		if (pLine.explanation != null && !pLine.explanation.isEmpty())
 		{
 			pOut.append("<p class=\"mdmf-capability-explanation\">").append(ReviewPage.esc(pLine.explanation)).append("</p>");
@@ -728,7 +727,7 @@ public final class ReviewPage
 		// the badge and every button side by side with nothing forcing an early wrap. mdmf-col-decide (also on
 		// the th, above) pins this column to the right edge of the horizontally-scrolling table.
 		pOut.append("</td><td class=\"mdmf-decide mdmf-col-decide\">");
-		// the technical key (primaryKey) has no decision of its own (TechnicalKeyRule, coordinator review 2026-09-20:
+		// the technical key (primaryKey) has no decision of its own (TechnicalKeyRule, review 2026-09-20:
 		// "nobody thinks of accepting sourceSystem and sourceId, and they should not have to") - ONE chip only
 		// ("show the status once", 2026-09-21: the earlier version showed the ordinary status chip here too),
 		// never a status chip AND this one, and never an Accept/Reject button whatever its status
@@ -777,7 +776,7 @@ public final class ReviewPage
 				}
 			}
 			pOut.append("<div class=\"mdmf-decide-actions\">");
-			// exactly the actions this status still allows (product owner, 2026-09-21, live screenshot: "the
+			// exactly the actions this status still allows (review, 2026-09-21, live screenshot: "the
 			// Accepted tag seems to be set, but I can still Accept them" - the previous version drew both
 			// buttons on every non-APPLIED row regardless of its current status) - shared with the wizard's
 			// staging step so the two screens cannot drift, see DecisionActions' own Javadoc for why ACCEPTED
@@ -851,13 +850,13 @@ public final class ReviewPage
 	 * empty/broken block.
 	 * <p>
 	 * <b>tree-diagram-labels fix lot (2026-09-22), item C</b> ({@code docs/MATCHING.md} &sect;16.10 - product
-	 * report, the product owner: an expanded Company line pushed the Contact line far enough down the page that he never
-	 * noticed it): EVERY status now renders COLLAPSED by default (this used to open PROPOSED/SUPERSEDED/
+	 * report: an expanded Company line pushed the Contact line far enough down the page that it went
+	 * unnoticed): EVERY status now renders COLLAPSED by default (this used to open PROPOSED/SUPERSEDED/
 	 * ACCEPTED/APPLIED and only keep REJECTED collapsed - a line "worth seeing at a glance" was exactly the
 	 * problem). The one exception is {@link Input#expandedMatchRowIds} - the rowId the CURRENT round trip just
 	 * acted on (Simulate, Accept, Reject, a comment...) reopens automatically, so a click inside the panel
 	 * never reads as "did nothing" after the repaint. The {@code <summary>} itself is the "unmistakable
-	 * affordance to expand" the task brief asked for - review.css styles it as a full-width, chevroned button
+	 * affordance to expand" - review.css styles it as a full-width, chevroned button
 	 * row, never a plain inline link - and additionally carries the line's own position among every Matching
 	 * proposal still awaiting review ("2 / 3", {@link #matchLinesToReview}) so a reviewer working through them
 	 * in order always knows how many are left. A {@link ReviewLine#SUPERSEDED} line keeps its explicit
@@ -903,7 +902,7 @@ public final class ReviewPage
 	/**
 	 * Reject/repropose lot (2026-09-22): the two MATCH-only inline panels, both hidden until their own toggle
 	 * button (rendered above, in {@link #renderRow}) reveals them - plain DOM, posted through the SAME hidden-
-	 * submit mechanism as every other action on this page (CLAUDE.md &sect;9: one real submit button, everything
+	 * submit mechanism as every other action on this page (one real submit button, everything
 	 * else a {@code type="button"} that fills hidden fields first): a real {@code <textarea>} the page's own
 	 * script ({@code ProposalReviewUserService.pageJs}) copies into the hidden {@code mdmfComment} field via
 	 * {@code data-mdmf-comment-from} right before clicking the confirm/send button, which itself carries the

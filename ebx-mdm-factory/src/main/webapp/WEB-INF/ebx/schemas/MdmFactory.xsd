@@ -6198,11 +6198,11 @@
                                 <xs:annotation>
                                     <xs:documentation xml:lang="en-US">
                                         <osd:label>Constraint scope</osd:label>
-                                        <osd:description>SCRIPT_CONSTRAINT only. NODE: the binding names exactly one accepted attribute, declared as a ConstraintOnNode on that field. TABLE: zero or several attributes, declared as a ConstraintOnTable (setDependencyToLocalNode would be dishonest otherwise - CLAUDE.md). Blank for SCRIPT_DERIVATION - no scope concept for a functionField.</osd:description>
+                                        <osd:description>SCRIPT_CONSTRAINT only. NODE: the binding names exactly one accepted attribute, declared as a ConstraintOnNode on that field. TABLE: zero or several attributes, declared as a ConstraintOnTable (setDependencyToLocalNode would be dishonest otherwise). Blank for SCRIPT_DERIVATION - no scope concept for a functionField.</osd:description>
                                     </xs:documentation>
                                     <xs:documentation xml:lang="fr-FR">
                                         <osd:label>Portée de la contrainte</osd:label>
-                                        <osd:description>SCRIPT_CONSTRAINT seulement. NODE : le rattachement ne nomme qu'un seul attribut accepté, déclaré en ConstraintOnNode sur ce champ. TABLE : zéro ou plusieurs attributs, déclaré en ConstraintOnTable (setDependencyToLocalNode serait autrement malhonnête - CLAUDE.md). Vide pour SCRIPT_DERIVATION - pas de notion de portée pour un functionField.</osd:description>
+                                        <osd:description>SCRIPT_CONSTRAINT seulement. NODE : le rattachement ne nomme qu'un seul attribut accepté, déclaré en ConstraintOnNode sur ce champ. TABLE : zéro ou plusieurs attributs, déclaré en ConstraintOnTable (setDependencyToLocalNode serait autrement malhonnête). Vide pour SCRIPT_DERIVATION - pas de notion de portée pour un functionField.</osd:description>
                                     </xs:documentation>
                                 </xs:annotation>
                                 <xs:simpleType>
@@ -6295,7 +6295,7 @@
                                 <xs:annotation>
                                     <xs:documentation xml:lang="en-US">
                                         <osd:label>Explanation</osd:label>
-                                        <osd:description>Plain-language description of what the applied constraint/function does, for a reviewer who will never read the script source (product owner, 2026-09-21).</osd:description>
+                                        <osd:description>Plain-language description of what the applied constraint/function does, for a reviewer who will never read the script source.</osd:description>
                                     </xs:documentation>
                                     <xs:documentation xml:lang="fr-FR">
                                         <osd:label>Explication</osd:label>
@@ -9645,11 +9645,11 @@
                                 <xs:annotation>
                                     <xs:documentation xml:lang="en-US">
                                         <osd:label>Record key</osd:label>
-                                        <osd:description>Formatted primary key of the master record; never split by hand (CLAUDE.md sec 9).</osd:description>
+                                        <osd:description>Formatted primary key of the master record; never split by hand.</osd:description>
                                     </xs:documentation>
                                     <xs:documentation xml:lang="fr-FR">
                                         <osd:label>Clé de l'enregistrement</osd:label>
-                                        <osd:description>Clé primaire formatée de l'enregistrement MDM ; ne jamais découper à la main (CLAUDE.md sec 9).</osd:description>
+                                        <osd:description>Clé primaire formatée de l'enregistrement MDM ; ne jamais découper à la main.</osd:description>
                                     </xs:documentation>
                                 </xs:annotation>
                                 <xs:simpleType>

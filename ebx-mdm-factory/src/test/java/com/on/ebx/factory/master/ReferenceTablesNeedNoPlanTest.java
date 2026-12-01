@@ -12,7 +12,7 @@ import com.on.ebx.agent.LocalTool;
 import com.on.ebx.factory.matching.KeyFacts;
 
 /**
- * JUnit-free: run the main, a failure throws. Lot M17 (2026-10-18, {@code docs/MATCHING.md} &sect;69): the 12th live run spent its token budget proposing one-node plans with no clustering
+ * JUnit-free: run the main, a failure throws. Lot M17 (2026-10-18, {@code docs/MATCHING.md} &sect;69): a run spent its token budget proposing one-node plans with no clustering
  * field for three reference tables fed by a single source. The model is now given the facts (how many source systems feed an entity, and for one source whether two of its rows share an
  * exact key), the entities the facts mark as needing no plan come last in one line, and a plan proposed anyway says in its rationale what the facts had shown. The Factory decides nothing.
  */
@@ -176,7 +176,7 @@ public final class ReferenceTablesNeedNoPlanTest
 
 	private static void theEntitiesTheFactsMarkComeLastAndAreNamedInOneLine()
 	{
-		// the order of the project: the references first, as the 12th run listed them; the real entity must come first in the prompt
+		// the order of the project: the references first, as a run listed them; the real entity must come first in the prompt
 		final String prompt = MatchPlanLlmPass.userPrompt(ReferenceTablesNeedNoPlanTest.project(ReferenceTablesNeedNoPlanTest.uniqueOnly("VisiteMagasin", 48),
 			ReferenceTablesNeedNoPlanTest.store("PaysClient", 30, false, 0), ReferenceTablesNeedNoPlanTest.severalSources(), ReferenceTablesNeedNoPlanTest.store("SuiviClient", 20, false, 0)));
 		final int client = prompt.indexOf("\n- Client (label");

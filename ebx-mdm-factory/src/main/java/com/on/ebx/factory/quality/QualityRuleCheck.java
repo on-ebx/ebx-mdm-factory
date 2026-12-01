@@ -142,7 +142,7 @@ public final class QualityRuleCheck
 		/**
 		 * {@code UNIQUE} is WARN-only by construction wherever this codebase proposes it ({@code
 		 * QualityLlmPass.Session#proposeQualityRule} refuses {@code REJECT} for every kind, {@code UNIQUE}
-		 * included) - but the task's own instruction is explicit ("WARN only, never REJECT") rather than
+		 * included) - but the rule here is explicit (WARN only, never REJECT) rather than
 		 * trusting the stored field blindly for this one kind, since nothing stops a row from being hand-edited
 		 * over Data Services into {@code REJECT}: a uniqueness hint is evidence for Match and Merge, never
 		 * grounds to drop a whole row of otherwise-valid staging data on its own (the same reasoning

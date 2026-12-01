@@ -16,8 +16,8 @@ import java.util.Base64;
  * and the same reason as {@code FactoryLinks#wizardUrl}: {@code FeedDesignerServiceDeclaration} is declared
  * {@code OnTableView} on {@code /root/Project} (no fixed record to select, exactly like {@code
  * ProjectWizardServiceDeclaration}), so the feed id travels as {@code serviceParams} - the base64 of a small
- * JSON object - never a plain query parameter (ebx-ui silently drops one on this route family, CLAUDE.md
- * &sect;9's own "the ebx-ui routes drop plain URL parameters" note).
+ * JSON object - never a plain query parameter (ebx-ui silently drops one on this route family:
+ * the ebx-ui routes drop plain URL parameters).
  */
 public final class FeedDesignerLink
 {

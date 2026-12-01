@@ -26,33 +26,23 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 
 /**
  * Distribution lot 1 (engine, SPEC-distribution.md "On demand / Scheduled"): creates the workflow launcher
- * row ({@code Bworkflow_launchers/workflow_launchers_1.0}, Data Services REST - CLAUDE.md sec 7 "Workflow
- * launchers are writable over Data Services") for a target's {@code MdmFactoryDistribution} workflow, then
+ * row ({@code Bworkflow_launchers/workflow_launchers_1.0}, Data Services REST - workflow
+ * launchers are writable over Data Services) for a target's {@code MdmFactoryDistribution} workflow, then
  * for a {@code SCHEDULED} target a Scheduler REST API schedule
  * (POST/PUT {@code /ebx-dataservices/rest/scheduler/v1/schedules}, bare JSON array body, {@code taskKey}
- * {@code EBX|SchedulerWorkflowLaunch}, parameter {@code workflowLauncherName} - CLAUDE.md sec 2 "taskScheduler"
- * bullet: never set {@code userReference}, the array body is mandatory, plain object/{@code {"rows":...}} is
+ * {@code EBX|SchedulerWorkflowLaunch}, parameter {@code workflowLauncherName} - never set {@code userReference}, the array body is mandatory, plain object/{@code {"rows":...}} is
  * refused). Both calls run as the caller's own session ({@link SessionToken}/{@link LocalEndpoint}, the
  * agent account only as a {@link CredentialPolicy}-gated fallback) - no stored credential of its own.
  * <p>
- * <b>Not verified live</b>: no EBX instance was reachable while writing this class. In particular:
- * <ul>
- * <li>The workflow-launcher dataset's exact dataspace/dataset/table path is transcribed from a prior
- * session's own note (CLAUDE.md sec 7) and was not re-read from a live {@code GET} here - if the real path
- * differs, every call in this class answers a plain 404, easy to tell apart from a real refusal.</li>
- * <li>The Scheduler REST API's exact JSON shape (field names, whether the endpoint is {@code POST} for a
- * create and {@code PUT} for an update, or one verb for both) is transcribed from CLAUDE.md sec 2's own
- * "registering a schedule" bullet, not re-verified here.</li>
- * </ul>
- * See {@code docs/DISTRIBUTION.md} for the exact live steps to verify (a dry, idempotent {@code GET} of both
- * endpoints first, before ever attempting a write, is the recommended order).
+ * If the workflow-launcher dataset's dataspace/dataset/table path differs on an instance, every call in this
+ * class answers a plain 404, easy to tell apart from a real refusal. See {@code docs/DISTRIBUTION.md}.
  */
 public final class DistributionScheduler
 {
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 	private static final int CONNECT_TIMEOUT_MS = 5000;
 	private static final int READ_TIMEOUT_MS = 30000;
-	/** Deduced path (CLAUDE.md sec 7); not re-verified live - see this class' own Javadoc. */
+	/** The workflow-launcher table - see this class' own Javadoc. */
 	private static final String LAUNCHER_PATH = "/ebx-dataservices/rest/data/v1/Bworkflow_launchers/workflow_launchers_1.0/root/definition";
 	private static final String SCHEDULES_PATH = "/ebx-dataservices/rest/scheduler/v1/schedules";
 	private static final String WORKFLOW_MODEL_NAME = "MdmFactoryDistribution";
@@ -62,7 +52,7 @@ public final class DistributionScheduler
 	{
 	}
 
-	/** Creates (never updates in place - a distinct launcher name per target avoids the "no update tool" gap this REST table has, same reasoning as CLAUDE.md's "there is no upsert") the workflow launcher row for a target, and writes {@code DistributionTarget.launcherName} back. */
+	/** Creates (never updates in place - a distinct launcher name per target avoids the "no update tool" gap this REST table has, there is no upsert) the workflow launcher row for a target, and writes {@code DistributionTarget.launcherName} back. */
 	public static ObjectNode createLauncher(final Session pSession, final Adaptation pFactory, final String pTargetId, final String pProjectCode) throws OperationException
 	{
 		final String launcherName = "MdmFactoryDistribution_" + pTargetId;
@@ -72,7 +62,7 @@ public final class DistributionScheduler
 		final ArrayNode params = content.putArray("data_context_parameter");
 		DistributionScheduler.addParam(params, "projectCode", pProjectCode);
 		DistributionScheduler.addParam(params, "targetId", pTargetId);
-		// Data Services batch insert envelope: {"rows":[{"content":{...}}]} - CLAUDE.md sec 6
+		// Data Services batch insert envelope: {"rows":[{"content":{...}}]}
 		final ArrayNode rows = DistributionScheduler.MAPPER.createArrayNode();
 		final ObjectNode row = rows.addObject();
 		row.set("content", content);

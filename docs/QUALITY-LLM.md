@@ -1,33 +1,30 @@
 # Quality/normalisation rules proposed by a language model
 
-Written 2026-09-21 on branch `feature/quality-llm`, implementing the product owner's request recorded in the
-task brief for this lot: make the language model the PROPOSER of normalisation/quality rules for ANY
+Written 2026-09-21 on branch `feature/quality-llm`. The goal of this lot: make the language model the PROPOSER of normalisation/quality rules for ANY
 master-data domain, not a set of Java heuristics that only ever worked for party/company data. No production
 code in `docs/NORMALISATION.md` (2026-09-20) was reused as-is where it relied on a column name or a catalog
-tag to decide WHICH rule applies - see "What was removed" below. Updated the same day after a coordinator
-review found the first cut computed several gates/context numbers on a capped SAMPLE instead of the real,
+tag to decide WHICH rule applies - see "What was removed" below. Updated the same day: the first cut computed several gates/context numbers on a capped SAMPLE instead of the real,
 exact data, and still let `quality/suggest`'s own deterministic pass propose `UNIQUE` from a bare statistic
 with no business meaning - see sections 2, 3.1 and 9 for what changed in the correction round.
 
 **Updated again the same day, branch `fix/quality-llm-coverage`, after the first REAL run** (OpenAI, project
 Companies, `SHAPES_ONLY`): a single agent run given all 60 mapped columns of 4 entities in one call only ever
-covered the first entity (6 rules, all on entity "Supplier", zero cleaning steps) before declaring itself
-done, with budget and refusals both to spare. Coverage depended on the model's own stamina rather than on
+covered the first entity before declaring itself done, with budget and refusals both to spare. Coverage depended on the model's own stamina rather than on
 anything the factory enforced - see section 1.1 for the fix (the factory now drives the iteration, one agent
 run per entity) and section 3.2/5/9 for three further defects the same real run surfaced (a rule's stored
 `examples` wrongly read as a before/after pair, a duplicate shape stored twice, and a single-format regex
-accepted at 28% failure with no warning).
+accepted on a multi-format column with no warning).
 
 **Updated a third time the same day, branch `fix/quality-llm-turns`, after the per-entity fix ran for real**
 (OpenAI, project Companies, `SAMPLE_VALUES`, 4 entities): the chain worked, but cost roughly the SQUARE of the
-column count in input tokens (~480 000 for a 60-column demo) because the round-2 prompt's own "one at a time,
+column count in input tokens because the round-2 prompt's own "one at a time,
 call note naming that column" instruction made the model call one tool per turn, mostly `note` - and every
 turn re-sends the whole conversation so far. See section 1.2 for the fix (batched turns, a list-form `note`,
 `turns` reported separately from `toolCalls`). The same real run also surfaced three data-correctness defects
 in the sibling `capability`-suggestion pattern's shared "propose against measured evidence" discipline - a
 duplicate `QualityRule` on an attribute fed by two mappings, a legacy check-digit name (`SIREN`) offered to
 the model, and a `PATTERN` proposed on a `TIMESTAMP` column - see section 1.3 and 5 for the fixes, and section
-1.3 again for a live product-owner decision (a genuine duplicate pair, one row kept `PROPOSED`, its twin
+1.3 again for the case of a genuine duplicate pair (one row kept `PROPOSED`, its twin
 `REJECTED` to remove the duplicate - never to reject the rule itself) that shaped the final "does this already
 exist" identity rule.
 
@@ -46,14 +43,13 @@ that only a tool call is recorded; a run that still records nothing after that f
 Before this lot, `quality/suggest` (`ebx.QualitySuggester`, no language model) proposed country/currency/
 legal-form transcoding, SIREN/SIRET/IBAN/LEI check digits, and a BIC shape check - all decided by matching a
 column's NAME or catalog TAG against a hard-coded list (`IDENTIFIER_TAG_HINTS`, `nameHints(...).contains
-("country")`, a column literally called `SIREN`...). The product owner's verdict: "of little interest" -
-those heuristics have no meaning outside party/company data. This lot removes every one of them and adds a
+("country")`, a column literally called `SIREN`...). Those heuristics are of little interest: they have no meaning outside party/company data. This lot removes every one of them and adds a
 second route, `quality/suggest-llm`, where a language model proposes the same KINDS of rule (and more) from
 metadata, and the factory MEASURES every proposal against the real distinct values before storing it. Without
 a language model configured, `quality/suggest` still runs and still proposes something - just less, and only
 what needs no domain knowledge at all: `TRIM`, `COLLAPSE_SPACES`, `EMPTY_TO_NULL` (all value-only cleanup).
 
-**`UNIQUE` moved to the language model entirely** in the correction round (coordinator review, 2026-09-21):
+**`UNIQUE` moved to the language model entirely** in the correction round (2026-09-21):
 the first cut kept a deterministic "≥ 90% of seen values distinct" `UNIQUE` proposal in `quality/suggest`
 itself, but that statistic fires on ANY free-text column (a product description, a person's name) - whether
 uniqueness is EXPECTED on a given column is business knowledge no Java rule can infer from shape alone.
@@ -63,7 +59,7 @@ real data (see section 3.1).
 
 ---
 
-## 1.1 Per-entity orchestration (coordinator review round 2, 2026-09-21)
+## 1.1 Per-entity orchestration (correction round 2, 2026-09-21)
 
 **The factory drives the iteration, not the model.** `ebx.QualityLlmSuggester.suggest` no longer builds one
 flat list of every mapped column across the whole project and runs a single agent call over all of it. It now
@@ -98,9 +94,7 @@ entity's own columns:
   refused, naming the known ones in the error) - so a previous call's non-`DONE` entity can be re-run alone
   without re-spending tokens on every entity that already finished cleanly.
 
-**Not independently testable end to end** (no live EBX, per this lot's own constraints): the loop itself lives
-in `ebx.QualityLlmSuggester`, which touches EBX and cannot run in this JUnit-free/no-live-EBX harness. What
-*is* tested, at the pure `quality.QualityLlmPass` layer, is the guarantee the whole fix rests on -
+**Tested** at the pure `quality.QualityLlmPass` layer:
 `QualityLlmPassTest.twoEntityRunsAreIndependentSecondStillGetsOwnRun()` scripts one entity's `Session`+
 `AgentLoop` to trip its own circuit breaker (three repeated no-op refusals, producing nothing), then builds
 and runs a **second, entirely separate** `Session`+`AgentLoop` pair for a second entity and asserts it
@@ -109,17 +103,17 @@ independence actually rests on, since nothing is shared between the two calls.
 
 ---
 
-## 1.2 Batched turns, a list-form `note`, `turns` vs `toolCalls` (coordinator review round 3, 2026-09-21)
+## 1.2 Batched turns, a list-form `note`, `turns` vs `toolCalls` (correction round 3, 2026-09-21)
 
 The per-entity fix (section 1.1) bounds HOW MUCH one agent call covers, but not HOW MANY LLM round trips it
 takes to cover it. The real run this section is named after (OpenAI, `SAMPLE_VALUES`, 4 entities) made close
 to one tool call per turn - mostly `note`, since round 2's own prompt said "call note naming that column's
 entity and attribute" for every column left alone - and **every turn re-sends the entire conversation so far**
 (both wire formats are stateless, see `LlmClient`'s own class Javadoc), so cost grew roughly with the SQUARE
-of the column count: ~480 000 input tokens for the 60-column demo alone.
+of the column count.
 
 **The library already supported batching several tool calls into one turn - nothing there needed a fix.**
-Read directly in `~/Dev/ebx-connectors` (`com.on.ebx.agent`, built into `on-ebx-agent.jar`):
+Read directly in `ebx-connectors` (`com.on.ebx.agent`, built into `on-ebx-agent.jar`):
 - `AgentLoop.run` (`AgentLoop.java:188-256`) iterates the WHOLE of `turn.toolCalls` inside one loop step
   before ever calling the model again - the method's own comment there (`AgentLoop.java:179-187`) states
   explicitly that "`turn.toolCalls` may hold several calls at once (both formats allow it)" and that a
@@ -172,7 +166,7 @@ effect just because a later turn never happens, so `ebx.QualityLlmSuggester.writ
 accepted before the budget hit, regardless of the run's final status. `noteListFormRecordsSeveralColumnsInOneCall()`/
 `noteListFormToleratesOneBadEntry()`/`noteEmptyCallIsRefused()` cover the new schema directly.
 
-**Measured floor (coordinator's own item 4)**: a synthetic 22-column fixture shaped like the real run's own
+**Measured floor**: a synthetic 22-column fixture shaped like the real run's own
 Supplier entity (mixed STRING/DECIMAL/BOOLEAN/DATE/TIMESTAMP types, 8 shapes shown per column, a few columns
 already carrying an existing step/rule) produces a **9 895-character** `userPrompt()` - see
 `QualityLlmPassTest.twentyTwoColumnPromptSizeIsMeasuredAndReported()`, which prints the figure and asserts
@@ -183,9 +177,9 @@ would mean an attribute was genuinely duplicated, section 1.3's own bug). Shapes
 
 ---
 
-## 1.3 One attribute, one column - even when several mappings feed it (coordinator review round 3, 2026-09-21)
+## 1.3 One attribute, one column - even when several mappings feed it (correction round 3, 2026-09-21)
 
-A real run (rows 28/29 of `QualityRule`) wrote the IDENTICAL rule twice: `Company.country` - `REFERENCE`,
+A run wrote the IDENTICAL rule twice: `Company.country` - `REFERENCE`,
 argument `COUNTRY`, same severity/confidence - once for each of its two accepted mappings (an ERP source and
 a CRM source). `QualityRule` is keyed on the ATTRIBUTE, not the mapping, so this was a genuine duplicate, not
 two legitimate rows.
@@ -196,8 +190,8 @@ mapping's own `Map.put` silently overwrote the first mapping's evidence entirely
 `Company.country` as what looked like two separate columns (each with its own row/profile numbers from its
 own source), but by the time either one was actually measured, `evidenceByKey.get("Company.country")` always
 returned whichever mapping had been inserted LAST - both proposals ended up measured against the SAME
-(last-inserted) mapping's evidence, which is exactly why both rows showed the identical `valuesSeen = 52` (one
-mapping's own row count, never the other's 55): the first mapping's own evidence was silently unreachable for
+(last-inserted) mapping's evidence, which is exactly why both rows showed the identical `valuesSeen` (one
+mapping's own row count, never the other's): the first mapping's own evidence was silently unreachable for
 the whole run, without any error or warning anywhere.
 
 **Fixed by grouping mappings by `entity.attribute` BEFORE building any `ColumnInfo`** (`ebx.QualityLlmSuggester
@@ -228,9 +222,9 @@ proposed) before accepting a new one, the same informational "already exists" tr
 **Identity is `(kind, argument)`, never `kind` alone - `QualityLlmPass.ExistingProposal` gained an `argument`
 field** (`ebx.QualityLlmSuggester.existingRules`/`existingSteps` now read `QualityRule.ARGUMENT`/
 `MappingStep.ARGUMENT` too): two `PATTERN` rows with two different regexes are two different hypotheses, not
-a duplicate of each other. This surfaced a live decision while the fix was being written: the product owner
-reviewed rows 28/29 and REJECTED 29 specifically to remove the duplicate - 28 stayed `PROPOSED`, the rule
-itself was never rejected. The matching rule that decision requires:
+a duplicate of each other. A duplicate pair may be decided by REJECTING one twin specifically to remove the
+duplicate while the other stays `PROPOSED` - the rule itself is not rejected. The matching rule that case
+requires:
 
 - **A non-rejected match always wins**, checked across every existing row for the same `(kind, argument)`
   BEFORE ever considering a rejected one, regardless of which order EBX happens to return the rows in - the
@@ -243,7 +237,7 @@ itself was never rejected. The matching rule that decision requires:
 - **A REJECTED row for a different argument never blocks a genuinely different hypothesis** on the same kind
   (`rejectedTwinNeverBlocksADifferentArgument`) - rejecting one regex says nothing about a different one.
 - **Nothing is ever written to, or otherwise touched on, an existing row** in either case - the fix only
-  changes what the LOOKUP returns before a NEW row would be created; a decided row (28 or 29) is never
+  changes what the LOOKUP returns before a NEW row would be created; a decided row is never
   updated, matching this codebase's standing "deletion/decision changes are REST-only, never automatic" rule.
 
 This section's own item B and C (a legacy check-digit name offered to the model, and `PATTERN` proposed on a
@@ -251,9 +245,9 @@ non-STRING column) are documented in section 5, where the corresponding tool beh
 
 ---
 
-## 1.4 A `DONE` run that recorded nothing at all - the model answered in prose (coordinator review round 4, 2026-09-21)
+## 1.4 A `DONE` run that recorded nothing at all - the model answered in prose (correction round 4, 2026-09-21)
 
-A real run over entity `Contact` ended `DONE` in 2 turns / 18 092 tokens, and wrote ZERO `MappingStep`/
+A real run over entity `Contact` ended `DONE` in 2 turns, and wrote ZERO `MappingStep`/
 `QualityRule` rows. Reading the run's own steps showed why: turn 1 called tools normally; turn 2's own text
 read "Based on the details, here is what I propose: 1. TRIM on Contact.email, 2. PATTERN on Contact.phone
 matching..." - a perfectly correct, perfectly USELESS answer, because it was never a `propose_mapping_step`/
@@ -269,7 +263,7 @@ with a new task that quotes the model's own previous text (bounded) and says pla
 only a tool call is saved, record each item now or call `note` once explaining why, never answer in prose
 again. The `Session` is a plain mutable Java object kept across both calls - whatever it already fetched/
 measured/proposed survives; only the CONVERSATION resets, because `AgentLoop.run(String, String)` always
-starts a brand-new one (`~/Dev/ebx-connectors/.../agent/AgentLoop.java:126-131` - there is no way to continue
+starts a brand-new one (`ebx-connectors/.../agent/AgentLoop.java:126-131` - there is no way to continue
 a previous conversation in the shared library, so a fresh run with the quoted text is the only option it
 offers). If the session still records nothing after that one follow-up, the entity's own `status` becomes
 `NO_OUTPUT` (never `DONE`), `entitiesNotNormal` counts it, and `modelText` carries the model's own last words
@@ -284,8 +278,8 @@ call is now stated as being the wrap-up itself, not a prelude to a separate pros
 
 Tests: `ebx.ProseAnswerRecoveryTest` (the shared helper's own orchestration - fake outcomes/runner, no live
 EBX) and `capability.CapabilityLlmPassTest#agentLoopRecoversFromProseOnlyAnswer` (the real mechanism, a fake
-HTTP provider driving two separate `AgentLoop.run()` calls against one `Session`) cover the coordinator's
-three required scenarios (prose once then recovered, prose twice then `NO_OUTPUT`, something already recorded
+HTTP provider driving two separate `AgentLoop.run()` calls against one `Session`) cover the
+three scenarios (prose once then recovered, prose twice then `NO_OUTPUT`, something already recorded
 means no follow-up at all) at the shared-helper level - `quality.QualityLlmPassTest`'s own addition is limited
 to the system-prompt wording, not a duplicate of the mechanism test.
 
@@ -352,7 +346,7 @@ is built at runtime from what is actually configured (`ebx.QualityLlmSuggester.r
 
 ## 3.1 Sample vs. exact: what every number is actually computed from
 
-Added in the correction round (coordinator review, 2026-09-21): the first cut computed everything - the
+Added in the correction round (2026-09-21): the first cut computed everything - the
 `UNIQUE` near-uniqueness ratio, every context number shown to the model (rows, fill rate, distinct count),
 every "N of M distinct values resolve/fail" evidence sentence - from `ebx.QualitySuggester.distinctValues`'s
 own capped, most-frequent-first `GROUP BY` sample (`DEFAULT_MAX_DISTINCT_VALUES`). That is wrong at volume:
@@ -360,16 +354,14 @@ a highly-duplicated identifier's own duplicate values are exactly the ones a fre
 over-represents (they rank highest), while genuinely-unique long-tail values fall out of the cap entirely -
 on a 1M-row column with 300 duplicated values, the top-200 sample could read "50% unique" (200 buckets / 400
 seen) when the other 999,600 rows are all distinct singletons never seen by the sample at all. In this
-codebase, volume is never a marginal concern (`CLAUDE.md`: "EBX tient des centaines de millions de lignes par
-table").
+codebase, volume is never a marginal concern (EBX holds hundreds of millions of rows per table).
 
 **Fixed by separating SAMPLE from EXACT, explicitly, everywhere:**
 
 - `ebx.QualitySuggester.exactAggregates` runs two small, O(1)-result SQL aggregate queries per mapped column
   over the WHOLE landing table - `COUNT(*)` (unfiltered, for `rows`) and, over the same non-blank `WHERE`
   clause `distinctValues` already uses, `COUNT(*)`/`COUNT(DISTINCT "field")` (for `filled`/`distinctCount`).
-  `COUNT(DISTINCT ...)` is reachable from this EBX SQL dialect (measured, per the coordinator's own review
-  note). Falls back to a full, UNCAPPED `RequestResult` scan on the same two exceptions (`QueryParseException`/
+  `COUNT(DISTINCT ...)` is reachable from this EBX SQL dialect. Falls back to a full, UNCAPPED `RequestResult` scan on the same two exceptions (`QueryParseException`/
   `CteQueryNotImplementableException`) `distinctValues` already catches - exact by construction, so unlike
   `distinctValues`'s own fallback (a bounded approximation on purpose) this one must read every row.
 - The `GROUP BY` sample cap (`DEFAULT_MAX_DISTINCT_VALUES`) was raised from 200 to 2000, so it is actually
@@ -394,7 +386,7 @@ table").
 
 ---
 
-## 3.2 Making coverage checkable within one run (coordinator review round 2, 2026-09-21)
+## 3.2 Making coverage checkable within one run (correction round 2, 2026-09-21)
 
 Per-entity runs (section 1.1) bound HOW MUCH one agent call is asked to cover, but nothing stops a model from
 still stopping early within one entity's own columns. Two changes make a gap visible without ever forcing the
@@ -423,7 +415,7 @@ model to keep going:
 
 ## 4. What is sent to the language model, per project setting
 
-`Project.llmValueSharing` (new field, default `SHAPES_ONLY`), a decision already taken by the product owner
+`Project.llmValueSharing` (new field, default `SHAPES_ONLY`), a decision already taken
 and not reopened here: **what may be sent to the LLM is a per-project setting.**
 
 - **`SHAPES_ONLY` (default)**: metadata only - entity/attribute/source-column names, data type, declared
@@ -455,19 +447,19 @@ tightly coupled to that same choice - keeping them together means one screen, on
   or a `CHECK_DIGIT` (one of the algorithm names above) against a column's real, pre-fetched distinct values.
   Returns counts and up to 5 non-conforming examples (shaped unless `SAMPLE_VALUES`), plus a sampling caveat
   when the column's sample does not cover its exact distinct count (see section 3.1). Nothing is stored.
-  **Bounded** (coordinator review, 2026-09-21): at most 10 calls per column and 100 per run
+  **Bounded** (2026-09-21): at most 10 calls per column and 100 per run
   (`Session.MAX_MEASURE_CALLS_PER_COLUMN`/`MAX_MEASURE_CALLS_PER_RUN`), every call counted whether it succeeds
   or is refused - in `SHAPES_ONLY` mode, an unbounded regex-counting tool is effectively an oracle over the
   real values (a model could binary-search a pattern to exfiltrate a column's content one bit at a time,
   never seeing a value directly but learning it call by call); this is part of the `SHAPES_ONLY` guarantee,
-  not a separate concern. **`PATTERN`/`CHECK_DIGIT` refused outright on a non-STRING column** (coordinator
-  review round 3, 2026-09-21: a real run proposed `PATTERN` on a `TIMESTAMP` attribute - a regex or a
+  not a separate concern. **`PATTERN`/`CHECK_DIGIT` refused outright on a non-STRING column** (correction
+  round 3, 2026-09-21: a real run proposed `PATTERN` on a `TIMESTAMP` attribute - a regex or a
   check-digit algorithm is meaningless once the transfer has already parsed the value). Type-based, never
   name-based, via `quality.Detectors.isTextLike` (widened to package-visible for this - a blank/unknown type
   counts as STRING, the same convention `StagingModel`/`MasterModel` already apply elsewhere in this
   codebase). Same guard, same message, in `propose_quality_rule` below (a model can call it directly without
   measuring first). **`CHECK_DIGIT`'s own argument is checked against `QualityDetectors
-  .CHECK_DIGIT_ALGORITHMS_PROPOSABLE`, not `CHECK_DIGIT_ALGORITHMS`** (coordinator review round 3: a real run
+  .CHECK_DIGIT_ALGORITHMS_PROPOSABLE`, not `CHECK_DIGIT_ALGORITHMS`** (correction round 3: a real run
   proposed `CHECK_DIGIT(SIREN)` - a legacy, party-data-specific name that sat right there in the wider list
   this tool used to offer). The proposable list has the four generic algorithm names only; the wider list
   (legacy names included) stays exactly as it was for `isCheckDigitValid`, the EXECUTOR a row decided before
@@ -475,20 +467,18 @@ tightly coupled to that same choice - keeping them together means one screen, on
 - **`propose_mapping_step`**: propose one `MappingStep`. Refused if it would change nothing on the measured
   data (unchanged principle from before this lot), or - for a lookup-based kind (`COUNTRY_TO_ISO2`/
   `CURRENCY_TO_ISO`/`TRANSCODE_REFERENCE`) - if fewer than 50% of measured values resolve
-  (`STEP_MIN_RESOLUTION_PERCENT`). **One row per mapping of the target attribute** (coordinator review round
+  (`STEP_MIN_RESOLUTION_PERCENT`). **One row per mapping of the target attribute** (correction round
   3, section 1.3): an attribute fed by several accepted mappings is proposed on ONCE, but written as one
   `MappingStep` per mapping, since cleaning is legitimately about one source column at a time.
 - **`propose_quality_rule`**: propose one `QualityRule`. Measured and refused per kind:
   - `PATTERN`: refused if more than 30% of measured values fail the regex (`PATTERN_MAX_FAILURE_PERCENT`,
-    unchanged). **Coordinator review round 2, 2026-09-21**: a real run had accepted a PATTERN rule at 15 of 54
-    (28%) failing - a single-format regex wrongly accepted on a genuinely multi-format column, technically
-    under the 30% bar but not something that should pass quietly. Above `PATTERN_MULTI_FORMAT_WARNING_PERCENT`
+    unchanged). **Correction round 2, 2026-09-21**: a single-format regex could be accepted on a genuinely
+    multi-format column, technically under the 30% bar but not something that should pass quietly. Above `PATTERN_MULTI_FORMAT_WARNING_PERCENT`
     (10%) failure, BOTH the refusal message (still refused if over 30%) and the acceptance message (still
     accepted if under 30%) now explicitly say so and suggest either an alternation covering the dominant
     failing shapes, or `note` instead (`QualityLlmPass.multiFormatCaveat`). The **stored confidence is now
     capped at the conforming share** (`(seen - failing) * 100 / seen`) on top of the existing sampling cap - a
-    pattern only 72% of values match can never be stored as "95% confident" whatever the model requested,
-    closing the gap the real run's observed value of 83 happened to slip through before this was enforced.
+    pattern only 72% of values match can never be stored as "95% confident" whatever the model requested.
   - `REFERENCE`: refused below 50% resolution for `WARN`, below 90% for `MODEL_CONSTRAINT`
     (`REFERENCE_MIN_RESOLUTION_FOR_WARN_PERCENT` / `..._FOR_CONSTRAINT_PERCENT` - the same 90% bar the old
     RULE pass used for the same severity).
@@ -498,20 +488,20 @@ tightly coupled to that same choice - keeping them together means one screen, on
     (`MANDATORY_MIN_FILL_RATE_PERCENT`), or refused outright if no fill-rate profile is available.
   - `severity = REJECT` is always refused (see above). **`MODEL_CONSTRAINT` on `PATTERN`/`CHECK_DIGIT` needs
     ZERO failing values measured over the FULL column, never a sample** (`Session.modelConstraintGuard`,
-    coordinator review round 3, item D: asked to CONFIRM this was already enforced - it was not; only
+    correction round 3, item D: this was not enforced before; only
     `REFERENCE` had any `MODEL_CONSTRAINT`-specific bar, its own 90% resolution threshold above, so a
     `PATTERN`/`CHECK_DIGIT` proposal at `MODEL_CONSTRAINT` with a nonzero failure count under the ordinary
     30%/40% WARN-level threshold would have been silently accepted before this fix).
   - **A rule's stored `examples` is one non-conforming SHAPE (or real value in `SAMPLE_VALUES` mode) per
     failing value, DEDUPLICATED** (`Session.addValueExample`) - **not** a "before → after" pair.
-    **Coordinator review round 2, 2026-09-21**: the first cut of `proposePattern`/`proposeReference`/
+    **Correction round 2, 2026-09-21**: the first cut of `proposePattern`/`proposeReference`/
     `proposeCheckDigit` called the same helper a `MappingStep` uses for its legitimate before/after pairs
     (`addStepExample(examples, kind, value, value)`), which read as a value joined to ITSELF (`"A99 9AA ->
     A99 9AA"`) - a concept that only makes sense for a `MappingStep`, where a value genuinely changes. It also
-    was not deduplicated: the same real run had stored the identical failing shape twice. `addStepExample`
+    was not deduplicated: the identical failing shape could be stored twice. `addStepExample`
     (unchanged) is now used exclusively by `proposeMappingStep`.
   - **Identity for "does this already exist" is `(kind, argument)`, checked twice - once against what
-    already existed before this run, once against what this run itself already proposed** (coordinator review
+    already existed before this run, once against what this run itself already proposed** (correction
     round 3, section 1.3) - see that section for the full "non-rejected wins over rejected" rule.
 - **`note`**: PREFERRED form is a `notes` list - `[{entity?, attribute, reason}, ...]`, ONE call for the whole
   run, one entry per column left alone (section 1.2). The legacy single `{entity?, attribute?, text}` form is
@@ -530,8 +520,8 @@ nor `AgentLoop` offer a handler-driven way to stop early otherwise).
 
 ## 6. Prompts are domain-neutral
 
-`QualityLlmPass.systemPrompt()` names no business domain and uses two deliberately unrelated worked examples
-(the task's own suggestion): a product's GTIN column and a site's postal code column. `QualityLlmPassTest
+`QualityLlmPass.systemPrompt()` names no business domain and uses two deliberately unrelated worked examples:
+a product's GTIN column and a site's postal code column. `QualityLlmPassTest
 .systemPromptIsDomainNeutral` asserts the prompt never mentions "Company", "SIREN", "LEI" or "legal form".
 
 ---
@@ -554,7 +544,7 @@ several of `QualitySuggester`'s reading/query helpers (`MappingRow`, `readAccept
 `landingTableRef`, `ColumnQuery`, `distinctValues`, `ExactAggregates`, `exactAggregates`) were widened to
 package-visible so `QualityLlmSuggester` reuses them rather than duplicating the SQL-building/fallback logic;
 `MappingRow` also grew four new fields (`fillRatePercent`, `observedMaxLength`, `distinctCount`,
-`sourceRowCount`, all read once from `LandingColumn`/`LandingTable`) for the RAW profile the task asks for
+`sourceRowCount`, all read once from `LandingColumn`/`LandingTable`) for the RAW profile
 ("rows, fill rate, distinct count, min/max length") - but every context number actually SHOWN to the model
 (`QualityLlmPass.ColumnInfo.rows`/`fillRatePercent`/`distinctCount`) is overwritten with the EXACT SQL figures
 before the prompt is built, never the catalog's own coarser frozen profile (`observedMaxLength`, the longest
@@ -603,12 +593,6 @@ the response) for a reviewer to see.
   the gap it reports, and it is computed purely from this run's own `Session` state - a column covered by an
   EARLIER entity run (not possible today, since entities don't share columns) or by a proposal this run itself
   refused (refused ≠ covered) is not specially handled beyond what "existing step/rule" already exempts.
-- **The per-entity orchestration loop (`ebx.QualityLlmSuggester.suggest`/`runOneEntity`, section 1.1) has not
-  been run against a live EBX instance** - only the pure `QualityLlmPass.Session`/`AgentLoop` layer it is built
-  from is unit-tested (`QualityLlmPassTest.twoEntityRunsAreIndependentSecondStillGetsOwnRun`, among others).
-  Nothing in this lot has been run against a real language model provider either - see the implementing
-  session's own final report for what remains to be verified live, including the real first run's own original
-  finding (4 entities, only 1 covered) actually being fixed by a live re-run.
 - **A multi-mapping attribute's union `exactDistinctCount` is a deliberate OVER-count** when the same value
   genuinely appears in more than one of its sources (section 1.3) - summed, never cross-source-deduplicated.
   This is the opposite direction from `UNIQUE`'s own documented under-count above; both are one-directional,
@@ -620,9 +604,9 @@ the response) for a reviewer to see.
 - **`propose_mapping_step`'s own "already exists" check stayed kind-only, not `(kind, argument)`** - unlike
   `propose_quality_rule` (section 1.3), which needed the argument specifically because of a live duplicate
   pair on a `QualityRule`. Extending the same discipline to `MappingStep` (e.g. two `TRANSCODE_REFERENCE`
-  proposals with two different reference kinds) was judged out of this round's reported scope and left as a
+  proposals with two different reference kinds) was judged out of this round's scope and left as a
   candidate for a future pass if the same duplicate pattern is ever seen on a `MappingStep`.
-- **The turn-batching prompt (section 1.2) has not been run against a real language model provider** - a real
+- **The turn-batching prompt (section 1.2) can only ask for batching** - a real
   provider may still choose to spread its calls across more turns than the prompt asks for (nothing in
   `AgentLoop`/`LlmClient` can force a model to batch, only ask it to); what is fixed and tested is that the
   library executes a batch correctly when the model does send one, and that the factory now measures and

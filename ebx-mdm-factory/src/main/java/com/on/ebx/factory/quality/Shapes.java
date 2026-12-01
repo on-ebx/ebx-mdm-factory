@@ -10,7 +10,7 @@ package com.on.ebx.factory.quality;
  * or fewer is left exactly as produced (see {@code CleaningStepsTest}/the class's own {@code ShapesTest} for
  * the exact IBAN grouping example this preserves untouched).
  * <p>
- * <b>Why this exists (coordinator review, 2026-09-20, of the first cut of this lot)</b>: the first version
+ * <b>Why this exists (review, 2026-09-20, of the first cut of this lot)</b>: the first version
  * decided whether to show a real value or a redacted one from a GUESSED list of catalog-tag / table-name
  * substrings - a heuristic that, missed once, puts a real name, e-mail, phone number or identifier into a
  * proposals table, a review screen, and any export of either. This class makes the decision safe BY

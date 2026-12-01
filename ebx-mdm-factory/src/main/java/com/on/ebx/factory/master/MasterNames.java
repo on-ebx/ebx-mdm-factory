@@ -4,7 +4,7 @@ package com.on.ebx.factory.master;
  * Names the artifacts {@code ebx.MasterGenerator} builds for one project - the same idea as
  * {@code staging.StagingNames}, with one deliberate difference: the master DATA MODEL name is always
  * {@code <ProjectCode>_Master} (fixed, like staging's own {@code _Staging}), but the master DATASPACE key
- * uses a setting of its own ({@code FactorySettings.masterSuffix}), per the coordinator's brief - not the
+ * uses a setting of its own ({@code FactorySettings.masterSuffix}) - not the
  * fixed {@code stagingSuffix} pattern, so a project can rename its master dataspace independently of its
  * staging one. Pure.
  */

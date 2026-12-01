@@ -23,8 +23,7 @@ public final class MameAnswerTest
 	}
 
 	/**
-	 * The EXACT answer measured live, 2026-09-22 08:58 (`docs/MATCHING.md`, coordinator run of {@code
-	 * Companies}): {@code {"data":{"messages":[],"table":"/root/Company","valid":true},"success":true}} -
+	 * The EXACT answer (`docs/MATCHING.md`): {@code {"data":{"messages":[],"table":"/root/Company","valid":true},"success":true}} -
 	 * the bug this class fixes read {@code valid} at the root ({@code MissingNode} -&gt; false) instead of
 	 * under {@code data}.
 	 */

@@ -3,7 +3,7 @@ package com.on.ebx.factory.review;
 /**
  * Which actions a decision cell shows for one line, from its status alone - shared by {@link ReviewPage}
  * and the wizard's staging step ({@code com.on.ebx.factory.wizard.WizardPage}) so the two screens cannot
- * drift, put next to {@link ReviewRules} per the coordinator's own instruction. Product owner, 2026-09-21,
+ * drift, put next to {@link ReviewRules}. Review of 2026-09-21,
  * on a live screenshot: "the Accepted tag seems to be set on attributes, but I can still 'Accept' them" -
  * the previous rendering showed BOTH buttons on every non-APPLIED, non-technical-key row regardless of its
  * CURRENT status, so an already-{@code ACCEPTED} row still offered "Accept" (a no-op that only looked like
@@ -14,15 +14,15 @@ package com.on.ebx.factory.review;
  * transition the write path would refuse (an {@code APPLIED} line gets neither).
  * <p>
  * <b>{@code ACCEPTED} offers only Reject, not an "undo back to PROPOSED"</b> - checked against the write
- * path before deciding this, per the coordinator's own instruction: {@code ProposalReviews.decide} writes
+ * path before deciding this: {@code ProposalReviews.decide} writes
  * whatever target status its caller passes with no semantic check on the value itself, so a revert to
  * {@code PROPOSED} is MECHANICALLY possible, but no UI action, message key, or test anywhere treats
  * {@code PROPOSED} as a valid decision target - it is the absence of a decision, not one. Inventing an
- * "Undo" action here would be a new, untested status transition invented in the UI layer alone. Left as a
- * follow-up for a real rule change (see the module's final report).
+ * "Undo" action here would be a new status transition invented in the UI layer alone. Left as a
+ * follow-up for a real rule change.
  * <p>
  * <b>{@link ReviewLine#MATCH} is not like the other four natures (reject/repropose lot, 2026-09-22,
- * decided with the product owner at 13:20 - see PLAN.md).</b> There is one matching plan per entity, and without one
+ * decided at 13:20 - see PLAN.md).</b> There is one matching plan per entity, and without one
  * there is no matching at all for it - {@code ebx.MatchingConfigurator.configure} simply lists the entity
  * as excluded. A plain "Reject" is therefore a dead end for every OTHER nature (the row just stops being
  * considered) but would be actively harmful here, so a MATCH line offers three actions instead of two:
@@ -63,7 +63,7 @@ public final class DecisionActions
 		public final boolean accept;
 		public final boolean reject;
 		public final boolean remove;
-		/** {@code POST .../capabilities/{id}/measure} on demand - coordinator review, apply lot 2026-09-21 (bounded automatic measurement, re-runnable regardless of size). Only ever true alongside {@link #remove} (an APPLIED SCRIPT_CONSTRAINT offers both). */
+		/** {@code POST .../capabilities/{id}/measure} on demand - review, apply lot 2026-09-21 (bounded automatic measurement, re-runnable regardless of size). Only ever true alongside {@link #remove} (an APPLIED SCRIPT_CONSTRAINT offers both). */
 		public final boolean measureAgain;
 		/** {@code CapabilityApplier.applyAll} for a SCRIPT_CONSTRAINT line that is {@code ACCEPTED} but NOT (yet) {@code APPLIED} - fix-apply-ux (2026-09-21): a real gap ("accepted before this lot was deployed", or any failed apply attempt) with no way forward in the screen otherwise. Only ever true alongside {@link #reject} - never alongside {@link #accept} (a SCRIPT_CONSTRAINT is never offered plain Accept: acceptance itself already triggers apply on a still-PROPOSED line). */
 		public final boolean apply;
@@ -73,9 +73,8 @@ public final class DecisionActions
 		 * docs/CAPABILITY-APPLY.md} section 2), offered on an {@code APPLIED SCRIPT_CONSTRAINT} line whose
 		 * live form {@code capability.ConstraintStaleness} reports as stale - alongside {@link #remove}/
 		 * {@link #measureAgain}, never alongside {@link #accept}/{@link #reject}/{@link #apply}. Deliberately
-		 * kept OUT of {@link #decidable()}: single-row-only, like {@link #remove}/{@link #measureAgain} - the
-		 * task brief's own instruction ("join the batch actions only if the existing mechanism makes that
-		 * trivial; otherwise leave it single-line") - the multi-select checkbox/batch machinery has no notion
+		 * kept OUT of {@link #decidable()}: single-row-only, like {@link #remove}/{@link #measureAgain} (it would
+		 * join the batch actions only if the existing mechanism made that trivial) - the multi-select checkbox/batch machinery has no notion
 		 * of "stale" at all, and bolting one on for a single button was judged not worth the added surface.
 		 */
 		public final boolean reapply;
@@ -147,7 +146,7 @@ public final class DecisionActions
 	 *        technical-key attribute (no decision of its own, {@code TechnicalKeyRule}) is a separate,
 	 *        earlier check both callers already make before reaching this method: it renders its own
 	 *        "follows the entity" chip instead, alone (never also this method's status chip - "show the
-	 *        status once", the coordinator's own words).
+	 *        status once").
 	 */
 	public static Actions forStatus(final String pStatus)
 	{
@@ -170,8 +169,8 @@ public final class DecisionActions
 
 	/**
 	 * Apply lot (2026-09-21): the {@code SCRIPT_CONSTRAINT}-specific overload - an {@code APPLIED} line of
-	 * THIS nature offers Remove (product owner's decision: a person can take an applied constraint back off
-	 * the model) AND Measure again (coordinator review: the automatic measurement is bounded, this is the way
+	 * THIS nature offers Remove (decision: a person can take an applied constraint back off
+	 * the model) AND Measure again (review: the automatic measurement is bounded, this is the way
 	 * to see the real effect on demand regardless of size, or to refresh a stale one); {@code APPLIED} of
 	 * every other nature (the plain {@link #forStatus(String)} overload) still offers nothing, unchanged.
 	 * Every other status behaves exactly like the generic overload - accepting a SCRIPT_CONSTRAINT applies it
@@ -249,8 +248,8 @@ public final class DecisionActions
 	 * - {@code pStale} is only ever consulted for the one case it can change anything. Kept as a THIRD
 	 * overload rather than a new required parameter on the existing one: every call site that does not (yet)
 	 * know a line's staleness - the select-cell/decidable checks, the multi-select preview - keeps calling the
-	 * two-argument overload unchanged, exactly the task brief's own "keep the diff minimal and local to the
-	 * capability line's action cell" instruction; only {@code ReviewPage}'s own row-rendering call site (where
+	 * two-argument overload unchanged, keeping the change minimal and local to the
+	 * capability line's action cell; only {@code ReviewPage}'s own row-rendering call site (where
 	 * the Re-apply button is actually drawn) needs this one.
 	 */
 	public static Actions forStatus(final String pStatus, final String pNature, final boolean pStale)

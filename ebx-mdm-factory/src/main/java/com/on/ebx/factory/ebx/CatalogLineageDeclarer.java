@@ -59,7 +59,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * full).
  * <p>
  * <b>Coupled to the catalog and to ebx-connectors BY DATA, never by compile-time dependency</b> (the
- * project's standing rule, CLAUDE.md/PLAN.md): the catalog's own dataset is found and checked the exact way
+ * project's standing rule, PLAN.md): the catalog's own dataset is found and checked the exact way
  * {@link CatalogReader#dataset} already does for the wizard's "pick a scanned source" step (no class of
  * {@code ebx-data-catalog} is imported here, only its data); the OpenLineage JSON shape is built from
  * scratch in {@link CatalogLineageBuilder}, following {@code ebx-connectors}' {@code OpenLineageEmitter} as
@@ -68,7 +68,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * <p>
  * <b>Absent catalog: one {@code SKIPPED} {@code PipelineStep} per zone, never an error, never an HTTP
  * attempt</b> - {@link #declare} checks {@link CatalogReader#dataset} FIRST; when it is null, no request is
- * ever sent (task brief: "detect, and do nothing with an explicit note"). A request that IS sent but fails
+ * ever sent. A request that IS sent but fails
  * (network, non-2xx, malformed reply) records a {@code FAILED} step with the failure message instead -
  * still never an uncaught exception reaching the caller.
  * <p>
@@ -289,7 +289,7 @@ public final class CatalogLineageDeclarer
 					{
 						if (!TechnicalKeyRule.isAcceptedLike(mappingRow.getString(FactoryPaths.AttributeMapping.STATUS)))
 						{
-							continue; // PROPOSED or REJECTED: never declared (task brief)
+							continue; // PROPOSED or REJECTED: never declared
 						}
 						final String landingColumnId = mappingRow.getString(FactoryPaths.AttributeMapping.LANDING_COLUMN);
 						final CatalogLineageDeclarer.LandingColumnRef column = CatalogLineageDeclarer.landingColumn(pFactory, landingColumnId, columnCache);
@@ -548,8 +548,8 @@ public final class CatalogLineageDeclarer
 	{
 		try
 		{
-			// as the caller when possible (the catalog's REST API accepts EBX's EBXUID cookie: 200 with, 401 without,
-			// measured 2026-09-24), the agent account only through CredentialPolicy
+			// as the caller when possible (the catalog's REST API accepts EBX's EBXUID cookie: 200 with, 401 without),
+			// the agent account only through CredentialPolicy
 			String authorizationHeader = null;
 			final String cookie = SessionToken.cookie(pSession, pFactory.getHome().getRepository());
 			if (cookie == null)

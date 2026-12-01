@@ -28,7 +28,7 @@ public final class LandingModel
 	/**
 	 * Recognised file extensions {@link #baseNameOf} strips from a qualified name's trailing segment - exactly
 	 * the set {@code sample-file}'s own upload widget accepts ({@code UploadedSampleFileWidgetFactory} in
-	 * {@code ebx-connectors}, not checked out here), kept in sync by convention rather than by a shared constant.
+	 * {@code ebx-connectors}), kept in sync by convention rather than by a shared constant.
 	 */
 	private static final Set<String> FILE_EXTENSIONS = new HashSet<String>(Arrays.asList("csv", "tsv", "json", "ndjson", "jsonl", "txt"));
 

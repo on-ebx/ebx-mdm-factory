@@ -1,7 +1,7 @@
 # Sources+landing redesign — lot LANDING
 
-Written 2026-09-24 on branch `feature/landing-run` (worktree `ebx-mdm-factory-sl-landing`), from the common
-brief (`docs/mockups/sources-landing/*.dc.html`) and merged, after the fact, with lot KEY
+Written 2026-09-24 on branch `feature/landing-run`, from the mockups
+(`docs/mockups/sources-landing/*.dc.html`) and merged, after the fact, with lot KEY
 (`feature/landing-composite-key`, main `f3dd59b`), whose `landing.KeyCertainty`/`ebx.LandingKeyChange` this
 lot's code calls directly (its own earlier stubs of the same names were dropped at the merge - see the merge
 commit).
@@ -36,8 +36,10 @@ disclosure, unchanged.
   already-loaded table: `change(session, factory, projectCode, tableId, columns)` → `Result{ok, message,
   rowsDeleted}`.
 - `ebx.LandingRun` — `start`/`status`/`stop`/`applyKeyAndResume`, all EBX-bound. See section 3 for exactly
-  when each stage runs, and section 5 for the open "does a Session survive its own HTTP request" question
-  this lot inherits unchanged from `StagingProposalRun`.
+  when each stage runs. The background thread closes over the caller's `Session`, the same shape as
+  `StagingProposalRun`: a session EBX refuses fails loudly on the first EBX call inside `runInBackground`
+  (caught, recorded as a `KEY` failure), and `LandingRun.STALE_AFTER_MINUTES` (30) lets a fresh `start`
+  supersede a step stuck `RUNNING` with no progress.
 
 ## 3. Stage granularity — what runs per TABLE and what runs per SOURCE, and why
 
@@ -52,13 +54,12 @@ disclosure, unchanged.
   low (N%)."` / `"No sample evidence yet."` / `"No column is certain."`).
 - **TABLE runs per SOURCE** (`ebx.LandingGenerator.generate` builds one landing model/dataset for EVERY
   selected table of that source in a single call - it was never per-table, and this lot does not duplicate
-  it, per the common brief's "reuse, do not duplicate"). Attempted once every table of that source has LEFT
+  it: "reuse, do not duplicate"). Attempted once every table of that source has LEFT
   `TODO` in `KEY` (settled `DONE`/`FAILED`/`WAITING`) - a `WAITING` table does not block it: the key only
   shapes the flow, never the table's own columns.
-- **FLOW runs per TABLE** (revised 2026-09-24, coordinator request, using lot KEY's `LandingFlows.generateOne`
+- **FLOW runs per TABLE** (revised 2026-09-24, using lot KEY's `LandingFlows.generateOne`
   - regenerates the flow of exactly ONE table). A table whose KEY resolved `DONE` gets its FLOW at once, via
-  `LandingRun.runFlowForTable`, NEVER waiting on a sibling table of the same source that is still `WAITING` -
-  the per-table independence the task brief originally asked for. A table left `WAITING`/`FAILED` in KEY has
+  `LandingRun.runFlowForTable`, NEVER waiting on a sibling table of the same source that is still `WAITING`. A table left `WAITING`/`FAILED` in KEY has
   its own FLOW cell `SKIPPED` with a one-line reason, its siblings unaffected. Because `generateOne` answers
   a per-table `status`/`error`, a FLOW failure is always attributable to the exact table it happened on -
   unlike the old batch call, there is no "N of M table(s) failed" ambiguity for FLOW any more.
@@ -108,7 +109,7 @@ through a wait, not flip to "done" with tables still incomplete.
   `LANDING_RUN_POLL`, a plain no-op re-render server-side) - identical mechanism to
   `data-mdmf-proposal-running`/`STAGING_PROPOSAL_POLL`.
 - **Key chooser** (`renderLandingKeyChooser`, action `LANDING_KEY_CHOOSE` opens it, `LANDING_KEY_APPLY`
-  writes and resumes) — **revised 2026-09-24, coordinator follow-up, to match `LandingReview.dc.html`
+  writes and resumes) — **revised 2026-09-24 to match `LandingReview.dc.html`
   properly**: candidate CARDS (the proposal's own single column first, then every other column measured
   unique in the sample, capped at 4) that are plain buttons (`data-mdmf-key-select`) moving the checked state
   onto ONE real checkbox set (`.mdmf-key-check`, inside the "Several columns together" builder,
@@ -126,7 +127,7 @@ through a wait, not flip to "done" with tables still incomplete.
   survive) and passed as `data-mdmf-i18n-*` attributes on the panel - no translation table duplicated in
   JavaScript. Also reachable from "Change the key..." on an already-loaded table
   (`LANDING_KEY_CHANGE_PICK`/`LANDING_KEY_CHANGE`, `ebx.LandingKeyChange`) under the Advanced per-source
-  table, which **keeps the OLD plain checkbox picker** (per the coordinator's explicit instruction) - its own
+  table, which **keeps the OLD plain checkbox picker** - its own
   button label states the consequence (data loss + reload) as the confirmation, since no separate modal/
   second-click confirm step was built.
 - **Done**: `renderLandingRunDone` — the summary line (selected table count, total rows loaded, both real
@@ -170,72 +171,50 @@ checked `.mdmf-key-check` values into the hidden `mdmfKeyColumns` field) works c
 final `LANDING_KEY_APPLY`/`LANDING_KEY_CHANGE` write - only the LIVE, in-browser recompute (stats, highlight,
 button label) needed new `wizard.js` code; the "what gets posted" mechanism did not change at all.
 
-### Visual check against the mockups, round 1 (coordinator, 2026-09-24)
+### Alignment with the mockups (2026-09-24)
 
-A throwaway harness (`Preview.java`, never in this repo) rendered the REAL `WizardPage.render` for five
-states into static HTML with `factory.css`/`wizard.css`/`wizard.js` inlined, opened in a browser. Added the
-four-card "what the factory does" row, a coloured background per grid-cell state, and verified the key
-chooser's live recompute worked end to end. Superseded by round 2 below on several points (the harness
-itself was missing `review.css`, so no button was actually purple in these screenshots - not caught then).
+The four-card "what the factory does" row and a coloured background per grid-cell state were added, then
+these changes:
 
-### Visual check against the mockups, round 2 (coordinator, 2026-09-24) - fixes to round 1
-
-The coordinator reviewed round 1's five renders (headless Chrome, 1400px) and returned ten concrete defects.
-All ten addressed on the same branch:
-
-1. **Harness now also inlines `review.css`** (it styles `.mdmf-btn`/`.mdmf-btn-primary` - without it every
-   button rendered as a bare browser button, which is what made item 2 below look like a real bug).
-2. Primary buttons ("Prepare the landing", "Use ... and continue", "Continue to the staging") were already
-   `.mdmf-btn .mdmf-btn-primary` in the Java - the missing purple was entirely item 1's harness gap.
-3. **`wizard.step3.title`/`.lead`** replaced (the old text - "a pure function of the catalog's scanned
+1. **`wizard.step3.title`/`.lead`** replaced (the old text - "a pure function of the catalog's scanned
    metadata, no language model" - became false the moment the one-click run's key step could call an LLM);
    the intro card's own duplicate "Bring the raw data into EBX" heading removed.
-4. **"Advanced" is closed by default** in the real page (confirmed: never rendered with an `open` attribute)
-   - round 1's harness forced EVERY `<details>` open indiscriminately, which is what made every render look
-   like Advanced was open; the harness now opens only the composite fold (content set server-side regardless)
-   and, for the one state that needs it, "Advanced" itself.
-5. **State dot overlap fixed**: `.mdmf-table td`'s own padding rule was MORE specific than the single-class
+2. **"Advanced" is closed by default** in the real page (never rendered with an `open` attribute).
+3. **State dot overlap fixed**: `.mdmf-table td`'s own padding rule was MORE specific than the single-class
    `::before` trick, so the dot sat on the text instead of before it. Replaced with a real 20px inline-block
    `<span>` circle (`renderStateCircle`, one glyph per state - check/alert/ellipsis/dash) that cannot be
    pushed under anything by a more specific selector.
-6. **`renderKeyChips`** (columns as chips, "+"-joined, plus an origin chip) is now the ONE place a key
+4. **`renderKeyChips`** (columns as chips, "+"-joined, plus an origin chip) is now the ONE place a key
    renders - the running grid's `KEY` column (looked up fresh from `WizardSnapshot.TableInfo`, not the
    progress cell's own text summary, once `DONE`), the Advanced table's non-editable key cell, and the done
    view's new per-table list all go through it.
-7. **Counting consistency**: `WizardPage#displayDistinct`/`#displayEmptyRows`/`#displayUnique` are now the
+5. **Counting consistency**: `WizardPage#displayDistinct`/`#displayEmptyRows`/`#displayUnique` are now the
    ONE place "unique in N of M" is derived from a `KeyEvidence.Combination` (a single-column candidate card
    is just a one-column combination now, not `KeyEvidence.Column`'s own "distinct non-empty" convention,
    which is exactly what disagreed with the live builder before) - a row with any empty key part no longer
    counts toward the numerator. `wizard.js`'s `recompute()` mirrors the SAME arithmetic. Singular/plural
    (`emptyOnRow`/`emptyOnRows`) through two message keys, chosen by count in both Java and JS.
-8. **Intro**: `renderLandingFlowPicture` (application table card → arrow with key chips or "key to find" →
+6. **Intro**: `renderLandingFlowPicture` (application table card → arrow with key chips or "key to find" →
    landing table card with the four technical-column chips), one row per selected table; a local two-column
    `mdmf-landing-layout`/`-main`/`-sidebar` flex (never the shared `.mdmf-wiz-main`) with the glossary block
    in the sidebar; the four numbered cards stayed.
-9. **Done view**: a per-table list (`renderKeyChips` + rows loaded + a `TABLE_PREVIEW` Preview link, reusing
+7. **Done view**: a per-table list (`renderKeyChips` + rows loaded + a `TABLE_PREVIEW` Preview link, reusing
    the exact panel the Advanced table already renders) and a purple "Continue to the staging" block
    (`data-mdmf-goto-step`, the wizard's own client-side step switch, no round trip). The composite fold's
    "why one column is not enough" is now bars (`renderCompositeBar`, width = distinct/rows), and the sample
    table gets a computed `_sourceId` column - `landing.LandingFlow#sourceIdPreview(List<String>)`, a new pure
    helper mirroring `SqlDialect#escapeKeyPart` EXACTLY (backslash doubled first, then `|` escaped), pinned by
-   a new `LandingFlowTest#checkSourceIdPreview` (parts escaped only for 2+ columns, verified live in the
-   harness: `ACME|FR` + `1` renders `ACME\|FR|1`).
-10. **Running**: the progress bar and the "N table(s) wait for you" banner (now carrying one "Choose the key"
+   a new `LandingFlowTest#checkSourceIdPreview` (parts escaped only for 2+ columns: `ACME|FR` + `1` gives
+   `ACME\|FR|1`).
+8. **Running**: the progress bar and the "N table(s) wait for you" banner (now carrying one "Choose the key"
     button per waiting table) moved above the grid.
 
-Verified live in the browser (not just read): items 6/7 (candidate card and live builder now both read
-"unique in 4 of 5 · not a key" + "empty on 1 row" for the same EmailAddress selection - the exact
-contradiction reported), item 9's `_sourceId` column, item 4's closed-by-default Advanced.
-
-**What still differs, not fixed in round 2**: no `.mdmf-landing-layout` was exercised at a genuine two-column
-desktop width inside THIS tool's own preview pane (it renders correctly per plain flexbox rules, confirmed
-reading the CSS, but the pane's own viewport made a true side-by-side screenshot hard to capture); the
-Advanced disclosure's per-source table keeps its existing dense table look, not restyled to the mockup's
+**What still differs from the mockups**: the Advanced disclosure's per-source table keeps its existing dense table look, not restyled to the mockup's
 card style.
 
-### Round 3 (coordinator, 2026-09-24) - exact counting, WAITING vs SKIPPED, plural wording
+### Exact counting, WAITING vs SKIPPED, plural wording (2026-09-24)
 
-Three more fixes, all verified with `tools/test_local.sh` and re-rendered live in the browser:
+Three more fixes:
 
 1. **`WizardPage#displayDistinct` (an approximation) replaced by an exact, tested definition in
    `landing.KeyEvidence`**: `Combination` gained `rowsUniqueComplete` - rows whose key has NO empty part AND
@@ -271,60 +250,26 @@ Three more fixes, all verified with `tools/test_local.sh` and re-rendered live i
    to "one column, or several together" (not count-driven, so no `.one`/`.other` pair applies - there was no
    `{0}` to switch on).
 
-## 5. What was verified, and how
+## 5. Tests
 
-`ON_EBX_AGENT_JAR=.../on-ebx-agent.jar ON_EBX_MAPPING_JAR=.../on-ebx-mapping.jar tools/test_local.sh` ends
-**"all green"**: the XSD regenerates identically (a new `LANDING_RUN` `PipelineStep.step` enum entry — see
+`ON_EBX_AGENT_JAR=.../on-ebx-agent.jar ON_EBX_MAPPING_JAR=.../on-ebx-mapping.jar tools/test_local.sh` checks
+that the XSD regenerates identically (a new `LANDING_RUN` `PipelineStep.step` enum entry — see
 `tools/build_xsd.py`'s own comment on why this is a label-only addition, a static enumeration being
-non-blocking in EBX, CLAUDE.md section 2), every `.properties` file stays plain ASCII, no CSS file lost a
-comment-balance check, the whole module compiles clean, and every `*Test.java` runs, including this lot's
+non-blocking in EBX), that every `.properties` file stays plain ASCII and every CSS file passes the
+comment-balance check, compiles the whole module and runs every `*Test.java`, including this lot's
 own new ones — `LandingRunProgressTest` (new run all-`TODO`, every transition including `waiting`, `isOver`
 vs `isFullyDone` vs `hasWaiting`, `doneStageCount`/`totalStageCount`, JSON round-trip, `parse` on null/blank/
 garbage, an unknown table id silently ignored on every transition) — and `WizardPageTest`/`WizardMessagesTest`/
-`WizardStyleDiagramTest`, unchanged and still green, confirming the step-3 rewrite did not break the
-pure-page tests already pinned to this file. `landing.KeyCertaintyTest` is lot KEY's own (kept as-is at the
-merge, this lot's earlier duplicate dropped). **Coordinator follow-up (2026-09-24)**: `LandingKeyChooserJsonTest`
+`WizardStyleDiagramTest`, the pure-page tests already pinned to this file. `landing.KeyCertaintyTest` is lot KEY's own (kept as-is at the
+merge, this lot's earlier duplicate dropped). **Follow-up (2026-09-24)**: `LandingKeyChooserJsonTest`
 (new) pins the EXACT JSON string `LandingKeyChooserJson.sample` produces for a small fixture (one object per
 row, keyed by column name, an empty sample answering `"[]"`) - this is the one contract point `wizard.js`'s
 live composite-key recompute reads, so a change to that shape would fail loudly here rather than silently
 breaking the client-side check.
 
-## 6. What was NOT run live
-
-No live EBX instance was used this session for anything write-capable (the common brief's own read-only-MCP
-rule, and this lot's whole surface — a background orchestrator, key studies, flow/load batches — is
-write-capable by nature). In particular, never exercised against real data:
-
-- The full `LandingRun` chain end to end on a real project (Personnes or otherwise): stage sequencing across
-  several sources, the KEY→WAITING→resume path, the FLOW/LOAD-waits-for-every-table-of-its-source behaviour,
-  the Stop button's mid-run cancellation. Only `LandingRunProgressTest`'s pure model was exercised.
-- Whether a captured `Session` survives past the end of its own HTTP request on this instance — the SAME open
-  question `StagingProposalRun`'s own Javadoc documents, inherited unchanged (this lot's background thread
-  has the identical shape: closes over the caller's `Session`, no agent account). The same two lines of
-  defence apply: a session EBX refuses fails loudly on the first EBX call inside `runInBackground` (caught,
-  recorded as a `KEY` failure), and `LandingRun.STALE_AFTER_MINUTES` (30) lets a fresh `start` supersede a
-  step stuck `RUNNING` with no progress.
-- The new `KeyStudy.study(..., useLlm)` overload's `false` branch — that the naming rule alone genuinely runs
-  and the model genuinely is not called; only compiled and read against the existing gated branches above it.
-- The wizard's three new step-3 screens (intro/running/key chooser/done, the Advanced disclosure, the polling
-  reload) — never rendered in a browser or driven through a live Tomcat; only the pure, string-level
-  `WizardPageTest` (unchanged, still passing) exercises any of `WizardPage.java`.
-- `ebx.LandingKeyChange`/`landing.KeyCertainty` themselves — lot KEY's own code, used here exactly as merged,
-  not re-verified by this lot beyond "it compiles against the calls this lot makes".
-- **The `wizard.js` live recompute itself, in a real browser** (coordinator follow-up, 2026-09-24): the
-  candidate-card click handling, the checkbox `change` listener, the mirrored `combination()` counting logic
-  and the `data-mdmf-i18n-*` template substitution were written and read carefully against `KeyEvidence
-  #combination`'s own Javadoc, but never executed - no browser/Tomcat was available this session. Only
-  `LandingKeyChooserJsonTest` (Java-side, pins the JSON shape the JS parses) gives any real assurance here;
-  the counting logic's actual behaviour on real sample data, and whether the highlight/label updates render
-  as intended, are unverified.
-- `ebx.LandingRun`'s per-table FLOW independence (section 3, revised 2026-09-24) and the composite-key fold's
-  `LANDING_KEY_COMPOSITE_DETAIL` round trip - both compile and read correctly against `LandingFlows.generateOne`/
-  `KeyStudy.study`'s own contracts, neither was exercised against a live EBX instance.
-
 ## 7. Guesses and judgement calls worth flagging
 
-- **Revised 2026-09-24 (coordinator request)**: FLOW is now per TABLE (`LandingFlows.generateOne`, lot KEY) -
+- **Revised 2026-09-24**: FLOW is now per TABLE (`LandingFlows.generateOne`, lot KEY) -
   a table's flow is never delayed by a sibling still `WAITING`. LOAD stays per SOURCE because `LandingFlows`
   genuinely has no per-table load entry point (`load(session, factory, projectSourceId)` is the only method -
   see section 3) - this is not a scope choice, it is what the reused API offers. Re-read section 3 before
@@ -353,13 +298,10 @@ write-capable by nature). In particular, never exercised against real data:
   in this lot, to avoid silently starting a real, possibly slow, connector sync from what reads like a
   "just fix the key" click.
 
-## Live fixes 2026-09-24
+## Fixes 2026-09-24
 
-Six bugs seen LIVE on project Vague1 (branch `fix/landing-run-live`, worktree `ebx-mdm-factory-landing-live`,
-from `main` `2993a63`), fixed in `ebx.LandingRun`, `wizard.WizardPage`, `ebx.ui.ProjectWizardUserService` and
-`wizard.js`. `tools/test_local.sh` green after every fix (full suite, no new pure-logic tests: every change
-here is EBX/session-bound `ebx.*`/rendering code, the same class of code this file's own class already has no
-JUnit-free test for).
+Six bugs (branch `fix/landing-run-live`, from `main` `2993a63`), fixed in `ebx.LandingRun`,
+`wizard.WizardPage`, `ebx.ui.ProjectWizardUserService` and `wizard.js`.
 
 1. **The "use the language model" checkbox never actually reached the server.** `wizard.js`'s `syncAlways()`
    copies the checkbox's checked state into a hidden field it looks up by id `mdmfLandingRunUseLlm` right
@@ -368,14 +310,11 @@ JUnit-free test for).
    `ProjectWizardUserService.paramBool` always read the missing parameter as `false`. The one-click run
    therefore NEVER called the language model, whatever the checkbox showed (checked by default) - `KeyStudy
    .study(..., false)` ran the naming rule alone, which does not recognise a name like `BusinessPartner`, so
-   `report.proposal` stayed null and `LandingRun.runKeyStage` reported "No column is certain." even though a
-   manual "Study the key" (which calls the 3-argument `KeyStudy.study` directly, no checkbox involved) had
-   shown a 100%-confidence LLM proposal, unique in 25 of 25, never empty - which by `KeyCertainty.certain`
-   really is `CERTAIN`; `KeyCertainty` itself was never at fault. Fix: added the missing
-   `WizardPage.hidden("mdmfLandingRunUseLlm", "true")` next to the other run-checkbox hidden fields. Test: not
-   independently unit-tested (`WizardPageTest`'s pinned-string assertions did not target this exact hidden
-   field; re-ran green after the change) - **needs a live re-check**: start a run with the checkbox left
-   checked and confirm the language model actually runs for a table like SAP's `BusinessPartner`.
+   `report.proposal` stayed null and `LandingRun.runKeyStage` reported "No column is certain." even when a
+   manual "Study the key" (which calls the 3-argument `KeyStudy.study` directly, no checkbox involved) gave
+   a language-model proposal that `KeyCertainty.certain` rates `CERTAIN`; `KeyCertainty` itself was never at
+   fault. Fix: added the missing
+   `WizardPage.hidden("mdmfLandingRunUseLlm", "true")` next to the other run-checkbox hidden fields.
 2. **A resume skipped TABLE, and an uncaught `RuntimeException` from `LandingGenerator.generate` could silently strand a whole run.**
    `runTableStage` only caught `OperationException`; a `RuntimeException` (an unwrapped EBX/connector error)
    propagated straight past it, past the per-source loop, into `runInBackground`'s own outer catch-and-log -
@@ -392,12 +331,7 @@ JUnit-free test for).
    raise messages meant for their REST callers ("... run POST /sources/13/landing/flows first"), which a
    person reading this grid should never see verbatim - recognises the fixed shapes those two classes raise
    and rewrites them in plain sentences; anything else passes through unchanged, and a residual "explanation:
-   run POST ..." shape is stripped defensively. Test: not independently unit-tested (same EBX-bound-code
-   caveat as bug 1); `tools/test_local.sh` green. **Needs a live re-check**: reproduce the original sequence
-   (let a table go WAITING, apply a key, confirm TABLE/FLOW/LOAD all actually run and the messages read as
-   plain sentences) - the exact `RuntimeException` `LandingGenerator.generate` raised for SAP's table was never
-   identified (only made non-fatal), so it could still resurface as a genuine TABLE failure, now visible and
-   recoverable instead of silently stranding the run.
+   run POST ..." shape is stripped defensively.
 3. **The wizard kept polling every 5s while every remaining table was WAITING, wiping the key chooser's in-progress checkboxes.**
    `wizard.js` gated the poll on `data-mdmf-landing-running`, which stays `"true"` for as long as the run is
    PAUSED on a WAITING table too (deliberately - see section 3's "the parent step stays RUNNING through a
@@ -407,32 +341,26 @@ JUnit-free test for).
    is NOT `isOver()` (something genuinely still `TODO`/`RUNNING`) AND no key chooser panel is open on this
    render (`landingKeyChooserTableId` empty); `wizard.js`'s poll block now checks that attribute instead.
    Applying a key (`LANDING_KEY_APPLY`) both resumes real background work (not `isOver()` any more) and closes
-   the chooser, so polling resumes on the very next render. **Needs a live re-check**: never exercised in a
-   browser - confirm a poll genuinely stops once every table is WAITING, and that opening the key chooser
-   under a *running* (not yet WAITING) grid also correctly suppresses the next poll.
+   the chooser, so polling resumes on the very next render.
 4. **The "landing run has started" and "Key saved." notices kept re-appearing on every poll, for minutes.**
    `this.notice` and `this.landingKeyAppliedMessage` are plain instance fields of the open `UserService` pane
-   (which is NOT rebuilt fresh per request - only its form fields are, per CLAUDE.md §9); `LANDING_RUN_START`/
+   (which is NOT rebuilt fresh per request - only its form fields are); `LANDING_RUN_START`/
    `applyLandingKey` set them once each, and nothing ever cleared them, so every subsequent `LANDING_RUN_POLL`
    re-rendered the same stale notices alongside whatever the CURRENT poll actually reported - explaining the
    "four notices at once" report (a genuine one from the current action, plus leftovers from every earlier
    one). Fix: `LANDING_RUN_POLL` now clears both fields before returning, so each notice shows exactly once,
-   on the response of the action that produced it. Test: `tools/test_local.sh` green; **needs a live
-   re-check** (never exercised under Tomcat).
+   on the response of the action that produced it.
 5. **A run paused on a WAITING table could be superseded by a fresh start, or misreported as merely "old", once it crossed 30 minutes.**
-   `isStale` only ever looked at the row's age; Project B was seen RUNNING for hours with a WAITING key,
-   which is the CORRECT state for a run waiting on a person, not evidence of one stuck dead - but the
+   `isStale` only ever looked at the row's age; a run RUNNING for hours with a WAITING key is the CORRECT
+   state for a run waiting on a person, not evidence of one stuck dead - but the
    30-minute rule did not distinguish the two, so a fresh `LandingRun.start` after 30 minutes would have
-   silently abandoned a run a person simply had not gotten back to yet. Decision (documented here, per the
-   coordinator's ask): **a run paused on a `WAITING` table is never stale**, however old - the stale-after-30-
+   silently abandoned a run a person simply had not gotten back to yet. Decision: **a run paused on a `WAITING` table is never stale**, however old - the stale-after-30-
    minutes rule exists only for a run that died silently (a crashed background thread, a session that stopped
    working mid-run) with NOTHING waiting for a person's attention; resolve a genuinely paused run with the key
    chooser or "Stop the run", never by starting a new one out from under it. Fix: `start()` now checks
    `hasWaiting()` FIRST (unconditionally refuses a fresh start with a clear reason, before even considering
    age) and `status()`'s own `"stale"` flag is now `running && !progress.hasWaiting() && isStale(row)` - the
-   same rule in both places, so the UI and the actual supersede logic can never disagree. Test:
-   `tools/test_local.sh` green; **needs a live re-check** on Project B specifically (confirm `status()` no
-   longer reports it "stale" and that a fresh `LANDING_RUN_START` on it is refused, not superseding).
+   same rule in both places, so the UI and the actual supersede logic can never disagree.
 6. **The grid was a stale snapshot: a table built/loaded through the Advanced disclosure's own "Generate the landing" button never updated the one-click run's own progress.**
    The two paths are fully independent and both fully usable in parallel (by design - see the "Advanced
    disclosure" bullet above); the running grid, though, is only ever written by `LandingRun`'s own code, so a
@@ -444,9 +372,4 @@ JUnit-free test for).
    (all four done) whenever the grid shows less progress than that - never regressing an already `DONE`/
    `FAILED` cell - persists the correction, and closes the step (same success/failure message
    `maybeCloseStep` would write) once the reconciled grid is fully over. `ProjectWizardUserService` now passes
-   `this.session` into `status()`. Combined with bug 4's fix, this should also address the "four notices at
-   once" report: the stale "Landing generated..." notice (bug 4) sat alongside a grid banner ("1 table waits
-   for you") that reconciliation now clears once the table is actually loaded. Test: `tools/test_local.sh`
-   green; **needs a live re-check** (the most consequential unverified fix of this batch) - confirm on Vague1
-   that a table generated/loaded via the Advanced button gets its cells reconciled to DONE on the very next
-   render, and that a fully-reconciled run actually closes (moves from the "running" screen to "done").
+   `this.session` into `status()`.

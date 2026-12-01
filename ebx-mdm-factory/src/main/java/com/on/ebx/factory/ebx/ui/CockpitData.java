@@ -188,7 +188,7 @@ final class CockpitData
 		List<EntityInfo> entities = new ArrayList<EntityInfo>();
 		List<RejectInfo> rejects = new ArrayList<RejectInfo>();
 		/**
-		 * Lot volume-4 (2026-09-28, task brief item 8): the REAL count of unresolved {@code TransferReject} rows
+		 * Lot volume-4 (2026-09-28): the REAL count of unresolved {@code TransferReject} rows
 		 * of the project, measured by the caller some cheaper way than materializing every one (a bounded SQL/
 		 * XPath count - {@code ebx.ui.WizardSummaryReader#unresolvedRejectCount}) - null means "not measured
 		 * separately", in which case {@link #compute} falls back to counting {@link #rejects} itself (every
@@ -659,7 +659,7 @@ final class CockpitData
 				unresolvedByEntityAndStage.put(key, Integer.valueOf(current == null ? 1 : current.intValue() + 1));
 			}
 		}
-		// lot volume-4 (2026-09-28, task brief item 8): prefer the caller's own accurate, separately-measured
+		// lot volume-4 (2026-09-28): prefer the caller's own accurate, separately-measured
 		// total over counting pIn.rejects, which may now be a bounded sample - see Inputs#unresolvedRejectsTotal.
 		pOut.rejects = pIn.unresolvedRejectsTotal != null ? pIn.unresolvedRejectsTotal.intValue() : unresolvedTotal;
 		for (final RejectInfo reject : pIn.rejects)

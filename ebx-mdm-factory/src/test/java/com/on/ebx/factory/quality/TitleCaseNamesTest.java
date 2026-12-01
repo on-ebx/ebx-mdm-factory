@@ -160,7 +160,7 @@ public final class TitleCaseNamesTest
 	 */
 	private static void theB2cFilesAgree()
 	{
-		final java.io.File dir = new java.io.File(System.getProperty("mdmf.b2cDir", "test-landing-b2c-2026-10-17/fichiers"));
+		final java.io.File dir = new java.io.File(System.getProperty("mdmf.b2cDir", ""));
 		final java.io.File tickets = new java.io.File(dir, "Magasins_Ventes.csv");
 		final java.io.File loyalty = new java.io.File(dir, "Fidelite_Membres.csv");
 		if (!tickets.isFile() || !loyalty.isFile())

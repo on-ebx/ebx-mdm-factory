@@ -345,7 +345,7 @@ public final class DistributionStepFacts
 		return out;
 	}
 
-	/** One thread, a short queue, threads that die when idle and carry the web application's class loader (CLAUDE.md sec 1: a pool thread's loader is not the module's). */
+	/** One thread, a short queue, threads that die when idle and carry the web application's class loader (a pool thread's loader is not the module's). */
 	private static ThreadPoolExecutor newRefresher()
 	{
 		final ThreadPoolExecutor pool = new ThreadPoolExecutor(1, 1, 20L, TimeUnit.SECONDS, new ArrayBlockingQueue<Runnable>(16), new ThreadFactory()

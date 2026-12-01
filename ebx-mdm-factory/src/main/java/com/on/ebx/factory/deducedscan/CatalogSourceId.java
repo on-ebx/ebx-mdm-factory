@@ -7,15 +7,14 @@ import java.util.Set;
  * Fix lot (2026-09-25): the catalog {@code Source} identifier a connector gets when it is registered from
  * the deduced-scan entry point ({@code ebx.DeducedScanCatalog#ensureSource}) - ported VERBATIM (never
  * re-derived) from the official path's own naming rule, {@code com.on.ebx.connect.core.CatalogDetection
- * #sourceIdFor} in the {@code ebx-connectors} repository (read-only reference, {@code ~/Dev/ebx-connectors}):
+ * #sourceIdFor} in the {@code ebx-connectors} repository:
  * {@code connectors_catalog_source}'s own {@code CREATE}/{@code SET_CONNECTOR} plan action names a brand new
- * Source with exactly this transform (measured live, contract's own fixtures: connector {@code SourceBidon}
+ * Source with exactly this transform (for instance connector {@code SourceBidon}
  * -&gt; Source {@code SOURCEBIDON}). Reusing the identical algorithm here means a deduced-scanned connection
  * that later grows an official catalog operation lands on the SAME Source id the official path would have
  * picked, instead of a second, orphaned one.
  * <p>
- * {@code Source.id} (contract/live schema, {@code describe_table} on {@code DataCatalog}/{@code Source},
- * 2026-09-25) is a plain mandatory {@code string}, max 40 characters - NOT an auto-increment. ({@code Asset}
+ * {@code Source.id} (contract schema, {@code describe_table} on {@code DataCatalog}/{@code Source}) is a plain mandatory {@code string}, max 40 characters - NOT an auto-increment. ({@code Asset}
  * and {@code Column} lost their auto-increment {@code id} with audit D-07: they are keyed {@code
  * source:qualifiedName} / {@code assetKey.name}, which {@link ebx.DeducedScanCatalogWriter} sets explicitly -
  * see {@code core.CatalogKeys}.) A create that leaves {@code Source.id} unset fails with EBX's own "primary

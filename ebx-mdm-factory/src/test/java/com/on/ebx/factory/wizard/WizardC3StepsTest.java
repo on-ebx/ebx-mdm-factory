@@ -14,13 +14,12 @@ import com.on.ebx.factory.mappingmatrix.MatrixModel;
 
 /**
  * JUnit-free: run the main, a failure throws. UX lot C3 (2026-10-14, docs/UX-C3-STEPS-1-4.md): (1) step 1 without a project keeps its button above the fold - a
- * coarse proxy for the page's height (visible block elements before the button, closed folds not counted: it ignores the 2 drawings, which the test checks apart; the
- * real height was measured in headless Chrome, see the doc) and the places the folded things now sit; (2) step 4 in
+ * coarse proxy for the page's height (visible block elements before the button, closed folds not counted: it ignores the 2 drawings, which the test checks apart) and the places the folded things now sit; (2) step 4 in
  * review reads "Review the proposal" with the SAME figure as the Mapping matrix header ("17 points need your attention, the other 99 go with one click").
  */
 public final class WizardC3StepsTest
 {
-	/** Visible block elements before the button of an empty step 1 on the main branch before this lot: 32 (measured by this same proxy on b5c71760). */
+	/** Visible block elements before the button of an empty step 1 on the main branch before this lot: 32. */
 	private static final int BLOCKS_BEFORE_MAIN = 32;
 
 	public static void main(final String[] pArgs)
@@ -233,7 +232,7 @@ public final class WizardC3StepsTest
 		check(WizardPage.reviewNoteText(Locale.FRENCH, WizardRules.step4MatrixNote(17, 99)).startsWith("17 points demandent votre attention, les 99 autres"), "French");
 	}
 
-	/** The shape of project UxCrmSf2: 116 proposals still waiting, 17 of them flagged (a flagged link on an already accepted field), 99 the bulk button takes. */
+	/** The shape: 116 proposals still waiting, 17 of them flagged (a flagged link on an already accepted field), 99 the bulk button takes. */
 	static MatrixModel.Project uxCrmSf2Shape()
 	{
 		final java.util.List<MatrixModel.Attr> attrs = new ArrayList<MatrixModel.Attr>();

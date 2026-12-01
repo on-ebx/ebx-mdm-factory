@@ -47,7 +47,7 @@ public final class McpServers
 	/**
 	 * The Match and Merge server, by its logical name (the key of {@link #PROBES}, of the connection test lines and of every
 	 * caller). Its path segment is resolved by {@link #matchMergeSegment}: the add-on registers it as {@code match-merge-admin}
-	 * since the ebx-addons.jar of 2026-10-21 (RC, kernel.log), as {@code match-merge} before.
+	 * since the ebx-addons.jar of 2026-10-21 (kernel.log), as {@code match-merge} before.
 	 */
 	public static final String MATCH_MERGE = "match-merge";
 	/** The path segments the Match and Merge server has been registered under, the current one first. */
@@ -59,14 +59,14 @@ public final class McpServers
 	public static final String DATA_ACCESS = "data-access";
 	/**
 	 * The scripting server - registered path segment is {@code scripting}, NOT {@code ebx-scripting}
-	 * (CLAUDE.md &sect;1: "a server 'not found' is a path-segment problem", measured 2026-09-21). Optional
+	 * (a server 'not found' is a path-segment problem). Optional
 	 * (see {@link #OPTIONAL}): the capability-suggestion pass degrades cleanly (an empty script inventory,
 	 * with a note why) when it is missing or not enabled for the agent account.
 	 */
 	public static final String SCRIPTING = "scripting";
 	/**
-	 * The workflow modeling server ({@code <base>/ebx-assistant/mcp/v1/workflow-modeling}; the {@code ebx-workflow-*} names answer "not found" on 6.3.0-dev,
-	 * CLAUDE.md section 1). Optional (lot C1-D): the generation of a domain skips its workflow with a message when the server is not reachable.
+	 * The workflow modeling server ({@code <base>/ebx-assistant/mcp/v1/workflow-modeling}).
+	 * Optional (lot C1-D): the generation of a domain skips its workflow with a message when the server is not reachable.
 	 */
 	public static final String WORKFLOW_MODELING = "workflow-modeling";
 	/** The endpoint of the ebx-connectors module, {@code <base>/ebx-connectors/rest/mcp}. */
@@ -101,7 +101,7 @@ public final class McpServers
 	 * One probe per known server, deliberately CONSTANT-TIME - a probe must prove the account may call a tool of
 	 * the server, never take as long as the server's own busiest read.
 	 * <p>
-	 * lot R14 (2026-09-28, docs/MATCHING.md dated entry, live evidence, RC, 2026-09-28 10:46/10:49): the
+	 * lot R14 (2026-09-28, docs/MATCHING.md dated entry): the
 	 * {@link #DATA_MODEL} probe used to be {@code list_data_models}, which enumerates every DMA model - on an
 	 * instance where that took 6-79s, {@code POST /projects/{code}/matching/configure} answered a bare 503 ("MCP
 	 * server(s) not usable ... SocketTimeoutException: Read timed out") at 5s, even though the server and account
@@ -111,7 +111,7 @@ public final class McpServers
 	 * same way {@code list_data_models} would have). The other probes were already constant-time and are
 	 * unchanged: {@code matching_config_schema} (static, but proves the add-on answers as this account),
 	 * {@code list_dataspaces} limited to one row, {@code connectors_list}, {@code list_scripts} on the IDE root
-	 * limited to one row. Tool names read off the servers' own {@code tools/list} on 6.3.0-dev, 2026-09-23.
+	 * limited to one row. Tool names read off the servers' own {@code tools/list}.
 	 */
 	public static final Map<String, Probe> PROBES;
 
@@ -128,8 +128,7 @@ public final class McpServers
 	/** A probe is a one-row read: a server that takes longer than this to answer it is not healthy. */
 	private static final int PROBE_READ_TIMEOUT_MS = 30000;
 	/**
-	 * Read timeout for the ONE retry {@link #probe} allows itself on a probe call that timed out (volume-test
-	 * bug, project PersVol, 2026-09-24): a server can still be genuinely warming up a few minutes after a
+	 * Read timeout for the ONE retry {@link #probe} allows itself on a probe call that timed out (2026-09-24): a server can still be genuinely warming up a few minutes after a
 	 * Tomcat restart (first EBX Script class load, first Lucene index open, a DMA model's schema not yet
 	 * compiled...) and answer a first read past {@link #PROBE_READ_TIMEOUT_MS} even though it is about to
 	 * become healthy - the SAME call succeeded a minute later with no other change. Generous on purpose (a
@@ -139,16 +138,15 @@ public final class McpServers
 	 */
 	private static final int PROBE_RETRY_READ_TIMEOUT_MS = 90000;
 	/**
-	 * lot R12 (2026-09-27, docs/MATCHING.md &sect;41, live evidence D): {@link #preflight} runs synchronously at
+	 * lot R12 (2026-09-27, docs/MATCHING.md &sect;41): {@link #preflight} runs synchronously at
 	 * the head of a REST route, BEFORE any side effect (a dataspace created in Java, a model half-built) - it must
 	 * fail fast and explicitly on a slow or hung server rather than block the calling request thread for up to
 	 * {@link #PROBE_READ_TIMEOUT_MS} + {@link #PROBE_RETRY_READ_TIMEOUT_MS} per server, the {@link #test}/
 	 * connection-test screen's own generous "still warming up after a restart" allowance (volume-test lot,
 	 * 2026-09-24 - appropriate for a person watching a connection-test screen, never for a route already
-	 * mid-request). Measured live: a thread dump caught {@code POST /projects/{code}/matching/configure} stuck
-	 * ~79s inside exactly that retry. Read once via {@link #preflightProbeTimeoutMs()} (not a {@code static
+	 * mid-request). Read once via {@link #preflightProbeTimeoutMs()} (not a {@code static
 	 * final}) so a test can override the system property at runtime; the property name doubles as the
-	 * "configurable" knob the task brief asks for, for an instance that genuinely needs more.
+	 * "configurable" knob, for an instance that genuinely needs more.
 	 */
 	private static final String PREFLIGHT_TIMEOUT_PROPERTY = "ebx.factory.preflightTimeoutMs";
 	private static final int DEFAULT_PREFLIGHT_PROBE_TIMEOUT_MS = 5000;
@@ -534,7 +532,7 @@ public final class McpServers
 	 * as {@code slowProbe}, not silently treated the same as a fast answer - see {@link #preflight}'s own dated
 	 * Javadoc for why the R12 fail-fast-always design regressed on a legitimately slow-but-healthy server.
 	 * {@code line}'s own {@code elapsedMs} is always set, whichever path is taken - the per-server probe duration
-	 * the task brief asks {@link #preflight} to record.
+	 * {@link #preflight} records.
 	 */
 	private static boolean testOne(final Session pSession, final Adaptation pFactory, final String pServer, final boolean pOptional, final ArrayNode pServers,
 		final int pProbeReadTimeoutMs, final boolean pAllowRetry)
@@ -581,7 +579,7 @@ public final class McpServers
 	 * elapsedMs}). A server this class knows no probe for (never the case for the constants above, kept for a
 	 * caller naming a new server) is {@code ok} on its tool list alone, with {@code probe.tool} null.
 	 * <p>
-	 * Read-timeout retry lot (volume-test bug, project PersVol, 2026-09-24): when the probe call itself times
+	 * Read-timeout retry lot (2026-09-24): when the probe call itself times
 	 * out with a genuine {@code SocketTimeoutException} ({@link #isReadTimeout}), a fresh client is built with
 	 * {@link #PROBE_RETRY_READ_TIMEOUT_MS} and the SAME probe call is retried exactly once before the server
 	 * is declared unusable - a server can still be warming up a few minutes after a Tomcat restart and answer

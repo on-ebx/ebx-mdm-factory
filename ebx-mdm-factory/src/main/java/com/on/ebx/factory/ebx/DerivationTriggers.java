@@ -18,7 +18,7 @@ import com.orchestranetworks.service.OperationException;
  * as parameters and knows nothing of the staging zone, so a later lot can reuse it for the master model unchanged. Used by {@link
  * DerivationApplier}; the bodies come from {@link DerivationBodyBuilder}.
  * <p>
- * The measured facts it relies on (live on 6.3.0-rc2, 2026-10-04, {@code Vol100k_Staging}, docs/SCRIPT-DERIVATION.md sec 10):
+ * The facts it relies on (docs/SCRIPT-DERIVATION.md sec 10):
  * <ul>
  * <li>declare: data-model {@code execute_operation(set_script_trigger, {element_path: <TABLE path>, name, type: beforeCreate|beforeModify, scope: table})}
  * - {@code type} is case-sensitive, {@code scope} required; additive, the same name replaces that entry in place;</li>
@@ -83,7 +83,7 @@ final class DerivationTriggers
 
 	/**
 	 * Authors the body of one declared trigger: {@code get_script} for the revision, {@code update_script}, and a check of {@code success} and {@code
-	 * validation.isSuccess}. {@code update_script} saves the draft even when validation fails (CLAUDE.md sec 3), so a failure is thrown here and the
+	 * validation.isSuccess}. {@code update_script} saves the draft even when validation fails, so a failure is thrown here and the
 	 * caller rolls back.
 	 */
 	static void author(final McpClient pScriptingClient, final String pIdePath, final String pSource, final ObjectNode pDetail, final String pDetailKey)
@@ -113,7 +113,7 @@ final class DerivationTriggers
 
 	/**
 	 * The source of the script at {@code pIdePath} as the scripting server holds it now ({@code get_script(includeSource=true)}, {@code data.source}), or
-	 * {@code null} when it cannot be read - kept for a re-apply that fails after having rewritten a body it must put back (lot T2, 2026-10-04). Never throws for a refusal.
+	 * {@code null} when it cannot be read - kept for a re-apply that fails after having rewritten a body it must put back (lot T2). Never throws for a refusal.
 	 */
 	static String readSource(final McpClient pScriptingClient, final String pIdePath, final ObjectNode pDetail, final String pDetailKey) throws McpException
 	{
@@ -175,7 +175,7 @@ final class DerivationTriggers
 	}
 
 	/**
-	 * What a {@code list_script_table_triggers} answer says about the trigger {@code pTriggerName}. The exact shape was measured only as {@code
+	 * What a {@code list_script_table_triggers} answer says about the trigger {@code pTriggerName}. The shape is {@code
 	 * {"tableTriggers":[...]}}, so the read is defensive: the entries are the array under a {@code tableTriggers} key found anywhere in the answer
 	 * (else {@code data}, else the root when it is an array); an entry is the one whose NAME is a text value anywhere inside it; its {@code authored}
 	 * flag, when there is one, decides, and a missing flag is {@link State#UNKNOWN} (never a failure).
@@ -186,9 +186,9 @@ final class DerivationTriggers
 	}
 
 	/**
-	 * Same as {@link #stateOf(JsonNode, String)}, restricted to the TABLE {@code pTablePath} (lot T2, 2026-10-04): a model with two tables that each
+	 * Same as {@link #stateOf(JsonNode, String)}, restricted to the TABLE {@code pTablePath} (lot T2): a model with two tables that each
 	 * derive an attribute of the same name (the master model holds every promoted entity) carries two triggers of the same name, and the one of
-	 * another table must not be taken for this one. An entry that names a table ({@code tablePath}, measured; {@code table}) must name this one; an
+	 * another table must not be taken for this one. An entry that names a table ({@code tablePath}; {@code table}) must name this one; an
 	 * entry that names none is accepted, as before. A {@code null} path asks for no restriction.
 	 */
 	static State stateOf(final JsonNode pAnswer, final String pTriggerName, final String pTablePath)
@@ -344,7 +344,7 @@ final class DerivationTriggers
 
 	/**
 	 * Checks that both triggers are reported after publishing: {@link State#MISSING} or {@link State#NOT_AUTHORED} fail, {@link State#UNKNOWN} does not
-	 * (the flag was not independently re-measured in the answer's shape).
+	 * (the flag's presence in the answer is not guaranteed).
 	 */
 	static void verify(final McpClient pDataModelClient, final String pModelName, final List<String> pTriggerNames, final ObjectNode pDetail) throws McpException,
 		OperationException

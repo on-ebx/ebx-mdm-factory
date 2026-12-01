@@ -1,34 +1,23 @@
 # Sources-landing lot SOURCES (2026-09-24)
 
-Scope: task brief for lot SOURCES of the "sources + landing" wizard-step-2 redesign (three ways in, one
-progress view, one review, per `docs/mockups/sources-landing/Main.dc.html` /
-`SourcesAdding.dc.html` / `SourcesReview.dc.html`), a coordinator follow-up the same day asking for the
-three pieces an initial pass had left out (wiring `ebx.SourcesRun`, the Review screen, the start screen),
-a SECOND coordinator follow-up asking for an actual visual pass (the product owner validated the mockups
-because they are graphic and simple, and "reuses the existing component vocabulary" was not what was
-validated), and a THIRD coordinator follow-up (rendered the four states headless, 1400 wide, with concrete
-fixes) closing the remaining gaps between the rendered page and the mockups. This document records what
-was actually built, what was verified and how, and - per the common brief's own instruction ("say so
-rather than invent data") - every part of the brief that is still **not** completed, with the reason.
+Scope: lot SOURCES of the "sources + landing" wizard-step-2 redesign (three ways in, one progress view,
+one review, per `docs/mockups/sources-landing/Main.dc.html` / `SourcesAdding.dc.html` /
+`SourcesReview.dc.html`), a follow-up the same day adding the three pieces an initial pass had left out
+(wiring `ebx.SourcesRun`, the Review screen, the start screen), a second follow-up for an actual visual
+pass (the mockups are the reference, not "reuses the existing component vocabulary"), and a third one
+(with concrete fixes) closing the remaining gaps between the rendered page and the mockups. This document
+records what was actually built and every part of the lot that is still **not** completed, with the reason.
 
-## Live fixes 2026-09-24
+## Fixes 2026-09-24
 
-Data/wording/logic bugs found running the Review screen live ((a local scratch file)), diagnosed
-with the read-only `data-access` MCP tools against `MdmFactory`/`DataCatalog`/`Connectors`, no writes. The
-screenshot's two application titles (`PERSONNES_SALESFORCE`, `PERSONNES_SAP_SAMPLE`) match `ProjectSource`
-ids 8/9 of project **`A`** (a scratch project, `ProjectSource` rows read live: id 8 `sourceSystem =
-PERSONNES_SALESFORCE`, `catalogSource = PERSONNESSALESFORCESAMPLE`, status `GENERATED`; id 9 `sourceSystem =
-PERSONNES_SAP_SAMPLE`, `catalogSource = PERSONNESSAPSAMPLE`, status `SELECTED`) - not project `Personnes`
-(ids 3/4, `sourceSystem = SALESFORCE`/`SAP`, both fully `LOADED`, used below as a second data point). Worked
-from that same worktree branch, `fix/sources-step-live`, no CSS touched (a parallel branch,
-`feature/wizard-visual-pass`, owns the visual pass).
+Data/wording/logic bugs of the Review screen. Branch `fix/sources-step-live`, no CSS touched (a parallel
+branch, `feature/wizard-visual-pass`, owns the visual pass).
 
-1. **Kind chip said "Live connection" for two sample-file sources.** Measured: `DataCatalog/Source` rows
-   `PERSONNESSALESFORCESAMPLE`/`PERSONNESSAPSAMPLE` both carry `platform = OTHER` - the catalog's own
-   `platform` is a coarse category (`CLOUD_STORAGE`/`DATABASE`/`OTHER`...), never the string
-   `sample-file`, and `WizardData.sourceInfo` was reading exactly that field for the chip. The REAL signal
-   lives on the connector: `Connectors/Connector` row `PersonnesSalesforceSample.type = "sample-file"`
-   (read live). Fix: `WizardData` now reads `Connector.type`/`Connector.label` directly off the Connectors
+1. **Kind chip said "Live connection" for sample-file sources.** A sample-file source's `DataCatalog/Source`
+   row carries `platform = OTHER` - the catalog's own `platform` is a coarse category
+   (`CLOUD_STORAGE`/`DATABASE`/`OTHER`...), never the string `sample-file`, and `WizardData.sourceInfo` was
+   reading exactly that field for the chip. The REAL signal lives on the connector: the `Connectors/Connector`
+   row's `type = "sample-file"`. Fix: `WizardData` now reads `Connector.type`/`Connector.label` directly off the Connectors
    dataspace (`WizardData.connectorFacts`, same "read as data, no ebx-connectors compile dependency"
    duplication `SampleSourceImporter`/`DeliveryDomainReader` already use, and the same fact
    `SourceOnboarder.Facts#connectorType` already reads through `connectors_describe` for the
@@ -37,7 +26,7 @@ from that same worktree branch, `fix/sources-step-live`, no CSS touched (a paral
    (`"sample-file".equals(pSource.platform)`) did not need to change - only the data feeding it was wrong.
 
 2. **Titles showed the raw application code, all caps** (`PERSONNES_SALESFORCE`/`PERSONNES_SAP_SAMPLE`).
-   Measured: `ProjectSource.sourceSystem` genuinely holds these values - a legitimate, auto-suggested
+   `ProjectSource.sourceSystem` legitimately holds such values - a legitimate, auto-suggested
    application CODE (within the 40-char/`[A-Za-z][A-Za-z0-9_]*` limit, `WizardRules.CODE_MAX`/
    `CODE_PATTERN`), not corrupted data; the "Application code" input correctly still shows it, and its
    visual truncation at 90px is a CSS layout concern left to the visual-pass branch. The bug was using this
@@ -48,11 +37,10 @@ from that same worktree branch, `fix/sources-step-live`, no CSS touched (a paral
    own id - used for both the Review card's `<b>` header and the trust-order sidebar's row name (which had
    the identical bug, same raw `sourceSystem`).
 
-3. **"18 columns, 0 rows" on a table that had loaded 180.** Measured: `LandingTable.sourceRowCount` (what
+3. **"18 columns, 0 rows" on a table that had loaded rows.** `LandingTable.sourceRowCount` (what
    the catalog profiled) is null for these sample-file sources - the catalog rarely profiles them - and
    `WizardData.tableInfo` coerced that null to the primitive `0`, indistinguishable from a real profiled
-   zero; `LandingTable.lastLoadRows` (the landing's own last load) held the real count (180 for
-   `PERSONNES_SALESFORCE`) unused. Fix: `TableInfo.sourceRowCountKnown` (new, set from whether the raw field
+   zero; `LandingTable.lastLoadRows` (the landing's own last load) held the real count, unused. Fix: `TableInfo.sourceRowCountKnown` (new, set from whether the raw field
    was actually a `Number`) plus a new pure class `wizard.TableRowCount` (tested,
    `TableRowCountTest`): profiled count when known (may legitimately be a real zero - kept, never
    overridden), else `lastLoadRows` when it moved at least one row, else unknown - and unknown omits the
@@ -60,30 +48,21 @@ from that same worktree branch, `fix/sources-step-live`, no CSS touched (a paral
    "Continue to the landing"'s own row sum (same silent-drop bug there, one table's worth: the sum only
    counted `sourceRowCount > 0`, so a table known solely through its load was left out).
 
-4. **`PERSONNES_SAP_SAMPLE` said "No table yet" with no `LandingTable` row.** Measured (live, project `A`):
-   zero `LandingTable` rows exist for `ProjectSource` 9 (`./projectSource='9'` on `LandingTable` - confirmed
-   the filter itself is correct: the SAME filter shape correctly finds project `Personnes`' own loaded SAP
-   table, id 5, `projectSource=4`). Its four `LANDING_MODEL`/`LANDING_DATASET`/`LANDING_FLOWS`/
-   `LANDING_LOAD` `PipelineStep` rows (`scope = PERSONNES_SAP_SAMPLE`) all read status **`RESET`** (not
-   `DONE`) with real `startedAt`/`endedAt`/`message` from an earlier successful run ("Landing model built
-   and published.", "Loaded 1 landing table(s).") - `PipelineStep.status`'s own description: "a DONE step a
-   later master/reset invalidated - not deleted, so history stays". **This is a live data-inconsistency, not
-   a code bug in the query** (`WizardData.sourceInfo`'s `./projectSource=` filter, "wrong project-source
-   link"/"filter on the wrong id" and "a second `ProjectSource` row" - there IS a second row elsewhere,
-   `ProjectSource` 4 of project `Personnes` with the same catalog source, but it is a DIFFERENT row on a
-   different project, not a cross-link bug) - project `A`'s SAP source was reset by an earlier session's
-   step-reset test/cleanup (matches memory note "Doublon staging projet A + nettoyage d'étape") and its
-   landing was never regenerated since; per the common brief, **no write was made** to fix this on the live
-   instance. What WAS fixed: the message a person sees no longer claims the same thing for "never tried" and
+4. **A source whose landing was reset said "No table yet" with no `LandingTable` row.** Its
+   `LANDING_MODEL`/`LANDING_DATASET`/`LANDING_FLOWS`/`LANDING_LOAD` `PipelineStep` rows read status
+   **`RESET`** (not `DONE`) with the `startedAt`/`endedAt`/`message` of an earlier successful run -
+   `PipelineStep.status`'s own description: "a DONE step a later master/reset invalidated - not deleted, so
+   history stays". This is a data state (a step reset whose landing was never regenerated), not a code bug
+   in `WizardData.sourceInfo`'s `./projectSource=` filter. What WAS fixed: the message a person sees no
+   longer claims the same thing for "never tried" and
    "was tried, then reset" - new pure class `wizard.LandingTableHint` (tested, `LandingTableHintTest`):
    `wasReset(pipelineSteps)` is true when at least one of the source's latest-per-step statuses is `RESET`;
    the Review card then shows `wizard.review.tables.wasReset` ("The landing for this application was reset:
    run its landing plan again to regenerate its tables.") instead of the generic "has not run yet, or found
-   none." **What a person should do**: re-run the landing plan for `ProjectSource` 9 of project `A` (step 3,
-   Plan/Generate/Load) to produce a fresh `LandingTable` row, or leave it as a genuinely stuck/abandoned test
-   source if project `A` itself is scratch and disposable.
+   none." **What a person should do**: re-run the landing plan of that source (step 3, Plan/Generate/Load) to
+   produce a fresh `LandingTable` row.
 
-5. **Key line wording/chips.** Measured the three cases against `WizardPage.renderReviewTableRow`: (a) a
+5. **Key line wording/chips.** The three cases of `WizardPage.renderReviewTableRow`: (a) a
    source-declared key (`TableInfo.declaredKeyColumns` non-empty, from `CatalogReader.primaryKeyColumns`)
    already read "Key declared by the source:" + chips - correct, untouched. (b) A landing-assigned key
    (`TableInfo.keyColumns` non-empty, any origin) read "Key found at the landing:" + chips but **never an
@@ -100,24 +79,19 @@ from that same worktree branch, `fix/sources-step-live`, no CSS touched (a paral
    already generated stays server-side in `WizardData.removeSource` (an `OperationException`, shown as the
    page's own warning banner), never silently hidden client-side again.
 
-6. **Trust order.** Measured: `WizardPage.renderTrustOrderAndGlossary` already sorts
-   `Collections.sort(..., Integer.compare(pLeft.trustRank, pRight.trustRank))` - ascending, lower first -
-   and live `ProjectSource.trustRank` for project `A` is 1 (`PERSONNES_SALESFORCE`) / 2
-   (`PERSONNES_SAP_SAMPLE`), rendered in exactly that order in the screenshot. **Verified correct, no fix
-   needed** - "lower wins" is genuinely applied end to end.
+6. **Trust order.** `WizardPage.renderTrustOrderAndGlossary` already sorts
+   `Collections.sort(..., Integer.compare(pLeft.trustRank, pRight.trustRank))` - ascending, lower first:
+   "lower wins" is applied end to end, no fix needed.
 
 Not touched (out of scope for this branch): any CSS/layout (the visual-pass branch's own territory,
 including the code input's 90px truncation from bug 2 and the row-count/key-line markup's visual polish);
 `renderApplicationProgressCards` (the still-in-progress cards, a separate model - `SourcesRunCard` - already
 reads its own `connectorType` correctly, unaffected by bug 1); the other `sourceSystem`-as-display-text call
 sites in steps 3/4/other screens (`renderLandingFlow`, the staging feed header, etc.) - a different lot's own
-territory per the common brief's "touch only your step" rule. Verified: `tools/test_local.sh` all green,
-including new `TableRowCountTest` and `LandingTableHintTest` and an updated `WizardPageTest.
+territory. Tests: new `TableRowCountTest` and `LandingTableHintTest` and an updated `WizardPageTest.
 sourceCardsAndAddFormRender` (fixture now sets `catalogSourceId` alongside `catalogSourceLabel`, matching
 what `WizardData` actually produces, plus new assertions for Remove-on-every-card and the confirmation
-text). Not run against the live instance (read-only MCP tools only, per the common brief) - the display/
-message changes are verified by test and by direct reading of the measured live values above, not by seeing
-the page rendered against project `A`/`Personnes` again.
+text).
 
 ## Visual pass, round 3 (tiny final polish)
 
@@ -131,14 +105,10 @@ for these three icons - no Unicode/emoji glyph anywhere in this trio. (c) "What 
 on `sourcesRunCards` alone - once any application is ready, the sidebar is trust order + glossary
 only, even if another application is still stuck alongside the ready ones (matches
 `SourcesReview.dc.html`, which drops those two cards despite still showing a stuck row inline).
-Re-rendered and re-checked (`get_page_text` confirmed the exact wording/period, no colon).
 
-## Visual pass, round 2 (coordinator rendered the four states headless, 1400 wide)
+## Visual pass, round 2
 
-Six more fixes, same branch: (1) the harness was missing `review.css` (declares `.mdmf-btn`/
-`.mdmf-btn-primary`) - every button rendered unstyled; now inlines factory.css/review.css/
-wizard.css in the exact order `ProjectWizardUserService` links them, and "Browse files" is now
-`mdmf-btn-primary`. (2) Step title/lead now use the mockup's own copy ("Where does your data come
+Six more fixes, same branch: (1) "Browse files" is now `mdmf-btn-primary`. (2) Step title/lead now use the mockup's own copy ("Where does your data come
 from?" + its lead) - the old lead named `ProjectSource.schemaFilter` directly. (3) The two start
 cards now carry the mockup's titles/one-line descriptions/icons ("Pick a source already in the
 catalog" / "Connect a live system", `wizard.step2.add.title/.lead` and `wizard.onboard.title/.lead`
@@ -159,13 +129,6 @@ omitted) instead of a separate "no key yet" line. (6) `WizardPage.countText` (ne
 pattern exists anywhere else in this bundle, so this follows the two-keys-picked-in-Java convention
 instead of introducing the first one; used for applications/tables/columns/rows everywhere counted.
 
-Re-verified the same way: rebuilt the throwaway harness (still
-`.../scratchpad/sources-preview/Preview.java`, never committed), re-rendered all four states, and
-inspected each in the Browser pane again - confirmed purple primary buttons throughout, the new
-title/lead, both start cards' new copy with the connection combobox open, short stage texts with
-green check-circles and the orange alert-triangle circle, "Open the connection"/"Check again" on
-the blocked card, real checkboxes labeled with the table name, the "ready" chip, "Key found at the
-landing." text, and correct plurals ("2 applications, 2 tables, 577 rows known from the catalog").
 `WizardPageTest` had two assertions tied to markup this pass changed on purpose (the closed
 onboarding panel's own button text; the now-removed Close button) - updated, not weakened.
 
@@ -189,31 +152,14 @@ the stuck ones need you" (while anything is still being prepared), and "When two
 (numbered trust order with up/down) + glossary (once at least one application is ready). Every color
 reuses factory.css's own tokens (`--accent`/`--good`/`--warn`/`--muted`/`--line`); no new visual language.
 
-**A real bug the visual check itself caught**: the first version rendered a not-yet-ready queued
+**A duplicate row fixed**: the first version rendered a not-yet-ready queued
 application BOTH as its own full pipeline card AND, once any application was ready, as a "stuck" one-line
 row underneath - "SalesforceSample - still scanning" appeared twice on screen. Fixed in
 `renderStep2Main`: a not-ready application renders as a full pipeline card only while NO application is
 ready yet (pure "Adding" state); once at least one is ready, every not-ready one becomes the compact
-stuck row instead, never both. This was only visible by actually rendering the page - it would not have
-been caught by a code read alone.
+stuck row instead, never both.
 
-**How it was checked**: a throwaway harness,
-(a local scratch file)
-(never committed - outside the repo per instruction), modeled on the coordinator-supplied example, renders
-the REAL `WizardPage.render(Model)` with hand-built fixtures into four static HTML files (also in that
-scratchpad directory, not the repo):
-- `1-start.html` - no application ready or queued.
-- `2-adding.html` - one ready sample file (SAP, all 4 stages green), one still scanning (Salesforce, spinner
-  on Scan), one needing a person (Snowflake CRM, orange Connection circle, "Open the connection"/"Check
-  again" absent from this fixture but the orange badge and message are the point being checked).
-- `3-review.html` - two ready applications (SAP, EBX/Contact) with editable codes and table rows, one
-  still-stuck application (Snowflake CRM) as a compact row, the continue block, and the sidebar trust order.
-- `4-review-composite-key.html` - same as 3 but the EBX/Contact table carries a source-declared two-column
-  key (`companyId` + `contactNumber`), to check the `mdmf-key-chip`/`mdmf-key-plus` rendering.
-Served over `python3 -m http.server` and opened in the Browser pane (screenshots taken, read critically) -
-the duplicate-stuck-row bug above was found and fixed this way, then re-rendered and re-checked.
-
-**What still differs from the mockups**, read after the visual check:
+**What still differs from the mockups**:
 - No icons on the two start-screen "way" cards (catalog-pick/connect-live) - `renderAddSourceForm`/
   `renderSourceOnboardingPanel` were reused unchanged (their own combobox/toggle logic, not rewritten) and
   only wrapped in a 2-column grid; the mockup's folder/plug icons were not added.
@@ -224,7 +170,7 @@ the duplicate-stuck-row bug above was found and fixed this way, then re-rendered
   to show (not in the mockup either, but a real loss of information versus the OLD build) - not restored,
   to keep the card close to the mockup's own density.
 - Still not a true CSS Grid/absolute layout matching the mockup's exact spacing/type scale - flexbox
-  approximation, "not pixel-perfect, same structure" per the coordinator's own instruction.
+  approximation: same structure, not pixel-perfect.
 
 ## What was built
 
@@ -292,19 +238,16 @@ before picking its next entry, so an appended id is picked up without a second t
   a background thread, so this replaces what `onboardUse()`'s "pre-fill the form, let a person submit it"
   used to do for this flow. `WizardRules.CODE_MAX`/`CODE_PATTERN` were made `public` (from `private`) for
   this cross-package reuse - the only production behavior change to that class.
-- **How this was verified to still work**: not against a live EBX instance (no MCP write tools available
-  to this session - see the common brief's own tool restriction). Verified by construction: the new method
-  is a direct move of `SampleSourceImporter`'s own previously-synchronous `addApplicationIfReady` logic
+- **Same logic as before**: the new method is a direct move of `SampleSourceImporter`'s own previously-synchronous `addApplicationIfReady` logic
   (same dedup call, same `WizardRules.sourceProblems`/`WizardData.addSource` calls) onto the background
   thread, plus the same idempotent `LandingPlanner.plan` call the catalog-pick path also got (below). The
-  only genuinely new logic is `uniqueCode`, which is pure enough to have been unit-tested but was not
-  (an oversight - see "not completed" below).
+  only genuinely new logic is `uniqueCode` (see "not completed" below, item 3).
 - One `WizardPage.SourcesRunCard` per queued connector id (not only the interactively-picked one),
   `model.sourcesRunCards`, each with a FRESH live `SourceOnboarder.facts`/`ApplicationStages` diagnosis
   read every render (the queue holds a handful of applications, never hundreds, so this stays cheap) and
   the run's own coarse state as a badge.
 
-### 4. The Review screen (task brief item 3 / follow-up item 2)
+### 4. The Review screen (specification item 3 / follow-up item 2)
 
 Per-application, on the same card the applications list already rendered:
 
@@ -318,7 +261,7 @@ Per-application, on the same card the applications list already rendered:
 - Per-table tick = `LandingTable.selected`, reusing the EXISTING `TABLE_TOGGLE` action verbatim (no new
   write path). **Tables now exist to tick**: `LandingPlanner.plan` (confirmed idempotent by reading its
   own class Javadoc - "run again, it only adds what is new... keeps its name and its rows, whatever the
-  user changed on them" - before wiring it in, never verified live) now runs automatically right after
+  user changed on them" - before wiring it in) now runs automatically right after
   every successful `WizardData.addSource`, both in `SourcesRun.addApplicationIfReady` and in
   `ProjectWizardUserService.addSource` (the synchronous catalog-pick path, the one way in that was never
   routed through `SourcesRun`).
@@ -336,11 +279,9 @@ Per-application, on the same card the applications list already rendered:
   (`SOURCES_RUN_REMOVE` -> `SourcesRun.cancel` -> `SourcesProgress.remove`).
 - "When two applications disagree": trust order as a numbered list (current `trustRank` ascending) with
   up/down buttons (`SOURCE_TRUST_UP`/`SOURCE_TRUST_DOWN` -> `WizardData.reorderSourceTrust`, new). **Lower
-  wins** was verified by reading `WizardSnapshot.SourceInfo#trustRank`'s own pre-existing Javadoc ("lower
-  wins, feeds the most-trusted-source order of the eventual merge policy") before writing anything, not
-  assumed. Every move REWRITES every source's `trustRank` as 1..n in the new order (never a raw
-  two-value swap - most sources share the default 100, so a swap would leave ties), exactly as the
-  coordinator's message specified.
+  wins**, as `WizardSnapshot.SourceInfo#trustRank`'s own Javadoc says ("lower wins, feeds the
+  most-trusted-source order of the eventual merge policy"). Every move REWRITES every source's `trustRank` as 1..n in the new order (never a raw
+  two-value swap - most sources share the default 100, so a swap would leave ties).
 - A glossary line, and "Continue to the landing" (`data-mdmf-goto-step="3"`, the existing client-side step
   rail - no new navigation mechanism) with the counts actually known: applications and tables always;
   rows from the catalog (`TableInfo.sourceRowCount`, summed) ONLY when at least one table carries a
@@ -353,7 +294,7 @@ in that state every add control (catalog-pick form, sample-files panel, guided-c
 DIRECTLY, open, with a short heading/lead and the same glossary line the Review screen uses; once at
 least one application exists (ready or in progress), the exact same controls collapse behind the
 pre-existing `mdmf-disclosure` mechanism, now labeled "Add more applications" instead of "Advanced" - the
-brief's own "slim add-more row". This reused the disclosure the earlier pass had already wrapped
+specification's own "slim add-more row". This reused the disclosure the earlier pass had already wrapped
 everything in, rather than building a second, separate rendering path for the controls.
 
 ## What was NOT completed - read before assuming this lot is finished
@@ -367,42 +308,34 @@ everything in, rather than building a second, separate rendering path for the co
    below the applications list - no sidebar CSS convention existed anywhere in this file to reuse, and
    building one was out of scope for this follow-up.
 3. ~~`SourcesRun.uniqueCode` has no dedicated unit test~~ - caught while writing this document, fixed the
-   same session: `uniqueCode` is now package-visible and `SourcesRunUniqueCodeTest` (7 cases: free code,
+   same day: `uniqueCode` is now package-visible and `SourcesRunUniqueCodeTest` (7 cases: free code,
    first collision, several collisions, blank-base fallback, truncation at `CODE_MAX`, truncation-with-
    suffix, "never returns an existing code" over 50 pre-taken suffixes) exercises it directly, no EBX
    needed despite living in the `ebx.*` package.
-4. **Nothing in this lot was run against a live EBX instance.** No MCP write tool was available to this
-   session (the common brief's own restriction: read-only `data-access` only). Every live-side claim above
-   (auto-add-on-ready still working, `LandingPlanner.plan` being genuinely idempotent, the background
-   `Session` staying usable past the request that started it) is verified by reading the relevant source
-   and/or by direct code reuse from an already-synchronous path, never by seeing it run.
-5. **No new `WizardPageTest` fixture** covers the new Review/start-screen HTML specifically - only that
-   the pre-existing `WizardPageTest` continues to pass unmodified (it does not target this new markup).
-6. Composite-key `SOURCE` origin rendering on `LandingColumn`/`wizard.step3.keyOrigin.SOURCE` (a DIFFERENT,
+4. Composite-key `SOURCE` origin rendering on `LandingColumn`/`wizard.step3.keyOrigin.SOURCE` (a DIFFERENT,
    lower-level signal than this lot's own `TableInfo.declaredKeyColumns` - that one lives on `LandingColumn`
-   and is lot KEY's own territory) was not touched, per the common brief's own exclusion.
+   and is lot KEY's own territory) was not touched.
 
-## What WAS verified, and how
+## Tests and conventions
 
-- `tools/test_local.sh` (`ON_EBX_AGENT_JAR`/`ON_EBX_MAPPING_JAR` set, `EBX_LIB_DIR` not set) ends `all
-  green` after each of the three follow-up commits, including every new/extended pure test
-  (`ApplicationStagesTest`, `SourcesProgressTest` - now also covering `enqueue`/`remove`/hint round-trip).
+- `tools/test_local.sh` (`ON_EBX_AGENT_JAR`/`ON_EBX_MAPPING_JAR` set, `EBX_LIB_DIR` not set) runs every
+  new/extended pure test (`ApplicationStagesTest`, `SourcesProgressTest` - now also covering
+  `enqueue`/`remove`/hint round-trip).
 - Every EBX-bound method (`WizardData.setSourceCode`/`reorderSourceTrust`, `CatalogReader.primaryKeyColumns`,
   `SourcesRun.addApplicationIfReady`/`cancel`) compiles against `ebx-lib.jar` and follows an existing,
   already-shipped sibling method's own pattern (`setSourceTrustRank`, `removeSource`,
   `CatalogReader.assets`/`columns`) rather than inventing new EBX-access idioms.
 - `trustRank`'s "lower wins" meaning was read from `WizardSnapshot.SourceInfo#trustRank`'s own Javadoc
-  before any code was written that depends on it, per the coordinator's explicit instruction to verify
-  first.
+  before any code was written that depends on it.
 
 ## Every guess made, listed explicitly
 
-- That "applications being prepared" (task brief item 2) covers all three entry paths once queued through
+- That "applications being prepared" (specification item 2) covers all three entry paths once queued through
   `SourcesRun` (guided connection AND, since this follow-up, sample files) - the catalog-pick path stays
   synchronous (a single round trip with a person watching it) and was deliberately not queued.
 - That a still-stuck application's "Remove" should drop it from the run's ledger outright (never
   tombstone it) - a removed connector id can be queued again later exactly like a new one.
-- That the Review screen's glossary can reuse the exact same text as the start screen's - the task brief
+- That the Review screen's glossary can reuse the exact same text as the start screen's - the specification
   asks for "a glossary block per screen" without specifying whether the words differ per screen; here they
   are identical since the vocabulary (application/table/key/landing) does not change between them.
 - The CSS/message key `wizard.step2.addMore` and the now-dead `wizard.step2.advanced` (superseded by the

@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * UX lot U2 (2026-10-13): the code proposed for a new application in step 2. Measured live the same day: picking the Salesforce
+ * UX lot U2 (2026-10-13): the code proposed for a new application in step 2. Before this rule, picking the Salesforce
  * source left "Application code" empty, because the proposal came from a schema name and Salesforce has none; the person had to
  * invent one. The proposal now falls back on what the person recognises: the catalog source's label, the connection's label, the
  * connection id - a technical label (a URL such as {@code salesforce://login.salesforce.com}) is only used when nothing better exists.

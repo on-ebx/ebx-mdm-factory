@@ -48,7 +48,7 @@ public final class LandingFlowTest
 		System.out.println("LandingFlowTest OK");
 	}
 
-	/** Coordinator follow-up (2026-09-24): pins {@link LandingFlow#sourceIdPreview} against the SQL path's own escaping rule (SnowflakeDialect#escapeKeyPart) - escaped only for 2+ parts. */
+	/** Follow-up (2026-09-24): pins {@link LandingFlow#sourceIdPreview} against the SQL path's own escaping rule (SnowflakeDialect#escapeKeyPart) - escaped only for 2+ parts. */
 	private static void checkSourceIdPreview()
 	{
 		LandingFlowTest.check("no parts -> empty", "".equals(LandingFlow.sourceIdPreview(java.util.Collections.<String> emptyList())));
@@ -161,7 +161,7 @@ public final class LandingFlowTest
 		columns.add(new LandingFlow.Column("NAME1", "NAME1", false));
 		columns.add(new LandingFlow.Column("REGISTRATION_NO", "REGISTRATION_NO", false));
 		// landingDataset deliberately different from sourceSystem: proves "dataset" is read from its own
-		// field, not assumed to equal sourceSystem (that assumption was the point of coordinator fix #3).
+		// field, not assumed to equal sourceSystem (that assumption was the point of fix #3).
 		final LandingFlow.Table table = new LandingFlow.Table("Snowflake", "snowflake", "SNOWFLAKE_ERP", "SNOWFLAKE_LEARNING_DB.ERP_SOURCE.SUPPLIER", "Demo_Landing",
 			"SNOWFLAKE_ERP_LANDING_DATASET", "SUPPLIER", columns);
 
@@ -182,18 +182,18 @@ public final class LandingFlowTest
 		LandingFlowTest.check("unchangedIfEqual points at the row hash", "./_rowHash".equals(mapping.path("unchangedIfEqual").asText()));
 
 		final String sql = mapping.path("inputs").path("sql").asText();
-		// every identifier is always quoted now (coordinator fix #1): a plain-looking name is not proof it
+		// every identifier is always quoted now (fix #1): a plain-looking name is not proof it
 		// isn't a Snowflake reserved word, so nothing is ever emitted bare.
 		LandingFlowTest.check("every source column cast to text and quoted: " + sql, sql.contains("TO_VARCHAR(s.\"SUPPLIER_ID\") as C1")
 			&& sql.contains("TO_VARCHAR(s.\"NAME1\") as C2") && sql.contains("TO_VARCHAR(s.\"REGISTRATION_NO\") as C3"));
 		LandingFlowTest.check("aliases are generated, not raw column names", !sql.contains(" as SUPPLIER_ID") && !sql.contains(" as NAME1"));
-		// _sourceId falls back to '#' || row hash only when every key column is NULL (coordinator DECISION):
+		// _sourceId falls back to '#' || row hash only when every key column is NULL (decision):
 		// with one key column, that CASE condition is a single "... IS NULL", the ELSE the plain concatenation.
 		LandingFlowTest.check("_sourceId is a CASE falling back to '#' || row hash only when the key is entirely NULL: " + sql,
 			sql.contains("CASE WHEN TO_VARCHAR(s.\"SUPPLIER_ID\") IS NULL THEN '#' || MD5(")
 				&& sql.contains(") ELSE COALESCE(TO_VARCHAR(s.\"SUPPLIER_ID\"),'') END as SOURCE_ID"));
 		LandingFlowTest.check("_loadId is the run-time input placeholder", sql.contains("'${param.loadId}' as LOAD_ID"));
-		// _receivedAt is minted by the factory (coordinator fix #2), not computed in Snowflake any more.
+		// _receivedAt is minted by the factory (fix #2), not computed in Snowflake any more.
 		LandingFlowTest.check("_receivedAt is the run-time input placeholder, not CURRENT_TIMESTAMP()",
 			sql.contains("'${param.receivedAt}' as RECEIVED_AT") && !sql.contains("CURRENT_TIMESTAMP"));
 		LandingFlowTest.check("_rowHash hashes every column, in position order: " + sql,
@@ -245,7 +245,7 @@ public final class LandingFlowTest
 			sql.contains(rowHashExpr + " as SOURCE_ID") && sql.contains(rowHashExpr + " as ROW_HASH") && !sql.contains("CASE WHEN"));
 	}
 
-	/** A column named like a Snowflake reserved word must still be quoted, or the statement fails to parse (coordinator fix #1). */
+	/** A column named like a Snowflake reserved word must still be quoted, or the statement fails to parse (fix #1). */
 	private static void checkReservedWordColumn()
 	{
 		final List<LandingFlow.Column> columns = new ArrayList<LandingFlow.Column>();
@@ -288,7 +288,7 @@ public final class LandingFlowTest
 		LandingFlowTest.check("dialect class present", plain.endsWith("SnowflakeDialect"));
 	}
 
-	/** A '${' or a control character in a catalog-scanned name is refused up front, not embedded (coordinator fix #2). */
+	/** A '${' or a control character in a catalog-scanned name is refused up front, not embedded (fix #2). */
 	private static void checkUnsafeIdentifiersRefused()
 	{
 		final List<LandingFlow.Column> withPlaceholder = new ArrayList<LandingFlow.Column>();
@@ -359,7 +359,7 @@ public final class LandingFlowTest
 		LandingFlowTest.check("load id format", "L20260920-143210-42".equals(LandingFlow.loadId("42", clock)));
 	}
 
-	/** receivedAt reads the clock's own zone, unlike loadId which forces UTC (coordinator fix #2). */
+	/** receivedAt reads the clock's own zone, unlike loadId which forces UTC (fix #2). */
 	private static void checkReceivedAt()
 	{
 		final Clock utc = Clock.fixed(Instant.parse("2026-09-20T14:32:10.500Z"), ZoneOffset.UTC);
@@ -374,7 +374,7 @@ public final class LandingFlowTest
 		LandingFlowTest.check("a different zone gives a different local time for the same instant: " + LandingFlow.receivedAt(london), "2026-09-20T14:15:35".equals(LandingFlow.receivedAt(london)));
 	}
 
-	/** Coordinator DECISION: single key, composite key, no key, and the hostile-name case (above) still passing. */
+	/** Decision: single key, composite key, no key, and the hostile-name case (above) still passing. */
 	private static void checkSourceIdKeyFallback()
 	{
 		// single key column

@@ -12,7 +12,7 @@ import java.util.Set;
  * <p>
  * <b>Why it exists next to {@link MergeLogWatch}.</b> The watch reads the merge LOG (one {@code MergingProcess} row per merge) and the members tied to
  * a merge id by {@code RecordMetadata.mergingProcessId}. That is exact for a new merge, but it cannot see three things, all of them left to the
- * metadataset's STATE by the add-on (CLAUDE.md sec 8): (1) after an unmerge the former members go back to GOLDEN with {@code mergingProcessId} reset
+ * metadataset's STATE by the add-on: (1) after an unmerge the former members go back to GOLDEN with {@code mergingProcessId} reset
  * to 0 (measured 2026-09-23), so the members of an undone merge can no longer be found by the merge id and are never told they live again; (2) a
  * member that comes back PENDING_APPROVAL and only later GOLDEN is never revisited; (3) a merge the watch announced but whose notice was skipped
  * (target paused at dispatch time) or lost with the watermark. The sweep compares the metadataset's CURRENT states with what the target has been told
@@ -27,7 +27,7 @@ import java.util.Set;
  * first full send, so the target never held it as live and there is nothing to retire) and above what a previous sweep already compared
  * ({@code swept}), or the ledger proves it was published (a RETIRE for it that was never delivered - SKIPPED or finally FAILED - or an earlier
  * reinstatement). A merge id above {@code watchLast} is left to the watch, which is about to announce it (no double notice).</li>
- * <li><b>R2 - auto-created golden deleted by an unmerge.</b> A record in state DELETED with {@code autoCreated} (CLAUDE.md sec 8: the golden's row
+ * <li><b>R2 - auto-created golden deleted by an unmerge.</b> A record in state DELETED with {@code autoCreated} (the golden's row
  * stays) gets {@code RETIRE(key, no survivor, UNMERGE, mergeId)} unless the ledger already holds it retired, when ANY of these holds: (a) the
  * ledger proves it was published (same proof as R1); (b) its merge id is above the floor ({@code swept}, else {@code baseline}) and not above
  * {@code watchLast} - the merge log watch announced that golden's CREATE; (c) the target made its FIRST FULL SEND ({@code firstFullSendDone}) and the

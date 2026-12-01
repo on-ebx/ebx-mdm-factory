@@ -250,7 +250,7 @@ public final class ProjectDeleter
 				continue;
 			}
 			// lot M18: the add-on needs the master model (and its dataspace) to delete a configuration cleanly, and a business-object row left without its model breaks the
-			// add-on at the next start (CLAUDE.md section 8): when the business object could not be removed, the master model and dataspace are kept for the retry
+			// add-on at the next start: when the business object could not be removed, the master model and dataspace are kept for the retry
 			// lot S9: the distribution triggers could not all be removed - deleting a matching configuration now would break the master model's compile and strand the next ones
 			if (triggersFailed && (item.kind == ProjectDeletionPlan.Kind.MATCHING_CONFIG || item.kind == ProjectDeletionPlan.Kind.MATCHING_BUSINESS_OBJECT
 				|| item.kind == ProjectDeletionPlan.Kind.MASTER_MODEL || item.kind == ProjectDeletionPlan.Kind.MASTER_DATASPACE))

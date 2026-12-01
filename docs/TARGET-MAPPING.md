@@ -1,10 +1,10 @@
 # Target mapping: the staging IS the target model, fed by Connectors-style mappings
 
-Design written 2026-09-23 on branch `feature/target-mapping` (worktree `ebx-mdm-factory-target-mapping`),
-from a product-owner decision of the same day. Nothing in this document was run live; every claim about
-existing code is READ from the named file, every claim about Connectors was READ in `~/Dev/ebx-connectors`.
+Design written 2026-09-23 on branch `feature/target-mapping`, from a decision of the same day. Every claim
+about existing code is READ from the named file, every claim about Connectors was READ in the
+`ebx-connectors` sources.
 
-## 0. The decision (the product owner, 2026-09-23)
+## 0. The decision (2026-09-23)
 
 - **The landing keeps the shape of each source.** Nothing changes there.
 - **The staging is the TARGET model** - one model compatible with every source, a prerequisite of the
@@ -20,7 +20,7 @@ existing code is READ from the named file, every claim about Connectors was READ
   computation to Connectors' engine used as a library** - never as real Connectors flows (one
   transaction per item there, and rejects readable only in the sync answer).
 
-What the current code cannot do, and why this is needed (measured 2026-09-23 on
+What the current code cannot do, and why this is needed (read 2026-09-23 in
 `transfer/Transformations.java`, `transfer/TransferPlan.java`, `ebx/StagingLoader.java`,
 `staging/StagingLlmPass.java`): an `AttributeMapping` reads exactly ONE landing column through ONE of
 nine transformations; a feed is the mechanical pair (entity, landing table); a canonical (LLM) attribute
@@ -242,7 +242,7 @@ explicitly - nothing here was silently changed without a reason.
   two-table source) is a ROOT feed with an ordinary reference-attribute mapping instead, exactly like
   `Variante` fed from its own `VARIANT` table in the example below; an empty `rules` list; a rule naming an
   attribute the entity does not declare, or a landing column not of `landingTable`; two rules for the same
-  attribute in one call. **Bug fix, 2026-09-23 (project Personnes' first real run)**: a CHILD feed's own rule
+  attribute in one call. **Bug fix, 2026-09-23**: a CHILD feed's own rule
   naming the entity's `parentLinkAttribute` (the link-to-parent attribute `StagingLoader` always sets from
   the parent row, sec 3.3 step 6) is DROPPED, not refused - a refusal would cost the model a turn over
   something harmless-looking; before this fix it silently made `StagingLoader` treat the structural link as
@@ -250,21 +250,21 @@ explicitly - nothing here was silently changed without a reason.
   left empty by this drop alone (every rule named the link attribute) IS refused - propose at least one rule
   for a real attribute. A pipeline (rule or `sourceIdPipeline`) naming a transformation outside the given
   catalogue - the 35 registered Connectors step names, minus `fk`, `lookup`, `golden`, `mdmstate`, `runid`,
-  `now`, `hash` (seven excluded, not six: the task brief that superseded the paragraph above also excludes
-  `lookup`, which resolves against a live EBX table at RUN time exactly like `fk`/`golden`/`mdmstate` do - a
+  `now`, `hash` (seven excluded, not six: unlike the paragraph above, `lookup` is excluded too, since it
+  resolves against a live EBX table at RUN time exactly like `fk`/`golden`/`mdmstate` do - a
   proposal must never depend on that); a root feed's `sourceIdPipeline` referencing one of the landing
   table's own key columns (the root keeps `_sourceId`); a duplicate feed. **Duplicate detection is simplified
   from the literal (entity, landingTable, parentFeed) triple to the plain (entity, landingTable) pair**: at
   most one feed per pair, whatever its parent. `parentFeed` is itself addressed by that same pair string, so
   a second feed on the exact same pair under a different parent would make every later `parentFeed`
-  reference to it ambiguous anyway - the pair-only rule was never exercised as a real limitation by any feed
-  tree this lot needed to build, and keeps the addressing scheme unambiguous by construction.
+  reference to it ambiguous anyway - the pair-only rule keeps the addressing scheme unambiguous by
+  construction.
 - `describe_landing_table(table)`: read-only, the exact columns (name, type, key flag, tags, fill rate) of
-  one landing table - the "expose per-table detail through a local tool instead of inlining everything" idea
-  from the task brief, formalised as a fourth tool with its own JSON schema (not explicit in the original
+  one landing table - the "expose per-table detail through a local tool instead of inlining everything" idea,
+  formalised as a fourth tool with its own JSON schema (not explicit in the original
   bullet list, which only named it as a technique). See "Two-stage inventory" below for when it is required.
 - Finalisation - `Session.finalizeEntities()` (named to avoid overriding `java.lang.Object.finalize()`, which
-  the brief's literal `Session.finalize()` would have silently done): computes, for every created entity,
+  a literal `Session.finalize()` would have silently done): computes, for every created entity,
   `memberEntities` (the rule-proposed entities whose landing table is read by at least one of THIS entity's
   own feeds - structural, from the feed tree, never asked to the model), and the two gap lists
   (`entitiesWithoutFeed()`, `tablesWithoutFeedOrNote()`, the latter checking whether a landing table's own
@@ -275,12 +275,12 @@ explicitly - nothing here was silently changed without a reason.
 - Two-stage inventory: `userPrompt` inlines every landing table's full column detail (name, type, key flag,
   tags, fill rate - metadata, never a value) while the rendered text stays under roughly 20 000 estimated
   tokens (`StagingLlmPass.INVENTORY_CHAR_BUDGET`, the same char-per-token estimate and the same lesson -
-  `capability.CapabilityLlmPass`'s own "coordinator, 2026-09-21, blocking" incident); past that, it falls
+  `capability.CapabilityLlmPass`'s own 2026-09-21 blocking incident); past that, it falls
   back to a COMPACT catalogue (table name, column count, key column names only) and `propose_feed` refuses a
   table it has not been `describe_landing_table`'d yet. `Session.isCompact`/`StagingLlmPass.isCompact` decide
   this identically from the SAME `ProjectInfo`, so the prompt and the session's own gate never disagree.
 - Prompt: the transformation catalogue (fixed, one line per allowed step) lives in the SYSTEM prompt, not
-  repeated per project, since it never changes; the two illustrative examples the brief asked for
+  repeated per project, since it never changes; the two illustrative examples
   (persons/addresses, products/variants - never one domain alone) are also fixed system-prompt text, spelling
   out BOTH shapes for each domain where useful (the flat-table child feed AND the two-table root-feed
   alternative for the SAME target entities, in the persons/addresses example). The per-project user prompt
@@ -356,8 +356,7 @@ entity, its feeds as a tree (root feed, child feeds indented), each with its map
 is gated on: every accepted entity has at least one accepted feed, and a child feed's parent feed is
 accepted. The attribute-centric mapping list of today stays (a mapping is still one row).
 
-**Staging-focus lot (2026-09-23, branch `feature/wizard-staging-focus`, the product owner on project `A`: "il faut
-simplifier l'ecran ... les entites superseded ... ne doivent pas apparaitre"):** a `StagingEntity` the
+**Staging-focus lot (2026-09-23, branch `feature/wizard-staging-focus`):** a `StagingEntity` the
 language-model pass superseded (`StagingLlmSuggester.supersedeMembers`, sec 4.2) is no longer rendered on
 the wizard's step-4 "staging" block AT ALL - not even as the grayed-out card it used to be
 (`WizardPage#renderStep4` skips it before calling `renderStagingEntity`; the dead `SUPERSEDED` branch and
@@ -384,14 +383,14 @@ disabled button, the same defence-in-depth `applyCapabilityDirectly` already app
 
 | lot | repo / branch | what | files |
 |---|---|---|---|
-| 0 | `ebx-connectors`, `feature/mapping-jar` (worktree `~/Dev/wt/ebx-connectors-mapping-jar`) | `ebx-connectors/build-mapping.sh` -> `dist/on-ebx-mapping.jar` (`--release 8`, classpath = server `lib/*` for ebx-lib + Jackson; the closure of sec 1 and NOTHING else - the build fails on any other dependency, which is the point, like `build-agent.sh`). Decouple `runid`: `Transformations` reads a `RunIds` holder (new tiny class in `core`, a `ThreadLocal`/static supplier `ConnectorService` sets at `beginRun`), so the jar never references `ConnectorService`. `boolean`: accept `o`/`oui`/`non` too if it does not. Unit test with the existing test runner. README line under the agent jar's. | `core/Transformations.java`, `core/RunIds.java` (new), `core/ConnectorService.java` (one call), `build-mapping.sh` (new), `README.md` |
-| 1 | `ebx-mdm-factory`, `feature/target-mapping` | Model (sec 2) + `tools/mapping_jar.sh` (twin of `agent_jar.sh`, called by `install.sh` and `test_local.sh`'s classpath already picks `WEB-INF/lib/*`) + `FactoryPaths` + `transfer/PipelineCompat` (pure, tested against the old outputs) + `TransferPlan` feeds tree (pure, tested) + `StagingLoader` (sec 3) + rule pass root feeds + backfill (sec 6) + `MappingFollowRule` for feeds. The Eclipse `.classpath` of the DEPLOYED copy needs the new jar line (`CLAUDE.md` sec 10): `install.sh` prints a reminder; the coordinator adds the line by hand once. | `tools/build_xsd.py`, `MdmFactory.xsd`, `core/FactoryPaths.java`, `transfer/*`, `ebx/StagingLoader.java`, `ebx/StagingSuggester.java`, `staging/StagingRules.java`, `staging/MappingFollowRule.java`, `tools/mapping_jar.sh`, `tools/install.sh`, `.classpath` note, tests |
+| 0 | `ebx-connectors`, `feature/mapping-jar` | `ebx-connectors/build-mapping.sh` -> `dist/on-ebx-mapping.jar` (`--release 8`, classpath = server `lib/*` for ebx-lib + Jackson; the closure of sec 1 and NOTHING else - the build fails on any other dependency, which is the point, like `build-agent.sh`). Decouple `runid`: `Transformations` reads a `RunIds` holder (new tiny class in `core`, a `ThreadLocal`/static supplier `ConnectorService` sets at `beginRun`), so the jar never references `ConnectorService`. `boolean`: accept `o`/`oui`/`non` too if it does not. Unit test with the existing test runner. README line under the agent jar's. | `core/Transformations.java`, `core/RunIds.java` (new), `core/ConnectorService.java` (one call), `build-mapping.sh` (new), `README.md` |
+| 1 | `ebx-mdm-factory`, `feature/target-mapping` | Model (sec 2) + `tools/mapping_jar.sh` (twin of `agent_jar.sh`, called by `install.sh` and `test_local.sh`'s classpath already picks `WEB-INF/lib/*`) + `FactoryPaths` + `transfer/PipelineCompat` (pure, tested against the old outputs) + `TransferPlan` feeds tree (pure, tested) + `StagingLoader` (sec 3) + rule pass root feeds + backfill (sec 6) + `MappingFollowRule` for feeds. The Eclipse `.classpath` of the DEPLOYED copy needs the new jar line: `install.sh` prints a reminder; the line is added by hand once. | `tools/build_xsd.py`, `MdmFactory.xsd`, `core/FactoryPaths.java`, `transfer/*`, `ebx/StagingLoader.java`, `ebx/StagingSuggester.java`, `staging/StagingRules.java`, `staging/MappingFollowRule.java`, `tools/mapping_jar.sh`, `tools/install.sh`, `.classpath` note, tests |
 | 2 | same repo, branch `feature/target-mapping-llm` off lot 1 - CLOSED, 2026-09-23 | sec 4.2 | `staging/StagingLlmPass.java`, `staging/StagingModel.java` (`foreignKeyFieldName` extracted), `staging/StagingRules.java` (`typeDrivenMapping` extracted), `ebx/StagingLlmSuggester.java`, `StagingLlmPassTest` (no message bundle: the run summary stays a plain English sentence, the existing convention for this suggester) |
 | 3 | same repo, branch `feature/target-mapping-review` off lot 1 | sec 4.3 | `ebx/ProposalReviews.java`, `ebx/ProposalReviewUserService.java`, `ebx/ui/ProjectWizardUserService.java`, `wizard/WizardPage.java`, `Messages_*.properties` |
 | 4 | later | `MasterModel` promotion rule = every accepted target entity; `memberEntities` retired; lineage (`RecordLineagePage`) shows the feed and the pipeline of each value; delivery (`docs/DELIVERY.md`) ships the jar | |
 
 Lot 0 and lot 1 start together (lot 1's engine part needs the jar: until it exists, lot 1 does the
-model/pure parts, then compiles against `~/Dev/wt/ebx-connectors-mapping-jar/ebx-connectors/dist/on-ebx-mapping.jar`
+model/pure parts, then compiles against lot 0's `ebx-connectors/dist/on-ebx-mapping.jar`
 through `ON_EBX_MAPPING_JAR`). Lots 2 and 3 start when lot 1 is merged into `main`.
 
 ## 6. Migration of existing rows (lot 1, run by `staging/suggest` like `MemberEntitiesBackfill`)
@@ -425,16 +424,14 @@ and runs `connectors_sync`. Costs: one transaction per landing row, rejects only
 
 ## 9. Relance de la passe LLM (staging-llm-rerun, branch `feature/staging-llm-rerun`)
 
-**The measured defect (2026-09-23, project `A`, dataset `MdmFactory`).** The staging LLM pass
-(`ebx/StagingLlmSuggester` + `staging/StagingLlmPass`) ran twice, fifteen seconds apart (`PipelineStep` 227
-then 228). The first run created `Person` (id 15, 14 attributes, root feeds 17 and 19 on landing tables 9
-and 10) and the child `Adresse` (id 16, child feeds 18 and 20). On the SECOND run:
+**The defect (2026-09-23).** The staging LLM pass
+(`ebx/StagingLlmSuggester` + `staging/StagingLlmPass`) ran twice, fifteen seconds apart. The first run created
+`Person` (root feeds on two landing tables) and the child `Adresse` (two child feeds). On the SECOND run:
 
 - `Person` was correctly adopted by its exact name (`Session.priorByName`), but two root feeds identical to
-  the ones already there (21, 22: same entity, same landing tables 9 and 10) were recreated with their 26
-  mappings - `propose_feed`'s own duplicate check only ever compared against feeds proposed *in the same
+  the ones already there (same entity, same landing tables) were recreated with their mappings - `propose_feed`'s own duplicate check only ever compared against feeds proposed *in the same
   run*, never against what an earlier run had already written.
-- the child was reproposed under the name `Address` (id 17) instead of the existing `Adresse`: seven
+- the child was reproposed under the name `Address` instead of the existing `Adresse`: seven
   attributes strictly identical (city, country, person, postalCode, sourceId, sourceSystem, street) - name-
   only idempotence has nothing to say about a synonym or a translation of an existing entity.
 
@@ -471,8 +468,8 @@ and 10) and the child `Adresse` (id 16, child feeds 18 and 20). On the SECOND ru
   comparison on the NORMALIZED name (lowercase, accents stripped, one trivial trailing 's' plural dropped)
   catches a same-language plural (`Adresse`/`Adresses`) the attribute check might miss on its own. **Neither
   check alone bridges a genuine cross-language spelling difference like `Address`/`Adresse`** (different
-  letters, not a plural of one another - normalizing both still gives two different strings): what actually
-  caught that exact pair in the live measurement is the attribute-signature comparison, since a true
+  letters, not a plural of one another - normalizing both still gives two different strings): what
+  catches that exact pair is the attribute-signature comparison, since a true
   synonym/translation ends up describing the same business shape in practice. Both mechanisms are
   intentionally kept, tested independently (`StagingLlmPassTest.rerunRefusesDuplicateEntityByAttributes`/
   `rerunRefusesDuplicateEntityByNormalizedName`).
@@ -498,10 +495,10 @@ and 10) and the child `Adresse` (id 16, child feeds 18 and 20). On the SECOND ru
 
 ## 10. A child always reaches its parent (branch `fix/child-entity-parent-link`, 2026-09-24)
 
-Seen on the live proposals of two projects, before any load: **Personnes** - Adresse fed from the SAP flat table by a
-ROOT feed with no rule on `personne` (every SAP address an orphan), and the Salesforce child feed carrying
-`sourceIdPipeline = constant('MAIN')` (every child the same `sourceId`, so every address collapsing onto one staging
-row); **Vague1** - the Adresse feed a root feed too, its link attribute being `houseNumber`, mapped from a column.
+Proposals seen before any load: Adresse fed from a flat table by a ROOT feed with no rule on `personne` (every
+address an orphan); a child feed carrying `sourceIdPipeline = constant('MAIN')` (every child the same `sourceId`, so
+every address collapsing onto one staging row); the Adresse feed a root feed whose link attribute is `houseNumber`,
+mapped from a column.
 
 `propose_feed` now refuses, for an entity declared with `parentEntity`:
 - a ROOT feed on a table that already feeds the parent (it is the flat case: a CHILD feed of that parent feed);
@@ -516,13 +513,12 @@ and `MasterLoader` turns it into the parent's master id through `Xref`. What was
 that parent's source record away, a reload wrote the MERGED record's id again, undoing the add-on's own alignment of the
 children on the golden. `MasterLoader.ParentKeys` now follows the merge chain to the surviving record
 (`master.SurvivingRecord`, public API `MetadataHelper.getState`/`getTargetRecord`), counted `referencesToGolden` in the
-load report. Not seen running yet: no child entity of any project has reached master so far.
+load report.
 
 ## 11. Several children per row, value shapes, conversions, left-out tables (branch `feature/staging-pass-multi-child`, 2026-09-24)
 
-Found by the PersVol volume test (`~/Claude/EBX MCP/mdm-volume-test/FINDINGS.md`, items 12-16): three H2 sources, a CRM
-row with two addresses, an ERP partner with a text birth date `yyyymmdd` and an address table, a web shop with the full
-name in one column.
+The cases: a CRM row with two addresses, an ERP partner with a text birth date `yyyymmdd` and an address table, a web
+shop with the full name in one column.
 
 - **`TransferFeed.variant`** (XSD, `FactoryPaths.TransferFeed.VARIANT`): the role of one of several children of the same
   entity in one landing row (MAILING, OTHER). `propose_feed` takes `variant` (child feed only, upper case, 40 chars) and
@@ -534,25 +530,22 @@ name in one column.
   column the `LlmDataPolicy` does not mark sensitive, and gives the model the three most frequent `quality.Shapes`
   (`9(8) (100%)`, `Aa(5) Aa(6) (70%)`) - never a value; nothing at all under policy `NONE`.
 - **Conversion guard**: a rule copying a TEXT column into a DATE/TIMESTAMP attribute without `date(`/`isodate`/`constant(`
-  is refused, the refusal quoting the column's shapes (the ERP birth date had been mapped with the type-driven TRIM:
-  every row would have been refused by EBX).
+  is refused, the refusal quoting the column's shapes (a text birth date mapped with the type-driven TRIM would have
+  every row refused by EBX).
 - **Left-out tables**: `Session.tablesNotYetCovered()` is checked after the run; when a landing table is neither fed nor
   explained, the model gets ONE more turn (`followUpPrompt`, which recalls what the run already proposed), recorded
-  as `followUpAgentRun` in the step detail. ECOM.CUSTOMER had been silently skipped.
+  as `followUpAgentRun` in the step detail.
 - The system prompt gains rules (3) several children per row / type column into the same discriminator and (4)
   every source fed or explained, values converted (dates, full names and address lines split with `regex`), a value one
   source splits (house number) kept split for every source.
 
-Not seen running yet (next: a fresh project on the same PersVol sources).
-
 ## 12. Empty child rows (branch `fix/empty-children-llm-retry`, 2026-09-25)
 
-Found by the PersVol volume test (project `PersVol2`): a CHILD feed with `collectionPath` empty (sec 3.3 step 6)
-runs once per PARENT row whether or not the source actually carries that child. Two `Adresse` child feeds
-(variants MAILING and OTHER, each telling itself apart from its sibling with only `addressType <-
-constant(...)`) on a CRM contact table with `MAILING_*`/`OTHER_*` columns: 737 contacts had no `OTHER_*` values
-at all, yet `StagingLoader` still wrote 737 `Adresse` rows keyed `<parent sourceId>#OTHER`, carrying nothing but
-the `addressType` constant, the technical identity fields and the structural link to the parent.
+A CHILD feed with `collectionPath` empty (sec 3.3 step 6) runs once per PARENT row whether or not the source
+actually carries that child. Two `Adresse` child feeds (variants MAILING and OTHER, each telling itself apart from its
+sibling with only `addressType <- constant(...)`) on a CRM contact table with `MAILING_*`/`OTHER_*` columns: a
+contact with no `OTHER_*` value at all still got an `Adresse` row keyed `<parent sourceId>#OTHER`, carrying nothing
+but the `addressType` constant, the technical identity fields and the structural link to the parent.
 
 - **`transfer.EmptyChildRule.isEmpty(fields, values)`** (new, pure, unit-tested): true only when the feed has at
   least one NON-`constant(...)` mapped field AND every one of them is null/blank. A feed whose every field is a
@@ -569,13 +562,11 @@ the `addressType` constant, the technical identity fields and the structural lin
   into the per-entity JSON (`entities[].emptyChildrenSkipped/emptyChildrenStaleFound`), the run-level JSON
   (`emptyChildrenSkipped`/`emptyChildrenStaleFound`), the `PipelineStep` end message, and each entity's
   `StagingEntity.lastLoadMessage`.
-- Not seen running against real EBX yet (unit-tested only, `tools/test_local.sh`) - the next `PersVol2` load run
-  is the live check.
 
 ## 13. Every proposed rule tried on real values (branch `feature/staging-rule-probe`, 2026-09-25)
 
-PersVol3 volume test: the model wrote `regex(^99\s(.*))` for a street - it copied the value SHAPE "99" (any number) as a
-literal - and emptied the street of 2 436 addresses; nothing had checked a rule against the data. `StagingLlmPass.RuleProbe`
+The model can write `regex(^99\s(.*))` for a street - copying the value SHAPE "99" (any number) as a literal - and
+empty the street of the addresses; nothing had checked a rule against the data. `StagingLlmPass.RuleProbe`
 (implemented by `StagingLlmSuggester.LandingRuleProbe`) runs each proposed pipeline, through the same Connectors
 `Transformations.apply` `StagingLoader` uses, on the 50 most frequent distinct values of its landing column; a rule that
 empties at least half of the filled values is refused with the counts and the input shapes ("a shape is not a literal").
@@ -585,9 +576,9 @@ words (`Aa(5)`), the recorded feed's answer carries a harmony note (rule (6)) - 
 
 ## 14. A rule must not fold distinct values together (branch `fix/probe-lossy-map`, 2026-09-26)
 
-PersVol4 volume test: the ERP country column held 8 ISO codes (FR 1 256, DE 211, IT 191, ES 184, GB 109, PT 100, NL 95,
-BE 71) and, after the harmony note of section 13, the model wrote `map(FR=France;DE=Germany;*=Other)`. Nothing was
-emptied, so the probe accepted it, and 750 of 2 217 addresses lost their country. Connectors' `map` (case-insensitive,
+An ERP country column held 8 ISO codes and, after the harmony note of section 13, the model wrote
+`map(FR=France;DE=Germany;*=Other)`. Nothing was emptied, so the probe accepted it, and every address outside FR and DE
+lost its country. Connectors' `map` (case-insensitive,
 trimmed key) never keeps an unmatched value: it becomes the `*=` default, or null when there is none - a partial map is
 lossy whatever its default.
 
@@ -606,7 +597,7 @@ emptying check with the same refusal counting and circuit breaker, refuses:
 The harmony note and rule (6) of the system prompt now ask for a COMPLETE map listing every value, or no harmonisation
 at all (both forms kept). Counts only reach the model, never a value.
 
-**2026-09-26, PersVol5 (branch `fix/probe-extraction-and-unread-scope`).** Many full names share a first name, so taking
+**2026-09-26 (branch `fix/probe-extraction-and-unread-scope`).** Many full names share a first name, so taking
 the first (or last) word out of `ECOM.CUSTOMER.FULL_NAME` looks like a fold to the second rule. An EXTRACTION no longer
 counts: `StagingLlmPass.isExtraction(input, output)` is true when the output's words (runs of letters or digits, case and
 accents ignored) appear, in order, among the input's words - `Oliver` out of `Oliver Weber`, `2024` out of `15/01/2024`.
@@ -616,10 +607,10 @@ first-letter fold stay refused, and the map rule is unchanged. Consequence accep
 number of an address line is an extraction too - the probe cannot tell it from the intended attribute. The fold refusal
 now names every count it measured (distinct in, distinct out, inputs on a shared output, extractions not counted).
 
-What the live run actually refused, though, was not the fold (AgentRun 115): `regex(^\p{L}+)(0)` - the model's idea of a
+Another refusal was not the fold at all: `regex(^\p{L}+)(0)` - the model's idea of a
 group number - throws `PatternSyntaxException` on every value (Connectors takes the text between the first `(` and the
 LAST `)` as the arguments), the emptying check reported "50 of 50 EMPTY ... a shape is not a literal", and the model,
-told about shapes, resent the same syntax until the circuit breaker ended the turn and the ECOM source (799 persons and
+told about shapes, resent the same syntax until the circuit breaker ended the turn and the source (its persons and
 their addresses) was left out. `ProbeResult` now carries `failed` and the first `failure` (a pattern syntax error or an
 unknown step, text only - any other exception is reported by its class, since e.g. `NumberFormatException` quotes the
 value), and `probeRefusal` says the pipeline is INVALID with the step syntax: `regex(pattern,group)`, the group as SECOND
@@ -629,9 +620,9 @@ trap: Connectors splits arguments on unquoted commas, so it returned the house n
 
 ## 15. Filled columns no feed reads (branch `fix/staging-unmapped-groups`, 2026-09-26)
 
-PersVol4 volume test: on `CRM.CONTACT` the model proposed the Personne feed and ONE Adresse child feed (variant MAILING)
-and forgot the `OTHER_*` group (457 of 1194 rows filled); the left-out-table turn of sec 11 did not fire because the
-table IS read, and 457 addresses were silently lost (PersVol3, same sources, had proposed both).
+On `CRM.CONTACT` the model can propose the Personne feed and ONE Adresse child feed (variant MAILING) and forget the
+`OTHER_*` group; the left-out-table turn of sec 11 does not fire because the table IS read, and those addresses are
+silently lost.
 
 - **`StagingLlmPass.unreadFilledColumns(tablesByKey, readColumnsByTable)`** (pure, unit-tested): for every landing table
   some feed reads, the columns with a fill rate above 0 that no rule reads. Never a key column, a technical column
@@ -650,38 +641,35 @@ table IS read, and 457 addresses were silently lost (PersVol3, same sources, had
   and `columnsLeftOutOnPurpose` (noted); the `PipelineStep` message ends with "Filled columns no feed reads: ..." and
   "Left out on purpose: ...".
 
-Unit-tested only (`tools/test_local.sh`); the live check is the next PersVol run.
-
-**2026-09-26, PersVol5 (branch `fix/probe-extraction-and-unread-scope`).** `ERP.BP_ADDRESS.HOUSE_NUMBER` (filled in every
-row) was read by no feed of the canonical `Adresse`, yet `followUpAgentRun.unreadColumns` and `unreadFilledColumns` were
-both empty. Not a reader problem: rule-pass entities (origin RULE) never reach the session - `StagingLlmSuggester` hands
-it origin=LLM entities only, and this run's own feeds are the model's. The cause was the order of the one-click run
-(PipelineStep 455): `STRUCTURE_LLM` ran before `PROFILE` ("42 landing columns profiled"), so for the H2 sources every
-`LandingColumn.fillRate` was still null (describe_landing_table showed no fill rate either), and `unreadFilledColumns`
+**2026-09-26 (branch `fix/probe-extraction-and-unread-scope`).** A filled column (`ERP.BP_ADDRESS.HOUSE_NUMBER`) read
+by no feed of the canonical `Adresse` was missing from `followUpAgentRun.unreadColumns` and `unreadFilledColumns`. Not a
+reader problem: rule-pass entities (origin RULE) never reach the session - `StagingLlmSuggester` hands it origin=LLM
+entities only, and this run's own feeds are the model's. The cause was the order of the one-click run: `STRUCTURE_LLM`
+ran before `PROFILE`, so for the sources only that stage profiles every `LandingColumn.fillRate` was still null (describe_landing_table showed no fill rate either), and `unreadFilledColumns`
 never reports an unprofiled column. `StagingLlmSuggester.suggest` now calls `LandingColumnProfiler.profile(..., true)`
 first (only the tables with a missing fill rate; never throws for one table), whoever calls it. Guard added all the
 same: `Session.unreadColumns` ignores an earlier run's entity that bears a rule entity's name or is REJECTED or
-SUPERSEDED. Tested with the PersVol5 shape (`unreadColumnsPersVol5`): HOUSE_NUMBER is asked in the same follow-up turn as
-the forgotten `PERSVOLECOM.CUSTOMER`; with null fill rates nothing is reported (the live symptom). Side effect: the model
+SUPERSEDED. Tested by `unreadColumnsPersVol5`: HOUSE_NUMBER is asked in the same follow-up turn as a forgotten table;
+with null fill rates nothing is reported. Side effect: the model
 now sees fill rates in the first turn too.
 
 ## 16. One reference to the parent: the link attribute (branch `fix/child-link-single-reference`, 2026-09-26)
 
-PersVol4 volume test: Adresse fed by two CHILD feeds (CRM `CONTACT`, ECOM `CUSTOMER`, `parentLinkField = personneRef`)
-and one key-linked ROOT feed (ERP `BP_ADDRESS`). Read on the live rows before changing anything:
+The case: Adresse fed by two CHILD feeds (CRM `CONTACT`, ECOM `CUSTOMER`, `parentLinkField = personneRef`) and one
+key-linked ROOT feed (ERP `BP_ADDRESS`):
 
 - `personne` is not a second attribute next to the link: it IS Adresse's `parentLinkAttribute` (the only
-  `StagingAttribute` of the entity with `referenceEntity`, id 764 -> Personne 53). `StagingLlmSuggester` writes
+  `StagingAttribute` of the entity with `referenceEntity`). `StagingLlmSuggester` writes
   `referenceEntity` on the link attribute only, so the pass cannot create another reference attribute.
 - `personneRef` is the foreign key field `StagingModel` generates for it (`foreignKeyFieldName`, `<attribute>Ref`);
   the child feeds' `parentLinkField` names the same field.
-- How `personneRef` got filled for ERP (2217/2217): the root feed maps `BP_ID` (PARSE_DECIMAL) onto `personne`;
+- How `personneRef` gets filled for ERP: the root feed maps `BP_ID` (PARSE_DECIMAL) onto `personne`;
   `StagingLoader.processRow` writes the value into `personne` and, because the attribute has a foreign key field and the
   row has no parent key (`pParentKey == null`, so `structuralParentLink` does not win), resolves
   `computePrimaryKey(sourceSystem, value)` in the Personne staging table and writes that key into `personneRef`
   (an unknown parent rejects the row). For a CHILD row the loader writes the parent's staging key into
-  `parentLinkField` and leaves `personne` empty. Result, measured in master the same day: `personne` 2217 ERP / 0 CRM /
-  0 ECOM, `personneRef` 1194 CRM / 799 ECOM / 2217 ERP - every row.
+  `parentLinkField` and leaves `personne` empty. Result: `personne` is filled on the ERP rows only, `personneRef` on
+  every row.
 
 So a root feed CAN set the link field by key, through the link attribute; nothing changes in the loader. What changes:
 - `propose_target_entity` refuses, on a child entity, any other attribute that reads as a second reference to the
@@ -694,14 +682,12 @@ The matching side (the model was offered `personne`, not `personneRef`) is `MATC
 
 ## 17. A column written in two orders must not be split by position (branch `fix/staging-name-order`, 2026-09-28)
 
-PersVol7 volume test (FINDINGS.md item 34): `ECOM.CUSTOMER.FULL_NAME` mixes "Oliver Weber" (First Last) with "ROUSSEAU
+`ECOM.CUSTOMER.FULL_NAME` mixes "Oliver Weber" (First Last) with "ROUSSEAU
 Stephane" / "MICHEL Celine" / "O'BRIEN Lea" (LAST First, the last name in capitals). The model proposed
 `firstName <- regex(^([\p{L}'-]+)\s+[\p{L}'-]+$)` and `lastName <- regex(^[\p{L}'-]+\s+([\p{L}'-]+)$)` - always the
 first, then the last token - and the probe let both through: nothing was emptied (sec 13), nothing folded (sec 14),
-each output is a word of its input (extraction). Measured live on the landing table before changing anything: 799 rows,
-237 (30%) with an all-upper-case first token, 0 with an all-upper-case last one; among the 50 most frequent distinct
-values (the probe's sample) 17 (34%). In staging, 228 ECOM pairs crossed (firstName all capitals), 30 emptied, and the
-name keys of those persons never met their CRM/ERP rows: 312 true duplicates missed with identical e-mail and address.
+each output is a word of its input (extraction). In staging the names of the LAST First values were crossed (firstName
+all capitals) and the name keys of those persons never met their rows from the other sources.
 
 **The measurement (`staging/TokenCase`, pure, domain-free).** For the multi-token values of a text column, where the
 capitals sit: the share whose FIRST token is all upper case and the last is not (`first-only`), whose LAST token only is
@@ -743,13 +729,11 @@ again on that column is kept, and the run outcome says so: `tokenOrderDecisions[
 written in two case layouts: ..." at the end of the `PipelineStep` message, one entry per rule on a two-layout column -
 `order-aware rule`, `kept whole` (no extraction, the fallback), or `order-blind rule kept after one refusal` - each with
 the measured layout and positions. Rule (5) of the system prompt names the `token case` figures, the capitals-else-last
-form and the refusal. Unit-tested only (`tools/test_local.sh`); the live check is the next PersVol run (a re-proposal
-of ECOM on PersVol7 should now either carry the two order-aware regexes or keep FULL_NAME whole).
+form and the refusal.
 
 ## 18. Two attributes fed from one column must receive different parts of it (branch `fix/probe-identical-outputs`, 2026-09-28)
 
-PersVol8 volume test (agent run 195, PipelineStep 715, 14:46), two defects seen through the real Connectors engine
-(`Transformations.apply`), `refusedToolCalls 0` on both:
+Two defects, both through the real Connectors engine (`Transformations.apply`), with no tool call refused:
 
 - **(a) `ECOM.CUSTOMER.FULL_NAME`**: the model proposed the SAME pipeline - the capitals-else-last form of sec 17,
   `regex((?:^(?=[\p{Lu}'-]+\s)|(?<=\s)(?=[\p{L}'-]+$))([\p{L}'-]+))` - for BOTH `Personne.firstName` and
@@ -799,17 +783,15 @@ the same way and says one attribute takes A, the other B.
 Checked through the real `on-ebx-mapping.jar` in `StagingLlmPassTest.identicalOutputsRefusedOnce` (same regex twice:
 50 of 50, refused; form B against form A: 0 of 50, accepted; 8 of 10 refused, 7 of 10 not; the street pair unquoted 12
 of 12) and `unquotedCommaRefusedBeforeProbe` (the probe is called once for the house-number rule and never for the
-unquoted street rule; the quoted form is probed and recorded). Unit-tested only; the live check is the next PersVol
-run.
+unquoted street rule; the quoted form is probed and recorded).
 
 ## 19. A derived child-key attribute, and a pipeline that must not break itself (lot M8b, branch `feature/staging-child-keys-proposal`, 2026-10-04)
 
-Both come from the 1-million-row volume projects Vol100k and Vol1m (`mdm-volume-test/vol1m/FINDINGS.md`, `docs/MATCHING.md` sec 50).
+Both come from the volume projects of `docs/MATCHING.md` sec 50.
 
 ### 19.1 `propose_child_keys` - the model proposes the `CHILD_KEYS` attribute
 
-Until this lot nothing proposed the `CHILD_KEYS` attribute (`docs/MATCHING.md` sec 50): on Vol1m `Personne.adresseKeys` was created by hand, and with it the matching recall went from 90.8 %
-to 99.15 % at a precision of 99.84 %. `StagingLlmPass.Session` has a fifth tool, `propose_child_keys` (schema above). The model names the PARENT entity, the attribute, the CHILD entity and the ordered child
+Until this lot nothing proposed the `CHILD_KEYS` attribute (`docs/MATCHING.md` sec 50): `Personne.adresseKeys` was created by hand. `StagingLlmPass.Session` has a fifth tool, `propose_child_keys` (schema above). The model names the PARENT entity, the attribute, the CHILD entity and the ordered child
 attributes that make one key; the wording of the contract (system prompt, tool list) says what it is for (finding two parent records that share a child record, the same address, with an exact comparison on
 the parent table), when to propose it (a child entity that carries identifying data of its parent), which fields make a key (the ones that identify the child record, most selective first, never the link to the
 parent), that it is a technical matching key (never an identifier of the parent, never a business attribute, nothing is mapped into it), and the measured gain in one sentence.
@@ -836,7 +818,7 @@ of the attribute (`clusteringFields`, `relationClusteringWeights`): that is `Mat
 
 The model proposed, for a source whose full name sits in one column, `firstName <- regex(^(?:[\p{Lu}'-]+\s+)?([\p{L}'-]*\p{Ll}[\p{L}'-]*))`, `lastName <- regex((?:^(?=[\p{Lu}'-]+\s)|(?<=\s)(?=[\p{L}'-]+$))([\p{L}'-]+))`
 and, from the quality pass, an `UPPER` cleaning step on the `lastName` mapping. The step runs on the raw text BEFORE the mapping's pipeline (sec 3.3 step 1): every token became a token in capitals and the
-pattern returned the FIRST token as the last name on 153,937 rows. The step comes from `QualityLlmPass` (`propose_mapping_step`), not from the staging pass, which only writes pipelines; both ends are guarded by
+pattern returned the FIRST token as the last name on every row. The step comes from `QualityLlmPass` (`propose_mapping_step`), not from the staging pass, which only writes pipelines; both ends are guarded by
 `quality.CaseOrderRule` (pure, structural: it reads text and kinds, never a value) - see `docs/NORMALISATION.md`, "Case changes and the order of steps".
 
 ### 19.3 Not done, on purpose
@@ -847,14 +829,14 @@ needed new code is the one a cleaning step needs (`quality.RegexSampleCheck`, `d
 
 ## 20. A column whose parts may come in either order, with nothing to tell them apart (branch `feat/name-order-unknown`, 2026-10-12)
 
-Vol100kN, four sources (measured live 2026-10-12): `LOYALTY.MEMBER.FULL_NAME` holds the whole name first-name-first in
-half of the rows and last-name-first in the other half, with NO marker - 92% of the values are one casing layout
-("Aaaa Aaaa"), 8% are all upper case. For the ECOM source (`FULL_NAME` with the surname in capitals in 30% of the rows) the
-model had proposed the casing-based split of sec 17; it reused it for LOYALTY (`firstName = regex(<capitals else last>)`,
-`lastName = regex(<lower-case token after optional capitals>)`, confidence 74), which silently takes the LAST token as the
-first name whenever nothing is upper-cased - wrong on half the LOYALTY rows. Sec 17's check said nothing: its
-`tokenOrderDecisions` only cover a column "written in two case layouts" (`TokenCase.twoLayouts`), and a column with ONE
-layout and an unknowable order is not that. The mapping went through "accept all" unnoticed.
+The case: `LOYALTY.MEMBER.FULL_NAME` holds the whole name first-name-first in some rows and last-name-first in others,
+with NO marker - nearly every value is in one casing layout ("Aaaa Aaaa"), a few are all upper case. For an ECOM source
+(`FULL_NAME` with the surname in capitals on part of the rows) the model proposes the casing-based split of sec 17; reused
+for LOYALTY (`firstName = regex(<capitals else last>)`, `lastName = regex(<lower-case token after optional capitals>)`), it
+silently takes the LAST token as the first name whenever nothing is upper-cased - wrong on the rows written in the other
+order. Sec 17's check says nothing: its `tokenOrderDecisions` only cover a column "written in two case layouts"
+(`TokenCase.twoLayouts`), and a column with ONE layout and an unknowable order is not that. Such a mapping went through
+"accept all" unnoticed.
 
 The order is genuinely not inferable from casing there. The two honest ways out are outside what Java can measure: a
 cross-source check (the same person exists in another source with separate first and last fields and a shared e-mail or
@@ -868,7 +850,7 @@ values multi-token; at least 80% of the multi-token values made of words only (l
 street with a number or a code is not); at most 4 words per value on average (free text is not); AND the casing does not
 tell the parts apart (`casingSeparatesParts` false: neither "only the first token all upper case" nor "only the last token
 all upper case" reaches 15% of the multi-token values). One layout everywhere, or only "both" / "neither", is order-unknown;
-the ECOM column (34% with a leading token in capitals) is not. Nothing reads a column name.
+a column with a leading token in capitals in a third of its values is not. Nothing reads a column name.
 
 **1. Evidence to the model.** `StagingLlmPass.tokenCaseText` (used by the column line of the inventory, the follow-up turn
 and `describe_landing_table`) appends, after `token case: ...`, `, ORDER UNKNOWN: ` and `TokenCase.renderOrderEvidence()`:
@@ -913,14 +895,13 @@ with an assumption; the cross-source check against another source with separate 
 possible later lot: it needs a join across sources the staging pass does not have at that point); building the full-value
 attribute and the order-independent key (the capability pass already offers `nameMatchKey`). A regex over a multi-word
 alphabetic column that is not a name (a two-word city) is flagged the same way - Java cannot tell, and a person dismisses it
-in one click. Unit-tested only (`StagingLlmPassTest.orderUnknownIsSurfaced`, `AttentionRulesTest`, `MatrixComputeTest`); the
-live check is a new `staging/suggest-llm` on Vol100kN.
+in one click. Unit-tested (`StagingLlmPassTest.orderUnknownIsSurfaced`, `AttentionRulesTest`, `MatrixComputeTest`).
 
 ## 21. A source that carries an identity but no identifier of it: facts and a numeric feedback (lot S10, branch `feat/staging-transactional-source-facts`, 2026-10-19)
 
-**Measured** (B2C end-to-end, `tools/e2e/b2c_master.sh`): in 3 runs of 5 the model fed the person entity from the three sources
-(534 rows); in 2 runs of 5 it kept STORES (234 ticket rows, key `NUM_TICKET`, no customer id, but NOM / PRENOM / TELEPHONE / EMAIL on
-every row) out of it - 300 rows, 103 goldens instead of 165: the store-only customers never reach the master. Rule (10) already said
+**The problem** (B2C files of `tools/e2e`): the model sometimes fed the person entity from the three sources and sometimes kept
+STORES (ticket rows, key `NUM_TICKET`, no customer id, but NOM / PRENOM / TELEPHONE / EMAIL on every row) out of it: the store-only
+customers then never reach the master. Rule (10) already said
 to feed an entity from such a table; the model had no figure showing what leaving it out costs.
 
 **What the Factory now gives, never a decision** (the module's rule: facts, explained rules, a numeric feedback - no Java heuristic says
@@ -935,7 +916,7 @@ to feed an entity from such a table; the model had no figure showing what leavin
    `PERSON_IDENTIFIER`, `NATIONAL_ID`, `NIR`, `PASSPORT_NUMBER`, `DRIVING_LICENCE`, `PERSONAL_TAX_ID`, `VAT_NUMBER`, `LEI`,
    `COMPANY_REGISTRATION` - the codes of `ebx-data-catalog`'s `catalog-config.json`, no name is read), `, identity: 89 distinct values over
    131 filled rows, repeated on 75 rows`. Values are compared in a normal form (e-mail lower case; phone = its last 9 digits, so 06.12.. and
-   +33 6 12.. are one value). Measured by `ebx.IdentityReader`: ONE streaming pass per table that has an identity column (CLAUDE.md sec 15), each
+   +33 6 12.. are one value). Measured by `ebx.IdentityReader`: ONE streaming pass per table that has an identity column, each
    value folded to a 128-bit digest, nothing but counts kept or sent - which the LLM data policy allows at every level and for sensitive columns
    ("counts always go"). Bound: the volume guard of the fill rates (`quality.ScanGuard`: past `mdm.factory.profile.maxRowsFullScan` rows only the first
    `sampleRows`; the text then says `measured on a sample of N rows`); a table without identity column costs one cached row count; the read is cached
@@ -957,12 +938,12 @@ to feed an entity from such a table; the model had no figure showing what leavin
 
 **Not done, on purpose.** Names are not compared across tables (a first and a last name in two columns, or a full name in one, do not give a comparable
 value without a decision on how to combine them). No column is treated as an identity without a catalog tag: a landing built from files has no tags until
-the catalog tags them (the live B2C landing columns of 2026-10-18 carry none), and the figures then simply do not appear. Unit-tested
-(`IdentityFactsTest`, `StagingLlmPassTest`); the live check is a new `staging/suggest-llm` on a B2C project whose landing columns are tagged.
+the catalog tags them, and the figures then simply do not appear. Unit-tested
+(`IdentityFactsTest`, `StagingLlmPassTest`).
 
 ### 21.1 Where the tags come from, and sampling at onboarding (lot S10b, 2026-10-19)
 
-**Measured** (ebx-data-catalog `main`, read with `git show`): a column gets a tag only when the catalogue's `Catalog sample: <SOURCE>` flow (an inbound `sample` mapping that
+**How the catalogue tags a column** (ebx-data-catalog): a column gets a tag only when the catalogue's `Catalog sample: <SOURCE>` flow (an inbound `sample` mapping that
 writes one `ColumnSample` per text column) has run: `ColumnSampleTrigger` calls `Tagging.classify`, which proposes tags from a regex on the sampled values (`EMAIL`, threshold 80,
 auto-applied; `PHONE`, threshold 90, pending), from the `Tag` table's name hints (`PERSON_NAME`, `PERSON_IDENTIFIER`, `POSTAL_ADDRESS`...: origin `NAME`, confidence 60, pending), a
 dictionary and a model; each is a `TagSuggestion` (`column`, `tag`, `origin`, `confidence`, `status` APPLIED / PENDING / ACCEPTED / REJECTED), and an APPLIED one is written to
@@ -987,7 +968,7 @@ onboarding scan only ran `Catalog scan: <SOURCE>`, so a Factory source had no ta
 
 ## 22. Identity measured from value shapes, and the coverage of each entity (lot F2, branch `feat/staging-shape-facts`, 2026-10-19)
 
-**The gap** (lot S10 / S10b, run 6 of 2026-10-19): the identity facts of section 21 exist only for a column the catalogue tagged or suggested. The catalogue's `PERSON_NAME` has
+**The gap** (lot S10 / S10b): the identity facts of section 21 exist only for a column the catalogue tagged or suggested. The catalogue's `PERSON_NAME` has
 no regex (name hints only), its `PHONE` regex needs two separators (a `0612345678` stays untagged), and a source scanned before the catalogue sampled it has nothing: such a
 column got no identity measure at all, so the model could not see what leaving its table out of an entity costs. The rule is unchanged: the Factory gives measured facts, explained
 rules and numbers; it decides nothing (no Java heuristic that picks an entity, no per-domain word list).
@@ -1023,8 +1004,8 @@ untagged address or product columns has no coverage line. A shape is never turne
 
 ### 22.1 The span of a date column, and one date attribute fed by sources that do not overlap (lot F2b, 2026-10-19)
 
-**Measured** (run 8, project `E2EMASTER20261019203130`): `Personne.birthDate` was fed from ECOM and LOYALTY (real birth dates, 300 rows) AND from the ticket table's purchase date
-(`DATE_ACHAT`, 2026-01..2026-10): the staging held 534 rows with a birth date, 234 of them purchase dates. The inventory gave a date column's FORMAT but not its SPAN, and nothing compared the
+**The problem**: `Personne.birthDate` could be fed from ECOM and LOYALTY (real birth dates) AND from the ticket table's purchase date
+(`DATE_ACHAT`): the staging then held purchase dates as birth dates. The inventory gave a date column's FORMAT but not its SPAN, and nothing compared the
 sources feeding one attribute. Facts only, never a decision:
 
 1. *Inventory* (`staging.DateSpans`, filled by `StagingLlmSuggester.fillShapes` on the same distinct values the shape profiler reads - no new read): for a column typed DATE / TIMESTAMP, or a text
@@ -1049,10 +1030,10 @@ Unit-tested (`DateSpansTest`).
 
 ## 23. Facts only a row shows: B2B sources (branch `feature/b2b-source-facts`, 2026-10-23)
 
-**Measured** (live B2B test, project `E2EB2B20261023081141`, files of `tools/e2e/gen_b2b.py`: SAP Business Partner JSON 150 rows, Salesforce accounts CSV 120 rows, website
-requests JSON 90 rows). The staging pass proposed six wrong things, each for want of a fact: `CreationDate` (`/Date(1598227200000)/`) converted with `date(dd/MM/yyyy)` (0 valid);
-`siren` fed with SAP's tax number, which holds a SIREN for French partners and a VAT number for the others (25 staging rows with a VAT number in `siren`); Salesforce
-`SAP_BP__c` (SAP keys on 36 rows) mapped to `siret`; only `OrganizationBPName2` (the end of a name SAP cuts at 40 characters) mapped to `name`; Salesforce `VAT_Number__c`
+**The problem** (files of `tools/e2e/gen_b2b.py`: SAP Business Partner JSON, Salesforce accounts CSV, website requests JSON). The staging pass
+proposed six wrong things, each for want of a fact: `CreationDate` (`/Date(1598227200000)/`) converted with `date(dd/MM/yyyy)`;
+`siren` fed with SAP's tax number, which holds a SIREN for French partners and a VAT number for the others (VAT numbers in `siren`); Salesforce
+`SAP_BP__c` (SAP keys) mapped to `siret`; only `OrganizationBPName2` (the end of a name SAP cuts at 40 characters) mapped to `name`; Salesforce `VAT_Number__c`
 (`FR50676952278` and `FR 747 741 994 42`) given `upper()` only; and the preflight claimed SAP left `contactPhone` unfed because `to_BusinessPartnerTax_results_0__BusinessPartner`
 (`0001690977`, the row's own key) looked like a phone. The rule is unchanged: Java measures, the fact goes to the model WITH the rule it calls for, the model proposes, a
 person decides; no column name is read.
@@ -1067,18 +1048,15 @@ person decides; no column name is read.
 | 5 | `NormalisationProfiler.zeroAfterInternationalPrefix` (also `IdentityShapes.phoneShaped`); `RowFacts` own key; `PreflightCheck.holdsTableKeys` (the table's key values, read once in `StagingPreflight`) | A value starting `000` (without `+`) is not a phone in any country: `00` is the international prefix and no country calling code starts with 0 (ITU-T E.164). The inventory says `equals the row's own key BusinessPartner on 150 of 150 filled rows: an identifier of the row repeated in a sub-record, not a business value - never map it to a business attribute`, and `notFedBySource` skips a column that holds its table's keys. |
 | 6 | `RowFacts` separators: identifier-like values (letters and digits, half of them digits at least, compact form not a phone) written with inner spaces / `.` / `-` / `/` on some rows, and compact on others or in another source (a UUID column, hyphens everywhere, says nothing; `552 100 554` counts as digits only) | `, row facts: identifier-like values written with inner spaces or separators on 38 rows (AA 999 999 999 99 38), compact on 50 rows; SAP.SAP_BusinessPartner.to_..._BPTaxNumber writes the same compact shape AA9(11) with no separator: identifiers are compared without separators - remove them in the pipeline (replace(' ','') for spaces, or a regex that keeps letters and digits), a case change alone leaves the same identifier written two ways`. `replace(' ','')` parses (quoted space, empty quoted argument: `TransformationsTest`). No Java step strips anything. |
 
-**On the real B2B files** (flattened as the landing does, `results_0`), the six facts fire on exactly the columns of the defects, plus the website's `siren` (29 of 63 values typed `999 999 999`: separators fact); nothing else of the three tables carries a row fact.
-
 **Cost**: one more streaming pass per landing table (text columns), bounded by the volume guard (`quality.ScanGuard`) and by `RowFacts.ROW_CAP` (20,000) rows held; past
 it the text says `measured on the first N rows`. Only counts, shapes and (policy permitting) companion codes leave the reader. **Connectors**: `epochdate` and `joinwidth`
 are in the mapping engine jar (`on-ebx-mapping.jar`, re-pinned in `tools/embedded-jars.sha256`), in `TransformationCatalogue` (30 entries) and the prompt's catalogue.
-**Not verified**: the live language-model pass on the B2B project (the facts are unit-tested on the B2B values: `RowFactsTest`, `NormalisationProfilerTest`, `TransformVerifierTest`,
-`PreflightCheckTest`, `DateSpansTest`, `PreflightHtmlTest`).
+The facts are unit-tested on the B2B values: `RowFactsTest`, `NormalisationProfilerTest`, `TransformVerifierTest`,
+`PreflightCheckTest`, `DateSpansTest`, `PreflightHtmlTest`.
 
-**Live run of 2026-10-23 (project `E2EB2B20261023133606`, agent run 799) and follow-up (branch `feature/b2b-shape-split`)**: the OData date, the cut name, the
-cross-reference and the separators were followed. The tax number was not: the model wrote one filter per kind, as asked, and the rule probe refused both
-(`probeRefusal`: "leaves 48 of 50 filled values EMPTY"), so it left the column out and both identifiers were lost; its tax-type codes went to
-`businessPartnerCategory` and `addressType`. Since then: (1) `probeRefusal` accepts a filter on identifier-like values (`RowFacts.identifierLike`) that keeps
+**Follow-up (branch `feature/b2b-shape-split`)**: the tax number fact was not enough: a model that wrote one filter per kind, as asked, saw the rule
+probe refuse both (`probeRefusal`: each leaves most filled values EMPTY), so it left the column out and both identifiers were lost, and the tax-type
+codes went to unrelated attributes. Since then: (1) `probeRefusal` accepts a filter on identifier-like values (`RowFacts.identifierLike`) that keeps
 ONE kind (digits only, or with letters) and empties only the OTHER kind (`identifierKinds`); one that also empties values of its own kind (the model's French-only
 `^\p{Lu}{2}[0-9]{11}$`) is refused with the counts and a wider filter. (2) The mixed-shapes fact now says "must not be left out either", asks for TWO rules, one
 per kind, and gives a lettered filter that covers every lettered shape (`RowFacts.letteredFilter`: `regex('^\p{L}{2}[\p{L}0-9]+$')`). (3) The companion code

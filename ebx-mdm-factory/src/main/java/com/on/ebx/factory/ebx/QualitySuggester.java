@@ -60,9 +60,9 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * {@code PROPOSED}. Thin on purpose, the same discipline {@code StagingSuggester}/{@code RelationChecker}
  * already follow: every decision that does not need EBX lives in the pure {@code quality} package, unit
  * tested without a running instance; this class only drives the reads/writes around it. Nothing leaves the
- * instance and no language model is called in this lot (the task's own scope).
+ * instance and no language model is called in this lot.
  * <p>
- * <b>Domain-free by construction since the quality/LLM lot (2026-09-21, product owner review)</b>: this pass
+ * <b>Domain-free by construction since the quality/LLM lot (2026-09-21, review)</b>: this pass
  * used to also propose country/currency/legal-form transcoding, identifier check digits and a BIC shape check
  * - all decided from a column NAME or a catalog TAG, which only ever worked for party/company data. Those
  * families are gone from {@code quality.Detectors}/{@code quality.QualityDetectors} (see their own Javadoc);
@@ -105,7 +105,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * failing the whole run (the same "degrade gracefully when a module/dataset is missing" principle PLAN.md
  * states for the catalog and Connectors).
  * <p>
- * <b>Examples are safe BY CONSTRUCTION, not by a guess here</b> (coordinator review, 2026-09-20: an earlier
+ * <b>Examples are safe BY CONSTRUCTION, not by a guess here</b> (review, 2026-09-20: an earlier
  * cut of this lot decided real-value-vs-shape from a catalog-tag/table-name heuristic in THIS class - wrong
  * once, and a real name/e-mail/phone/identifier lands in a proposals table, a review screen, and any export
  * of either). The decision now lives entirely in {@code quality.Detectors} itself, keyed on the step KIND
@@ -114,7 +114,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * (see {@link #examplesText}, and docs/NORMALISATION.md for the one-paragraph summary of what is stored and
  * why).
  * <p>
- * <b>{@code QualityRule} proposals are gone from this pass entirely (coordinator review, 2026-09-21):</b>
+ * <b>{@code QualityRule} proposals are gone from this pass entirely (review, 2026-09-21):</b>
  * {@code UNIQUE} - the last kind {@code QualityDetectors} itself still proposed - moved to the language
  * model, since "mostly distinct" is a statistic no Java rule can turn into "uniqueness is expected here"
  * without business knowledge. This route only ever writes {@code MappingStep} rows now; {@code QualityRule}
@@ -123,14 +123,14 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * heuristic's leftovers.
  * <p>
  * <b>Every number that gates a decision or is shown as context is EXACT SQL, never the capped sample</b>
- * (coordinator review, 2026-09-21): {@link #exactAggregates} reads {@code COUNT(*)}/{@code COUNT}(non-blank)/
+ * (review, 2026-09-21): {@link #exactAggregates} reads {@code COUNT(*)}/{@code COUNT}(non-blank)/
  * {@code COUNT(DISTINCT}(non-blank{@code )} for every mapped column over the WHOLE landing table, and {@link
  * Detectors#propose(List, Detectors.ColumnContext, long)} is given the exact distinct count so its own
  * evidence text says plainly when it is reporting on a SAMPLE (the {@link #distinctValues} cap, raised to
  * 2000, still gives the shapes/pattern-testing material - it was never meant to BE the whole column, only a
  * caller had been treating it that way).
  * <p>
- * <b>Withdrawal of stale proposals</b> (coordinator finding, 2026-09-21 on real project {@code Companies}):
+ * <b>Withdrawal of stale proposals</b> (finding, 2026-09-21 on real project {@code Companies}):
  * {@link #readAcceptedMappings} already filters to accepted-like {@code AttributeMapping} rows only, so a
  * rejected mapping's landing column is never profiled again and no NEW rule/step is ever proposed from it -
  * but a rule/step PROPOSED from a mapping that was accepted at the time and later rejected is never revisited
@@ -149,7 +149,7 @@ public final class QualitySuggester
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 	private static final String STEP = "QUALITY_SUGGEST";
 	/**
-	 * The {@code GROUP BY} sample cap - a SAMPLE, never the whole column (coordinator review, 2026-09-21:
+	 * The {@code GROUP BY} sample cap - a SAMPLE, never the whole column (review, 2026-09-21:
 	 * raised from 200 to 2000 so it is actually useful for measurement; a gate or a context number must never
 	 * be computed from it - see {@link #exactAggregates}). The prompt itself is unaffected: it only ever shows
 	 * {@code QualityLlmSuggester.MAX_SHAPES_SHOWN} shapes and {@code Project.llmSampleSize} real values.
@@ -172,7 +172,7 @@ public final class QualitySuggester
 
 	/**
 	 * Same pass over {@code pScope}'s mappings. {@link MappingScope#PROPOSAL} is what the one-click staging proposal
-	 * run needs (PersVol2 volume test, 2026-09-25): run only from {@code quality/suggest} on ACCEPTED mappings, this
+	 * run needs (2026-09-25): run only from {@code quality/suggest} on ACCEPTED mappings, this
 	 * pass - the only one that proposes {@code FOLD_KEY} matching keys ({@code CrossSystemFold}) - never ran in the
 	 * wizard, so the persons of an ERP writing names in upper case without accents were compared raw and the
 	 * matching found 48 % of the duplicates. Everything it writes is still PROPOSED, reviewed with the rest.
@@ -196,9 +196,9 @@ public final class QualitySuggester
 		final int cap = pMaxDistinctValues != null && pMaxDistinctValues.intValue() > 0 ? pMaxDistinctValues.intValue() : QualitySuggester.DEFAULT_MAX_DISTINCT_VALUES;
 
 		// this pass itself still proposes nothing name-hinted (country/currency/legal-form/check-digit/BIC -
-		// product owner review, 2026-09-21, see quality.Detectors/quality.QualityDetectors) - but the cross-
+		// review, 2026-09-21, see quality.Detectors/quality.QualityDetectors) - but the cross-
 		// system fold pass BELOW needs these same lookups to replay a mapping's own ACCEPTED-or-APPLIED
-		// COUNTRY_TO_ISO2/CURRENCY_TO_ISO/TRANSCODE_REFERENCE step before comparing values (coordinator review,
+		// COUNTRY_TO_ISO2/CURRENCY_TO_ISO/TRANSCODE_REFERENCE step before comparing values (review,
 		// 2026-09-21: measuring on raw values instead of already-normalised ones is a real defect - see
 		// CrossSystemFold.applyAcceptedPipeline's own Javadoc)
 		final List<String> notes = new ArrayList<String>();
@@ -218,7 +218,7 @@ public final class QualitySuggester
 		// the same bound (cap) and sampling discipline as the single-column pass above - see CrossSystemFold's
 		// own Javadoc for why this cannot be expressed as one more Detectors family.
 		final Map<String, ColumnEvidence> evidenceByMappingId = new HashMap<String, ColumnEvidence>();
-		// one entry per attribute the cross-system fold pass could not safely measure (coordinator review,
+		// one entry per attribute the cross-system fold pass could not safely measure (review,
 		// 2026-09-21: a scoped TRANSCODE_REFERENCE among a mapping's own accepted steps needs a row-level scope
 		// value no distinct-value sample carries - see CrossSystemFold.hasUnsupportedScopedStep) - a MISSING
 		// proposal is reported here rather than a false one silently written
@@ -301,7 +301,7 @@ public final class QualitySuggester
 			throw ex;
 		}
 
-		// coordinator finding, 2026-09-21 (real Companies data): a still-PROPOSED MappingStep/QualityRule whose
+		// finding, 2026-09-21 (real Companies data): a still-PROPOSED MappingStep/QualityRule whose
 		// evidence came from a mapping later REJECTED is never revisited by the loop above once no accepted
 		// mapping feeds its attribute any more - WithdrawalRule.decide answers what to do about it
 		final Set<String> coveredAttributeIds = new HashSet<String>();
@@ -440,7 +440,7 @@ public final class QualitySuggester
 	 * For every attribute fed by two or more mappings that were actually measured ({@code pByAttribute}, {@link
 	 * #groupMappingsByAttribute}'s own output), asks {@link CrossSystemFold#propose} whether a matching key
 	 * (accents and case folded away) would make their values coincide - measured AFTER each mapping's own
-	 * ACCEPTED-or-APPLIED {@code MappingStep} pipeline, never on raw landing text (coordinator review,
+	 * ACCEPTED-or-APPLIED {@code MappingStep} pipeline, never on raw landing text (review,
 	 * 2026-09-21: {@code Company.country}'s CRM/ERP mappings already carry an accepted {@code
 	 * COUNTRY_TO_ISO2}/{@code TRANSCODE_REFERENCE} that resolves them to the same ISO codes - measuring on raw
 	 * text would have proposed a redundant, misleadingly-justified key; see {@link
@@ -516,7 +516,7 @@ public final class QualitySuggester
 				final ColumnEvidence evidence = pEvidenceByMappingId.get(mapping.mappingId);
 				final boolean sampled = evidence.aggregates.distinctCount > evidence.query.values.size() || evidence.query.sampled(); // staging polish (2026-10-17): or a row sample
 				final List<CleaningSteps.Step> acceptedSteps = acceptedStepsByMapping.get(mapping.mappingId);
-				// coordinator review, 2026-09-21: measured AFTER the mapping's own accepted pipeline, exactly as
+				// review, 2026-09-21: measured AFTER the mapping's own accepted pipeline, exactly as
 				// ebx.StagingLoader would leave the value before its own (unchanged) transformation - never raw
 				final List<Detectors.ValueCount> effectiveValues = CrossSystemFold.applyAcceptedPipeline(evidence.query.values, acceptedSteps, pLookups);
 				bySystem.add(new CrossSystemFold.SystemValues(mapping.sourceSystem, effectiveValues, sampled, acceptedSteps.size()));
@@ -709,7 +709,7 @@ public final class QualitySuggester
 	/**
 	 * {@code true} when a {@code StagingAttribute} row already exists with {@code derivedFrom =
 	 * pSourceAttributeId} and {@code derivation = FOLD_KEY} - in ANY status AND ANY origin, deliberately, unlike
-	 * {@link #withdrawStaleFoldKeyAttributes}'s own {@code RULE}-only scope (coordinator fix, 2026-09-22): the
+	 * {@link #withdrawStaleFoldKeyAttributes}'s own {@code RULE}-only scope (fix, 2026-09-22): the
 	 * two checks answer different questions. This one only ever prevents a DUPLICATE proposal - "is there
 	 * already something here, whoever/whatever put it there" - so a person's own hand-made ({@code USER}) key,
 	 * or one the language model ({@code LLM}) already proposed, must count exactly the same as a {@code RULE}
@@ -943,7 +943,7 @@ public final class QualitySuggester
 	 * never erased) and never flagged as stale either, by the same {@code WithdrawalRule} contract every other
 	 * sweep in this class already follows.
 	 * <p>
-	 * <b>Only a {@code RULE}-origin row is ever withdrawn or flagged</b> (coordinator fix, 2026-09-22, before
+	 * <b>Only a {@code RULE}-origin row is ever withdrawn or flagged</b> (fix, 2026-09-22, before
 	 * merge - the exact same reasoning {@link #withdrawStaleProposals} already states for {@code MappingStep}/
 	 * {@code QualityRule}: "a row of origin {@code LLM}/{@code USER} is never subject to this check - only
 	 * what THIS pass itself might have produced can go stale THIS way"). A hand-written ({@code USER}) or
@@ -1122,7 +1122,7 @@ public final class QualitySuggester
 	{
 		final Map<String, String> sourceSystemByLandingTableId = new HashMap<String, String>();
 		final Map<String, String> entityNameById = new HashMap<String, String>();
-		// staging-proposal live fix (bug 4): entity status, read alongside its name - MappingScope.eligible
+		// staging-proposal fix (bug 4): entity status, read alongside its name - MappingScope.eligible
 		// needs it to exclude a SUPERSEDED/REJECTED entity's own mappings from the PROPOSAL scope (see its
 		// own Javadoc).
 		final Map<String, String> entityStatusById = new HashMap<String, String>();
@@ -1141,7 +1141,7 @@ public final class QualitySuggester
 			entityRows.close();
 		}
 
-		// staging-proposal live fix (bug 4): TransferFeed status, looked up once per feed id and cached - a
+		// staging-proposal fix (bug 4): TransferFeed status, looked up once per feed id and cached - a
 		// mapping's own feed can be REJECTED independently of its entity/attribute (docs/TARGET-MAPPING.md).
 		final Map<String, String> feedStatusById = new HashMap<String, String>();
 
@@ -1170,7 +1170,7 @@ public final class QualitySuggester
 				{
 					for (Adaptation mappingRow = mappingRows.nextAdaptation(); mappingRow != null; mappingRow = mappingRows.nextAdaptation())
 					{
-						// staging-proposal live fix (bug 4): MappingScope.eligible, not includes() alone - see
+						// staging-proposal fix (bug 4): MappingScope.eligible, not includes() alone - see
 						// its own Javadoc (the mapping's entity/attribute/feed must also be in scope, PROPOSAL
 						// only).
 						final String feedId = mappingRow.getString(FactoryPaths.AttributeMapping.FEED);
@@ -1257,7 +1257,7 @@ public final class QualitySuggester
 	}
 
 	/**
-	 * Staging-proposal live fix (bug 4): {@code TransferFeed.status} of {@code pFeedId}, cached per feed id -
+	 * Staging-proposal fix (bug 4): {@code TransferFeed.status} of {@code pFeedId}, cached per feed id -
 	 * several mappings usually share one feed. Null for a blank {@code pFeedId} (a mapping written before
 	 * {@code TransferFeed} existed, {@code FactoryPaths.AttributeMapping#FEED}'s own Javadoc) or an
 	 * unresolvable one - {@link MappingScope#eligible} treats null as "never excludes on its own".
@@ -1561,7 +1561,7 @@ public final class QualitySuggester
 	/**
 	 * EXACT {@code COUNT(*)}/{@code COUNT}(non-blank)/{@code COUNT(DISTINCT}(non-blank{@code )} for {@code
 	 * pField}, computed by EBX SQL over the WHOLE landing table - never derived from {@link #distinctValues}'s
-	 * capped, most-frequent-first GROUP BY sample. Coordinator review, 2026-09-21: a gate or a context number
+	 * capped, most-frequent-first GROUP BY sample. Review, 2026-09-21: a gate or a context number
 	 * (row count, fill rate, distinct count, a near-uniqueness ratio) computed on that sample is simply WRONG
 	 * at volume, since a highly-duplicated identifier's own duplicate values are exactly the ones the sample
 	 * over-represents (they rank highest by frequency) while genuinely-unique long-tail values fall out of the

@@ -12,7 +12,7 @@ import com.on.ebx.factory.review.ReviewLine;
 /**
  * The Validation desk page (docs/STAGING-DESK.md), plain HTML string building like {@code MatrixHtml}: a header with the four views of step 4, the groups in a left
  * column, the selected group in the middle, and the empty state when nothing is left. No {@code <script>} tag - the interaction script is {@link #script}, which the
- * service feeds to {@code addJS_cr} (CLAUDE.md &sect;9). Every button is a real {@code <button type="button">} that fills the hidden fields of the page
+ * service feeds to {@code addJS_cr}. Every button is a real {@code <button type="button">} that fills the hidden fields of the page
  * ({@code mdmmAction}/{@code mdmmRowId}/{@code mdmmRowId2}/{@code mdmmComment}, the matrix' own names, so the matrix' own {@code handle} reads them) and clicks the
  * service's one EBX submit button ({@code mdskSubmit}). The hidden group field {@code mdskGroup} is set client-side BEFORE the submit: {@code setupObjectContext}
  * runs after the event on a postback (docs/MAPPING-MATRIX.md sec 13).
@@ -869,7 +869,7 @@ public final class DeskHtml
 		return "(function(){\n"
 			+ "var T={rejectReason:'" + FactoryHtml.jsStringBody(MatrixMessages.get(pLocale, "mappingMatrix.js.rejectReason")) + "'};\n"
 			+ "function byId(id){return document.getElementById(id);}\n"
-			// inside a UserServicePane the window never scrolls, an EBX container does (CLAUDE.md sec 9): its offset travels in the form and comes back in data-scrolltop
+			// inside a UserServicePane the window never scrolls, an EBX container does: its offset travels in the form and comes back in data-scrolltop
 			+ "function scroller(){var el=byId('mdsk');el=el?el.parentElement:null;while(el&&el!==document.body&&el!==document.documentElement){var st=window.getComputedStyle(el);"
 			+ "if(el.scrollHeight>el.clientHeight&&(st.overflowY==='auto'||st.overflowY==='scroll')){return el;}el=el.parentElement;}return document.scrollingElement||document.documentElement;}\n"
 			+ "function submit(action,id,id2,comment){try{byId('mdskScroll').value=String(Math.round(scroller().scrollTop));}catch(x){}byId('mdmmAction').value=action;byId('mdmmRowId').value=id||'';"

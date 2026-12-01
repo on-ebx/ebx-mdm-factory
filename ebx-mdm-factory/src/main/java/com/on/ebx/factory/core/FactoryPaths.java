@@ -17,8 +17,7 @@ public final class FactoryPaths
 	 * Distribution round 3: the outbox model, packaged separately from MdmFactory.xsd (tools/build_xsd.py
 	 * only builds that one file) so it can be instantiated as a dataset INSIDE a project's own master
 	 * dataspace - see docs/DISTRIBUTION.md sec on round 3 and {@code ebx.DistributionOutboxInstaller}. A
-	 * master-table trigger cannot open {@code execute transaction} at all (measured live, PipelineStep
-	 * 395), so it can only write through its own ambient {@code _ebx.transaction}, scoped to
+	 * master-table trigger cannot open {@code execute transaction} at all, so it can only write through its own ambient {@code _ebx.transaction}, scoped to
 	 * {@code _ebx.dataspace} - the outbox has to live there, not in {@link #DATASPACE}.
 	 */
 	public static final String DISTRIBUTION_OUTBOX_MODEL_PATH = "/WEB-INF/ebx/schemas/DistributionOutbox.xsd";
@@ -921,9 +920,9 @@ public final class FactoryPaths
 		public static final Path CREATED_AT = Path.parse("./createdAt");
 		public static final Path SENT_AT = Path.parse("./sentAt");
 		public static final Path MESSAGE = Path.parse("./message");
-		/** coordinator review fix (2026-09-24, item 3): the golden record a RETIRE event's source was merged into. */
+		/** Review fix (2026-09-24, item 3): the golden record a RETIRE event's source was merged into. */
 		public static final Path SURVIVOR_KEY = Path.parse("./survivorKey");
-		/** coordinator review fix (2026-09-24, item 4): see {@code distribution.RetryBackoff}/{@code ebx.DistributionDispatcher}. */
+		/** Review fix (2026-09-24, item 4): see {@code distribution.RetryBackoff}/{@code ebx.DistributionDispatcher}. */
 		public static final Path NEXT_ATTEMPT_AT = Path.parse("./nextAttemptAt");
 		/** "retire notices from the merge log" (SPEC-retire.md): written only by {@code ebx.MergeLogWatcher} - see {@code distribution.MergeLogWatch}. */
 		public static final Path REASON = Path.parse("./reason");

@@ -11,21 +11,20 @@ import java.util.Base64;
  * duplicate the URL shape. Pure by design (no EBX type anywhere): every method takes plain strings and returns
  * a plain string, so a fixture-driven test can check the exact encoding without a live session.
  * <p>
- * <b>2026-09-23 rewrite: the {@code /ebx/?...} web-component route is gone.</b> Measured live by the
- * coordinator: opened that way, {@code ProjectWizard} had no Close button and no way back to the explorer,
+ * <b>2026-09-23 rewrite: the {@code /ebx/?...} web-component route is gone.</b> Opened that way, {@code ProjectWizard} had no Close button and no way back to the explorer,
  * and the link dropped the user out of the {@code MdmFactory} perspective entirely (a web component opens a
  * minimal-scope session). Every link here now targets the {@code ebx-ui} data route instead - a form
  * rewritten by {@code ProjectExplorerUserService}'s own client-side rewrite of {@code ui/advanced/data/} to
  * {@code ui/custom/<perspectiveKey>/data/}, which keeps it inside whatever perspective the explorer itself
- * runs in (CLAUDE.md &sect;9's own "never open an /ebx-ui/... route inside the modal iframe" and "the ebx-ui
- * routes drop plain URL parameters" notes) - in the two forms measured live on sibling modules and recorded in
+ * runs in (the "never open an /ebx-ui/... route inside the modal iframe" and "the ebx-ui
+ * routes drop plain URL parameters" notes) - in the two forms recorded in
  * {@code docs/PROJECT-EXPLORER.md}:
  * <ul>
  * <li>{@code ProjectWizard} is {@code OnTableView} (no fixed record to select), so the launch parameter
  * travels as {@code serviceParams} - the base64 of a small JSON object - exactly like ebx-connectors'
  * {@code ConnectorForm#serviceParams}/{@code flowRunURI} and ebx-data-catalog's {@code SourcePanes#runURI}
  * already carry their own service's launch parameter through the same route: a plain {@code &project=...}
- * query parameter is silently dropped there (found live on those two modules, 2026-09-14/15).</li>
+ * query parameter is silently dropped there.</li>
  * <li>{@code FactoryCockpit} is {@code OnRecord}, so the record is selected with a {@code predicate} query
  * parameter on the project's own primary key field, {@code ./code} - the same technique ebx-data-catalog's
  * {@code TagReviewUserService#uri} uses to open a record-scoped service from a table-level screen. That
@@ -35,11 +34,11 @@ import java.util.Base64;
  * literal ({@code "./id%3D1"}) - so the whole predicate is run through {@link #queryValue} like any other
  * value, then its one {@code %2F} (from the predicate's own leading {@code ./}) is turned back into a literal
  * slash. An embedded quote in the project code is doubled first by {@link FactoryHtml#quote} (never a
- * string-built key - CLAUDE.md's own warning against that, moot here since {@code Project}'s key is the
+ * string-built key - the usual warning against that, moot here since {@code Project}'s key is the
  * single field {@code code}), so it survives encoding as two consecutive {@code %27}, not a broken
  * predicate.</li>
  * </ul>
- * Measured live by the coordinator on the real instance, 2026-09-23: both forms open the target service
+ * Both forms open the target service
  * inside the perspective, with its Close button and its menu. See {@code docs/PROJECT-EXPLORER.md} for
  * worked examples of what these produce for a code carrying a quote, a space and a bracket, and for the
  * contextual-return mechanism ({@code FactoryHtml#originCaptureScript}/{@code #originReturnScript}) that
@@ -85,7 +84,7 @@ final class FactoryLinks
 	}
 
 	/**
-	 * fix/wizard-live-wave1 (2026-09-24, live bug item 2): same launch route as {@link #wizardUrl(String,
+	 * fix/wizard-live-wave1 (2026-09-24, bug item 2): same launch route as {@link #wizardUrl(String,
 	 * String, String)}, with an optional {@code pStep} (a {@code WizardRules.STEP_*} constant, 0 for "no
 	 * preference") added to the same {@code serviceParams} JSON object - {@code
 	 * ProjectWizardUserService#setupObjectContext} resolves it the same one-time way it already resolves
@@ -126,7 +125,7 @@ final class FactoryLinks
 
 	/**
 	 * The native table view of {@code Project}, built from the dataset's REAL home key and name (never a
-	 * literal {@code "MdmFactory"} - CLAUDE.md's own warning: {@code AdaptationName.toString()} is not the
+	 * literal {@code "MdmFactory"} - {@code AdaptationName.toString()} is not the
 	 * dataset name, the caller must pass {@code getStringName()}), same technique as ebx-connectors'
 	 * {@code ConnectorCatalogUserService.nativeView}. The caller rewrites {@code ui/advanced/data/} to
 	 * {@code ui/custom/<perspectiveKey>/data/} client-side when the page is opened inside a perspective (same

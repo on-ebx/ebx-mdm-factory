@@ -60,9 +60,9 @@ public final class MatchingRunRunTest
 
 	private static void stoppedRunNamesTheReasonAndWhatWasNotStarted()
 	{
-		final String message = MatchingRunRun.message(true, "stopped by philippe", 1, 0, 0, 3);
+		final String message = MatchingRunRun.message(true, "stopped by steward", 1, 0, 0, 3);
 		MatchingRunRunTest.check("stop reason and stoppedBefore count both present",
-			message.contains("stopped by philippe") && message.contains("1 entity run before the stop") && message.contains("3 not started"));
+			message.contains("stopped by steward") && message.contains("1 entity run before the stop") && message.contains("3 not started"));
 	}
 
 	private static void singularWordingForExactlyOneEntity()

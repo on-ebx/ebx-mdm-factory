@@ -17,15 +17,14 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * <li>{@link #REALTIME}: both are {@value #REALTIME_VALUE} ({@code AFTER_SUBMISSION}) - each record created or changed in the master
  * is matched at once.</li>
  * </ul>
- * WHY this exists: {@code generate_matching_policy} leaves the add-on's default execution modes on the policy (measured live,
- * 6.3.0-rc2, 2026-10-04, project Vol1mF: {@code matchingOnCreation: 1, matchingOnUpdate: 1}), so every project ran an inline
+ * WHY this exists: {@code generate_matching_policy} leaves the add-on's default execution modes on the policy ({@code matchingOnCreation: 1, matchingOnUpdate: 1}), so every project ran an inline
  * matching at each batch commit of a master load even though the Factory's intended default is "matching on demand" - and, on
- * that 1 M-row project, the inline matching left the table index behind during the mass load. The values 2
+ * a very large table, the inline matching can leave the table index behind during a mass load. The values 2
  * ({@code BEFORE_CREATION}) and 3 ({@code INLINE_MATCHING}) of the add-on are never written by the Factory.
  * <p>
  * The write itself is a {@code patch_matching_config} op {@code set_execution_mode} with {@code target.policyCode} and
  * {@code target.paramName} ({@code matchingOnCreation} or {@code matchingOnUpdate}) and the value as a JSON STRING ({@code "0"},
- * {@code "1"}) - read in {@code MamePatchApplier.resolveSetExecutionMode} (javap, 6.3.0-rc2): it refuses a call without
+ * {@code "1"}) - read in {@code MamePatchApplier.resolveSetExecutionMode} (javap): it refuses a call without
  * {@code policyCode} or with another {@code paramName}, and a {@code value} that is not 0, 1, 2 or 3. {@link #patchOps} is the pure
  * "what is left to write" computation: only the parameters whose stored value differs, so a second configure patches nothing.
  * <p>

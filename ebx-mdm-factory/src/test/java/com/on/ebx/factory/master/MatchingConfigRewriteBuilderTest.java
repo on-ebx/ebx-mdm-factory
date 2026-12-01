@@ -28,8 +28,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * translator with {@code sourceKeyFieldNames = ["supplierId"]} - exactly what {@code readSourceKeyFieldNames}
  * returns for {@code Company} - runs it through {@link MatchingConfigRewriteBuilder#build} against a stored
  * fixture whose OWN survivors never had it (the pre-lot shape), and asserts the REWRITTEN survivors carry a
- * {@code /supplierId} "no merge" rule. `ebx.MatchingConfigurator.configureOne` itself could not be exercised
- * live this session (no EBX access) - this is the end-to-end proof at the pure-translation layer that the
+ * {@code /supplierId} "no merge" rule. This is the end-to-end proof at the pure-translation layer that the
  * plumbing this fix relies on (source-key names in, survivor rule out, all the way through the rewrite
  * builder) is intact; see that method's own 2026-09-23 comment for the `detail.sourceKeyFieldNames` diagnostic
  * added alongside this test, in case a future live gap has a different root cause (an empty
@@ -167,7 +166,7 @@ public final class MatchingConfigRewriteBuilderTest
 	private static void build_liveCompanyCase_sourceKeySurvivorSurvivesTheRewrite() throws Exception
 	{
 		// the stored ("morning") Company config: real, but its OWN survivors never had /supplierId at all -
-		// the exact pre-lot shape the live gap was measured against.
+		// the exact pre-lot shape of the gap.
 		final JsonNode existingMatchingPolicies = MatchingConfigRewriteBuilderTest.parse("[{\"processCode\":\"Company\",\"mergePolicyCode\":\"Company\","
 			+ "\"active\":true,\"decisionTree\":{\"old\":true},\"fields\":[{\"field\":\"/country\"}]}]");
 		final JsonNode existingMergePolicies = MatchingConfigRewriteBuilderTest.parse("[{\"code\":\"Company\",\"mode\":\"ONLY_DUPLICATES\","
@@ -250,7 +249,7 @@ public final class MatchingConfigRewriteBuilderTest
 	/**
 	 * Cascade lot (2026-09-23, `docs/MATCHING.md` &sect;12.4/&sect;22): {@code Company}'s own merge policy carries three
 	 * {@code relatedTables[]} entries as the add-on itself would leave them (every one {@code MANUAL} by
-	 * default, CLAUDE.md &sect;8) - {@code /root/Contact} (a promoted CHILD entity of {@code Company}), {@code
+	 * default) - {@code /root/Contact} (a promoted CHILD entity of {@code Company}), {@code
 	 * /root/Roles} (a table belonging to another project's model entirely - never touched), and {@code
 	 * /root/Address} (NOT a child of THIS entity, even though it happens to be promoted in this project - it is
 	 * not one of the paths the caller supplies). Only the {@code Contact} entry is expected to flip to {@code
@@ -307,7 +306,7 @@ public final class MatchingConfigRewriteBuilderTest
 		}
 	}
 
-	/** Coordinator review, 2026-09-23: every entry's own {@code name}/{@code path} must survive the rewrite VERBATIM - only the enum changes on a promoted child's own path. */
+	/** Review, 2026-09-23: every entry's own {@code name}/{@code path} must survive the rewrite VERBATIM - only the enum changes on a promoted child's own path. */
 	private static void build_cascade_namesAndPathsKeptVerbatim() throws Exception
 	{
 		final JsonNode existingMatchingPolicies = MatchingConfigRewriteBuilderTest

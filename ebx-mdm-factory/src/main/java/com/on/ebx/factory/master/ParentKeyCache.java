@@ -20,7 +20,7 @@ public final class ParentKeyCache
 {
 	public static final int DEFAULT_MAX_ENTRIES = 200000;
 
-	/** {@code (targetEntityName, stagingRef)} - a dedicated key class rather than string concatenation: a staging key can itself embed the {@code "|"} {@code PrimaryKey} separator (CLAUDE.md sec 9), so two different (entity, ref) pairs could otherwise collide on the same concatenated string. */
+	/** {@code (targetEntityName, stagingRef)} - a dedicated key class rather than string concatenation: a staging key can itself embed the {@code "|"} {@code PrimaryKey} separator, so two different (entity, ref) pairs could otherwise collide on the same concatenated string. */
 	public static final class Key
 	{
 		public final String entityName;

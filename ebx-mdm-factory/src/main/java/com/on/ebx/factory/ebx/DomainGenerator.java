@@ -48,14 +48,11 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * steps in order, each a {@code PipelineStep} (names {@link #STEPS}), each skipped when already {@code DONE} ({@link PipelineSteps#isDone}) and each
  * writing its {@code DomainObject} rows. A failure ends the step FAILED with the reason and stops the job; a step that cannot run for want of an
  * optional piece (scripting or workflow-modeling server, Layout Designer runtime, Match and Merge add-on) ends SKIPPED with a message and the job goes
- * on - a skipped step is not DONE, so the next run tries it again. What to write comes from the pure {@link DomainPlan}; the recipes are the
- * measured ones of {@code docs/ACCELERATORS.md} sections 10-15. Every tool answer is checked ({@code error}, {@code success}/{@code valid}/{@code found},
+ * on - a skipped step is not DONE, so the next run tries it again. What to write comes from the pure {@link DomainPlan}; the recipes are those of {@code docs/ACCELERATORS.md} sections 10-15. Every tool answer is checked ({@code error}, {@code success}/{@code valid}/{@code found},
  * {@code rolledBack}, {@code code}) - never "no exception" taken for success.
  * <p>
  * The domain dataspace is a CHILD of {@code Reference} created in Java as {@link MasterGenerator} does; no dataset is ever created in {@code Reference}
- * itself (a dataset created there leaks into every existing child dataspace, measured 2026-10-12).
- * <p>
- * Not run live: sub-lot D was written with no EBX call allowed (see {@code docs/LOT-C1.md} "D - done").
+ * itself (a dataset created there leaks into every existing child dataspace).
  */
 public final class DomainGenerator
 {
@@ -345,7 +342,7 @@ public final class DomainGenerator
 		if (pj != null && (pj.path("rolledBack").asBoolean(false) || pj.path("failed").asInt(0) > 0 || "false".equals(pj.path("valid").asText("true"))
 			|| "false".equals(pj.path("compiled").asText("true"))))
 		{
-			// name the op that failed first: the answer's results[] carries index, op and error (first real run, 2026-10-12)
+			// name the op that failed first: the answer's results[] carries index, op and error
 			final StringBuilder failing = new StringBuilder();
 			for (final JsonNode r : pj.path("results"))
 			{
@@ -548,8 +545,8 @@ public final class DomainGenerator
 
 	/**
 	 * Makes sure every role of the plan exists in the directory, BEFORE the workflow step: publication of a workflow model is refused
-	 * ("The role X does not exist") for a role the directory does not know — met on the first real run (fourn1, 2026-10-12, roles
-	 * Purchasing and Finance proposed by pass 4 and accepted). A role that already exists is left untouched; a created one carries only
+	 * ("The role X does not exist") for a role the directory does not know — for example roles
+	 * proposed by pass 4 and accepted. A role that already exists is left untouched; a created one carries only
 	 * its name (EBX shows it as its label). Roles are never deleted by a reset or a deletion of the project: they are shared, and users
 	 * may have been given them meanwhile; the DomainObject row says whether the project created it.
 	 */
@@ -595,7 +592,7 @@ public final class DomainGenerator
 			lines.addObject().put("role", r.name).put("profile", r.profile).put("created", !exists);
 			DomainObjectWrites.record(c.session, c.factory, c.projectId, K_ROLE, r.name, DomainGenerator.DIRECTORY_ROLES, "{\"created\":" + !exists + "}", c.stepId);
 		}
-		// a role with no member sends the first work item offered to it to the ERROR state (CLAUDE.md section 7): say it here
+		// a role with no member sends the first work item offered to it to the ERROR state: say it here
 		return c.plan.roles.size() + " role(s) present in the directory (" + created + " created, " + (c.plan.roles.size() - created)
 			+ " already there); roles are never removed by a reset. A created role has NO member yet: assign users to the roles before launching the workflow, or its review tasks go to the error state.";
 	}
@@ -715,7 +712,7 @@ public final class DomainGenerator
 		DomainGenerator.operation(client, model, "set_permission_value_access_default", DomainGenerator.MAPPER.createObjectNode().put("profile", "Beveryone").put("access", "R"));
 		expected.put("Beveryone", "R");
 		// administrators are NOT above a model's permissions extension: unlisted, they fall to the everyone row (read only) and the
-		// creation task answered "Access denied" to admin on the first real run (2026-10-12) — give them a full row explicitly
+		// creation task answers "Access denied" to admin — give them a full row explicitly
 		DomainGenerator.operation(client, model, "set_permission_value_access_default", DomainGenerator.MAPPER.createObjectNode().put("profile", "Badministrator").put("access", "W"));
 		DomainGenerator.operation(client, model, "set_permission_table_default_actions", DomainGenerator.MAPPER.createObjectNode().put("profile", "Badministrator")
 			.put("create_allowed", true).put("overwrite_allowed", true).put("delete_allowed", true).put("occult_allowed", true));

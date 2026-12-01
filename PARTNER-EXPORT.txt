@@ -1,3 +1,3 @@
-Exported from EBX-MDM-Factory commit 2f514eeddf2cbbb46eea5a8f95cd0cb9d45d224c
-Merge docs/readme-status-1.4.3: the README status section names 1.4.3
+Exported from EBX-MDM-Factory commit 77dbe7531e024cab57e222627b7932f1f20c137c
+1.4.4, and the wording cleanup before publication
 This repository is generated: every sync replaces its whole content. A change made here is lost at the next sync.

@@ -30,7 +30,7 @@ import com.orchestranetworks.service.Session;
  * gathers facts for: connection -&gt; catalog operation -&gt; catalog source -&gt; scan flows -&gt; scan -&gt;
  * ready). Every method here degrades into {@link SourceOnboarding.Facts}'s own {@code *Error} fields instead
  * of throwing for a refused/failed MCP call - the one exception is {@link #connections}, whose own listing
- * failure the wizard shows as a panel-level notice (task brief), and the two write methods'
+ * failure the wizard shows as a panel-level notice, and the two write methods'
  * {@link #preflight} gate, which IS meant to stop the caller before any side effect (same convention as
  * {@code LandingLoadTaskBean}/{@code FactoryResource#preflight}).
  * <p>
@@ -60,11 +60,11 @@ public final class SourceOnboarder
 	 * whether its TYPE offers a {@code catalog} operation, and the catalog {@code Source} id already naming it
 	 * (a cross-reference against {@link CatalogReader#sources}, matched on {@code Source.connector}), if any.
 	 * Sorted catalog-capable-and-not-yet-in-the-catalog first (the connections actually worth onboarding), then
-	 * everything else, label order within each group - task brief.
+	 * everything else, label order within each group.
 	 *
 	 * @throws OperationException the {@code ebx-connectors} server is not usable, or {@code connectors_list}
-	 *         itself was refused/failed - a listing failure is shown in the panel, never left as a blank list
-	 *         (task brief), unlike every per-connector failure below.
+	 *         itself was refused/failed - a listing failure is shown in the panel, never left as a blank list,
+	 *         unlike every per-connector failure below.
 	 */
 	public static List<SourceOnboarding.ConnectionOption> connections(final Session pSession, final Adaptation pFactory) throws OperationException
 	{
@@ -213,7 +213,7 @@ public final class SourceOnboarder
 		}
 	}
 
-	/** Whether {@code pConnector}'s TYPE advertises an operation literally named {@code "catalog"} - not just any read/search operation ({@code ServiceInventory.readSearchOperationNames}' own contract), since a connector can offer {@code read}/{@code list} without {@code catalog} (measured on SourceBidon, task brief). */
+	/** Whether {@code pConnector}'s TYPE advertises an operation literally named {@code "catalog"} - not just any read/search operation ({@code ServiceInventory.readSearchOperationNames}' own contract), since a connector can offer {@code read}/{@code list} without {@code catalog}. */
 	private static boolean catalogCapable(final ServiceInventory.ConnectorRef pConnector, final ServiceInventory.ListResult pList)
 	{
 		for (final ServiceInventory.TypeRef type : pList.types)
@@ -339,7 +339,7 @@ public final class SourceOnboarder
 				{
 					final Thread thread = new Thread(pTask, "mdm-factory-source-facts");
 					thread.setDaemon(true);
-					// the web application's class loader, not the one of whichever thread asks first (CLAUDE.md sec 1: a pool thread's loader is not the module's)
+					// the web application's class loader, not the one of whichever thread asks first (a pool thread's loader is not the module's)
 					thread.setContextClassLoader(SourceOnboarder.class.getClassLoader());
 					return thread;
 				}
@@ -496,7 +496,7 @@ public final class SourceOnboarder
 		}
 	}
 
-	/** Looks up the parent scan mapping ({@code operation=catalog}, {@code direction=INBOUND}, {@code feed=true}, {@code child=false}, {@code table=/root/Asset} - task brief's own measured shape); a failed/refused call leaves {@code scanMappingId} null, which {@link SourceOnboarding#diagnose} already reads as "the catalog did not create the scan flows" rather than crashing. */
+	/** Looks up the parent scan mapping ({@code operation=catalog}, {@code direction=INBOUND}, {@code feed=true}, {@code child=false}, {@code table=/root/Asset} - the measured shape); a failed/refused call leaves {@code scanMappingId} null, which {@link SourceOnboarding#diagnose} already reads as "the catalog did not create the scan flows" rather than crashing. */
 	private static void mappingsInto(final McpClient pClient, final SourceOnboarding.Facts pFacts)
 	{
 		try
@@ -626,7 +626,7 @@ public final class SourceOnboarder
 
 	/**
 	 * Runs the parent catalog scan mapping ({@code connectors_sync}, no {@code inputs}/{@code max} - a catalog
-	 * scan is not a landing load, task brief) for the connection's current scan mapping (re-read fresh from
+	 * scan is not a landing load) for the connection's current scan mapping (re-read fresh from
 	 * {@link #facts}, never trusted from an earlier response - the mapping id can only have come from the
 	 * catalog itself, so reading it again is the one way to know it is still current), then re-reads
 	 * {@link #facts} so the caller gets the post-scan diagnosis with {@link SourceOnboarding.Facts#scanMessage}
@@ -792,7 +792,7 @@ public final class SourceOnboarder
 	 * comes back {@code BLOCKED} rather than {@code TODO}: a blocked catalogSource step leaves
 	 * {@code nextAction} at {@code OPEN_CONNECTION}/{@code NONE}, never {@code CATALOG_APPLY}, so the scan call
 	 * is simply never attempted - no separate "stop on blocked" branch is needed. Used both by the wizard's own
-	 * "Do everything" button on the guided onboarding panel (task brief) and, file by file, by
+	 * "Do everything" button on the guided onboarding panel and, file by file, by
 	 * {@code SampleSourceImporter} for the "Sources from sample files" panel - one chain, two callers.
 	 *
 	 * @throws OperationException see {@link #applyCatalog}/{@link #runScan} - the required MCP server(s) are

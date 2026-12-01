@@ -11,7 +11,7 @@ import com.on.ebx.factory.matching.KeyFacts;
  * <p>
  * The old rule asked every field of a MATCH-terminal node to be an identifier on its own. A key that two systems really share is by definition NOT near-unique
  * (the same e-mail appears in the web shop and in the loyalty file), and a matching key is a normalised copy of a business field - so no plan could ever confirm a pair,
- * and the live B2C scenario ended with 310 pairs for a steward to decide, 341 of them certain on the data.
+ * and a steward was left to decide pairs that were certain on the data.
  * <p>
  * The rule here is measured instead: an {@code ALL_FIELDS} node of two or more fields on the entity's own exact keys, whose {@code onTrue} is {@code MATCH}, is
  * justified when two of its fields {@code K} and {@code J} are independent keys (different bases) that the entity's {@link KeyFacts} mark SAFE: among the pairs of
@@ -19,7 +19,7 @@ import com.on.ebx.factory.matching.KeyFacts;
  * pairs - on the complete table, never a sample. The node then requires both: "same {@code K} AND same {@code J}", the independent agreement the facts show to hold
  * everywhere {@code K} is shared. Anything weaker keeps the old rule (and the model routes it to {@code SUSPECTED}). No field name is looked at.
  * <p>
- * <b>Lot M13 (2026-10-18, {@code docs/MATCHING.md} &sect;66): the rule is judged on the PATH, not on the last node.</b> Live run 542: {@code G1 ALL_FIELDS [mobileE164 exact] onTrue G2;
+ * <b>Lot M13 (2026-10-18, {@code docs/MATCHING.md} &sect;66): the rule is judged on the PATH, not on the last node.</b> For instance {@code G1 ALL_FIELDS [mobileE164 exact] onTrue G2;
  * G2 ALL_FIELDS [emailKey exact] onTrue MATCH} requires BOTH keys of a SAFE pair to reach the MATCH, and the node-by-node rule refused it twice ("emailKey cannot terminate a
  * MATCH-terminal node on its own") although it is exactly the pair the refusal recommended. A MATCH is now justified by the conjunction of the exact conditions met along the
  * {@code onTrue} edges from the root ({@link #requiredNodes}, {@link #pathKeyNames}, {@link #pathJustification}); an ancestor left through {@code onFalse}, or one on which a
@@ -158,7 +158,7 @@ final class MeasuredMatchPath
 
 	/**
 	 * Lot M13: the SAFE agreement that justifies a {@code MATCH} reached through {@code onTrue} of {@code pNode} on the CONJUNCTION of the exact conditions met along the path, or null.
-	 * Run 542 (2026-10-18): the model wrote {@code G1 ALL_FIELDS [mobileE164 exact] onTrue G2; G2 ALL_FIELDS [emailKey exact] onTrue MATCH} - the MATCH requires BOTH keys, exactly the
+	 * 2026-10-18: a model can write {@code G1 ALL_FIELDS [mobileE164 exact] onTrue G2; G2 ALL_FIELDS [emailKey exact] onTrue MATCH} - the MATCH requires BOTH keys, exactly the
 	 * SAFE pair the refusal recommended - and the node-by-node rule refused it twice ("emailKey cannot terminate a MATCH-terminal node on its own"). The node itself must be an
 	 * {@code ALL_FIELDS} node with {@code MATCH} on its {@code onTrue} edge only; a SAFE pair of independent keys among {@link #pathKeyNames} justifies it, whichever node holds each key.
 	 */
@@ -305,7 +305,7 @@ final class MeasuredMatchPath
 
 	/**
 	 * Lot M5 (2026-10-18, {@code docs/MATCHING.md} &sect;60): what a refusal of a MATCH-terminal node says to do INSTEAD, computed from the facts - never a refusal that names no way out
-	 * (live: the same "not near-unique" sentence four times in a row until the token budget ended the run, on an entity where no pair of keys could be SAFE).
+	 * (otherwise the same "not near-unique" sentence is repeated until the token budget ends the run, on an entity where no pair of keys could be SAFE).
 	 * <ul>
 	 * <li>the field belongs to a SAFE pair: "pair it with X" (the node M3 accepts), and the SUSPECTED path otherwise;</li>
 	 * <li>SAFE pairs exist but not for this field: those pairs, and "end this path in SUSPECTED";</li>

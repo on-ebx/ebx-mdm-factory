@@ -11,7 +11,7 @@ import java.util.List;
  * quality-informed survivorship, `docs/MATCHING.md` &sect;23. Reuses {@link CrossSystemFold.SystemValues} as
  * input verbatim (same fixture shape {@code CrossSystemFoldTest} already builds), never a second input shape.
  * <p>
- * <b>NOT covered here, by design</b>: the idempotence/name-collision rules
+ * The idempotence/name-collision rules
  * ({@code ebx.QualitySuggester#writeDerivedValidValueAttribute}'s own Javadoc) live entirely on the EBX-bound
  * side, exactly like {@link CrossSystemFold}'s own equivalent - see {@code CrossSystemFoldTest}'s own class
  * Javadoc for why.

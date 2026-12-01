@@ -298,7 +298,7 @@ public final class TransferPlan
 		public final String landingDataset;
 		public final String landingTableName;
 		public final String sourceSystem;
-		/** "" (never null): the row itself is the one element. Non-empty (not exercised by any real configuration yet - landing rows are flat today): a JSON array/object path in the row document. */
+		/** "" (never null): the row itself is the one element. Non-empty (landing rows are flat today): a JSON array/object path in the row document. */
 		public final String collectionPath;
 		/**
 		 * Child feed only (null for a root feed): the staging FIELD of THIS feed's own entity that holds the

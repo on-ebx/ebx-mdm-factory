@@ -49,7 +49,7 @@ public final class AttentionRulesTest
 		return new MappingInput(pAttribute, "col_" + pFeed, "entity_address", pStatus, Double.valueOf(100.0), Long.valueOf(40), Long.valueOf(165), pFeed, pPipeline, pAlternative);
 	}
 
-	/** DemoBala: Adresse.addressType fed constant(MAILING) by the SAP feed and the Salesforce feed. */
+	/** DemoDesk: Adresse.addressType fed constant(MAILING) by the SAP feed and the Salesforce feed. */
 	private static void sameConstantFlagsEverySourceWhenAllWriteTheSameConstant()
 	{
 		final List<Flag> flags = AttentionRules.detect(AttentionRulesTest.list(AttentionRulesTest.constantRow("type", "f695", "constant(MAILING)", "PROPOSED", false),
@@ -99,7 +99,7 @@ public final class AttentionRulesTest
 
 	// ------------------------------------------------------------------------------------------------- CONSTANT_COLUMN
 
-	/** SAP BusinessPartnerCategory = '1' in all 165 rows mapped to salutation - the task brief's own worked example, reproduced with plain numbers only. */
+	/** SAP BusinessPartnerCategory = '1' in all 165 rows mapped to salutation - the worked example, reproduced with plain numbers only. */
 	private static void constantColumnFiresAtOrAboveTenFilledRows_people()
 	{
 		final MappingInput row = new MappingInput("attr_salutation", "col_category", "entity_person", "ACCEPTED", Double.valueOf(100.0), Long.valueOf(1),
@@ -135,7 +135,7 @@ public final class AttentionRulesTest
 
 	// ------------------------------------------------------------------------------------------------- EMPTY_COLUMN
 
-	/** MobilePhone empty in both sources - the task brief's own worked example, plus the same shape on an article's "discontinuedReason" column. */
+	/** MobilePhone empty in both sources - the worked example, plus the same shape on an article's "discontinuedReason" column. */
 	private static void emptyColumnFiresOnZeroFilledRows()
 	{
 		final MappingInput person = new MappingInput("attr_mobilePhone", "col_mobile", "entity_person", "ACCEPTED", Double.valueOf(0.0), Long.valueOf(0),
@@ -164,7 +164,7 @@ public final class AttentionRulesTest
 
 	// ------------------------------------------------------------------------------------------------- DUPLICATE_FIELD
 
-	/** SAP StreetName feeds both mailingStreet and streetName - the task brief's own worked example. */
+	/** SAP StreetName feeds both mailingStreet and streetName - the worked example. */
 	private static void duplicateFieldFlagsTheLaterAttributeNotTheFirst_people()
 	{
 		final MappingInput first = new MappingInput("attr_mailingStreet", "col_streetName", "entity_person", "ACCEPTED", null, null, null);
@@ -189,7 +189,7 @@ public final class AttentionRulesTest
 		AttentionRulesTest.check("the later attribute is flagged", "attr_displaySize".equals(AttentionRulesTest.firstOf(flags, AttentionRules.DUPLICATE_FIELD).attributeId));
 	}
 
-	/** An attribute fed by one shared column AND one column nobody else uses is never flagged - task brief: "never both". */
+	/** An attribute fed by one shared column AND one column nobody else uses is never flagged - never both. */
 	private static void duplicateFieldNeverFiresWhenTheAttributeHasAnIndependentColumnToo()
 	{
 		final MappingInput owner = new MappingInput("attr_a", "col_shared", "entity_e", "ACCEPTED", null, null, null);

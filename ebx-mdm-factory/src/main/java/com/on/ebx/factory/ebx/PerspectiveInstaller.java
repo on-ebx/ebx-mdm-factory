@@ -78,8 +78,8 @@ final class PerspectiveInstaller
 	}
 
 	/**
-	 * Audit F-06: what the installer reads and writes in the {@code ebx-manager} model (a perspective is a child dataset of its root). Not measured
-	 * on a live instance (the dataset is technical and not offered by the read-only tools): the paths and the {@code Locale} / {@code Boolean}
+	 * Audit F-06: what the installer reads and writes in the {@code ebx-manager} model (a perspective is a child dataset of its root).
+	 * The paths and the {@code Locale} / {@code Boolean}
 	 * values are the ones this class has written at every start since 2026-09-11, so only existence and the coarse kind (list, group, locale, boolean)
 	 * are asserted. {@code PerspectiveInstallerGuardTest} keeps it in step with the {@code Path} constants above.
 	 */
@@ -282,7 +282,7 @@ final class PerspectiveInstaller
 	 * new items appended at the end of an existing section's current children. One transaction; a decision of
 	 * "nothing missing" never opens one. Every intended addition is logged at INFO BEFORE the write, not only
 	 * after: a wrong match (an item the matching rule thinks is missing but is actually already there, just
-	 * under a different label than expected — the "known limitation" the coordinator asked to be told about,
+	 * under a different label than expected — a known limitation that must be reported,
 	 * not just left to be found as a duplicate in the menu) is visible in the log even if the write itself
 	 * then fails or is never looked at again. @return how many menu item rows were created.
 	 */

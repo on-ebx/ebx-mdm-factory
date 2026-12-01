@@ -21,7 +21,7 @@
 #   DEPS_OFFLINE_WAIVER  a reason, to build while api.osv.dev cannot be reached; the package then says in dependency-check.txt and in its release notes that the advisories were NOT checked
 #   EBX_STANDARD_JAR   REQUIRED (1.4.2): the ebx.jar of a standard distribution, for the self-sufficiency gate (see tools/check_war.py); without it, MDMF-PACKAGE-6
 #   TOMCAT_LIB_DIR     REQUIRED (1.4.2): Tomcat's lib/ folder for the same gate; without it, MDMF-PACKAGE-6 (the gate used to degrade to a list of package prefixes and write the package anyway)
-#   ON_EBX_AGENT_JAR, ON_EBX_MAPPING_JAR   the two Connectors jars when they are not in ~/Dev/ebx-connectors/ebx-connectors/dist (tools/*_jar.sh;
+#   ON_EBX_AGENT_JAR, ON_EBX_MAPPING_JAR   the two Connectors jars when they are not in the ebx-connectors checkout's dist (tools/*_jar.sh;
 #                      their SHA-256 must match tools/embedded-jars.sha256, ACCEPT_NEW_JARS=1 re-pins)
 #   RELEASE_SINCE      a tag or commit: the release notes start after it (default: the nearest tag; without any tag, the last 100 commits)
 #   ALLOW_DIRTY=1      package a tree with uncommitted changes (the version then ends with -dirty); refused by default
@@ -31,7 +31,7 @@ set -euo pipefail
 
 repo_dir="$(cd "$(dirname "$0")/.." && pwd)"
 module_dir="$repo_dir/ebx-mdm-factory"
-# X3-07: the ON EBX core jar is ebx-lib.jar in a FastTrack workspace and ebx.jar in the standard distribution (the same bytes, measured 2026-11-12)
+# X3-07: the ON EBX core jar is ebx-lib.jar in a FastTrack workspace and ebx.jar in the standard distribution (the same bytes)
 core_jar=""
 for candidate in ebx-lib.jar ebx.jar; do
 	if [[ -n "${EBX_LIB_DIR:-}" && -f "$EBX_LIB_DIR/$candidate" && -z "$core_jar" ]]; then core_jar="$EBX_LIB_DIR/$candidate"; fi

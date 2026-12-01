@@ -26,21 +26,21 @@ import com.on.ebx.factory.quality.CleaningSteps;
  * <b>Pure, like {@code master.MasterModel}</b>: no EBX class anywhere in this file, Jackson only - built and
  * unit-tested (see {@code RecordLineageTest}) without an EBX runtime. The composite key values this class is
  * handed ({@link Input#masterKey}, {@link SourceChain#stagingKey}) may themselves contain the {@code |}
- * separator {@code AdaptationTable.computePrimaryKey}/{@code PrimaryKey.format()} would escape (CLAUDE.md
- * &sect;9); this class never parses or re-splits them, it only carries the already-formatted string through
+ * separator {@code AdaptationTable.computePrimaryKey}/{@code PrimaryKey.format()} would escape;
+ * this class never parses or re-splits them, it only carries the already-formatted string through
  * to the JSON.
  * <p>
- * <b>"Merge information absent" is a first-class state, never an error</b> (task brief, 2026-09-21): a record
+ * <b>"Merge information absent" is a first-class state, never an error</b> (2026-09-21): a record
  * whose entity has not been matched yet ({@link MergeInfo#NO_MATCHING_YET}), a server without the Match and
  * Merge add-on on its classpath ({@link MergeInfo#ADDON_NOT_AVAILABLE}), a record the add-on has never
  * written metadata for ({@link MergeInfo#NO_METADATA}), or an unexpected failure reading the add-on's own
  * metadataset ({@link MergeInfo#METADATA_UNREADABLE}, carrying {@link MergeInfo#detail}) all render the same
  * {@code merge.present: false} shape with a named {@code reason} - {@code ebx.RecordLineageReader} decides
  * which reason applies (and catches every failure of its own merge-metadata reads to produce {@code
- * METADATA_UNREADABLE} rather than letting an exception fail the whole answer - coordinator review,
+ * METADATA_UNREADABLE} rather than letting an exception fail the whole answer - review,
  * 2026-09-21), this class only renders whichever one it is handed.
  * <p>
- * <b>Permission redaction is decided HERE, not by the reader</b> (coordinator review, 2026-09-21): {@code
+ * <b>Permission redaction is decided HERE, not by the reader</b> (review, 2026-09-21): {@code
  * ebx.RecordLineageReader} only computes booleans (is this record/field hidden for the caller's session,
  * through {@code Session.getPermissions()}) and hands them to this class alongside whatever it read;
  * {@link #assemble} is the one place that decides what actually reaches the JSON, so the redaction rules are
@@ -100,7 +100,7 @@ public final class RecordLineage
 		public static final String ADDON_NOT_AVAILABLE = "ADDON_NOT_AVAILABLE";
 		/** The add-on is available and matching is configured, but this specific record carries no metadata (e.g. loaded after the last activation, or never touched by a run). */
 		public static final String NO_METADATA = "NO_METADATA";
-		/** Reading the add-on's own metadataset failed unexpectedly (an assumption never seen live - the metadataset naming convention, an undefined path, a runtime failure inside the add-on) - {@link #detail} carries the exception's class and message, never a record value. */
+		/** Reading the add-on's own metadataset failed unexpectedly (the metadataset naming convention, an undefined path, a runtime failure inside the add-on) - {@link #detail} carries the exception's class and message, never a record value. */
 		public static final String METADATA_UNREADABLE = "METADATA_UNREADABLE";
 
 		public final boolean present;
@@ -117,8 +117,8 @@ public final class RecordLineage
 		/**
 		 * {@link #state}, or {@code GOLDEN_WITH_SUSPECTS} when this record IS the golden ({@link #state} =
 		 * {@code GOLDEN}), {@code isolated} on the add-on's own {@code RecordMetadata} row, and {@link #group}
-		 * carries at least one pending suspect (task brief, 2026-09-22: "a record that is Golden+isolated with
-		 * pending suspects is GOLDEN_WITH_SUSPECTS in the lineage model") - see {@link #deriveState}, the pure
+		 * carries at least one pending suspect (2026-09-22: a record that is Golden+isolated with
+		 * pending suspects is GOLDEN_WITH_SUSPECTS in the lineage model) - see {@link #deriveState}, the pure
 		 * function that computes it (unit-tested directly, `RecordLineageTest#deriveState_*`). Never stored
 		 * anywhere, never answered by the add-on itself: a label this model computes so the screen can render
 		 * "Golden record &middot; 1 suspect pending" without either side inventing a second state machine. Null
@@ -193,7 +193,7 @@ public final class RecordLineage
 	/**
 	 * One member of a Match and Merge GROUP - either a confirmed match or a pending suspect ({@link
 	 * GroupInfo#matched}/{@link GroupInfo#suspects}). Same all-or-nothing redaction rule as the MASTER record
-	 * itself (task brief, 2026-09-22: "a hidden suspect record -&gt; {restricted:true} only") - unlike {@link
+	 * itself (2026-09-22: a hidden suspect record -&gt; {restricted:true} only) - unlike {@link
 	 * SourceChain#restricted}, which still names the system, a restricted {@code GroupMember} carries NOTHING
 	 * else at all, not even its own key: this object describes another master-table record's own visibility,
 	 * not a landing/staging chain hanging off an already-known-visible one.
@@ -207,7 +207,7 @@ public final class RecordLineage
 		public final String label;
 		/** The record's own {@code sourceSystem} field (master.MasterModel: a plain, optional field on every master table) - null when absent, hidden at the FIELD level, or {@link #restricted}. */
 		public final String sourceSystem;
-		/** {@code Suspected.matchingProcessId}, best-effort (see {@code ebx.RecordLineageReader#lookupSuspectedProcessId}'s own Javadoc for the unverified pairing direction) - null when not applicable (a matched member) or not found. */
+		/** {@code Suspected.matchingProcessId}, best-effort (see {@code ebx.RecordLineageReader#lookupSuspectedProcessId}'s own Javadoc for the pairing direction) - null when not applicable (a matched member) or not found. */
 		public final String processId;
 
 		private GroupMember(final boolean pRestricted, final String pMasterKey, final String pLabel, final String pSourceSystem, final String pProcessId)
@@ -237,8 +237,7 @@ public final class RecordLineage
 		public final String label;
 		/**
 		 * Confirmed members, {@link GroupMember} list included ({@code matched.size() + 1}, the {@code +1}
-		 * being this golden itself). <b>Measured live 2026-09-24</b> (record 217, Companies_Master/Master/
-		 * root/Company): {@code ebx.MameGroups}' underlying {@code Group.getMatchedRecords()} DOES include the
+		 * being this golden itself). {@code ebx.MameGroups}' underlying {@code Group.getMatchedRecords()} DOES include the
 		 * golden among its own entries - this Javadoc previously said the opposite. {@code ebx.RecordLineageReader
 		 * #buildGroup} filters the golden's own key out of {@link #matched} before this field is computed
 		 * ({@code ebx.RecordLineageReader#excludingGolden}), so {@code matched.size() + 1} stays exact; the
@@ -281,7 +280,7 @@ public final class RecordLineage
 	 * the plan's own {@code tiers[].fields[]} declare them, de-duplicated by field name keeping the first
 	 * occurrence - {@code ebx.RecordLineageReader#readMatchPlanFields} builds this straight from the plan's
 	 * own JSON, never re-deriving what the plan compares from anything else. {@link #algorithm} is the raw
-	 * {@code ebx-addon-mame@...} code (CLAUDE.md &sect;8's own "algorithm codes are prefixed and must be
+	 * {@code ebx-addon-mame@...} code ("algorithm codes are prefixed and must be
 	 * passed as-is") - a human-words translation is the RENDERER's job ({@code lineage.AlgorithmWords}), never
 	 * baked in here, so this class stays a plain carrier.
 	 */
@@ -301,8 +300,8 @@ public final class RecordLineage
 	/**
 	 * One pending suspect's OWN master-record field values (read directly off its master-table row, under the
 	 * SAME per-field permission check every other value in this model goes through) - the comparison panel's
-	 * "compare the looked-up record with its suspects" columns (task brief, 2026-09-22, "decide on a
-	 * suspect"). Deliberately a SEPARATE carrier from {@link GroupMember} (which only ever names a suspect,
+	 * "compare the looked-up record with its suspects" columns (2026-09-22, "decide on a
+	 * suspect" lot). Deliberately a SEPARATE carrier from {@link GroupMember} (which only ever names a suspect,
 	 * never its values) and from {@link SourceChain}/{@link Input#suspectSources} (which carries a suspect's
 	 * own LANDING/STAGING chain, not its master-table field values) - the comparison panel needs values a
 	 * data steward can actually read side by side, which neither of those two already-established shapes
@@ -382,24 +381,24 @@ public final class RecordLineage
 		public final Date receivedAt;
 		public final String stagingTable;
 		public final String stagingKey;
-		/** An already-built {@code /ebx-ui/ui/advanced/data/...?predicate=...} link to this source's own landing/staging row (CLAUDE.md sect9, "predicate" query parameter) - null when it could not be built, and NEVER read by {@link #assemble} when {@link #restricted} (see class Javadoc: a restricted source emits nothing beyond {@link #masterKey}/{@link #golden}/{@link #sourceSystem}). Built by {@code ebx.RecordLineageReader} from the record's own primary-key VALUES (never by splitting or re-parsing a formatted key string - CLAUDE.md sect9). */
+		/** An already-built {@code /ebx-ui/ui/advanced/data/...?predicate=...} link to this source's own landing/staging row ("predicate" query parameter) - null when it could not be built, and NEVER read by {@link #assemble} when {@link #restricted} (see class Javadoc: a restricted source emits nothing beyond {@link #masterKey}/{@link #golden}/{@link #sourceSystem}). Built by {@code ebx.RecordLineageReader} from the record's own primary-key VALUES (never by splitting or re-parsing a formatted key string). */
 		public final String landingUrl;
 		public final String stagingUrl;
 		/**
 		 * This source system's declared priority within the PROJECT ({@code ProjectSource.trustRank} -
 		 * "lower wins", the same field the eventual merge policy's most-trusted-source order already reads,
-		 * `WizardRules`/`WizardSnapshot`'s own Javadoc) - reused here (coordinator review, 2026-09-22) as the
+		 * `WizardRules`/`WizardSnapshot`'s own Javadoc) - reused here (review, 2026-09-22) as the
 		 * STABLE ordering the graphic screen's colour assignment needs: "the same colour for a system across
 		 * every record of the project", which a hash of the name alone cannot deliberately control the
 		 * neighbours of. Null when the project never configured a rank for this system (a source added
 		 * without visiting the wizard's trust-rank field, or a system this reader could not resolve back to a
 		 * {@code ProjectSource} row) - {@link SourceColorPalette}'s ordering falls back to the system's own
-		 * name, alphabetically, exactly as instructed, whenever this is null or ties with another source's.
+		 * name, alphabetically, whenever this is null or ties with another source's.
 		 */
 		public final Integer sourceOrder;
 		/**
 		 * True for a lane built off a Match and Merge SUSPECT rather than an actual contributing {@code Xref}
-		 * source (task brief, 2026-09-22: "the PARCOURS must draw a lane for each SUSPECT record too") -
+		 * source (2026-09-22: the PARCOURS must draw a lane for each SUSPECT record too) -
 		 * {@code ebx.RecordLineageReader} resolves a suspect's own chain through the exact same {@code
 		 * resolveSource} a contributing source uses, under the same permission rule and bound, and carries the
 		 * result in {@link Input#suspectSources} (a SEPARATE list from {@link Input#sources}, never mixed in -
@@ -410,7 +409,7 @@ public final class RecordLineage
 		/**
 		 * Cleaning-step KINDS the entity's accepted mappings run for this source system, computed BY SOURCE
 		 * SYSTEM rather than by this record's own field contributions (fix, 2026-09-22, "decide on a
-		 * suspect" lot task brief, item D) - {@code null} for a plain contributing source (the graphic
+		 * suspect" lot, item D) - {@code null} for a plain contributing source (the graphic
 		 * builder keeps deriving that case from {@code fields[].contributions[]}, unchanged); populated ONLY
 		 * for a {@link #suspect} lane, whose staging card otherwise showed a permanent, wrong "0 steps": a
 		 * suspect has no field CONTRIBUTIONS yet (it is not a confirmed source - see this field's own
@@ -533,7 +532,7 @@ public final class RecordLineage
 		/**
 		 * A short, human survivorship-rule sentence (the mockup's own "source la plus fiable"/"valeur la plus
 		 * fréquente" line) to show next to the golden cell - ONLY meaningful, and only ever rendered
-		 * (coordinator review, 2026-09-22: "the survivorship rule text appears at the right of the golden
+		 * (review, 2026-09-22: "the survivorship rule text appears at the right of the golden
 		 * cell only when known"), alongside a {@link #knownRetainedMasterKey}. Null today (the same seam as
 		 * that field - {@code ebx.FieldMergeLineageSource}'s own real answer, {@code
 		 * MergeValueLineageCompact.Items[].mergeFunction}, would supply both together); this class never
@@ -541,7 +540,7 @@ public final class RecordLineage
 		 */
 		public final String survivorshipRule;
 		/**
-		 * The field's own human label (the master schema's {@code SchemaNode#getLabel}, coordinator review,
+		 * The field's own human label (the master schema's {@code SchemaNode#getLabel}, review,
 		 * 2026-09-22: "field names in raw camelCase small caps" on the golden column) - null when the reader
 		 * found none worth showing (blank, or equal to {@link #field} itself), in which case {@link #assemble}
 		 * and the graphic screen both fall back to the bare technical name, never a blank label.
@@ -600,7 +599,7 @@ public final class RecordLineage
 		/** An already-built "open in EBX" link to the master/golden record itself - see {@code SourceChain#landingUrl}'s own Javadoc for how it is built and why {@link RecordLineage} never re-derives it from a key string. Null when it could not be built. */
 		public final String masterUrl;
 		/**
-		 * The master record's own EBX label (coordinator review, 2026-09-22: "the golden card and the page
+		 * The master record's own EBX label (review, 2026-09-22: "the golden card and the page
 		 * header show the primary key where the mockup shows the record's NAME") - {@code
 		 * ebx.RecordLineageReader} reads it with {@code Adaptation.getLabel(Session)}, subject to the SAME
 		 * hidden-record rule as everything else about the master record (a hidden master 404s before an
@@ -617,7 +616,7 @@ public final class RecordLineage
 		 */
 		public final List<SourceChain> suspectSources;
 		/**
-		 * The fields the entity's own {@code MatchPlan} compares, in plan order (task brief, 2026-09-22,
+		 * The fields the entity's own {@code MatchPlan} compares, in plan order (2026-09-22,
 		 * "decide on a suspect" lot: the comparison panel shows these FIRST, then every other field
 		 * collapsed) - never null, empty when the entity has no accepted plan yet, or its {@code
 		 * requirements} could not be parsed (never a hard failure - {@code
@@ -767,7 +766,7 @@ public final class RecordLineage
 			sources.add(RecordLineage.buildSourceNode(source));
 		}
 
-		// suspect lanes for the journey (task brief, 2026-09-22) - a SEPARATE array, never merged into
+		// suspect lanes for the journey (2026-09-22) - a SEPARATE array, never merged into
 		// `sources` above: see SourceChain#suspect's own Javadoc for why the "champ par champ" field table
 		// (which reads its own column set from `sources`) must never see one of these.
 		final ArrayNode suspectSources = out.putArray("suspectSources");
@@ -800,7 +799,7 @@ public final class RecordLineage
 				node.put("goldenValue", goldenValue);
 			}
 
-			// deduced-retained rule (task brief, 2026-09-21 - "champ par champ", no real survivorship answer
+			// deduced-retained rule (2026-09-21 - "champ par champ", no real survivorship answer
 			// read yet): count the non-restricted contributions whose own comparable value equals the golden
 			// value. Exactly one match is a logical certainty (only that source could have supplied the value
 			// the record actually holds) - marked "retained (deduced)". Zero or more than one match is
@@ -852,8 +851,8 @@ public final class RecordLineage
 				// one, the raw landing value otherwise - a contribution with neither (no mapping reaches this
 				// source for this field) contributes nothing to the comparison, never a spurious "differs"
 				final String comparable = contribution.stagingValue != null ? contribution.stagingValue : contribution.rawValue;
-				// "do sources disagree" is judged on the FOLDED comparable value (product-owner decision,
-				// 2026-09-22, coordinator review - live record Companies_Master/Master//root/Company id 108,
+				// "do sources disagree" is judged on the FOLDED comparable value (decision,
+				// 2026-09-22, review - live record Companies_Master/Master//root/Company id 108,
 				// "BANK OF CHINA"/"Bank of China": a difference of case/accents/whitespace ALONE is not a
 				// genuine disagreement, and used to render a false DIFF badge with the value struck through, read
 				// by the user as "why is this value rejected?"). CleaningSteps.foldKey is the ONE fold this
@@ -878,7 +877,7 @@ public final class RecordLineage
 				{
 					contributionNode.put("matchesGolden", matchesGolden.booleanValue());
 				}
-				// EQUIVALENT (coordinator review, 2026-09-22): true only when the two values are NOT strictly
+				// EQUIVALENT (review, 2026-09-22): true only when the two values are NOT strictly
 				// equal (matchesGolden already says that) but fold to the same key - a case/accent/whitespace-only
 				// difference, which the graphic screen renders without a strikethrough instead of a false DIFF.
 				// Null under the exact same "nothing to compare" guard as matchesGolden - never a guessed answer
@@ -906,7 +905,7 @@ public final class RecordLineage
 					contributionNode.put("equivalentToGolden", equivalentToGolden.booleanValue());
 				}
 				// with exactly one contributing source, EVERY field trivially "deduces" that source as retained -
-				// technically true, meaningless to show (coordinator review, 2026-09-22: "six identical badges"
+				// technically true, meaningless to show (review, 2026-09-22: "six identical badges"
 				// on a one-source record) - so the deduction is only ever drawn once a field has more than one
 				// contribution to choose among; a real (KNOWN) survivorship answer is never suppressed this way,
 				// only the DEDUCED guess is. field.contributions.size() (not pInput.sources.size()) is the right
@@ -933,8 +932,8 @@ public final class RecordLineage
 			{
 				node.put("differs", distinctValues.size() > 1);
 			}
-			// the survivorship-rule sentence is only ever shown next to a KNOWN retained cell (coordinator
-			// review, 2026-09-22) - never alongside a merely DEDUCED one, which is this class's own inference,
+			// the survivorship-rule sentence is only ever shown next to a KNOWN retained cell (review,
+			// 2026-09-22) - never alongside a merely DEDUCED one, which is this class's own inference,
 			// not a rule the record's own data ever stated.
 			if (knownAnswer && field.survivorshipRule != null)
 			{
@@ -947,7 +946,7 @@ public final class RecordLineage
 			out.put("fieldLineageNote", pInput.fieldLineageNote);
 		}
 
-		// "Compare with suspects" panel (task brief, 2026-09-22, "decide on a suspect" lot) - a SEPARATE
+		// "Compare with suspects" panel (2026-09-22, "decide on a suspect" lot) - a SEPARATE
 		// top-level object, emitted ONLY when there is at least one suspect this reader could resolve field
 		// values for (an empty comparison panel would have nothing to decide). The ANCHOR's own values are
 		// never repeated here - the renderer reads them straight off record.fields/record.restrictedFields,
@@ -997,7 +996,7 @@ public final class RecordLineage
 	}
 
 	/**
-	 * {@code =}/{@code ~=}/{@code !=}/empty for the "compare with suspects" panel (task brief, 2026-09-22) -
+	 * {@code =}/{@code ~=}/{@code !=}/empty for the "compare with suspects" panel (2026-09-22) -
 	 * the SAME fold-based equivalence rule the field-by-field table already uses for {@code
 	 * equivalentToGolden} (a case/accent/whitespace-only difference is {@code EQUIVALENT}, never a genuine
 	 * {@code DIFF}), reused via the identical {@link CleaningSteps#foldKey} helper rather than a second,
@@ -1054,7 +1053,7 @@ public final class RecordLineage
 			node.put("restricted", true);
 			return node; // no sourceId, no landing/staging block - see class Javadoc
 		}
-		// fix, 2026-09-22 (task brief item D): a SUSPECT lane's own cleaning-step kinds, by source system -
+		// fix, 2026-09-22 (item D): a SUSPECT lane's own cleaning-step kinds, by source system -
 		// see SourceChain#cleaningStepKinds' own Javadoc for why a plain contributing source never sets this
 		// (the graphic builder keeps deriving that case from fields[].contributions[] instead).
 		if (pSource.cleaningStepKinds != null)

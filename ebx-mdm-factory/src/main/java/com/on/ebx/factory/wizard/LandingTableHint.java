@@ -3,10 +3,10 @@ package com.on.ebx.factory.wizard;
 import java.util.List;
 
 /**
- * Sources-landing live fix (2026-09-24, project A, source PERSONNES_SAP_SAMPLE): the Review screen's "no
+ * Sources-landing fix (2026-09-24): the Review screen's "no
  * table yet" line reads the same "has not run yet, or found none" wording whether a landing plan genuinely
- * never ran for this application, or ran once and was later invalidated by a step reset - measured live:
- * {@code ProjectSource} 9's four {@code LANDING_MODEL}/{@code LANDING_DATASET}/{@code LANDING_FLOWS}/
+ * never ran for this application, or ran once and was later invalidated by a step reset: such a
+ * source's four {@code LANDING_MODEL}/{@code LANDING_DATASET}/{@code LANDING_FLOWS}/
  * {@code LANDING_LOAD} {@code PipelineStep} rows all read {@code RESET} (a previous run's history, not
  * deleted - see {@code PipelineStep.status}'s own description: "a DONE step a later master/reset
  * invalidated"), with the {@code LandingTable} row it had produced gone - so {@code WizardSnapshot.SourceInfo

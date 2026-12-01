@@ -4,23 +4,23 @@ package com.on.ebx.factory.capability;
  * fix/body-compile-loop (2026-09-21): the system prompt for the LLM constraint-body-authoring run
  * ({@code ebx.CapabilityApplier.runLlmBodyAuthoring}'s own {@code AgentRuntime.run} call) - pure string
  * assembly, no EBX/MCP type anywhere, kept separate specifically so its own content (the hard EBX Script
- * facts and the two proven example bodies, items 3-4 of that lot's coordinator instruction) is unit-tested
- * directly rather than only inferred from a live run.
+ * facts and the two example bodies) is unit-tested
+ * directly.
  * <p>
- * A second real apply of an LLM-authored body (suggestion 6, {@code Fasttrack.lib.iban.validate}) - AFTER
+ * An LLM-authored body (for {@code Fasttrack.lib.iban.validate}), written AFTER
  * the compile step had already moved inside the tool call (see {@code capability.ConstraintBodySubmission}'s
  * own Javadoc) - showed the model does not reliably know the language: it wrote {@code =} assignments
  * (EBX Script's assignment operator is {@code :=}; {@code =} is a comparison) and invented
  * {@code v.isNotNull(record.iban)} (there is no such function - only the built-in {@code isNull(x)}
- * exists). {@link #systemPrompt} states the hard facts VERBATIM and gives two bodies that compiled on a
- * real instance on the day this was written, as the exact required shape - never left to the model's own
+ * exists). {@link #systemPrompt} states the hard facts VERBATIM and gives two bodies that compile, as
+ * the exact required shape - never left to the model's own
  * training-data memory of "EBX Script" or a similar-looking language.
  * <p>
- * <b>fix/node-scope-multi-attribute (2026-09-21)</b>: a THIRD real apply proved a whole different
- * coordinator design rule wrong - "several bound attributes ⇒ TABLE constraint with {@code checkRecord}"
- * looks like it should run on every record, but the instance's own syntax guide states a TABLE
+ * <b>fix/node-scope-multi-attribute (2026-09-21)</b>: a whole different
+ * design rule was wrong -"several bound attributes ⇒ TABLE constraint with {@code checkRecord}"
+ * looks like it should run on every record, but the syntax guide states a TABLE
  * constraint's {@code checkRecord} only fires when ONE record is validated (a form), never on a
- * whole-dataset pass - so the 1-invalid-IBAN-out-of-47 case this was built for was silently never
+ * whole-dataset pass - so the invalid-IBAN case this was built for was silently never
  * reported at all. Every constraint is now NODE scope, always, on its own anchor attribute; when several
  * attributes are bound, {@code setup()} declares an explicit dependency on each of them via
  * {@code core.validation.addDependencyToModify(path)} instead of the single-field

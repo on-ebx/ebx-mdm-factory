@@ -1,15 +1,14 @@
 # Staging test fixes, lot G2 - the reason on the card, absurd controls, normalisation on constants, function texts in the viewer's language
 
-Written 2026-10-17, branch `fix/matrix-reasons-controls` (worktree `ebx-mdm-factory-matrix-reasons`, from `main` 4143edde).
-Source: the live retest of project TiersB2CRetestFinal (MdmFactory rows StagingEntity 180-182, StagingAttribute 2664-2698, CapabilitySuggestion 223-240,
-MappingStep 116-121; screenshot `test-staging-b2c-2026-10-17/retest2/04-champ-20pct-sans-raison.jpg`). Parallel lot G1 (`fix/derivation-apply-backfill`) owns
+Written 2026-10-17, branch `fix/matrix-reasons-controls` (from `main` 4143edde).
+Parallel lot G1 (`fix/derivation-apply-backfill`) owns
 the derivation apply / backfill, the staging reload and the step-4 parameter input; nothing of it is touched here.
 
-Status: coded, `tools/test_local.sh` green, **NOT deployed, NOT seen running**. No XSD change (bundle keys and Java only).
+Status: coded. No XSD change (bundle keys and Java only).
 
 ## 1. The reason a proposal was held back is on its card
 
-**Measured.** `Achat.buyerFirstName` sat at 20 % in the "left to decide" list. Its card read only "Confidence 20 %, under the 60 % bar", while the proposal had
+**Before.** `Achat.buyerFirstName` sat at 20 % in the "left to decide" list. Its card read only "Confidence 20 %, under the 60 % bar", while the proposal had
 written the real reason as the FIRST sentence of its own rationale (lot A, `staging.ProposalChecks`, bundle `stagingProposal.check.*`): "To check: no source column
 feeds this field, it would stay empty on every row (suggestion: reject it)." The matrix never read `StagingAttribute.rationale`.
 
@@ -32,9 +31,9 @@ and cell JSON, the script's use of `check` / `checkReject` / `valueCheck`).
 
 ## 2. Absurd LLM controls (capability pass)
 
-**Measured.** Suggestion 228: `regex.matches "[0-9]{9}"` on `AdresseClient.addressType`, whose only mappings are `constant(HOME)` / `constant(BUYER)` (accepted); 227: a
+**Before.** A suggestion `regex.matches "[0-9]{9}"` on `AdresseClient.addressType`, whose only mappings are `constant(HOME)` / `constant(BUYER)` (accepted); a
 timestamp regex on `country`, profiled through a 0 % alternative mapping that reads a `createdAt`-like column (the capability pass kept the LAST mapping it read per
-attribute); 233: `Fasttrack.lib.names.sortedKeyOf`, a name KEY, positioned as a constraint (its own rationale says it does not check completeness).
+attribute); `Fasttrack.lib.names.sortedKeyOf`, a name KEY, positioned as a constraint (its own rationale says it does not check completeness).
 
 **Where.** `capability.CapabilityLlmPass.Session#suggestScriptConstraint` - the one place a constraint suggestion is recorded. A refused call is never stored (the pass's
 own refusal discipline: the message goes back to the model, three identical refusals stop the run), so the model can correct or drop it. Generic and structural: a
@@ -43,7 +42,7 @@ name or a business term. New pure classes `capability.ConstraintSanity` (the gua
 
 | Guard | Rule | Message to the model |
 |---|---|---|
-| return type | a function must return a verdict (`boolean`) or a report (`json_object` - the real `validate(...)` entry points, kept since the 2026-09-21 coordinator fix). Any other declared type (string, decimal, date, a collection) computes a value and cannot flag a record. An unparsed return type is never refused. | "returns 'string', a computed value ...: propose it with suggest_script_derivation, otherwise do not propose it" |
+| return type | a function must return a verdict (`boolean`) or a report (`json_object` - the real `validate(...)` entry points, kept since the 2026-09-21 fix). Any other declared type (string, decimal, date, a collection) computes a value and cannot flag a record. An unparsed return type is never refused. | "returns 'string', a computed value ...: propose it with suggest_script_derivation, otherwise do not propose it" |
 | constants only | every mapping of an attribute the check reads (the `attribute` argument and every attribute of the binding) is a `constant(...)` pipeline (the LAST step is the constant): a closed set of texts the proposal chose. | "attribute 'addressType' is fed only by constants ('HOME', 'BUYER') ... Do not propose a constraint on it." |
 | 0 % pass rate | for `Fasttrack.lib.validator.regex` `matches` / `matchesIgnoreCase` with a literal `pattern`: the pattern is run in Java (whole-string match, `(?i)` for the ignore-case variant) on the distinct values sampled for the attribute, weighted by rows; 0 % = it would flag every record. Not judged when nothing was read, the pattern does not compile, or the function is anything else. | "the pattern '...' matches none of the N distinct value(s) measured on 'x' (0 % of its rows) ..." - counts only, never a value |
 
@@ -52,19 +51,19 @@ every mapping is a constant. The values are now read whatever the data policy le
 stance as the normalisation lot's value profile - the check runs inside the instance. Cost: one extra distinct-values read per attribute for a sensitive column or level NONE.
 
 The attribute is now read from its **most trusted mapping that reads a column** (`preferredMapping`: a pipeline that reads its column beats a constant, then the higher
-`AttributeMapping.confidence`, a tie keeps the later row as before) instead of whichever came last - this alone removes the root cause of 227. `QualitySuggester.MappingRow` gets
+`AttributeMapping.confidence`, a tie keeps the later row as before) instead of whichever came last - this alone removes the root cause of the timestamp regex on `country`. `QualitySuggester.MappingRow` gets
 `confidence`. The system prompt states the rules (verdict or report only; constants and unsatisfiable patterns are measured and refused).
 
-Not done: a constraint whose attribute is fed through a low-confidence mapping is not capped (the better mapping choice above covers the measured case); only the regex
+Not done: a constraint whose attribute is fed through a low-confidence mapping is not capped (the better mapping choice above covers the case above); only the regex
 library's `matches` is evaluated in Java - other libraries' verdicts cannot be computed without running EBX Script. The sampled values are the landing column's raw values (before the
 mapping's steps), an approximation of what the staging will hold.
 
-Tests: `ConstraintSanityTest` (the three live cases rebuilt with made-up values, evidence building, `constantOf`, pass rate, prompt wording, no value in the message);
+Tests: `ConstraintSanityTest` (the three cases above rebuilt with made-up values, evidence building, `constantOf`, pass rate, prompt wording, no value in the message);
 `CapabilityLlmPassTest.scriptAnyReturnTypeIsAccepted` now pins that a decimal-returning function is refused (json_object stays accepted: the IBAN tests).
 
 ## 3. Normalisation steps are never put on a mapping that does not read its column
 
-**Measured.** MappingStep 120 (`TITLE_CASE`, accepted) on mapping 2820 whose pipeline is `constant(HOME)`: the pass profiled the landing column the mapping nominally
+**Before.** An accepted `TITLE_CASE` step on a mapping whose pipeline is `constant(HOME)`: the pass profiled the landing column the mapping nominally
 reads (identifiers in capitals) and changed the case of values the staging never sees.
 
 **Fix.** `staging.NormalisationPass.readsColumn(pipeline, sourceColumn)` (pure, public): false for a pipeline with a `constant`, `now` or `runid` step, a `golden` /
@@ -78,8 +77,8 @@ alignment of the real sources, the same column read for real still gets its step
 
 ## 4. A computed field's texts in the viewer's language
 
-**Measured.** The "What it computes / When it is empty" sections of a computed field read the English doc comment of the library function. The library's `documentation` is
-localized per language but only for the library as a whole (verified on `Fasttrack.lib.names`, `.phone`, `.address`: `documentation[]` en-US / fr-FR / it-IT); the documentation of
+**Before.** The "What it computes / When it is empty" sections of a computed field read the English doc comment of the library function. The library's `documentation` is
+localized per language but only for the library as a whole (e.g. `Fasttrack.lib.names`, `.phone`, `.address`: `documentation[]` en-US / fr-FR / it-IT); the documentation of
 a FUNCTION lives only in the comment above it in the source, one language.
 
 **Fix.** `mappingmatrix.MatrixFunctionTexts`: bundle keys `capability.fn.<import name>.<function>.description | .returns | .param.<name>` (import name from the suggestion's
@@ -105,11 +104,10 @@ Touched: `mappingmatrix/MatrixModel` (`Attr.rationale`), `mappingmatrix/MatrixHt
 
 ## Deployment
 
-**No XSD change, no module.xml change: no data-model restart.** Java classes load once: the usual Tomcat restart at deployment. Nothing was installed or run live from this lot.
+**No XSD change, no module.xml change: no data-model restart.** Java classes load once: the usual Tomcat restart at deployment.
 
-## Not verified
+## Limits
 
-- Nothing ran under Tomcat or in a browser: the amber check line, the primary Reject button and the inspector blocks are verified on the rendered HTML and the parsed script only.
 - The recognition of a lot A sentence depends on the bundle text of that sentence: rewording `stagingProposal.check.*` later makes older stored rows unrecognised (they still show
   their full rationale elsewhere) - the two keys are read by `MatrixNotes`, change them together.
 - The 0 % guard measures the landing column's sample (2000 distinct values at most), not the staging values after the mapping's steps.

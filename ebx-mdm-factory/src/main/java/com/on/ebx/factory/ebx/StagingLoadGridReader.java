@@ -43,7 +43,7 @@ import com.orchestranetworks.service.Session;
  * (step 4's {@code ProjectWizardUserService#model}) only calls this once {@code StagingLoadRun} is not
  * currently RUNNING, so a genuinely mid-run state is never misread as "0 rows everywhere".
  * <p>
- * <b>Live bug fix (2026-09-25, PersVol2 volume test):</b> the table path used to be read off {@code
+ * <b>Bug fix (2026-09-25):</b> the table path used to be read off {@code
  * StagingEntity.targetTable} - a field {@code StagingLoader} does not write any more (it computes the
  * staging table path directly from the entity's own name, {@code StagingModel.tablePath(entity.name)}, the
  * same as this class's own Javadoc for {@code MasterBuildGridReader} already notes for the master zone).
@@ -68,7 +68,7 @@ public final class StagingLoadGridReader
 	}
 
 	/**
-	 * Lot volume-4 (2026-09-28, task brief item 8): {@code pSession} is new - needed to run the two SQL {@code
+	 * Lot volume-4 (2026-09-28): {@code pSession} is new - needed to run the two SQL {@code
 	 * GROUP BY} queries below in place of the old per-cell {@code RequestResult.getSize()} calls ({@link
 	 * #applicationCell}/{@link #inStagingCell} used to run up to two count queries EACH, for every (entity,
 	 * source) cell of the grid - a project with 20 entities and 5 applications meant up to ~200 separate EBX
@@ -247,7 +247,7 @@ public final class StagingLoadGridReader
 
 	/**
 	 * {@code pRowsBySource}/{@code pHeldBackByEntityAndSource} are the grid-wide/per-entity SQL {@code GROUP BY}
-	 * answers {@link #build} computed up front (lot volume-4, 2026-09-28, task brief item 8) - a present map is
+	 * answers {@link #build} computed up front (lot volume-4, 2026-09-28) - a present map is
 	 * read directly (a missing key legitimately means zero, the {@code GROUP BY} simply has no row for it, never
 	 * "not measured"); a {@code null} map means that ONE query failed, and only then does this cell fall back to
 	 * the original per-cell {@link #count}/{@link #countRejects} read - never silently showing zero for a query
@@ -327,7 +327,7 @@ public final class StagingLoadGridReader
 
 	/**
 	 * Robustness audit F2-105: adds {@code pCount} to what {@code pKey} already holds instead of overwriting it, so the total stays right even if a SQL engine split one group
-	 * into several tuples (the "one group per row" defect of {@code GROUP BY} on a foreign key, product-bugs/2026-10-06). Pure, package-private for the test.
+	 * into several tuples (the "one group per row" defect of {@code GROUP BY} on a foreign key). Pure, package-private for the test.
 	 */
 	static void accumulate(final Map<String, Long> pOut, final String pKey, final long pCount)
 	{
@@ -341,12 +341,11 @@ public final class StagingLoadGridReader
 	}
 
 	/**
-	 * ONE SQL round trip for the WHOLE grid's held-back counts (task brief item 8) - {@code GROUP BY} the
+	 * ONE SQL round trip for the WHOLE grid's held-back counts - {@code GROUP BY} the
 	 * project's own {@code TransferReject} table by (entity, sourceSystem), {@code stage='STAGING'} and not
 	 * resolved, replacing what used to be one {@code getSize()} predicate-count call per application cell.
 	 * {@code entity}/{@code project} are foreign keys - dereferenced to their own primary key fields ({@code id}
-	 * for {@code StagingEntity}, {@code code} for {@code Project} - {@code data-access describe_table}, measured
-	 * live 2026-09-28: comparing {@code t."project"."id"} answered {@code INVALID}, {@code Project}'s real
+	 * for {@code StagingEntity}, {@code code} for {@code Project} - {@code data-access describe_table}: comparing {@code t."project"."id"} answered {@code INVALID}, {@code Project}'s real
 	 * primary key is {@code code}), never compared as a struct (EBX SQL dialect reference, "Foreign keys &amp;
 	 * JOINs"). {@code not(./resolved=true())}'s SQL mirror is {@code NOT (resolved = true)} - a null/unset
 	 * {@code resolved} counts as unresolved either way. Returns {@code null} (never partial counts) on any
@@ -392,12 +391,11 @@ public final class StagingLoadGridReader
 	}
 
 	/**
-	 * ONE SQL round trip per entity (task brief item 8) - {@code GROUP BY sourceSystem} on the entity's own
+	 * ONE SQL round trip per entity - {@code GROUP BY sourceSystem} on the entity's own
 	 * staging table, replacing one {@code getSize()} predicate-count call per application cell PLUS the separate
 	 * "In staging" total read ({@link #inStagingCell} now sums this map instead). Returns {@code null} on any
 	 * failure (an unquotable entity name, a transport error) - the caller then falls back to {@link #count} per
-	 * cell/entity. Measured live 2026-09-28 against {@code Companies_Staging}/{@code Staging}/{@code Company}:
-	 * {@code {ERP: 55, CRM: 52}}.
+	 * cell/entity.
 	 */
 	private static Map<String, Long> queryRowsBySource(final Session pSession, final Adaptation pStagingDataset, final String pEntityName)
 	{
